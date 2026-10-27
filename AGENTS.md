@@ -2,7 +2,7 @@
 
 ## Current Version
 
-V0.4-F
+V0.5-A
 
 Completed and frozen:
 
@@ -16,6 +16,7 @@ Completed and frozen:
 - V0.4-D AloudBiblesRepository
 - V0.4-E Real Legacy SQLite / File Platform Adapter
 - V0.4-F Repository UI Wiring
+- V0.5-A Comparison History Core
 
 ---
 
@@ -77,6 +78,7 @@ src/
 │   ├── scripture/
 │   ├── repository/
 │   ├── legacy/
+│   ├── comparison-history/
 │   ├── transform-graph/
 │   ├── research/
 │   └── deep-delta/
@@ -1830,6 +1832,467 @@ It does NOT provide:
 
 ---
 
+# V0.5 Phase Boundaries and Comparison History Core API
+
+V0.5 is history-first.
+
+Comparison / Navigation History precedes Observation.
+
+The approved V0.5 sequence is:
+
+V0.5-A Comparison History Core
+↓
+FROZEN
+
+V0.5-B Comparison History UI + Replay
+↓
+PLANNED
+
+V0.5-C History Persistence
+↓
+PLANNED
+
+V0.5-D ResearchRun + Observation
+↓
+PLANNED
+
+V0.5-E Evidence Promotion + Audit
+↓
+PLANNED
+
+Blind Run Isolation remains later and separately approved.
+
+## V0.5-A Comparison History Core
+
+Use:
+
+src/core/comparison-history/
+
+Do not use the generic src/core/history/ directory name.
+
+V0.5-A implements Core only:
+
+- History types;
+- intrinsic HistoryEntry validation;
+- candidate consistency validation;
+- deterministic in-memory HistoryTimeline.
+
+The public API is exported from
+src/core/comparison-history/index.ts:
+
+- HistoryPaneSide;
+- HistoryPaneSnapshot;
+- HistoryCandidateSnapshot;
+- HistoryCause;
+- HistoryEntry;
+- HistoryEntryDraft;
+- HistoryTimelineState;
+- HistoryEntryValidationResult;
+- CandidateConsistencyResult;
+- HistoryTimelinePushResult;
+- HistoryTimeline;
+- createHistoryTimeline;
+- validateHistoryEntry;
+- validateCandidateConsistency.
+
+V0.5-A does NOT use BibleRepository for replay.
+
+BibleRepository-based restore belongs to V0.5-B.
+
+V0.5-A MUST NOT implement:
+
+- UI, Back/Forward buttons, or History panel;
+- persistence or database schema;
+- Observation, Evidence, or ResearchRun;
+- Blind Mode.
+
+History is:
+
+automatic
+mechanical
+replayable
+
+History is NOT:
+
+Observation
+Evidence
+Hypothesis
+Conclusion
+
+Future relationship:
+
+Comparison UI state
+↓ automatic
+HistoryEntry
+↓ explicit user action
+Observation
+↓ explicit promotion
+Evidence
+
+History is not an Observation or Evidence record. Candidate selection
+MUST NOT automatically create an Observation. "Shown in target" MUST
+NOT create Evidence. Do not add researchRunId to HistoryEntry in
+V0.5-A.
+
+## History Pane Snapshot
+
+HistoryPaneSide is:
+
+left | right
+
+Equivalent TypeScript contract:
+
+type HistoryPaneSide = "left" | "right";
+
+HistoryPaneSnapshot contains only:
+
+- workCode;
+- absoluteChapterNumber;
+- requestedVerseNumber, which may be null.
+
+Equivalent TypeScript contract:
+
+interface HistoryPaneSnapshot {
+  workCode: string;
+  absoluteChapterNumber: number;
+  requestedVerseNumber: number | null;
+}
+
+Do not store:
+
+- Book title;
+- bookNumber as a second coordinate truth;
+- chapterNumber as a second coordinate truth;
+- Verse text;
+- scrollTop;
+- loading state;
+- UI error state;
+- storageId;
+- legacy _id;
+- byte/character offsets;
+- SHA;
+- filesystem path;
+- directory handle.
+
+Canonical Book/Chapter is derived through existing Core coordinates.
+History records the requested Verse, not cached Verse text or an
+assumption that the requested Verse is available.
+
+## History Candidate Snapshot
+
+Candidate state is exactly one of:
+
+- none;
+- in-place;
+- transform with an exact CandidateTransformLabel.
+
+Equivalent TypeScript contract:
+
+type HistoryCandidateSnapshot =
+  | { status: "none" }
+  | { status: "in-place" }
+  | { status: "transform"; transform: CandidateTransformLabel };
+
+原位 is NOT CandidateTransformLabel.
+
+For candidate status none, Left and Right pane snapshots are
+independent historical states.
+
+For candidate status in-place, require:
+
+target absoluteChapterNumber
+=
+base absoluteChapterNumber
+
+AND:
+
+target requestedVerseNumber
+=
+base requestedVerseNumber
+
+including null/null.
+
+For candidate status transform, use the existing Core candidate
+transform against the physical base absoluteChapterNumber. Require:
+
+target absoluteChapterNumber
+=
+candidate(base absoluteChapterNumber)
+
+AND:
+
+target requestedVerseNumber
+=
+base requestedVerseNumber
+
+including null/null.
+
+If either active candidate condition does not match, return
+candidate-mismatch. Do not silently repair historical state or
+duplicate transform formulas.
+
+## History Entry and Cause
+
+HistoryEntry contains:
+
+- id;
+- sequence;
+- left HistoryPaneSnapshot;
+- right HistoryPaneSnapshot;
+- physical baseSide;
+- candidate snapshot;
+- cause;
+- createdAt.
+
+Equivalent TypeScript contract:
+
+interface HistoryEntry {
+  id: string;
+  sequence: number;
+  left: HistoryPaneSnapshot;
+  right: HistoryPaneSnapshot;
+  baseSide: HistoryPaneSide;
+  candidate: HistoryCandidateSnapshot;
+  cause: HistoryCause;
+  createdAt: string;
+}
+
+HistoryCause is provenance only. It MUST NOT participate in restoration
+or canonical mathematics.
+
+Approved causes are:
+
+- initial;
+- navigation(side, source);
+- work-change(side);
+- verse-selection(side);
+- candidate-navigation(candidate);
+- manual-target-override(side);
+- base-side-change;
+- swap.
+
+HistoryCause uses discriminated variants for the approved causes;
+navigation stores side and source (book, chapter, or absolute
+chapter), work-change / verse-selection / manual-target-override store
+side, candidate-navigation stores the selected candidate, and the
+remaining causes store no additional state.
+
+Navigation source distinguishes Book, Chapter, and absolute Chapter
+navigation. Candidate navigation distinguishes in-place from an exact
+CandidateTransformLabel.
+
+createdAt is audit metadata and MUST NOT define timeline order.
+sequence defines timeline order. The initial entry receives the first
+sequence; subsequent sequence values remain monotonic, including after
+branching. Do not reuse a removed entry's sequence.
+
+Intrinsic validation rejects malformed entries, including an
+empty workCode, an absoluteChapterNumber outside 1..1189 or not an
+integer, and a requestedVerseNumber that is neither null nor a
+positive integer. It also validates the entry identity, sequence,
+physical side, cause, and exact candidate label. Validation does not
+test current Work/Verse availability; V0.5-B restore handles that
+through BibleRepository. Invalid coordinates are rejected, never
+clamped or normalized.
+
+validateHistoryEntry(value) accepts unknown input and returns
+HistoryEntryValidationResult. Its valid variant contains the validated
+entry; invalid input returns reason invalid-entry, while a validly
+shaped entry whose active candidate relationship disagrees with its
+panes returns reason candidate-mismatch.
+
+Runtime validation requires exact own fields for entries, pane
+snapshots, candidate snapshots, and causes. Extra persistence, Scripture,
+or UI fields are rejected rather than ignored. createdAt and id must be
+non-empty strings; createdAt is not parsed and never affects sequence
+ordering.
+
+validateCandidateConsistency(entry) checks only the physical base /
+target relationship and returns CandidateConsistencyResult. Candidate
+status none imposes no relationship. The validation function does not
+repair or normalize an entry.
+
+## History Timeline
+
+HistoryTimeline contains:
+
+- entries;
+- cursor;
+- nextSequence.
+
+Empty timeline:
+
+entries = []
+cursor = -1
+nextSequence = 1
+
+Core operations:
+
+- current;
+- canGoBack;
+- canGoForward;
+- push;
+- back;
+- forward.
+
+createHistoryTimeline() returns an empty HistoryTimeline. The class
+constructor is private; its state is exposed through readonly entries,
+cursor, and nextSequence. Timeline operations are immutable: push,
+back, and forward return a new timeline when they change state. Back or
+Forward at a boundary returns the unchanged timeline.
+
+current is null when the timeline is empty. canGoBack and
+canGoForward reflect whether a previous or next entry exists; Back or
+Forward at a boundary leaves the timeline unchanged. The cursor is
+-1 only for an empty timeline and otherwise indexes an existing entry.
+
+Back and Forward move only the cursor. They MUST NOT create
+HistoryEntry objects.
+
+push assigns the entry the current nextSequence, increments
+nextSequence, appends the entry, and moves the cursor to it. Entries
+remain in increasing sequence order, and nextSequence is greater than
+all retained sequence values. push accepts a HistoryEntryDraft, which
+contains every HistoryEntry field except sequence. Its result explicitly
+contains either the assigned entry and new timeline or a validation
+failure with reason invalid-entry / candidate-mismatch.
+
+When pushing after Back, remove all entries after the current cursor
+from the active in-memory timeline, append the new entry, and advance
+the cursor. For:
+
+S0 → S1 → S2 → S3
+
+Back to S2, then push S4:
+
+S0 → S1 → S2 → S4
+
+S3 is removed from the V0.5-A active timeline. Sequence numbers remain
+monotonic; nextSequence is not rewound.
+
+V0.5-A is in-memory and has no Observation references. Before
+persistent History and Observation references are combined, define
+retention so an Observation cannot reference a deleted entry.
+
+## History Entry Creation Policy
+
+Later phases create one HistoryEntry for each completed stable
+semantic state change:
+
+- initial Repository-backed stable comparison state;
+- Work change;
+- Book navigation;
+- Chapter navigation;
+- absolute Chapter navigation;
+- Verse selection;
+- candidate navigation;
+- manual target override;
+- physical baseSide change;
+- swap.
+
+Do not record:
+
+- scrolling;
+- hover;
+- loading intermediary states;
+- Repository errors;
+- textarea typing;
+- presentation-only changes.
+
+Do not perform Verse-selection coalescing in V0.5-A.
+
+## Future History Restore Semantics
+
+Restore is not implemented in V0.5-A. V0.5-B restore uses
+BibleRepository to retrieve current Scripture; History never caches
+Scripture content.
+
+A syntactically and canonically valid HistoryEntry may restore even
+when current Scripture availability differs. Normal Work, Chapter, or
+Verse unavailability is state availability, not necessarily invalid
+History.
+
+Future restore results distinguish:
+
+- restored with per-pane availability;
+- invalid-entry;
+- candidate-mismatch;
+- Repository/infrastructure error.
+
+Do not silently clamp or normalize invalid historical coordinates.
+Repository infrastructure failure remains distinct from normal Work,
+Chapter, or Verse unavailability.
+
+## V0.5-A Test Gate
+
+Required Core tests:
+
+- empty timeline;
+- initial push;
+- current;
+- canGoBack / canGoForward;
+- push;
+- Back;
+- Forward;
+- Back/Forward creates no Entry;
+- branching truncates the forward path;
+- sequence remains monotonic after branching;
+- Left/Right snapshots remain independent;
+- physical baseSide preserved;
+- requestedVerseNumber preserved;
+- null requestedVerseNumber preserved;
+- transform candidate Chapter relation validated through existing
+  Core;
+- active candidate requestedVerseNumber equality validated;
+- in-place Chapter relation validated;
+- in-place requestedVerseNumber equality validated;
+- candidate mismatch rejected without repair;
+- manual target override candidate none;
+- Swap post-state and physical base semantics;
+- invalid coordinates rejected without clamp;
+- createdAt does not control ordering;
+- History contains no Scripture text;
+- History contains no legacy storage coordinates;
+- History has no dependency on Observation/Evidence;
+- DeepDelta independence preserved.
+
+## V0.5-A Implementation Acceptance
+
+V0.5-A Comparison History Core is implemented and approved frozen.
+V0.5-B Comparison History UI + Replay is planned; no phase is currently
+in progress.
+
+Accepted implementation behavior:
+
+- Back and Forward retain the same HistoryEntry objects and alter only
+  the cursor.
+- Branching removes entries after the cursor from the active timeline;
+  nextSequence is not rewound, so branch replacement never reuses a
+  sequence.
+- HistoryTimeline instances and accepted entry snapshots are immutable
+  at runtime.
+- Invalid runtime fields are rejected; Scripture availability is not
+  checked by Core History.
+- Active candidate mismatch is explicitly returned without repairing
+  the supplied entry.
+
+Validation results:
+
+- V0.5-A focused tests: 33 passed in 1 test file.
+- Complete suite: 266 passed in 19 test files, including all 233
+  pre-existing tests.
+- TypeScript / production build: PASS.
+- Dependency-direction audit: PASS. Comparison History imports only
+  Scripture Core transform and canonical chapter-count definitions; it
+  has no UI, Repository, Platform, research, Transform Graph, or
+  DeepDelta dependency. DeepDelta has no Comparison History dependency.
+- git diff --check: PASS.
+
+No frozen V0.3 / V0.4 behavior was changed. The full existing regression
+suite passed.
+
+---
+
 # Repository UI Lifecycle
 
 UI/application Repository lifecycle states include:
@@ -2318,6 +2781,58 @@ Search/index tables also belong to persistence.
 
 Do not mix research conclusions into legacy or canonical Scripture
 records.
+
+## Existing Schema Audit (Future Research Design)
+
+src/platform/sqlite/schema.sql declares Scripture tables (works, books,
+chapters, sections, verses) and research tables (research_runs,
+observations, evidence, mappings). The schema is not wired to
+application persistence. Its declarations are not deployed research
+behavior and are not requirements for V0.5-A.
+
+The current research declarations provide:
+
+- research_runs: storage_id primary key; required run_kind, status, and
+  created_at; run_kind is constrained to comparison or blind;
+- observations: storage_id primary key; nullable run_storage_id foreign
+  key; required content and created_at;
+- evidence: storage_id primary key; required observation_storage_id
+  foreign key; required content and created_at;
+- mappings: storage_id primary key; nullable run_storage_id foreign
+  key; required source_reference, target_reference, and status.
+
+SQLite foreign-key enforcement is enabled. These declarations do not
+define structured semantic Scripture-reference constraints,
+observation audit/promotion behavior, status checks, or blind
+isolation. The Scripture tables also persist first_absolute_chapter
+and last_absolute_chapter on books and book_number /
+absolute_chapter_number on chapters; later schema work must reconcile
+these persisted coordinate values with the frozen rule to derive
+absolute bounds from canonical structural values.
+
+For later persistence design, review rather than assume this schema:
+
+- the ResearchRun contract uses the canonical kind concept while this
+  SQL declaration names the column run_kind; reconcile the mapping in
+  V0.5-D rather than changing it during History work;
+- nullable Observation/Mapping run associations may not satisfy a
+  future run-scoped contract;
+- free-text content and reference columns do not provide structured
+  semantic Scripture references;
+- the blind run_kind value does not implement hiding previous mappings,
+  conclusions, or interpretations;
+- no History table or persistence lifecycle is defined here;
+- research persistence must remain separate from the immutable
+  Scripture package and BibleRepository.
+
+The current App Observation list is ephemeral local UI state without
+durable run association or semantic reference objects. Its Blind
+ON/OFF control does not implement blind isolation. These are future
+research-layer concerns; V0.5-A must not implement or redesign them.
+
+Transform Graph and DeepDelta are existing Core capabilities. Preserve
+their frozen mechanical and Bible-independent boundaries; V0.5-A does
+not extend them or attach research interpretation to their results.
 
 ---
 
@@ -2970,6 +3485,33 @@ Post-freeze acceptance:
 - refresh automatic Repository reload: PASS
 - one-byte same-length mutation rejection: PASS
 - valid-baseline recovery after rejection: PASS
+
+V0.5-A
+Comparison History Core
+↓
+FROZEN
+
+V0.5-B
+Comparison History UI + Replay
+↓
+PLANNED
+
+V0.5-C
+History Persistence
+↓
+PLANNED
+
+V0.5-D
+ResearchRun + Observation
+↓
+PLANNED
+
+V0.5-E
+Evidence Promotion + Audit
+↓
+PLANNED
+
+Blind Run Isolation remains later and separately approved.
 
 Do not start a later phase before it passes its:
 
