@@ -1,6 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ArrowLeftRight, EyeOff, Link2, Plus, X } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
+import {
+  createHistoryTimeline,
+  type HistoryCause,
+  type HistoryEntry,
+  type HistoryPaneSnapshot,
+  type HistoryTimelineState,
+} from "./core/comparison-history/index.js";
 import type { BibleWork } from "./core/scripture/BibleWork.js";
 import type { Book } from "./core/scripture/Book.js";
 import type { Chapter } from "./core/scripture/Chapter.js";
@@ -17,6 +31,16 @@ import {
   type CandidatePanelRow,
   type PaneSide,
 } from "./components/candidateChapterPanelModel.js";
+import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
+import {
+  captureHistoryEntryDraft,
+  candidateAfterBaseSideChange,
+  hasSameHistoryState,
+  historyCandidateFromLabel,
+  historyCandidateToLabel,
+  prepareHistoryReplay,
+  type HistoryReplayPane,
+} from "./application/comparison-history/historyReplay.js";
 import "./styles.css";
 
 type Availability =
@@ -90,6 +114,22 @@ function selectedReference(pane: PaneState): string {
     : `Book ${pane.location.bookNumber} ${pane.location.chapterNumber}`;
 }
 
+function paneFromReplay(pane: HistoryReplayPane): PaneState {
+  return {
+    ...pane,
+    validationError: null,
+  };
+}
+
+function historyLabel(
+  entry: HistoryEntry,
+  works: readonly BibleWork[],
+): string {
+  const workName = (code: string) =>
+    works.find((work) => work.code === code)?.name ?? code;
+  return `${entry.sequence}. ${workName(entry.left.workCode)} ${entry.left.absoluteChapterNumber} ↔ ${workName(entry.right.workCode)} ${entry.right.absoluteChapterNumber}`;
+}
+
 function Passage({
   pane,
   side,
@@ -100,6 +140,7 @@ function Passage({
   onBookChange,
   onChapterChange,
   onVerseSelect,
+  scrollRef,
 }: {
   readonly pane: PaneState;
   readonly side: PaneSide;
@@ -110,6 +151,7 @@ function Passage({
   readonly onBookChange: (bookNumber: number) => void;
   readonly onChapterChange: (chapterNumber: number) => void;
   readonly onVerseSelect: (verseNumber: number) => void;
+  readonly scrollRef: (element: HTMLDivElement | null) => void;
 }) {
   const book = selectedBook(pane);
 
@@ -181,7 +223,11 @@ function Passage({
           </p>
         )}
       </div>
-      <div className="verses" aria-label={`${side} Scripture passage`}>
+      <div
+        ref={scrollRef}
+        className="verses"
+        aria-label={`${side} Scripture passage`}
+      >
         {pane.loading && <p role="status">Loading Scripture…</p>}
         {pane.readError && (
           <p className="read-error" role="alert">
@@ -211,6 +257,7 @@ function Passage({
                 {pane.verses.map((verse) => (
                   <button
                     key={verse.verseNumber}
+                    data-verse-number={verse.verseNumber}
                     type="button"
                     className={
                       pane.selectedVerseNumber === verse.verseNumber
@@ -243,8 +290,26 @@ export default function App({ repository }: { readonly repository: BibleReposito
   const [startup, setStartup] = useState<StartupState>("loading");
   const [startupError, setStartupError] = useState<string | null>(null);
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
-  const [leftPane, setLeftPane] = useState<PaneState>(initialPane);
-  const [rightPane, setRightPane] = useState<PaneState>(initialPane);
+  const [comparison, setComparison] = useState(() => ({
+    leftPane: initialPane(),
+    rightPane: initialPane(),
+    baseSide: "left" as PaneSide,
+    selectedTransform: null as CandidateLabel | null,
+    historyTimeline: createHistoryTimeline(),
+    historyError: null as string | null,
+    replaying: false,
+  }));
+  const {
+    leftPane,
+    rightPane,
+    baseSide,
+    selectedTransform,
+    historyTimeline,
+    historyError,
+    replaying,
+  } = comparison;
+  const paneStates = useRef({ leftPane, rightPane });
+  paneStates.current = { leftPane, rightPane };
   const requestVersions = useRef<Record<PaneSide, number>>({
     left: 0,
     right: 0,
@@ -253,19 +318,55 @@ export default function App({ repository }: { readonly repository: BibleReposito
     left: 0,
     right: 0,
   });
+  const resolutionPending = useRef<Record<PaneSide, boolean>>({
+    left: false,
+    right: false,
+  });
   const [blind, setBlind] = useState(false);
   const [draft, setDraft] = useState("");
   const [observations, setObservations] = useState<Observation[]>([]);
-  const [baseSide, setBaseSide] = useState<PaneSide>("left");
-  const [selectedTransform, setSelectedTransform] =
-    useState<CandidateLabel | null>(null);
+  const [scrollRevision, setScrollRevision] = useState(0);
+  const leftScrollRef = useRef<HTMLDivElement | null>(null);
+  const rightScrollRef = useRef<HTMLDivElement | null>(null);
+  const replayScrollPlan = useRef<
+    Partial<
+      Record<
+        PaneSide,
+        {
+          readonly action: "preserve" | "top" | "ensure-verse";
+          readonly verseNumber: number | null;
+        }
+      >
+    >
+  >({});
+  const replayVersion = useRef(0);
+  const transitionVersion = useRef(0);
+  const pendingCapture = useRef<{
+    readonly version: number;
+    readonly cause: HistoryCause;
+  } | null>(null);
 
   const setPane = useCallback(
     (side: PaneSide, update: (pane: PaneState) => PaneState) => {
-      (side === "left" ? setLeftPane : setRightPane)(update);
+      setComparison((current) =>
+        side === "left"
+          ? { ...current, leftPane: update(current.leftPane) }
+          : { ...current, rightPane: update(current.rightPane) },
+      );
     },
     [],
   );
+
+  const beginUserTransition = (cause: HistoryCause) => {
+    replayVersion.current += 1;
+    const version = ++transitionVersion.current;
+    pendingCapture.current = { version, cause };
+    setComparison((current) => ({
+      ...current,
+      replaying: false,
+      historyError: null,
+    }));
+  };
 
   const loadPane = useCallback(
     async (
@@ -277,6 +378,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
     ) => {
       const requestVersion = ++requestVersions.current[side];
       resolutionVersions.current[side] += 1;
+      resolutionPending.current[side] = false;
       setPane(side, (pane) => ({
         ...pane,
         workCode,
@@ -422,6 +524,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
       requestedVerseNumber: number | null,
     ) => {
       const resolutionVersion = ++resolutionVersions.current[side];
+      resolutionPending.current[side] = requestedVerseNumber !== null;
       setPane(side, (pane) => ({
         ...pane,
         requestedVerseNumber,
@@ -438,11 +541,17 @@ export default function App({ repository }: { readonly repository: BibleReposito
           requestedVerseNumber,
         });
         if (resolutionVersions.current[side] !== resolutionVersion) return;
-        const pane = side === "left" ? leftPane : rightPane;
+        resolutionPending.current[side] = false;
+        const pane =
+          side === "left"
+            ? paneStates.current.leftPane
+            : paneStates.current.rightPane;
         if (
           pane.workCode !== workCode ||
-          pane.location.absoluteChapterNumber !== absoluteChapterNumber
+          pane.location.absoluteChapterNumber !== absoluteChapterNumber ||
+          pane.requestedVerseNumber !== requestedVerseNumber
         ) {
+          resolutionPending.current[side] = false;
           return;
         }
 
@@ -501,6 +610,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
         }
       } catch (error) {
         if (resolutionVersions.current[side] !== resolutionVersion) return;
+        resolutionPending.current[side] = false;
         setPane(side, (current) => ({
           ...current,
           selectedVerseNumber: null,
@@ -508,7 +618,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
         }));
       }
     },
-    [leftPane, repository, rightPane, setPane],
+    [repository, setPane],
   );
 
   useEffect(() => {
@@ -536,6 +646,10 @@ export default function App({ repository }: { readonly repository: BibleReposito
         if (!locationResult.valid) {
           throw new Error(locationResult.error);
         }
+        pendingCapture.current = {
+          version: ++transitionVersion.current,
+          cause: { type: "initial" },
+        };
         void loadPane(
           "left",
           initialWork.code,
@@ -556,10 +670,111 @@ export default function App({ repository }: { readonly repository: BibleReposito
       });
     return () => {
       active = false;
+      replayVersion.current += 1;
       requestVersions.current.left += 1;
       requestVersions.current.right += 1;
+      resolutionVersions.current.left += 1;
+      resolutionVersions.current.right += 1;
+      resolutionPending.current.left = false;
+      resolutionPending.current.right = false;
     };
   }, [loadPane, repository]);
+
+  useLayoutEffect(() => {
+    const pending = pendingCapture.current;
+    if (startup !== "ready" || !pending) return;
+    if (leftPane.readError !== null || rightPane.readError !== null) {
+      pendingCapture.current = null;
+      return;
+    }
+    if (
+      resolutionPending.current.left ||
+      resolutionPending.current.right
+    ) {
+      return;
+    }
+
+    const result = captureHistoryEntryDraft({
+      left: leftPane,
+      right: rightPane,
+      baseSide,
+      candidate: historyCandidateFromLabel(selectedTransform),
+      cause: pending.cause,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+    });
+    if (!result.valid) {
+      if (result.reason === "candidate-mismatch") {
+        pendingCapture.current = null;
+        setComparison((current) => ({
+          ...current,
+          historyError: result.error,
+        }));
+      }
+      return;
+    }
+
+    if (hasSameHistoryState(historyTimeline.current(), result.value)) {
+      pendingCapture.current = null;
+      return;
+    }
+
+    const pushResult = historyTimeline.push(result.value);
+    if (!pushResult.valid) {
+      pendingCapture.current = null;
+      setComparison((current) => ({
+        ...current,
+        historyError: pushResult.error,
+      }));
+      return;
+    }
+
+    if (pendingCapture.current?.version !== pending.version) return;
+    pendingCapture.current = null;
+    setComparison((current) => ({
+      ...current,
+      historyTimeline: pushResult.timeline,
+    }));
+  }, [
+    baseSide,
+    historyTimeline,
+    leftPane,
+    rightPane,
+    selectedTransform,
+    startup,
+  ]);
+
+  useEffect(() => {
+    if (scrollRevision === 0) return;
+    const plan = replayScrollPlan.current;
+    replayScrollPlan.current = {};
+    for (const side of ["left", "right"] as const) {
+      const sidePlan = plan[side];
+      if (!sidePlan || sidePlan.action === "preserve") continue;
+      const container =
+        side === "left" ? leftScrollRef.current : rightScrollRef.current;
+      if (!container) continue;
+
+      if (sidePlan.action === "top") {
+        container.scrollTop = 0;
+        continue;
+      }
+
+      if (sidePlan.verseNumber === null) continue;
+      const verse = container.querySelector<HTMLElement>(
+        `[data-verse-number="${sidePlan.verseNumber}"]`,
+      );
+      if (!verse) continue;
+      const containerBounds = container.getBoundingClientRect();
+      const verseBounds = verse.getBoundingClientRect();
+      if (
+        verseBounds.top < containerBounds.top ||
+        verseBounds.bottom > containerBounds.bottom
+      ) {
+        verse.scrollIntoView?.({ block: "nearest" });
+      }
+    }
+  }, [scrollRevision]);
 
   const pair = useMemo(
     () =>
@@ -579,6 +794,11 @@ export default function App({ repository }: { readonly repository: BibleReposito
   const candidateRows = candidateResult.valid ? candidateResult.value : [];
 
   const targetSide = baseSide === "left" ? "right" : "left";
+  const historyDisabled =
+    leftPane.loading ||
+    rightPane.loading ||
+    resolutionPending.current.left ||
+    resolutionPending.current.right;
   const syncSelectedTransform = (
     baseAbsoluteChapter: number,
     requestedVerseNumber: number | null,
@@ -605,7 +825,19 @@ export default function App({ repository }: { readonly repository: BibleReposito
       currentTarget.workCode === workCode &&
       currentTarget.location.absoluteChapterNumber ===
         location.value.absoluteChapterNumber &&
-      currentTarget.chapter
+      currentTarget.chapter &&
+      currentTarget.requestedVerseNumber === requestedVerseNumber &&
+      currentTarget.readError === null
+    ) {
+      return;
+    }
+
+    if (
+      currentTarget.workCode === workCode &&
+      currentTarget.location.absoluteChapterNumber ===
+        location.value.absoluteChapterNumber &&
+      currentTarget.chapter &&
+      currentTarget.readError === null
     ) {
       void resolvePaneVerse(
         targetSide,
@@ -628,6 +860,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
   const navigateToLocation = (
     side: PaneSide,
     location: LocatedChapter,
+    source: "book" | "chapter" | "absolute-chapter",
   ) => {
     const pane = side === "left" ? leftPane : rightPane;
     let followsSelectedTransform = false;
@@ -639,7 +872,14 @@ export default function App({ repository }: { readonly repository: BibleReposito
         selectedRow?.targetAbsoluteChapter ===
         location.absoluteChapterNumber;
       if (!followsSelectedTransform) {
-        setSelectedTransform(null);
+        beginUserTransition({
+          type: "manual-target-override",
+          side,
+        });
+        setComparison((current) => ({
+          ...current,
+          selectedTransform: null,
+        }));
       }
     }
 
@@ -647,6 +887,54 @@ export default function App({ repository }: { readonly repository: BibleReposito
       followsSelectedTransform
         ? basePane.requestedVerseNumber
         : pane.requestedVerseNumber;
+    if (
+      pane.location.absoluteChapterNumber ===
+        location.absoluteChapterNumber &&
+      pane.requestedVerseNumber === requestedVerseNumber &&
+      pane.validationError === null &&
+      pane.readError === null
+    ) {
+      if (pane.absoluteChapterInput !== String(location.absoluteChapterNumber)) {
+        setPane(side, (current) => ({
+          ...current,
+          absoluteChapterInput: String(location.absoluteChapterNumber),
+          validationError: null,
+        }));
+      }
+      return;
+    }
+
+    if (
+      pane.location.absoluteChapterNumber ===
+        location.absoluteChapterNumber &&
+      pane.chapter !== null &&
+      pane.workCode !== null &&
+      pane.validationError === null &&
+      pane.readError === null
+    ) {
+      if (!(side === targetSide && selectedTransform && !followsSelectedTransform)) {
+        beginUserTransition({
+          type: "navigation",
+          side,
+          source,
+        });
+      }
+      void resolvePaneVerse(
+        side,
+        pane.workCode,
+        location.absoluteChapterNumber,
+        requestedVerseNumber,
+      );
+      return;
+    }
+
+    if (!(side === targetSide && selectedTransform && !followsSelectedTransform)) {
+      beginUserTransition({
+        type: "navigation",
+        side,
+        source,
+      });
+    }
     void loadPane(
       side,
       pane.workCode ?? works[0].code,
@@ -666,7 +954,12 @@ export default function App({ repository }: { readonly repository: BibleReposito
     const number = input.trim() === "" ? Number.NaN : Number(input);
     const result = absoluteChapterToBookChapter(number);
     if (!result.valid) {
+      replayVersion.current += 1;
+      transitionVersion.current += 1;
+      pendingCapture.current = null;
       requestVersions.current[side] += 1;
+      resolutionVersions.current[side] += 1;
+      resolutionPending.current[side] = false;
       setPane(side, (current) => ({
         ...current,
         absoluteChapterInput: input,
@@ -679,7 +972,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
       }));
       return;
     }
-    navigateToLocation(side, result.value);
+    navigateToLocation(side, result.value, "absolute-chapter");
   };
 
   const updateBook = (side: PaneSide, bookNumber: number) => {
@@ -687,7 +980,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
     if (!result.valid) return;
     const location = absoluteChapterToBookChapter(result.value);
     if (!location.valid) return;
-    navigateToLocation(side, location.value);
+    navigateToLocation(side, location.value, "book");
   };
 
   const updateChapter = (side: PaneSide, chapterNumber: number) => {
@@ -699,15 +992,17 @@ export default function App({ repository }: { readonly repository: BibleReposito
     if (!result.valid) return;
     const location = absoluteChapterToBookChapter(result.value);
     if (!location.valid) return;
-    navigateToLocation(side, location.value);
+    navigateToLocation(side, location.value, "chapter");
   };
 
   const changeWork = (side: PaneSide, workCode: string) => {
     const pane = side === "left" ? leftPane : rightPane;
+    if (pane.workCode === workCode) return;
     const requestedVerseNumber =
       side === targetSide && selectedTransform
         ? basePane.requestedVerseNumber
         : pane.requestedVerseNumber;
+    beginUserTransition({ type: "work-change", side });
     void loadPane(
       side,
       workCode,
@@ -724,6 +1019,20 @@ export default function App({ repository }: { readonly repository: BibleReposito
 
   const selectVerse = (side: PaneSide, verseNumber: number) => {
     const pane = side === "left" ? leftPane : rightPane;
+    if (
+      pane.requestedVerseNumber === verseNumber &&
+      pane.selectedVerseNumber === verseNumber &&
+      pane.availability === "available"
+    ) {
+      return;
+    }
+    beginUserTransition({ type: "verse-selection", side });
+    resolutionVersions.current[side] += 1;
+    resolutionPending.current[side] = false;
+    const clearsCandidate =
+      side === targetSide &&
+      selectedTransform !== null &&
+      verseNumber !== basePane.requestedVerseNumber;
     setPane(side, (current) => ({
       ...current,
       requestedVerseNumber: verseNumber,
@@ -731,6 +1040,12 @@ export default function App({ repository }: { readonly repository: BibleReposito
       availability: "available",
       readError: null,
     }));
+    if (clearsCandidate) {
+      setComparison((current) => ({
+        ...current,
+        selectedTransform: null,
+      }));
+    }
     if (side === baseSide && selectedTransform && pane.workCode) {
       syncSelectedTransform(
         pane.location.absoluteChapterNumber,
@@ -739,15 +1054,54 @@ export default function App({ repository }: { readonly repository: BibleReposito
     }
   };
 
+  const changeBaseSide = (side: PaneSide) => {
+    if (side === baseSide) return;
+    beginUserTransition({ type: "base-side-change" });
+    const nextLeft: HistoryPaneSnapshot | null = leftPane.workCode
+      ? {
+          workCode: leftPane.workCode,
+          absoluteChapterNumber: leftPane.location.absoluteChapterNumber,
+          requestedVerseNumber: leftPane.requestedVerseNumber,
+        }
+      : null;
+    const nextRight: HistoryPaneSnapshot | null = rightPane.workCode
+      ? {
+          workCode: rightPane.workCode,
+          absoluteChapterNumber: rightPane.location.absoluteChapterNumber,
+          requestedVerseNumber: rightPane.requestedVerseNumber,
+        }
+      : null;
+    const candidate =
+      nextLeft !== null && nextRight !== null
+        ? candidateAfterBaseSideChange({
+            left: nextLeft,
+            right: nextRight,
+            baseSide: side,
+            candidate: historyCandidateFromLabel(selectedTransform),
+          })
+        : { status: "none" as const };
+    setComparison((current) => ({
+      ...current,
+      baseSide: side,
+      selectedTransform: historyCandidateToLabel(candidate),
+    }));
+  };
+
   const swap = () => {
     const left = rightPane;
     const right = leftPane;
+    beginUserTransition({ type: "swap" });
     requestVersions.current.left += 1;
     requestVersions.current.right += 1;
     resolutionVersions.current.left += 1;
     resolutionVersions.current.right += 1;
-    setLeftPane(left);
-    setRightPane(right);
+    resolutionPending.current.left = false;
+    resolutionPending.current.right = false;
+    setComparison((current) => ({
+      ...current,
+      leftPane: left,
+      rightPane: right,
+    }));
     if (selectedTransform) {
       const newBase = baseSide === "left" ? left : right;
       const newTarget = baseSide === "left" ? right : left;
@@ -803,13 +1157,154 @@ export default function App({ repository }: { readonly repository: BibleReposito
 
     const targetWorkCode = targetPane.workCode ?? works[0]?.code;
     if (!targetWorkCode) return;
+    const candidateSnapshot = historyCandidateFromLabel(candidate.label);
+    if (candidateSnapshot.status === "none") return;
+    if (
+      selectedTransform === candidate.label &&
+      targetPane.location.absoluteChapterNumber ===
+        targetLocation.value.absoluteChapterNumber &&
+      targetPane.requestedVerseNumber === navigation.requestedVerseNumber
+    ) {
+      return;
+    }
+    beginUserTransition({
+      type: "candidate-navigation",
+      candidate: candidateSnapshot,
+    });
+    setComparison((current) => ({
+      ...current,
+      selectedTransform: candidate.label,
+    }));
+    if (
+      targetPane.workCode === targetWorkCode &&
+      targetPane.location.absoluteChapterNumber ===
+        targetLocation.value.absoluteChapterNumber &&
+      targetPane.chapter !== null &&
+      targetPane.readError === null
+    ) {
+      if (
+        targetPane.requestedVerseNumber !== navigation.requestedVerseNumber
+      ) {
+        void resolvePaneVerse(
+          navigation.targetSide,
+          targetWorkCode,
+          targetLocation.value.absoluteChapterNumber,
+          navigation.requestedVerseNumber,
+        );
+      }
+      return;
+    }
     void loadPane(
       navigation.targetSide,
       targetWorkCode,
       targetLocation.value,
       navigation.requestedVerseNumber,
     );
-    setSelectedTransform(candidate.label);
+  };
+
+  const replayTimeline = async (targetTimeline: HistoryTimelineState) => {
+    const entry = targetTimeline.current();
+    if (!entry) return;
+
+    const generation = ++replayVersion.current;
+    transitionVersion.current += 1;
+    pendingCapture.current = null;
+    requestVersions.current.left += 1;
+    requestVersions.current.right += 1;
+    resolutionVersions.current.left += 1;
+    resolutionVersions.current.right += 1;
+    resolutionPending.current.left = false;
+    resolutionPending.current.right = false;
+    setComparison((current) => ({
+      ...current,
+      replaying: true,
+      historyError: null,
+    }));
+
+    const prepared = await prepareHistoryReplay(repository, entry, {
+      left: leftPane,
+      right: rightPane,
+    });
+    if (replayVersion.current !== generation) return;
+    if (prepared.status !== "ready") {
+      setComparison((current) => ({
+        ...current,
+        replaying: false,
+        historyError:
+          prepared.status === "repository-error"
+            ? `History replay failed: ${errorMessage(prepared.error)}`
+            : `History replay ${prepared.status}: ${prepared.error}`,
+      }));
+      return;
+    }
+
+    const scrollFor = (
+      currentPane: PaneState,
+      snapshot: HistoryPaneSnapshot,
+      replayPane: HistoryReplayPane,
+    ) => {
+      const sameChapter =
+        currentPane.workCode === snapshot.workCode &&
+        currentPane.location.absoluteChapterNumber ===
+          snapshot.absoluteChapterNumber;
+      if (sameChapter) {
+        return replayPane.availability === "available" &&
+          replayPane.selectedVerseNumber !== null
+          ? {
+              action: "ensure-verse" as const,
+              verseNumber: replayPane.selectedVerseNumber,
+            }
+          : { action: "preserve" as const, verseNumber: null };
+      }
+      return replayPane.availability === "available" &&
+        replayPane.selectedVerseNumber !== null
+        ? {
+            action: "ensure-verse" as const,
+            verseNumber: replayPane.selectedVerseNumber,
+          }
+        : { action: "top" as const, verseNumber: null };
+    };
+
+    replayScrollPlan.current = {
+      left: scrollFor(leftPane, entry.left, prepared.left),
+      right: scrollFor(rightPane, entry.right, prepared.right),
+    };
+    setComparison((current) => ({
+      ...current,
+      leftPane: paneFromReplay(prepared.left),
+      rightPane: paneFromReplay(prepared.right),
+      baseSide: prepared.baseSide,
+      selectedTransform: historyCandidateToLabel(prepared.candidate),
+      historyTimeline: targetTimeline,
+      historyError: null,
+      replaying: false,
+    }));
+    setScrollRevision((current) => current + 1);
+  };
+
+  const moveHistory = (direction: "back" | "forward") => {
+    const targetTimeline =
+      direction === "back"
+        ? historyTimeline.back()
+        : historyTimeline.forward();
+    if (targetTimeline === historyTimeline) return;
+    void replayTimeline(targetTimeline);
+  };
+
+  const selectHistoryEntry = (index: number) => {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= historyTimeline.entries.length) {
+      return;
+    }
+    let targetTimeline: HistoryTimelineState = historyTimeline;
+    while (targetTimeline.cursor > index) {
+      targetTimeline = targetTimeline.back();
+    }
+    while (targetTimeline.cursor < index) {
+      targetTimeline = targetTimeline.forward();
+    }
+    if (targetTimeline !== historyTimeline) {
+      void replayTimeline(targetTimeline);
+    }
   };
 
   const addObservation = () => {
@@ -849,6 +1344,17 @@ export default function App({ repository }: { readonly repository: BibleReposito
           <h1>经文双栏比较</h1>
         </div>
         <nav>
+          <ComparisonHistoryControls
+            timeline={historyTimeline}
+            labels={historyTimeline.entries.map((entry) =>
+              historyLabel(entry, works),
+            )}
+            replaying={replaying}
+            disabled={historyDisabled}
+            onBack={() => moveHistory("back")}
+            onForward={() => moveHistory("forward")}
+            onSelect={selectHistoryEntry}
+          />
           <button type="button" onClick={swap}>
             <ArrowLeftRight size={16} />
             交换
@@ -863,6 +1369,11 @@ export default function App({ repository }: { readonly repository: BibleReposito
           </button>
         </nav>
       </header>
+      {historyError && (
+        <p className="read-error" role="alert">
+          {historyError}
+        </p>
+      )}
       <div className="layout">
         <Passage
           pane={leftPane}
@@ -874,6 +1385,9 @@ export default function App({ repository }: { readonly repository: BibleReposito
           onBookChange={(number) => updateBook("left", number)}
           onChapterChange={(number) => updateChapter("left", number)}
           onVerseSelect={(number) => selectVerse("left", number)}
+          scrollRef={(element) => {
+            leftScrollRef.current = element;
+          }}
         />
         <Passage
           pane={rightPane}
@@ -885,6 +1399,9 @@ export default function App({ repository }: { readonly repository: BibleReposito
           onBookChange={(number) => updateBook("right", number)}
           onChapterChange={(number) => updateChapter("right", number)}
           onVerseSelect={(number) => selectVerse("right", number)}
+          scrollRef={(element) => {
+            rightScrollRef.current = element;
+          }}
         />
         <aside>
           <h3>
@@ -905,7 +1422,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
                   type="button"
                   aria-label={`${side} comparison base`}
                   aria-pressed={baseSide === side}
-                  onClick={() => setBaseSide(side)}
+                  onClick={() => changeBaseSide(side)}
                 >
                   {side === "left" ? "Left" : "Right"}
                 </button>
@@ -940,11 +1457,18 @@ export default function App({ repository }: { readonly repository: BibleReposito
                   selectedTransform === candidate.label &&
                   targetPane.validationError === null &&
                   candidate.targetAbsoluteChapter ===
-                    targetPane.location.absoluteChapterNumber;
+                    targetPane.location.absoluteChapterNumber &&
+                  targetPane.requestedVerseNumber ===
+                    basePane.requestedVerseNumber;
                 const shown =
-                  targetPane.validationError === null &&
-                  candidate.targetAbsoluteChapter ===
-                    targetPane.location.absoluteChapterNumber;
+                  selected &&
+                  !targetPane.loading &&
+                  targetPane.readError === null &&
+                  (targetPane.availability === "available" ||
+                    targetPane.availability === "verse-unavailable") &&
+                  targetPane.chapter?.workCode === targetPane.workCode &&
+                  targetPane.chapter.absoluteChapterNumber ===
+                    candidate.targetAbsoluteChapter;
                 const title =
                   targetPane.books.find(
                     (book) => book.bookNumber === candidate.bookNumber,

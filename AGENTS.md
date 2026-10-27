@@ -4,7 +4,7 @@
 
 Latest frozen version:
 
-V0.5-A
+V0.5-B
 
 Current phase:
 
@@ -12,22 +12,30 @@ None
 
 Next planned phase:
 
-V0.5-B Comparison History UI + Replay
+V0.5-C History Persistence
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
-transforms, mechanical analysis, and auditable research. Planned
-capabilities include research observations, evidence, blind runs, and
-ontology/entity research; these are not all implemented.
+transforms, mechanical analysis, and auditable research.
+
+Planned capabilities include persistent History, research
+observations, evidence, blind runs, Keyword Concordance, and
+ontology/entity research. These are not all implemented.
 
 Primary targets:
 
 - Windows browser / PWA;
 - Android and iOS through Capacitor.
 
-Persistent History UI, Observation, Evidence, Blind isolation, and
-ontology research are not implemented. Do not infer implementation
-from goals, planned phases, or UI placeholders.
+Persistent History, Observation, Evidence, Blind isolation, Keyword
+Concordance, and ontology research are not implemented.
+
+V0.5-B implements in-memory Comparison History UI and Replay only.
+
+History persistence remains deferred to V0.5-C.
+
+Do not infer implementation from goals, planned phases, UI
+placeholders, or future-design candidates.
 
 ---
 
@@ -782,6 +790,50 @@ Research records are separate from immutable Scripture source data and
 BibleRepository. Do not write research conclusions into Scripture
 records.
 
+#### Future Research Requirement: Keyword Concordance
+
+Status: FUTURE DESIGN CANDIDATE. Keyword concordance is a recognized
+research requirement, but it is not part of V0.5-B.
+
+The intended mechanical pipeline is:
+
+SearchTerm
+↓
+exact textual occurrences
+↓
+structured Scripture coordinates
+↓
+absoluteChapterNumber
+↓
+future positional/pattern analysis
+
+An occurrence is source-derived mechanical data. It MUST NOT
+automatically become an Observation, Evidence, Hypothesis, Conclusion,
+or ontology Concept.
+
+SearchTerm and Concept are distinct. Do not silently treat synonyms,
+morphological variants, related words, or normalized forms as the same
+research concept.
+
+Future design must explicitly decide:
+
+- exact substring versus token semantics;
+- Unicode matching semantics;
+- overlapping matches;
+- Verse-boundary behavior;
+- Work scope;
+- result ordering;
+- canonical coordinate projection;
+- occurrence representation;
+- indexing/performance strategy;
+- relationship to future ontology Concepts.
+
+Do not choose or freeze FTS/index/tokenizer technology before search
+semantics are approved. Positional patterns discovered from
+occurrences remain observations or research candidates; the search
+layer MUST NOT automatically interpret them as Evidence or
+Conclusions.
+
 The existing research table declarations in
 src/platform/sqlite/schema.sql are historical/unwired and are NOT the
 frozen Research contract. Before Research persistence:
@@ -817,52 +869,871 @@ implementation of Blind isolation.
 
 ---
 
-## 4. Next Planned Phase Contract
+## 4. Frozen and Planned Phase Contracts
 
 ### V0.5-B Comparison History UI + Replay
 
-Status: PLANNED. It is NOT CURRENT and NOT IMPLEMENTED. Do not begin
-this phase until separately authorized.
+Status:
 
-Planned direction:
+FROZEN
 
-HistoryEntry
+V0.5-B integrates the frozen V0.5-A Comparison History Core with the
+existing Repository-backed dual-pane UI.
+
+Its responsibility is:
+
+stable comparison state
 ↓
-application replay service
+HistoryEntry capture
+↓
+frozen HistoryTimeline
+↓
+Back / Forward / History selection
+↓
+application replay preparation
 ↓
 BibleRepository
 ↓
-current availability
+atomic dual-pane restore
+
+History remains in-memory in V0.5-B.
+
+Refresh may discard the History timeline.
+
+Persistent History belongs to V0.5-C.
+
+### Architecture Boundary
+
+V0.5-B may introduce a narrow application layer for Comparison History
+coordination.
+
+Approved location:
+
+src/application/comparison-history/
+
+This layer may depend on:
+
+- frozen Comparison History Core;
+- frozen Scripture Core;
+- BibleRepository interface.
+
+It MUST NOT depend on concrete Platform Repository implementations.
+
+Comparison History Core remains frozen and MUST NOT gain:
+
+- BibleRepository;
+- React/UI;
+- Platform;
+- persistence;
+- Observation;
+- Evidence;
+- ResearchRun dependencies.
+
+BibleRepository remains frozen and MUST NOT gain History-specific
+methods.
+
+Do not create a general Application framework merely for this phase.
+
+### Stable Comparison State
+
+History records completed stable semantic comparison states.
+
+A stable state requires:
+
+- Repository startup complete;
+- both pane requests settled;
+- no pending partial comparison transition;
+- no infrastructure/read failure;
+- valid canonical pane requests;
+- internally consistent candidate state.
+
+Normal explicit availability such as:
+
+- work-unavailable;
+- chapter-unavailable;
+- verse-unavailable
+
+may still represent a stable requested state.
+
+Do not create History entries for:
+
+- Repository startup;
+- partial loading;
+- Repository exceptions;
+- invalid intermediate state;
+- scroll;
+- hover;
+- textarea typing;
+- presentation-only changes.
+
+### Initial History State
+
+Create the initial S0 entry exactly once and only after both
+Repository-backed panes and the whole comparison state are stable.
+
+Do not create S0 from:
+
+- browser startup;
+- Work enumeration alone;
+- one completed pane while the other is pending;
+- partial Repository loading;
+- Repository failure.
+
+### History Capture
+
+Capture projects the existing stable comparison state into the frozen
+HistoryEntry contract.
+
+Capture only:
+
+left:
+- workCode;
+- absoluteChapterNumber;
+- requestedVerseNumber.
+
+right:
+- workCode;
+- absoluteChapterNumber;
+- requestedVerseNumber.
+
+plus:
+
+- physical baseSide;
+- candidate state;
+- HistoryCause.
+
+Do not capture:
+
+- Scripture text;
+- Book objects;
+- Chapter objects;
+- Verse objects;
+- Verse arrays;
+- scroll position;
+- loading/error state;
+- storageId;
+- legacy physical data;
+- Repository implementations.
+
+History MUST NOT become a second authoritative copy of pane state.
+
+### Entry Creation
+
+Completed user semantic transitions may create one History entry:
+
+- Work change;
+- Book navigation;
+- Chapter navigation;
+- absolute-Chapter navigation;
+- Verse selection;
+- candidate navigation;
+- manual target override;
+- physical baseSide change;
+- Swap.
+
+One user semantic action MUST produce at most one final stable History
+state.
+
+Coupled transitions such as:
+
+base navigation
 ↓
-dual-pane UI
+active candidate follows
+↓
+target settles
 
-Replay restores current Scripture through BibleRepository; History
-does not cache Scripture content. A syntactically and canonically
-valid HistoryEntry may refer to a Work, Chapter, or Verse that is
-currently unavailable. Normal availability does not automatically
-make the entry invalid.
+produce one History entry only after the whole resulting comparison is
+stable.
 
-Restore must distinguish successful state restoration with per-pane
-availability from invalid-entry, candidate-mismatch, and
-Repository/infrastructure failure. Do not clamp or silently repair
-historical coordinates or Verse requests.
+Semantic no-ops MUST NOT create History entries.
 
-Back and Forward UI must use frozen HistoryTimeline cursor semantics
-and MUST NOT create HistoryEntry objects. Preserve frozen V0.4-F pane,
-candidate, Verse, swap, async, and scroll behavior.
+Examples:
 
-No persistent History UI or V0.5-B implementation is authorized by this
-planned contract.
+current Verse 14
+→ select Verse 14 again
+→ no History
 
-### Later planned research phases
+current absolute Chapter 998
+→ navigate to 998 again
+→ no History
 
-- V0.5-C History Persistence;
-- V0.5-D ResearchRun + Observation;
-- V0.5-E Evidence Promotion + Audit.
+V0.5-B does not coalesce rapid Verse selections.
 
-Blind Run Isolation remains later and separately approved. These
-phases are planned only; do not implement them without explicit
-authorization.
+### Transition Origin
+
+V0.5-B MUST explicitly distinguish:
+
+user transition
+
+from:
+
+history replay
+
+User transitions may create History entries after stable completion.
+
+History replay MUST NOT create a HistoryEntry.
+
+Do not infer replay origin by comparing resulting state after the fact.
+
+### Physical Base-Side Change
+
+Changing physical baseSide preserves both pane locations and requested
+Verse states.
+
+If an explicit active candidate existed before the change, validate
+that same candidate against the new physical base using frozen V0.5-A
+candidate consistency rules. Preserve it only when both the Chapter
+relation and requested Verse equality remain valid:
+
+target.absoluteChapterNumber
+=
+candidate(newBase.absoluteChapterNumber)
+
+AND:
+
+target.requestedVerseNumber
+=
+newBase.requestedVerseNumber
+
+For in-place, require:
+
+target.absoluteChapterNumber
+=
+newBase.absoluteChapterNumber
+
+AND:
+
+target.requestedVerseNumber
+=
+newBase.requestedVerseNumber
+
+If either condition fails, set candidate = none. Preserve both pane
+states and do not navigate or retarget either pane because baseSide
+changed. Do not infer a candidate from coincidentally matching pane
+coordinates, introduce inverse-transform logic, or assume transforms
+are reversible. "Shown in target" remains derived from the resulting
+mechanically valid candidate relation.
+
+The resulting stable state may be recorded with:
+
+HistoryCause.base-side-change
+
+### Candidate Capture
+
+An explicitly selected candidate label alone does not prove that an
+active candidate relationship is valid.
+
+An active transform candidate must satisfy:
+
+target.absoluteChapterNumber
+=
+T(base.absoluteChapterNumber)
+
+AND:
+
+target.requestedVerseNumber
+=
+base.requestedVerseNumber
+
+An active in-place candidate must satisfy:
+
+target.absoluteChapterNumber
+=
+base.absoluteChapterNumber
+
+AND:
+
+target.requestedVerseNumber
+=
+base.requestedVerseNumber
+
+Candidate capture MUST reuse frozen Core validation.
+
+Capture MUST NOT silently repair an inconsistent candidate state.
+
+Manual target override that breaks the relationship clears candidate
+before History capture.
+
+### Swap
+
+History records the stable post-Swap comparison snapshot.
+
+Replay restores that recorded post-Swap snapshot.
+
+Replay MUST NOT execute swap() merely because:
+
+HistoryCause = swap
+
+HistoryCause is provenance only.
+
+baseSide remains the physical side according to the frozen V0.4-F
+contract.
+
+### Replay Preparation
+
+Replay uses frozen V0.5-A validation before Repository preparation:
+
+HistoryEntry
+↓
+validateHistoryEntry
+↓
+validateCandidateConsistency
+↓
+prepare Left
+↓
+prepare Right
+↓
+ready comparison result
+
+Replay preparation MUST NOT mutate visible pane state.
+
+Current Scripture content and availability are resolved through
+BibleRepository.
+
+History MUST NOT supply cached Scripture content.
+
+### Replay Availability
+
+A syntactically and canonically valid HistoryEntry may refer to
+Scripture that is currently unavailable.
+
+Normal availability MUST remain distinct from malformed History.
+
+Replay preparation distinguishes per-pane states such as:
+
+- available;
+- work-unavailable;
+- chapter-unavailable;
+- verse-unavailable.
+
+For verse-unavailable:
+
+- preserve requestedVerseNumber;
+- select no substitute Verse;
+- do not clamp.
+
+Do not silently repair historical coordinates or Verse requests.
+
+Repository/read exceptions remain infrastructure errors.
+
+### Atomic Replay
+
+Replay is a pair-level transaction.
+
+Required sequence:
+
+prepare Left
++
+prepare Right
+↓
+both preparations complete
+↓
+commit one comparison state
+
+Never expose a partial pair such as:
+
+Left restored
++
+Right failed or still pending
+
+If Replay fails because of:
+
+- invalid History;
+- candidate mismatch;
+- Repository/infrastructure failure
+
+then:
+
+- visible Left state remains unchanged;
+- visible Right state remains unchanged;
+- baseSide remains unchanged;
+- candidate remains unchanged;
+- History cursor remains unchanged.
+
+### Back
+
+Back uses frozen HistoryTimeline semantics:
+
+current timeline
+↓
+tentative back timeline
+↓
+destination HistoryEntry
+↓
+prepare replay
+↓
+successful atomic UI commit
+↓
+commit tentative timeline
+
+Back MUST NOT create HistoryEntry.
+
+A failed Replay MUST NOT commit tentative cursor movement.
+
+### Forward
+
+Forward uses the same prepare-before-commit rule.
+
+Forward MUST NOT create HistoryEntry.
+
+A failed Replay MUST NOT commit tentative cursor movement.
+
+### Direct History Selection
+
+Selecting an existing History entry replays that existing state.
+
+The timeline position moves only after successful Replay.
+
+Direct History selection MUST NOT create a new HistoryEntry.
+
+V0.5-B may use the existing immutable HistoryTimeline operations to
+construct a tentative destination.
+
+Do not reopen frozen V0.5-A merely to add a convenience goTo API.
+
+### Branching
+
+After Back, a new user semantic transition uses the frozen
+HistoryTimeline.push behavior.
+
+Example:
+
+S0 → S1 → S2 → S3
+
+Back to S2, then new user state S4:
+
+S0 → S1 → S2 → S4
+
+V0.5-B MUST NOT duplicate:
+
+- forward-branch truncation;
+- monotonic sequence allocation.
+
+Those remain frozen HistoryTimeline responsibilities.
+
+### Replay Concurrency
+
+Preserve existing per-pane stale-request protection.
+
+V0.5-B additionally requires a comparison-level Replay generation or
+equivalent deterministic mechanism.
+
+A Replay may commit only if it remains the latest valid
+whole-comparison Replay.
+
+Any newer semantic user transition MUST invalidate an older pending
+Replay.
+
+A newer Replay MUST invalidate an older Replay.
+
+Swap MUST invalidate obsolete pending Replay work.
+
+A stale Replay result MUST NOT overwrite newer user state.
+
+### Verse Resolution Staleness
+
+Any new semantic Verse request MUST invalidate older pending Verse
+resolution for that physical pane.
+
+Pane navigation MUST invalidate obsolete:
+
+- pane loading;
+- Verse resolution.
+
+Invalid canonical input must prevent older asynchronous results from
+repopulating invalidated state.
+
+Before accepting a Verse-resolution result, verify that it still
+belongs to the current:
+
+- Work;
+- Chapter;
+- requested Verse.
+
+This safety correction MUST NOT change frozen Verse availability,
+propagation, or no-clamp semantics.
+
+### Active Candidate Authority
+
+A stored candidate label alone does not prove an active candidate
+relationship.
+
+The active relationship requires:
+
+explicit candidate state
++
+valid Chapter relationship
++
+valid requested-Verse relationship
+
+using frozen Core Comparison History validation.
+
+The UI itself should remain internally consistent.
+
+History capture MUST NOT hide or repair inconsistent UI candidate
+state.
+
+### Shown in Target
+
+"Shown in target" remains derived presentation state.
+
+It MUST NOT be stored in HistoryEntry.
+
+It means:
+
+active candidate relationship is valid
++
+actual Repository-backed target Chapter reached the candidate target
++
+no relevant infrastructure/read failure
+
+Verse availability is distinct from candidate target state.
+
+Therefore:
+
+target Chapter correct
++
+requested Verse relationship correct
++
+target requested Verse unavailable
+
+may still be:
+
+Shown in target
+
+"Shown in target" MUST NOT imply that the requested Verse exists.
+
+### Replay Scroll Policy
+
+History stores semantic comparison state.
+
+History MUST NOT store historical scrollTop.
+
+Normal same-Chapter Verse selection keeps the frozen V0.4-F behavior:
+
+- no Chapter/Verse reload;
+- no scroll reset.
+
+Same-Chapter History Replay:
+
+- do not reload the Chapter merely to change requested Verse;
+- if the restored requested Verse is available, ensure the Verse is
+  visible if necessary.
+
+Different-Chapter History Replay:
+
+- load the requested Chapter;
+- if the requested Verse is available, ensure it is visible;
+- if requestedVerseNumber is null, position at the Chapter top;
+- if the requested Verse is unavailable, select no substitute and
+  position at the Chapter top.
+
+Replay restores semantic Scripture position, not a historical viewport
+snapshot.
+
+### History UI
+
+V0.5-B adds a compact in-memory History control surface.
+
+Do not introduce a permanent fourth column.
+
+Initial control model:
+
+Back
+Forward
+History
+
+Back is disabled when canGoBack is false.
+
+Forward is disabled when canGoForward is false.
+
+These are application Comparison History controls. Browser-native
+Back/Forward navigation is not integrated.
+
+History opens a lightweight list/popover of the active in-memory
+timeline.
+
+History items MUST be keyboard operable.
+
+The current item must be exposed accessibly.
+
+Opening or closing the History control MUST NOT:
+
+- create History;
+- alter comparison state.
+
+Human-readable History labels may be derived from current Repository
+Book metadata.
+
+Do not add:
+
+- Book title;
+- abbreviation;
+- Scripture text
+
+to HistoryEntry merely for display.
+
+If current display metadata is unavailable, fall back to mechanical
+Work and absolute-Chapter coordinates.
+
+### Absolute-Chapter Input
+
+Preserve existing immediate valid-coordinate navigation.
+
+A valid canonical change may create History only after the resulting
+comparison becomes stable.
+
+Entering the already-current semantic coordinate is a no-op and MUST
+NOT create History.
+
+V0.5-B does not add input debounce or History coalescing.
+
+### Integration File Boundary
+
+V0.5-B may add:
+
+src/application/comparison-history/
+
+for narrow Application orchestration.
+
+Expected responsibilities include:
+
+- History replay preparation;
+- stable state capture helpers where appropriate;
+- BibleRepository-based current availability preparation.
+
+Do not create a general application framework.
+
+UI integration may add a focused History controls component.
+
+Expected implementation scope may include:
+
+- src/application/comparison-history/
+- src/components/ComparisonHistoryControls.tsx
+- src/App.tsx
+- src/styles.css
+- focused application tests
+- focused component tests
+
+Frozen V0.5-A Comparison History Core and BibleRepository SHOULD remain
+unchanged.
+
+If implementation discovers a genuine blocker requiring a frozen-Core
+change, stop and report it before modifying that contract.
+
+### V0.5-B Non-Goals
+
+V0.5-B does NOT implement:
+
+- History persistence;
+- restart/refresh History restoration;
+- History search;
+- History filtering;
+- retained detached branches;
+- branch-tree UI;
+- ResearchRun;
+- Observation;
+- Evidence;
+- Blind isolation;
+- Keyword Concordance;
+- FTS/index/tokenizer work;
+- History scrollTop snapshot;
+- new Scripture persistence;
+- new candidate transform;
+- History-specific BibleRepository methods.
+
+Keyword Concordance remains:
+
+FUTURE DESIGN CANDIDATE
+
+### V0.5-B Acceptance Record
+
+The focused implementation coverage includes:
+
+- one stable initial S0;
+- no S0 during partial loading or failure;
+- Work/change and canonical-navigation capture;
+- Verse-selection capture;
+- candidate-navigation capture;
+- manual-target-override capture;
+- baseSide-change capture, preserving only a still-valid explicit
+  candidate and otherwise recording candidate none;
+- Swap final-state capture;
+- semantic no-op suppression;
+- one entry per coupled semantic action;
+- Back;
+- Forward;
+- direct History selection;
+- Replay creates no History;
+- branch-after-Back;
+- invalid History rejection;
+- candidate mismatch rejection;
+- Work unavailable;
+- Chapter unavailable;
+- Verse unavailable with unchanged request and no clamp;
+- null requested Verse;
+- Repository exceptions;
+- atomic two-pane preparation and commit;
+- no partial Replay;
+- newer user transition invalidates stale Replay;
+- newer Replay invalidates older Replay;
+- Swap invalidates stale Replay;
+- newer Verse request invalidates stale Verse resolution;
+- invalid canonical input invalidates stale asynchronous state;
+- transform candidate restoration;
+- in-place candidate restoration;
+- candidate none restoration without inference;
+- physical baseSide restoration;
+- Shown-in-target derivation;
+- verse-unavailable target may still be Shown in target;
+- existing same-Chapter normal Verse scroll behavior;
+- Replay scroll policy;
+- Back/Forward disabled state;
+- accessible current History item;
+- keyboard-operable History selection;
+- full frozen regression suite;
+- dependency-direction audit.
+
+Final automated acceptance:
+
+- production build: PASS;
+- focused V0.5-B tests: 47 passed across 3 files (10 Application
+  replay, 36 dual-pane App, and 1 History controls test);
+- complete regression suite: 294 passed across 21 files;
+- dependency-direction audit: PASS (5 checks);
+- `git diff --check`: PASS.
+
+The previously reported focused total of 44 covered 10 Application
+replay tests and 34 dual-pane App tests. The final focused run also
+includes the dedicated History controls test and two
+Shown-in-target regressions, bringing the total to 47.
+
+Real-browser acceptance:
+
+| Behavior | Result |
+|---|---|
+| History capture | PASS |
+| Back | PASS |
+| Forward | PASS |
+| Direct History selection | PASS |
+| Replay creates no History entry | PASS |
+| Branch after Back | PASS |
+| Forward-branch truncation | PASS |
+| Monotonic sequence | PASS |
+| Removed sequence reuse | NONE |
+| Candidate replay | PASS |
+| Candidate-none replay | PASS |
+| Requested-Verse replay | PASS |
+| Swap replay | PASS |
+| Physical baseSide replay | PASS |
+| Conditional candidate preservation on base-side change | PASS |
+| General stale Replay behavior | PASS |
+| In-memory History UI | PASS |
+
+No blocking real-browser issue remains identified.
+
+The final audit additionally corrected “Shown in target” so it requires
+the selected candidate relationship, matching requested Verse, a
+settled target without a read error, and the actual Repository Chapter
+at the candidate target. Unselected coordinate coincidences and target
+read failures do not display the marker; a valid
+verse-unavailable target may still do so.
+
+### V0.5-B Implemented Behavior
+
+The narrow Application API is implemented in
+`src/application/comparison-history/historyReplay.ts`:
+
+- `historyCandidateFromLabel` and `historyCandidateToLabel` map the UI
+  label `原位` to `in-place`, never to a transform label;
+- `candidateAfterBaseSideChange` revalidates the same explicit candidate
+  against the new physical base using frozen V0.5-A consistency rules,
+  returning `none` on mismatch and never inferring another candidate;
+- `captureHistoryEntryDraft` projects settled physical panes into the
+  frozen HistoryEntry shape and rejects invalid or candidate-inconsistent
+  states;
+- `hasSameHistoryState` suppresses semantic no-ops without treating
+  `cause`, `id`, or `createdAt` as ordering/state;
+- `prepareHistoryReplay` validates historical state before Repository
+  reads, prepares both panes from current BibleRepository data, and
+  returns ready, invalid-entry, candidate-mismatch, or
+  repository-error distinctly.
+
+Same-Work, same-Chapter replay reuses already-loaded Chapter and Verse
+data and calls `resolveVerse` only when a Verse request exists. Other
+replay requests load the current Work, Books, Chapter, and Verses through
+BibleRepository, then call `resolveVerse` only for a non-null requested
+Verse. Availability remains per-pane state; infrastructure failures
+remain errors.
+
+`App.tsx` owns one comparison state containing both panes, physical
+`baseSide`, selected candidate, immutable HistoryTimeline, replay
+status, and History error. Stable user transitions are captured after
+both panes settle; pending Verse resolutions also delay capture.
+History replay uses a comparison-level generation, prepares both panes
+before committing one comparison state, and commits the tentative
+timeline cursor only on success. A newer user transition, Replay, or
+Swap invalidates older pending Replay work. Replay does not create
+History entries.
+
+`ComparisonHistoryControls.tsx` provides native-button Back, Forward,
+and active-timeline selection controls. It exposes the current item
+with `aria-current` and uses Work name plus absolute Chapter coordinates
+for labels, falling back to Work code when current metadata is missing.
+History navigation controls are disabled during pane loading or pending
+Verse resolution; a running Replay remains supersedable by a newer
+semantic user transition or another Replay.
+
+Same-Chapter replay preserves scroll and ensures an available requested
+Verse is visible if needed. Different-Chapter replay loads the Chapter,
+ensures an available requested Verse is visible, or moves to the
+Chapter top when no Verse is selected or the request is unavailable.
+Neither replay nor History stores `scrollTop`.
+
+Target Verse selection that breaks the active candidate's requested
+Verse relation clears that candidate. On physical base-side change, the
+same explicit candidate is retained only if frozen V0.5-A validation
+confirms both the candidate Chapter relation and requested Verse
+equality against the new physical base; otherwise candidate becomes
+none. This does not infer a different candidate, apply inverse
+transforms, or retarget either pane. Swap continues to use the frozen
+physical-side semantics and records the settled post-Swap panes.
+
+Focused coverage verifies valid preservation and Back/Forward replay
+for `1190-n`, rejection of the invalid reversed `447+n` relationship,
+requested-Verse mismatch rejection, unchanged panes, and no inferred
+candidate after base-side change.
+
+Focused Application, History component, and dual-pane integration tests
+are located under `tests/application/comparison-history/` and
+`tests/components/`. V0.5-B is frozen with the implementation and
+acceptance results recorded above.
+
+### Non-Blocking History Label Presentation Backlog
+
+History labels may make mechanically different states appear visually
+similar. A future presentation-only refinement may derive and display
+Book abbreviation, requested Verse, physical baseSide, and candidate
+label, for example:
+
+约3:3 ↔ 书3:3
+Base: Left · 1190-n
+
+Do not add display-only metadata to HistoryEntry. This backlog does not
+block the V0.5-B freeze and is not implemented.
+
+### Later Planned Phases
+
+V0.5-C:
+History Persistence
+
+V0.5-D:
+ResearchRun + Observation
+
+V0.5-E:
+Evidence Promotion + Audit
+
+Blind Run Isolation remains later and separately approved.
 
 ---
 
@@ -955,10 +1826,10 @@ only; contracts live in the sections above.
 | V0.4-E | FROZEN |
 | V0.4-F | FROZEN |
 | V0.5-A | FROZEN |
-| V0.5-B | PLANNED |
+| V0.5-B | FROZEN |
 | V0.5-C | PLANNED |
 | V0.5-D | PLANNED |
 | V0.5-E | PLANNED |
 
-No phase is currently in progress. Do not infer a CURRENT phase from
-the latest frozen version or the next planned phase.
+No phase is CURRENT. V0.5-C History Persistence is the next planned
+phase; do not begin it until separately approved.

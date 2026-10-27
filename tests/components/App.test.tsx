@@ -1,7 +1,14 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import App from "../../src/App.js";
 import type { BibleRepository } from "../../src/core/repository/BibleRepository.js";
 import type { VerseRequest } from "../../src/core/repository/VerseRequest.js";
@@ -238,6 +245,25 @@ async function waitForInitialVerses() {
         name: "Verse 1: ONE John 1:1 actual text",
       }),
     ).toHaveLength(2),
+  );
+}
+
+async function waitForHistoryEntries(count: number) {
+  if (
+    !screen.queryByRole("group", {
+      name: "Comparison history entries",
+    })
+  ) {
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+  }
+  await waitFor(() =>
+    expect(
+      within(
+        screen.getByRole("group", {
+          name: "Comparison history entries",
+        }),
+      ).getAllByRole("button", { name: /^History entry/ }),
+    ).toHaveLength(count),
   );
 }
 
@@ -552,6 +578,35 @@ describe("Repository-backed dual-pane UI", () => {
     );
   });
 
+  it("shows no candidate target before an explicit candidate is active", async () => {
+    renderApp();
+    await waitForInitialVerses();
+
+    expect(screen.queryByText("Shown in target")).toBeNull();
+  });
+
+  it("does not show a candidate target after a target Scripture read failure", async () => {
+    let failTargetRead = false;
+    const repository = new SyntheticBibleRepository({
+      beforeVerseRead: (absoluteChapterNumber) =>
+        failTargetRead && absoluteChapterNumber === 202
+          ? Promise.reject(new Error("synthetic target read failure"))
+          : null,
+    });
+    renderApp(repository);
+    await waitForInitialVerses();
+
+    failTargetRead = true;
+    fireEvent.click(screen.getByRole("button", { name: /^1200-n:/ }));
+    expect(
+      await screen.findByText(/synthetic target read failure/),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^1200-n: absolute 202/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Shown in target")).toBeNull();
+  });
+
   it("keeps Left and Right Work choices independent", async () => {
     renderApp();
     await waitForInitialVerses();
@@ -672,5 +727,670 @@ describe("Repository-backed dual-pane UI", () => {
       ),
     ).toBe(true);
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1190);
+  });
+
+  it("captures the initial stable comparison and restores it with Back without adding History", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Back in comparison history" }),
+      ).toBeEnabled(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
+    );
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(
+      screen.getByRole("button", { name: "Back in comparison history" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Forward in comparison history" }),
+    ).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000),
+    );
+  });
+
+  it("suppresses semantic no-ops and branches after replay without reusing sequence numbers", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "998" },
+    });
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 4:1 actual text",
+    });
+    await waitForHistoryEntries(3);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Back in comparison history" }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000),
+    );
+
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1010" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 13:1 actual text",
+    });
+    const historyList = screen.getByRole("group", {
+      name: "Comparison history entries",
+    });
+    await waitFor(() =>
+      expect(
+        within(historyList).getAllByRole("button", { name: /^History entry/ }),
+      ).toHaveLength(3),
+    );
+    expect(
+      within(historyList).getByRole("button", {
+        name: /^History entry 3: 4\. Work One 1010/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Forward in comparison history" }),
+    ).toBeDisabled();
+  });
+
+  it("replays candidate state with unavailable Verse preserved and no substitute selected", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1010" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verse 3: ONE John 13:3 actual text",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^1200-n:/ }));
+    await screen.findByText("Verse 3 is unavailable in this Chapter.");
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "191" },
+    });
+    await screen.findByText("No Verses are recorded for this Chapter.");
+    const historyList = screen.getByRole("group", {
+      name: "Comparison history entries",
+    });
+    const candidateEntry = await within(historyList).findByRole("button", {
+      name: /Work One 1010 ↔ Work One 190/,
+    });
+    fireEvent.click(candidateEntry);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+    );
+    expect(
+      screen.getByText("Verse 3 is unavailable in this Chapter."),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /^1200-n: absolute 190/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Shown in target")).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "Verse 1: ONE Joshua 3:1 actual text",
+      }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("clears a candidate when target Verse selection breaks its requested-Verse relation", async () => {
+    renderApp();
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1010" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verse 3: ONE John 13:3 actual text",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^1200-n:/ }));
+    await screen.findByText("Verse 3 is unavailable in this Chapter.");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Verse 1: ONE Joshua 3:1 actual text",
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /^1200-n: absolute 190/ }),
+      ).toHaveAttribute("aria-pressed", "false"),
+    );
+    expect(
+      screen.queryByText(/candidate-mismatch/i),
+    ).toBeNull();
+  });
+
+  it("preserves a still-valid candidate across base-side change and replays both states", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("right Work"), {
+      target: { value: "TWO" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: TWO John 1:1 actual text",
+    });
+    await waitForHistoryEntries(2);
+    fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192),
+    );
+    await screen.findByText("No Verses are recorded for this Chapter.");
+    await waitForHistoryEntries(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "right comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192);
+    expect(
+      screen.getByRole("button", { name: /^1190-n:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Shown in target")).toBeTruthy();
+    await waitForHistoryEntries(4);
+    expect(
+      within(
+        screen.getByRole("group", {
+          name: "Comparison history entries",
+        }),
+      ).getAllByRole("button", { name: /^History entry/ }),
+    ).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "left comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(
+      screen.getByRole("button", { name: /^1190-n:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "right comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192);
+    expect(
+      screen.getByRole("button", { name: /^1190-n:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("clears a candidate that is invalid from the new physical base without moving panes", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.click(screen.getByRole("button", { name: /^447\+n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256),
+    );
+    await screen.findByText("No Verses are recorded for this Chapter.");
+    expect(
+      screen.getByRole("button", { name: /^447\+n:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await waitForHistoryEntries(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "right comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256);
+    expect(
+      screen.getByRole("button", { name: /^447\+n:/ }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen
+        .getAllByRole("group", { name: "Chapter candidates" })
+        .flatMap((group) => Array.from(group.querySelectorAll('button[aria-pressed="true"]'))),
+    ).toHaveLength(0);
+    await waitForHistoryEntries(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256),
+    );
+    expect(
+      screen.getByRole("button", { name: /^447\+n:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "right comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256);
+    expect(
+      screen.getByRole("button", { name: /^447\+n:/ }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("restores in-place and candidate-none History snapshots without inference", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.click(screen.getByRole("button", { name: /^原位:/ }));
+    await waitForHistoryEntries(2);
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    await waitForHistoryEntries(3);
+
+    const historyList = screen.getByRole("group", {
+      name: "Comparison history entries",
+    });
+    fireEvent.click(
+      within(historyList).getByRole("button", {
+        name: /^History entry 2:/,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998),
+    );
+    expect(
+      screen.getByRole("button", { name: /^原位:/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    fireEvent.click(
+      within(
+        screen.getByRole("group", {
+          name: "Comparison history entries",
+        }),
+      ).getByRole("button", {
+        name: /^History entry 3:/,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000),
+    );
+    expect(
+      screen.getByRole("button", { name: /^原位:/ }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("replays the recorded post-Swap panes without changing physical baseSide", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192),
+    );
+    await screen.findByText("No Verses are recorded for this Chapter.");
+    await waitForHistoryEntries(2);
+    fireEvent.click(screen.getByRole("button", { name: "交换" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(192),
+    );
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(
+      screen.getByRole("button", { name: "left comparison base" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await waitForHistoryEntries(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(192);
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    });
+    expect(
+      screen.getByRole("button", { name: "left comparison base" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: /^1190-n: absolute 998/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("ignores an older pending Verse resolution after a newer Verse request", async () => {
+    const repository = new SyntheticBibleRepository();
+    const delayedVerseOne = deferred<VerseResolution>();
+    const resolveVerse = repository.resolveVerse.bind(repository);
+    const resolveSpy = vi
+      .spyOn(repository, "resolveVerse")
+      .mockImplementation(async (request) => {
+        if (request.requestedVerseNumber === 1) {
+          return delayedVerseOne.promise;
+        }
+        return resolveVerse(request);
+      });
+    renderApp(repository);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: /^原位:/ }));
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 1: ONE John 1:1 actual text",
+      })[0],
+    );
+    await waitFor(() =>
+      expect(
+        resolveSpy.mock.calls.some(
+          ([request]) => request.requestedVerseNumber === 1,
+        ),
+      ).toBe(true),
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 2: ONE John 1:2 actual text",
+      })[0],
+    );
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", {
+          name: "Verse 2: ONE John 1:2 actual text",
+        })[1],
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    delayedVerseOne.resolve(
+      await resolveVerse({
+        workCode: "ONE",
+        absoluteChapterNumber: 998,
+        requestedVerseNumber: 1,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", {
+          name: "Verse 2: ONE John 1:2 actual text",
+        })[1],
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+  });
+
+  it("keeps a failed pair replay atomic and leaves its timeline cursor unchanged", async () => {
+    const repository = new SyntheticBibleRepository();
+    renderApp(repository);
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 4:1 actual text",
+    });
+    await waitFor(() =>
+      expect(
+        within(
+          screen.getByRole("group", {
+            name: "Comparison history entries",
+          }),
+        ).getAllByRole("button", { name: /^History entry/ }),
+      ).toHaveLength(3),
+    );
+    const originalGetChapterByAbsoluteNumber =
+      repository.getChapterByAbsoluteNumber.bind(repository);
+    const getChapterByAbsoluteNumber = vi.spyOn(
+      repository,
+      "getChapterByAbsoluteNumber",
+    ).mockImplementation(async (workCode, absoluteChapterNumber) => {
+      if (absoluteChapterNumber === 998) {
+        throw new Error("injected replay failure");
+      }
+      return originalGetChapterByAbsoluteNumber(workCode, absoluteChapterNumber);
+    });
+    expect(getChapterByAbsoluteNumber).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    expect(
+      await screen.findByText("History replay failed: injected replay failure"),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1001);
+    const currentEntry = screen.getByRole("group", {
+      name: "Comparison history entries",
+    }).querySelector('[aria-current="true"]');
+    expect(currentEntry).toHaveAccessibleName(/^History entry 3:/);
+  });
+
+  it("does not let a stale replay overwrite a newer semantic transition", async () => {
+    const repository = new SyntheticBibleRepository();
+    const delay = deferred<void>();
+    const getChapter = repository.getChapterByAbsoluteNumber.bind(repository);
+    const getChapterByAbsoluteNumber = vi.spyOn(
+      repository,
+      "getChapterByAbsoluteNumber",
+    );
+    getChapterByAbsoluteNumber.mockImplementation(async (workCode, absolute) => {
+      if (absolute === 998) await delay.promise;
+      return getChapter(workCode, absolute);
+    });
+    renderApp(repository);
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 4:1 actual text",
+    });
+    await waitFor(() =>
+      expect(
+        within(
+          screen.getByRole("group", {
+            name: "Comparison history entries",
+          }),
+        ).getAllByRole("button", { name: /^History entry/ }),
+      ).toHaveLength(3),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
+    );
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1010" },
+    });
+    delay.resolve();
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 13:1 actual text",
+    });
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1010);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1001);
+  });
+
+  it("allows a newer History replay to supersede an older pending replay", async () => {
+    const repository = new SyntheticBibleRepository();
+    const delay = deferred<void>();
+    const getChapter = repository.getChapterByAbsoluteNumber.bind(repository);
+    const getChapterByAbsoluteNumber = vi
+      .spyOn(repository, "getChapterByAbsoluteNumber")
+      .mockImplementation(async (workCode, absolute) => {
+        if (absolute === 998) await delay.promise;
+        return getChapter(workCode, absolute);
+      });
+    renderApp(repository);
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 4:1 actual text",
+    });
+    await waitForHistoryEntries(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
+    );
+    fireEvent.click(
+      within(
+        screen.getByRole("group", {
+          name: "Comparison history entries",
+        }),
+      ).getByRole("button", { name: /^History entry 1:/ }),
+    );
+    await waitFor(() =>
+      expect(getChapterByAbsoluteNumber).toHaveBeenCalledTimes(3),
+    );
+    delay.resolve();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    });
+    await waitForHistoryEntries(3);
+    expect(
+      screen.getByRole("group", {
+        name: "Comparison history entries",
+      }).querySelector('[aria-current="true"]'),
+    ).toHaveAccessibleName(/^History entry 1:/);
+  });
+
+  it("invalidates pending replay work when Swap becomes the newer user transition", async () => {
+    const repository = new SyntheticBibleRepository();
+    const delay = deferred<void>();
+    const getChapter = repository.getChapterByAbsoluteNumber.bind(repository);
+    const getChapterByAbsoluteNumber = vi
+      .spyOn(repository, "getChapterByAbsoluteNumber")
+      .mockImplementation(async (workCode, absolute) => {
+        if (absolute === 998) await delay.promise;
+        return getChapter(workCode, absolute);
+      });
+    renderApp(repository);
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 4:1 actual text",
+    });
+    await waitForHistoryEntries(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "交换" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1001);
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000);
+    });
+    delay.resolve();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "left comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1001);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000);
+  });
+
+  it("preserves same-Chapter scroll on replay and moves different-Chapter replay to the top", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 16: ONE John 4:16 actual text",
+    });
+    const passage = screen.getByLabelText(
+      "left Scripture passage",
+    ) as HTMLDivElement;
+    passage.scrollTop = 320;
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Verse 14: ONE John 4:14 actual text",
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Verse 16: ONE John 4:16 actual text",
+      }),
+    );
+    await waitForHistoryEntries(4);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Back in comparison history" }),
+      ).toBeEnabled(),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", {
+          name: "Verse 14: ONE John 4:14 actual text",
+        }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(passage.scrollTop).toBe(320);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1001),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
+    );
+    expect(passage.scrollTop).toBe(0);
   });
 });

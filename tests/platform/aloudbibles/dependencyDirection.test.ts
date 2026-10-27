@@ -19,6 +19,36 @@ async function listTypeScriptFiles(directory: string): Promise<string[]> {
 }
 
 describe("Core dependency direction", () => {
+  it("keeps Comparison History application orchestration independent of UI and Platform", async () => {
+    const applicationDirectory = resolve(
+      process.cwd(),
+      "src",
+      "application",
+      "comparison-history",
+    );
+    const files = await listTypeScriptFiles(applicationDirectory);
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      const imports = source.matchAll(
+        /(?:from\s*|import\s*(?:\(\s*)?)["']([^"']+)["']/gm,
+      );
+      for (const match of imports) {
+        const moduleName = match[1];
+        if (
+          moduleName === "react" ||
+          moduleName.startsWith("react/") ||
+          moduleName.split(/[\\/]/).includes("platform")
+        ) {
+          violations.push(`${relative(process.cwd(), file)} -> ${moduleName}`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
   it("contains no imports from Platform", async () => {
     const coreDirectory = resolve(process.cwd(), "src", "core");
     const files = await listTypeScriptFiles(coreDirectory);
