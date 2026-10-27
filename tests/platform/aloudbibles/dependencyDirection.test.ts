@@ -9,7 +9,8 @@ async function listTypeScriptFiles(directory: string): Promise<string[]> {
       const entryPath = join(directory, entry.name);
       return entry.isDirectory()
         ? listTypeScriptFiles(entryPath)
-        : entry.isFile() && entry.name.endsWith(".ts")
+        : entry.isFile() &&
+            (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx"))
           ? [entryPath]
           : [];
     }),
@@ -27,6 +28,62 @@ describe("Core dependency direction", () => {
       const source = await readFile(file, "utf8");
       if (
         /(?:from\s*|import\s*(?:\(\s*)?)["'][^"']*platform(?:[\\/][^"']*)?["']/m.test(
+          source,
+        )
+      ) {
+        violations.push(relative(process.cwd(), file));
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps Node filesystem imports out of production Platform code", async () => {
+    const platformDirectory = resolve(process.cwd(), "src", "platform");
+    const files = await listTypeScriptFiles(platformDirectory);
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      if (
+        /(?:from\s*|import\s*(?:\(\s*)?)["']node:(?:fs|fs\/promises|path|os)(?:["/]|$)/m.test(
+          source,
+        )
+      ) {
+        violations.push(relative(process.cwd(), file));
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps concrete storage and legacy reading out of React presentation", async () => {
+    const appFile = resolve(process.cwd(), "src", "App.tsx");
+    const componentDirectory = resolve(process.cwd(), "src", "components");
+    const files = [appFile, ...(await listTypeScriptFiles(componentDirectory))];
+    const forbidden =
+      /(?:SAMPLE_VERSES|SQL\.js|SqliteAloudBiblesRepositorySource|AloudBiblesReader|LegacyContentVerifier|Sha256Provider|LegacyTextDecoder|byteStart|byteLength|characterStart|characterLength|bStart|cStart|versesOffset|from\s*["'][^"']*platform)/i;
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      if (forbidden.test(source)) {
+        violations.push(relative(process.cwd(), file));
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("keeps Node filesystem imports out of browser Platform adapters", async () => {
+    const browserDirectory = resolve(process.cwd(), "src", "platform", "browser");
+    const files = await listTypeScriptFiles(browserDirectory);
+    const violations: string[] = [];
+
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      if (
+        /(?:from\s*|import\s*(?:\(\s*)?)["']node:(?:fs|fs\/promises|path|os)(?:["/]|$)/m.test(
           source,
         )
       ) {

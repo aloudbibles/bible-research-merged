@@ -1,0 +1,676 @@
+/** @vitest-environment jsdom */
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import App from "../../src/App.js";
+import type { BibleRepository } from "../../src/core/repository/BibleRepository.js";
+import type { VerseRequest } from "../../src/core/repository/VerseRequest.js";
+import type { VerseResolution } from "../../src/core/repository/VerseResolution.js";
+import type { BibleWork } from "../../src/core/scripture/BibleWork.js";
+import type { Book } from "../../src/core/scripture/Book.js";
+import type { Chapter } from "../../src/core/scripture/Chapter.js";
+import {
+  absoluteChapterToBookChapter,
+  bookChapterToAbsoluteChapter,
+} from "../../src/core/scripture/chapterCoordinates.js";
+import { CANONICAL_BOOKS, TOTAL_CHAPTERS } from "../../src/core/scripture/standardBookStructure.js";
+import type { Verse } from "../../src/core/scripture/Verse.js";
+
+const WORKS: readonly BibleWork[] = ["ONE", "TWO"].map((code) => ({
+  code,
+  name: code === "ONE" ? "Work One" : "Work Two",
+  version: "synthetic-1",
+  locale: "en",
+  charset: "utf-8",
+  bookCount: 66,
+  chapterCount: 1189,
+  sectionCount: 0,
+  verseCount: 8,
+  compatibility: "66/1189",
+}));
+
+function makeBooks(workCode: string): readonly Book[] {
+  return CANONICAL_BOOKS.map((canonical) => ({
+    workCode,
+    bookNumber: canonical.bookNumber,
+    osisId: canonical.osisId,
+    title: `${workCode === "ONE" ? "Work One" : "Work Two"} ${canonical.title}`,
+    abbreviation: `${workCode}-${canonical.abbreviation}`,
+    chaptersOffset: canonical.chaptersOffset,
+    chapterCount: canonical.chapterCount,
+    sectionCount: 0,
+    verseCount: 0,
+  }));
+}
+
+function makeVerses(
+  workCode: string,
+  absoluteChapterNumber: number,
+  numbers: readonly number[],
+): readonly Verse[] {
+  const location = absoluteChapterToBookChapter(absoluteChapterNumber);
+  if (!location.valid) throw new Error(location.error);
+  return numbers.map((verseNumber) => ({
+    workCode,
+    bookNumber: location.value.bookNumber,
+    chapterNumber: location.value.chapterNumber,
+    verseNumber,
+    reference: {
+      workCode,
+      bookNumber: location.value.bookNumber,
+      osisId: location.value.book.osisId,
+      chapterNumber: location.value.chapterNumber,
+      verseNumber,
+    },
+    text: `${workCode} ${location.value.book.title} ${location.value.chapterNumber}:${verseNumber} actual text`,
+  }));
+}
+
+function versesFor(workCode: string, absoluteChapterNumber: number): readonly Verse[] {
+  if ([998, 1000, 1001, 1010, 190, 189].includes(absoluteChapterNumber)) {
+    const numbers = [1000, 1001].includes(absoluteChapterNumber)
+      ? Array.from({ length: 16 }, (_, index) => index + 1)
+      : absoluteChapterNumber === 190
+        ? [1, 2]
+        : [1, 2, 3];
+    return makeVerses(workCode, absoluteChapterNumber, numbers);
+  }
+  return [];
+}
+
+interface SyntheticRepositoryOptions {
+  readonly failStartup?: boolean;
+  readonly works?: readonly BibleWork[];
+  readonly missingChapters?: readonly number[];
+  readonly beforeVerseRead?: (
+    absoluteChapterNumber: number,
+  ) => Promise<readonly Verse[]> | null;
+}
+
+class SyntheticBibleRepository implements BibleRepository {
+  readonly resolutionRequests: VerseRequest[] = [];
+  readonly #options: SyntheticRepositoryOptions;
+
+  constructor(options: SyntheticRepositoryOptions = {}) {
+    this.#options = options;
+  }
+
+  async getWorks(): Promise<readonly BibleWork[]> {
+    if (this.#options.failStartup) {
+      throw new Error("synthetic startup failure");
+    }
+    return this.#options.works ?? WORKS;
+  }
+
+  async getWork(workCode: string): Promise<BibleWork | null> {
+    return (this.#options.works ?? WORKS).find((work) => work.code === workCode) ?? null;
+  }
+
+  async getBooks(workCode: string): Promise<readonly Book[]> {
+    if (!(await this.getWork(workCode))) return [];
+    return makeBooks(workCode);
+  }
+
+  async getBook(workCode: string, bookNumber: number): Promise<Book | null> {
+    return (await this.getBooks(workCode)).find((book) => book.bookNumber === bookNumber) ?? null;
+  }
+
+  async getChapter(
+    workCode: string,
+    bookNumber: number,
+    chapterNumber: number,
+  ): Promise<Chapter | null> {
+    if (!(await this.getWork(workCode))) return null;
+    const absolute = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
+    if (!absolute.valid || this.#options.missingChapters?.includes(absolute.value)) {
+      return null;
+    }
+    const location = absoluteChapterToBookChapter(absolute.value);
+    if (!location.valid) return null;
+    return {
+      workCode,
+      bookNumber,
+      chapterNumber,
+      absoluteChapterNumber: absolute.value,
+      reference: {
+        workCode,
+        bookNumber,
+        osisId: location.value.book.osisId,
+        chapterNumber,
+      },
+      sectionCount: 0,
+      verseCount: versesFor(workCode, absolute.value).length,
+    };
+  }
+
+  async getChapterByAbsoluteNumber(
+    workCode: string,
+    absoluteChapterNumber: number,
+  ): Promise<Chapter | null> {
+    const location = absoluteChapterToBookChapter(absoluteChapterNumber);
+    if (!location.valid) return null;
+    return this.getChapter(
+      workCode,
+      location.value.bookNumber,
+      location.value.chapterNumber,
+    );
+  }
+
+  async getVerses(
+    workCode: string,
+    bookNumber: number,
+    chapterNumber: number,
+  ): Promise<readonly Verse[]> {
+    const absolute = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
+    if (!absolute.valid) return [];
+    const delayed = this.#options.beforeVerseRead?.(absolute.value);
+    if (delayed) return delayed;
+    if (this.#options.missingChapters?.includes(absolute.value)) return [];
+    return versesFor(workCode, absolute.value);
+  }
+
+  async getVerse(
+    workCode: string,
+    bookNumber: number,
+    chapterNumber: number,
+    verseNumber: number,
+  ): Promise<Verse | null> {
+    return (
+      (await this.getVerses(workCode, bookNumber, chapterNumber)).find(
+        (verse) => verse.verseNumber === verseNumber,
+      ) ?? null
+    );
+  }
+
+  async resolveVerse(request: VerseRequest): Promise<VerseResolution> {
+    this.resolutionRequests.push(request);
+    if (!(await this.getWork(request.workCode))) {
+      return { status: "work-unavailable", request };
+    }
+    const location = absoluteChapterToBookChapter(
+      request.absoluteChapterNumber,
+    );
+    if (!location.valid || request.requestedVerseNumber < 1) {
+      return {
+        status: "invalid-request",
+        request,
+        reason: "Synthetic request is invalid.",
+      };
+    }
+    const chapter = await this.getChapter(
+      request.workCode,
+      location.value.bookNumber,
+      location.value.chapterNumber,
+    );
+    if (!chapter) {
+      return {
+        status: "chapter-unavailable",
+        request,
+        requestedVerseNumber: request.requestedVerseNumber,
+      };
+    }
+    const verse = await this.getVerse(
+      request.workCode,
+      location.value.bookNumber,
+      location.value.chapterNumber,
+      request.requestedVerseNumber,
+    );
+    if (!verse) {
+      return {
+        status: "verse-unavailable",
+        request,
+        chapter,
+        requestedVerseNumber: request.requestedVerseNumber,
+      };
+    }
+    return { status: "available", request, chapter, verse };
+  }
+}
+
+function renderApp(repository = new SyntheticBibleRepository()) {
+  return render(<App repository={repository} />);
+}
+
+async function waitForInitialVerses() {
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("button", {
+        name: "Verse 1: ONE John 1:1 actual text",
+      }),
+    ).toHaveLength(2),
+  );
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
+}
+
+afterEach(() => cleanup());
+
+describe("Repository-backed dual-pane UI", () => {
+  it("shows loading while Repository initialization is pending", async () => {
+    const pending = deferred<readonly BibleWork[]>();
+    const repository = new SyntheticBibleRepository();
+    vi.spyOn(repository, "getWorks").mockReturnValue(pending.promise);
+    renderApp(repository);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading Bible Works");
+    pending.resolve(WORKS);
+    await waitForInitialVerses();
+  });
+
+  it("shows Repository initialization failures explicitly", async () => {
+    renderApp(new SyntheticBibleRepository({ failStartup: true }));
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent("synthetic startup failure");
+  });
+
+  it("reports when no compatible Work is available", async () => {
+    renderApp(
+      new SyntheticBibleRepository({
+        works: [{ ...WORKS[0], compatibility: "unsupported" }],
+      }),
+    );
+    expect(
+      await screen.findByText(/No compatible 66-book/),
+    ).toBeTruthy();
+  });
+
+  it("loads actual Repository Books and Verses at absolute Chapter 998", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    expect(screen.getByLabelText("left Book")).toHaveValue("43");
+    expect(screen.getByLabelText("left Chapter")).toHaveValue("1");
+    expect(
+      screen.getAllByRole("option", { name: "Work One John" }),
+    ).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", {
+        name: "Verse 1: ONE John 1:1 actual text",
+      }),
+    ).toHaveLength(2);
+  });
+
+  it("updates requestedVerseNumber when an available Verse is selected", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 2: ONE John 1:2 actual text",
+      })[0],
+    );
+    expect(
+      await screen.findByRole("button", { name: /1176-n:.*verse 2 requested/i }),
+    ).toBeTruthy();
+    expect(
+      screen.getAllByRole("button", {
+        name: "Verse 2: ONE John 1:2 actual text",
+      })[0],
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps candidate order frozen", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    const rows = screen.getAllByRole("group", {
+      name: "Chapter candidates",
+    })[0];
+    expect(
+      Array.from(rows.querySelectorAll("button strong")).map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(["原位", "1176-n", "1162-n", "1190-n", "1200-n", "447+n"]);
+  });
+
+  it("maps 1010 + 1200-n to 190 and propagates Verse 3 unchanged", async () => {
+    const repository = new SyntheticBibleRepository();
+    renderApp(repository);
+    const baseInput = await screen.findByLabelText("left Absolute chapter");
+    fireEvent.change(baseInput, { target: { value: "1010" } });
+    const verseThree = await screen.findByRole("button", {
+      name: "Verse 3: ONE John 13:3 actual text",
+    });
+
+    fireEvent.click(verseThree);
+    fireEvent.click(
+      screen.getByRole("button", { name: /^1200-n:/ }),
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+    );
+    expect(
+      await screen.findByText("Verse 3 is unavailable in this Chapter."),
+    ).toBeTruthy();
+    expect(
+      repository.resolutionRequests.some(
+        (request) =>
+          request.workCode === "ONE" &&
+          request.absoluteChapterNumber === 190 &&
+          request.requestedVerseNumber === 3,
+      ),
+    ).toBe(true);
+    const targetVerseTwo = screen.getByRole("button", {
+      name: "Verse 2: ONE Joshua 3:2 actual text",
+    });
+    expect(targetVerseTwo).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("keeps a selected candidate transform live when the base Chapter changes", async () => {
+    renderApp();
+    const baseInput = await screen.findByLabelText("left Absolute chapter");
+    fireEvent.change(baseInput, { target: { value: "1000" } });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verse 3: ONE John 3:3 actual text",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+    );
+    expect(
+      screen.getByRole("button", { name: /^1190-n: absolute 190/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.change(baseInput, { target: { value: "1001" } });
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(189),
+    );
+    expect(
+      screen.getByRole("button", { name: /^1190-n: absolute 189/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", {
+        name: "Verse 3: ONE Joshua 2:3 actual text",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("clears the selected transform when the target is manually moved away", async () => {
+    renderApp();
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verse 3: ONE John 3:3 actual text",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+    );
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "191" },
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(191),
+    );
+    expect(
+      screen.getByRole("button", { name: /^1190-n:/ }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByRole("button", {
+        name: "Verse 1: ONE John 3:1 actual text",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("recomputes the active candidate from the unchanged physical base after swap", async () => {
+    renderApp();
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verse 3: ONE John 3:3 actual text",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "交换" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000),
+    );
+    expect(
+      screen.getByRole("button", { name: "left comparison base" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: /^1190-n: absolute 1000/ }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("selecting a Verse does not reload the Chapter Verse array", async () => {
+    const repository = new SyntheticBibleRepository();
+    const getVerses = vi.spyOn(repository, "getVerses");
+    renderApp(repository);
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 14: ONE John 4:14 actual text",
+    });
+    const callsBeforeSelection = getVerses.mock.calls.length;
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 14: ONE John 4:14 actual text",
+      })[0],
+    );
+    expect(getVerses).toHaveBeenCalledTimes(callsBeforeSelection);
+    expect(
+      screen.getAllByRole("button", {
+        name: "Verse 14: ONE John 4:14 actual text",
+      })[0],
+    ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("preserves each physical pane scroll position across repeated Verse selections", async () => {
+    renderApp();
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1001" },
+    });
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", {
+          name: "Verse 16: ONE John 4:16 actual text",
+        }),
+      ).toHaveLength(2),
+    );
+    const leftScroll = screen.getByLabelText(
+      "left Scripture passage",
+    ) as HTMLDivElement;
+    const rightScroll = screen.getByLabelText(
+      "right Scripture passage",
+    ) as HTMLDivElement;
+    leftScroll.scrollTop = 320;
+    rightScroll.scrollTop = 480;
+
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 16: ONE John 4:16 actual text",
+      })[0],
+    );
+    expect(
+      screen.getByLabelText("left Scripture passage"),
+    ).toBe(leftScroll);
+    expect(
+      screen.getByLabelText("right Scripture passage"),
+    ).toBe(rightScroll);
+    expect(leftScroll.scrollTop).toBe(320);
+    expect(rightScroll.scrollTop).toBe(480);
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 14: ONE John 4:14 actual text",
+      })[1],
+    );
+    expect(
+      screen.getByLabelText("left Scripture passage"),
+    ).toBe(leftScroll);
+    expect(
+      screen.getByLabelText("right Scripture passage"),
+    ).toBe(rightScroll);
+    expect(leftScroll.scrollTop).toBe(320);
+    expect(rightScroll.scrollTop).toBe(480);
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 14: ONE John 4:14 actual text",
+      })[0],
+    );
+    expect(
+      screen.getByLabelText("left Scripture passage"),
+    ).toBe(leftScroll);
+    expect(
+      screen.getByLabelText("right Scripture passage"),
+    ).toBe(rightScroll);
+    expect(leftScroll.scrollTop).toBe(320);
+    expect(rightScroll.scrollTop).toBe(480);
+  });
+
+  it("selects the exact target Verse when resolution is available", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    const verses = screen.getAllByRole("button", {
+      name: "Verse 1: ONE John 1:1 actual text",
+    });
+    fireEvent.click(verses[0]);
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", {
+          name: "Verse 1: ONE John 1:1 actual text",
+        })[0],
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
+  });
+
+  it("keeps Left and Right Work choices independent", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    fireEvent.change(screen.getByLabelText("right Work"), {
+      target: { value: "TWO" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: TWO John 1:1 actual text",
+    });
+    expect(screen.getByLabelText("left Work")).toHaveValue("ONE");
+    expect(screen.getByLabelText("right Work")).toHaveValue("TWO");
+  });
+
+  it("preserves canonical position and requested Verse when changing Work", async () => {
+    renderApp();
+    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
+      target: { value: "1010" },
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verse 3: ONE John 13:3 actual text",
+      }),
+    );
+    fireEvent.change(screen.getByLabelText("left Work"), {
+      target: { value: "TWO" },
+    });
+    expect(
+      await screen.findByRole("button", {
+        name: "Verse 1: TWO John 13:1 actual text",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1010);
+    expect(
+      screen.getByRole("button", { name: /1200-n:.*verse 3 requested/i }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("right Work")).toHaveValue("ONE");
+  });
+
+  it("discards stale Verse reads after newer navigation", async () => {
+    const delayed = deferred<readonly Verse[]>();
+    const repository = new SyntheticBibleRepository({
+      beforeVerseRead: (absolute) => (absolute === 1010 ? delayed.promise : null),
+    });
+    renderApp(repository);
+    await waitForInitialVerses();
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: "Verse 3: ONE John 1:3 actual text",
+      })[0],
+    );
+    const input = await screen.findByLabelText("left Absolute chapter");
+    fireEvent.change(input, { target: { value: "1010" } });
+    await waitFor(() =>
+      expect(repository.resolutionRequests.some((request) => request.absoluteChapterNumber === 1010)).toBe(true),
+    );
+    fireEvent.change(input, { target: { value: "998" } });
+    await waitForInitialVerses();
+    delayed.resolve(makeVerses("ONE", 1010, [1, 2, 3]));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
+    );
+    expect(screen.queryByText("ONE John 13:1 actual text")).toBeNull();
+  });
+
+  it("renders a Repository read failure instead of an empty successful passage", async () => {
+    const repository = new SyntheticBibleRepository();
+    vi.spyOn(repository, "getVerses").mockRejectedValue(
+      new Error("synthetic verse read failure"),
+    );
+    renderApp(repository);
+    const alerts = await screen.findAllByRole("alert");
+    expect(
+      alerts.some((alert) =>
+        alert.textContent?.includes("synthetic verse read failure"),
+      ),
+    ).toBe(true);
+    expect(
+      screen.queryByText("No Verses are recorded for this Chapter."),
+    ).toBeNull();
+  });
+
+  it("shows Chapter unavailability distinctly", async () => {
+    renderApp(new SyntheticBibleRepository({ missingChapters: [998] }));
+    expect(
+      (await screen.findAllByText("This Chapter is unavailable.")).length,
+    ).toBe(2);
+  });
+
+  it("keeps the physical Right side as base after swap", async () => {
+    renderApp();
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    const rightChapterBeforeSwap = (
+      screen.getByLabelText("right Absolute chapter") as HTMLInputElement
+    ).value;
+    fireEvent.click(screen.getByRole("button", { name: "交换" }));
+    expect(
+      screen.getByRole("button", { name: "right comparison base" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: /^1200-n:/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(202),
+    );
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
+      Number(rightChapterBeforeSwap),
+    );
+  });
+
+  it("rejects an invalid absolute Chapter without normalizing it", async () => {
+    renderApp();
+    const input = await screen.findByLabelText("left Absolute chapter");
+    fireEvent.change(input, { target: { value: "1190" } });
+    expect(
+      (await screen.findAllByRole("alert")).some((alert) =>
+        alert.textContent?.includes(
+          "Absolute chapter must be an integer between 1 and 1189.",
+        ),
+      ),
+    ).toBe(true);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1190);
+  });
+});

@@ -2,7 +2,7 @@
 
 ## Current Version
 
-V0.4-E
+V0.4-F
 
 Completed and frozen:
 
@@ -13,13 +13,7 @@ Completed and frozen:
 - V0.4-A BibleRepository Contract
 - V0.4-B Legacy Content SHA-256 Verification
 - V0.4-C AloudBiblesReader
-
-Current phase:
-
 - V0.4-D AloudBiblesRepository
-
-Planned next phases:
-
 - V0.4-E Real Legacy SQLite / File Platform Adapter
 - V0.4-F Repository UI Wiring
 
@@ -69,6 +63,9 @@ Platform implementations may depend on Core ports.
 
 Core MUST NOT depend on Platform implementations.
 
+Presentation components MUST NOT know physical Scripture storage
+details.
+
 ---
 
 # Project Structure
@@ -86,8 +83,10 @@ src/
 │
 ├── platform/
 │   ├── aloudbibles/
+│   ├── browser/
 │   ├── crypto/
 │   ├── encoding/
+│   ├── files/
 │   ├── sqlite/
 │   ├── memory/
 │   └── capacitor/
@@ -123,12 +122,15 @@ These domain objects MUST NOT depend on:
 - React
 - Capacitor
 - SQLite
+- SQL.js
 - browser APIs
 - Android APIs
 - iOS APIs
 - database cursors
 - legacy byte offsets
 - legacy character offsets
+- filesystem handles
+- SHA implementations
 
 ---
 
@@ -140,8 +142,8 @@ V0.x Scripture research mode supports only the standard:
 - 1189 chapters
 - absoluteChapterNumber = 1..1189
 
-This is the only chapter coordinate system supported by the
-current research model.
+This is the only chapter coordinate system supported by the current
+research model.
 
 Non-standard book/chapter structures are unsupported.
 
@@ -299,7 +301,7 @@ Never derive absoluteChapterNumber from:
 - legacy `_id`
 - array index
 - versesOffset
-- chapters row position
+- chapter row position
 
 ---
 
@@ -494,11 +496,15 @@ Do not:
 - silently substitute another verse
 - infer verse availability from UI sample data
 
-Actual verse availability is determined by BibleRepository from
+Actual verse availability is determined by BibleRepository using
 authoritative Work data.
 
-If the requested verse does not exist in a valid target Chapter,
-preserve the requested verse number and report verse-unavailable.
+If the requested Verse does not exist in a valid target Chapter:
+
+- preserve requestedVerseNumber;
+- report verse-unavailable;
+- do not select another Verse;
+- do not clamp to the last Verse.
 
 ---
 
@@ -536,17 +542,17 @@ V0.x compatibility states are:
 - 66/1189
 - unsupported
 
-Physical storage identity does not belong in BibleWork.
+Physical storage identity does not define canonical BibleWork
+identity.
 
-Do not put:
+Do not use physical storage identity for:
 
-- SHA-256
-- legacy byte offsets
-- legacy character offsets
-- physical file handles
-- SQL cursors
+- canonical coordinates
+- Work selection
+- transform calculations
 
-into BibleWork.
+Do not put legacy physical storage concerns into new Scripture domain
+logic.
 
 ---
 
@@ -596,7 +602,7 @@ A standard Work may resolve that coordinate independently:
 
 CUVS + book 43 + chapter 1
 CUVT + book 43 + chapter 1
-KJV  + book 43 + chapter 1
+KJV + book 43 + chapter 1
 
 The transform system works on canonical absolute chapter coordinates.
 
@@ -604,6 +610,8 @@ The selected Work determines which text is retrieved at that
 coordinate.
 
 Do not duplicate transform logic per translation.
+
+Each UI pane owns an independent workCode.
 
 ---
 
@@ -617,9 +625,13 @@ Do not confuse:
 
 - missing Scripture
 - present Scripture with empty text
+- Repository read failure
 
 Repository availability states must remain explicit where the
 BibleRepository contract defines them.
+
+Infrastructure failures must not be converted into normal Scripture
+absence.
 
 ---
 
@@ -693,12 +705,10 @@ BibleRepository is a Core abstraction.
 
 Implementations belong below the Core boundary.
 
-Current implementations/adapters may include:
+Current implementations/adapters include:
 
 - InMemoryBibleRepository
 - AloudBiblesRepository
-
-Future implementations may include other persistence adapters.
 
 Dependency direction:
 
@@ -714,10 +724,19 @@ BibleRepository MUST NOT depend on:
 
 - concrete SQLite implementation
 - AloudBiblesRepository
+- SQL.js
 - browser APIs
+- File System Access API
 - Capacitor APIs
 
-UI components MUST NOT execute SQL or interpret legacy offsets.
+UI components MUST NOT:
+
+- execute SQL
+- interpret legacy offsets
+- instantiate AloudBiblesReader
+- instantiate SQL.js
+- calculate SHA-256
+- inspect legacy records
 
 Scripture domain objects MUST NOT know that SQLite exists.
 
@@ -740,7 +759,7 @@ It supports retrieval of:
 Do not add write/update/delete behavior unless explicitly approved in
 a later phase.
 
-VerseResolution must distinguish normal availability states such as:
+VerseResolution distinguishes:
 
 - available
 - verse-unavailable
@@ -753,28 +772,30 @@ generic failure.
 
 requestedVerseNumber must never be silently clamped.
 
+Repository infrastructure failures remain distinct from normal
+availability results.
+
 ---
 
 # Persistence
 
-SQLite remains the primary structured metadata/index persistence
-technology for the current legacy Scripture source.
+SQLite remains the structured metadata/index technology for the
+current legacy Scripture source.
 
-The current V0.4 path directly reuses the legacy:
+The V0.4 architecture directly reuses:
 
 SQLite metadata/index
 +
 continuous Scripture content file
++
+content identity manifest
 
-through Repository and Reader boundaries.
+through Platform, Reader, and Repository boundaries.
 
-Do NOT create a new materialized Scripture SQLite database during
-V0.4-D unless explicitly approved.
+Do NOT create a new materialized Scripture database unless explicitly
+approved in a later phase.
 
 SQLite-specific code belongs to Platform.
-
-Future research persistence may also use SQLite behind repository or
-persistence boundaries.
 
 Do not expose SQL rows or database cursors directly as Scripture
 domain objects.
@@ -818,17 +839,17 @@ The SQLite database contains:
 - sections
 - verses
 
-The Work identifies the associated:
+The Work identifies:
 
 - content file
 - charset
 
-For CUVS:
+For the approved CUVS baseline:
 
 content = CUVS.txt
 charset = utf-8
 
-Verse records contain both:
+Verse records contain:
 
 - byte offsets/ranges
 - character offsets/ranges
@@ -854,6 +875,7 @@ Read authoritative metadata from the legacy source, including:
 - Work metadata
 - Book title
 - Book abbreviation
+- hierarchy
 - structural indexes
 - Verse storage indexes
 
@@ -894,6 +916,12 @@ sectionCount
 verseCount
 → BibleWork.verseCount
 
+bLength
+→ LegacyWorkRecord.byteLength
+
+length
+→ LegacyWorkRecord.characterLength
+
 Legacy Book:
 
 _id
@@ -923,6 +951,12 @@ sectionCount
 verseCount
 → verseCount
 
+bStart / bLength
+→ legacy byte range
+
+cStart / length
+→ legacy character range
+
 Legacy Chapter:
 
 _id
@@ -937,6 +971,12 @@ chapter
 canonical absolute chapter
 → book.chaptersOffset + chapter
 
+bStart / bLength
+→ legacy byte range
+
+cStart / length
+→ legacy character range
+
 Legacy Section:
 
 _id
@@ -950,6 +990,8 @@ section
 
 title
 → title
+
+Section has no byte/character range in the confirmed legacy schema.
 
 Legacy Verse:
 
@@ -1033,6 +1075,69 @@ SHA-256 does NOT provide:
 - authorship proof
 - copyright protection
 - theological correctness
+
+---
+
+# Content Identity Manifest
+
+The V0.4-E sidecar manifest uses the frozen format:
+
+{
+  "format": "AloudBiblesContentIdentity",
+  "version": 1,
+  "works": {
+    "<content-file-name>": {
+      "fileName": "<content-file-name>",
+      "byteLength": 0,
+      "hashAlgorithm": "SHA-256",
+      "sha256": "<64 lowercase hexadecimal characters>"
+    }
+  }
+}
+
+For each Work:
+
+manifest works key
+==
+entry.fileName
+==
+LegacyWorkRecord.content
+
+The manifest contains content identity only.
+
+Do not put into the manifest:
+
+- characterLength
+- bookCount
+- chapterCount
+- verseCount
+- canonical coordinates
+- legacy offsets
+- research metadata
+
+Authority boundaries:
+
+Legacy SQLite
+= legacy metadata, hierarchy, counts, offsets,
+  Work byteLength and characterLength
+
+Manifest
+= expected physical content identity
+
+Content file
+= actual raw content bytes
+
+Before opening a Work require:
+
+Legacy SQLite byteLength
+==
+manifest byteLength
+==
+actual content byteLength
+
+followed by SHA-256 verification.
+
+Do not silently repair a mismatch.
 
 ---
 
@@ -1132,7 +1237,7 @@ A failed Work must not be partially exposed.
 
 Failure of one Work must not corrupt or hide another valid Work.
 
-Repository lifecycle for V0.4-D:
+Repository lifecycle:
 
 source instance
 ↓
@@ -1153,27 +1258,161 @@ instance and content identity are treated as immutable.
 
 Books and Chapters may be mapped/cached after successful Work opening.
 
-Verse text should remain lazy and be extracted through
-AloudBiblesReader when required.
+Verse text remains lazy and is extracted through AloudBiblesReader
+when required.
 
-getBooks must return canonical bookNumber order.
+getBooks returns canonical bookNumber order.
 
-getVerses must return canonical verseNumber order.
+getVerses returns canonical verseNumber order.
 
-getChapterByAbsoluteNumber must use the existing Core locator.
+getChapterByAbsoluteNumber uses the existing Core locator.
 
 Repository implementations must not create a competing absolute
 chapter map.
 
 ---
 
+# V0.4-E Real Legacy SQLite / File Platform Adapter
+
+V0.4-E is frozen.
+
+The physical source chain is:
+
+Physical SQLite
++
+Physical content file
++
+Content identity manifest
+↓
+SqliteAloudBiblesRepositorySource
+↓
+AloudBiblesRepository
+↓
+BibleRepository
+
+SQL.js is used as the current browser-compatible SQLite engine.
+
+SQL.js and WASM concerns remain in Platform.
+
+Core must not import SQL.js.
+
+RawByteFileReader provides exact Uint8Array data.
+
+TXT/content reads MUST NOT:
+
+- normalize line endings
+- remove BOM
+- trim content
+- decode and re-encode content
+- alter raw bytes before verification
+
+The SQL adapter:
+
+- maps physical rows to frozen Legacy record types;
+- uses legacy `_id` only as storage identity;
+- does not calculate canonical coordinates;
+- does not decode Scripture;
+- does not calculate transforms;
+- does not repair source records.
+
+Legacy `sectionCount`:
+
+- integer values including 0 are accepted;
+- NULL is rejected explicitly;
+- NULL must not be silently converted to 0.
+
+SQL.js database resources must be explicitly disposable by the owning
+Platform lifecycle.
+
+Production browser-targeted Platform source code MUST NOT import Node
+filesystem modules.
+
+Node filesystem access is test-only unless a later platform phase
+explicitly approves otherwise.
+
+---
+
+# CUVS Legacy Baseline v1
+
+The first approved real legacy dataset is:
+
+CUVS Legacy Baseline v1
+
+Local Windows application data location:
+
+C:\Users\cruis\AppData\Local\BibleResearch\data\CUVS Legacy Baseline v1
+
+This physical path is Platform/runtime configuration.
+
+It MUST NOT appear in:
+
+- Core
+- Scripture domain objects
+- transform logic
+- React presentation components
+
+The baseline directory contains:
+
+- CUVS.db
+- CUVS.txt
+- bibles.json
+- CUVS.manifest.json
+
+CUVS.txt frozen content identity:
+
+byteLength:
+
+3159350
+
+SHA-256:
+
+55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3
+
+Original immutable baseline archive SHA-256:
+
+a26e6ed32330af7be15dca3e47381686fa5dd36bd59fc69e80c782bce16e7838
+
+Observed and verified CUVS structure:
+
+- 66 Books
+- 1189 Chapters
+- 0 Sections
+- 31100 Verses
+
+The baseline passed:
+
+- schema mapping audit
+- raw byte-length validation
+- SHA-256 validation
+- canonical Book order validation
+- chaptersOffset validation
+- strict Reader open
+- byte/character extraction cross-checks
+- physical Repository integration
+- one-byte mutation rejection
+
+This baseline is a project-approved content identity baseline.
+
+It is not:
+
+- an external digital signature
+- proof of authorship
+- DRM
+- independent third-party textual certification
+
+Do not modify the baseline files in place.
+
+Mutation tests must operate only on temporary copies.
+
+---
+
 # V0.4 Scripture Data Access
 
-The current V0.4 architecture reuses the verified legacy AloudBibles
-SQLite-index + continuous-content-file model directly through the
+The current architecture reuses verified legacy AloudBibles
+SQLite-index + continuous-content-file data directly through the
 BibleRepository boundary.
 
-Current pipeline:
+Pipeline:
 
 Legacy AloudBibles Data
 ↓
@@ -1195,9 +1434,6 @@ domain objects.
 The UI and research layers operate only through canonical Scripture
 and Repository abstractions.
 
-A future materialized SQLite import pipeline may be added if required,
-but it is not part of the current V0.4-D path.
-
 Do not introduce:
 
 - ImportedBible
@@ -1205,6 +1441,861 @@ Do not introduce:
 - new materialized Scripture database
 
 unless explicitly approved in a later phase.
+
+---
+
+# V0.4-F Repository UI Wiring
+
+V0.4-F is frozen.
+
+Its responsibility is:
+
+BibleRepository
+↓
+Application state
+↓
+existing dual-pane Scripture UI
+
+V0.4-F MUST NOT redesign the frozen Data, Reader, Repository, or
+canonical-coordinate layers.
+
+## Frozen V0.4-F Acceptance Invariants
+
+A selected candidate relationship is live:
+
+target = T(base)
+
+When the base Chapter changes while a candidate transform is active,
+the target follows the same transform automatically.
+
+Manually navigating the target away from the selected candidate result
+clears the active candidate relationship.
+
+"Shown in target" may appear only when the actual target canonical
+Chapter matches the selected candidate target.
+
+The comparison base belongs to a physical side:
+
+- Left remains Left.
+- Right remains Right.
+
+Swap exchanges pane content but does not exchange baseSide. After swap,
+candidate rows are calculated from the new content occupying the
+physical base pane.
+
+Selecting a Verse within the same loaded Chapter does not reload the
+Chapter or Verse array. Verse selection within that Chapter preserves
+the physical pane's scroll position.
+
+Keep these concepts distinct:
+
+- requestedVerseNumber
+- selected available Verse
+
+Candidate navigation propagates requestedVerseNumber unchanged.
+Unavailable requested Verses are never clamped.
+
+Repository-backed actual Verse data is the production Scripture source.
+
+## Frozen V0.4-F Presentation Refinement
+
+The approved V0.4-F presentation refinement is implemented.
+
+Presentation semantics:
+
+Warm visual treatment
+=
+physical Base / active research input
+
+Cool visual treatment
+=
+physical Target / resolved comparison output
+
+Green candidate indicator
+=
+selected candidate relationship currently matches the actual target
+
+Scripture display uses reduced vertical spacing and a more compact
+line-height while preserving readability.
+
+Verse numbers remain visually secondary to Scripture text.
+
+Base and Target selected Verses may use different presentation colors
+to make comparison direction visually explicit.
+
+Presentation styling MUST follow existing frozen state.
+
+CSS MUST NOT create or infer:
+
+- Base state;
+- Target state;
+- candidate relationship;
+- Verse availability;
+- Scripture coordinates.
+
+Presentation changes MUST NOT alter:
+
+- target = T(base);
+- physical baseSide semantics;
+- swap behavior;
+- requestedVerseNumber;
+- selected Verse;
+- Repository reads;
+- same-Chapter Verse selection behavior;
+- scroll preservation;
+- stale-request protection.
+
+---
+
+# Repository Injection
+
+App receives BibleRepository by dependency injection.
+
+Presentation components MUST NOT construct:
+
+- SqliteAloudBiblesRepositorySource
+- AloudBiblesRepository
+- AloudBiblesReader
+- LegacyContentVerifier
+- SHA providers
+- charset decoders
+- SQL.js runtime
+
+Concrete Platform composition belongs outside App presentation logic.
+
+The browser composition helper must use a Work-neutral name such as:
+
+createBrowserBibleRepositoryRuntime
+
+Do not define the architecture around CUVS specifically.
+
+CUVS Legacy Baseline v1 is the first real dataset, not the definition
+of the Repository architecture.
+
+---
+
+# Browser Repository Composition
+
+For the Browser/PWA target:
+
+main.tsx
+↓
+browser startup/composition
+↓
+createBrowserBibleRepositoryRuntime
+↓
+BibleRepository
+↓
+App
+
+Browser repository composition may depend on:
+
+- browser directory/file handles
+- RawByteFileReader implementation
+- SqliteAloudBiblesRepositorySource
+- AloudBiblesRepository
+- AloudBiblesReader
+- crypto implementation
+- charset decoder implementation
+
+React presentation components must not depend on these concrete
+Platform components.
+
+---
+
+# Browser Local Data Access
+
+A browser/PWA cannot assume arbitrary access to a Windows absolute
+filesystem path.
+
+Browser local package access must occur through an approved browser
+Platform mechanism.
+
+For V0.4-F:
+
+- directory selection must be initiated by a user action;
+- browser file access belongs under src/platform/browser/;
+- selected files are read as raw bytes;
+- presentation components do not interpret file handles;
+- unsupported browser access produces an explicit startup error;
+- do not silently fall back to demo Scripture;
+
+## Frozen Browser Startup Refinement
+
+The browser startup refinement is accepted and frozen.
+
+The browser may remember the last successfully opened
+FileSystemDirectoryHandle using browser Platform persistence such as
+IndexedDB.
+
+The persisted value represents:
+
+"where the previously approved Scripture package can be accessed"
+
+It does NOT represent:
+
+"this Scripture package is permanently trusted"
+
+Do not persist an absolute Windows filesystem path as the filesystem
+access mechanism.
+
+Startup sequence:
+
+stored directory handle exists?
+↓
+no
+→ require user-initiated directory selection
+
+yes
+↓
+check current permission
+↓
+permission available
+→ reopen package
+→ repeat complete data-integrity validation
+
+permission requires user activation
+→ present explicit reopen action
+→ request permission only from the user's action
+
+permission denied / directory missing / inaccessible
+→ present explicit recovery state
+→ allow another directory to be selected
+
+After every restoration from a remembered directory handle, repeat the
+complete frozen validation pipeline:
+
+directory handle
+↓
+physical SQLite
++
+content file
++
+identity manifest
+↓
+three-way byte-length validation
+↓
+SHA-256 verification
+↓
+strict Reader validation
+↓
+AloudBiblesRepository
+↓
+BibleRepository
+↓
+UI
+
+A remembered directory handle MUST NOT bypass:
+
+- physical file reading;
+- byte-length validation;
+- SHA-256 verification;
+- Reader validation;
+- Repository Work validation.
+
+Never cache:
+
+"verified forever"
+
+If the content file changes after a successful session, the next
+Repository open must detect the changed bytes and reject the Work.
+
+After a newly selected directory successfully opens a verified
+Repository, that directory handle may replace the previously remembered
+handle.
+
+A newly selected invalid directory MUST NOT silently become the trusted
+remembered source.
+
+Browser startup persistence belongs under Platform/browser.
+
+React presentation and Core must not implement IndexedDB persistence
+directly.
+
+This refinement does not change the frozen V0.4-F pane, candidate,
+Verse, swap, scroll, or canonical-coordinate state machine.
+
+The currently approved Windows path remains useful to the user for
+selecting the baseline directory, but it is not a React or Core
+constant.
+
+Future Capacitor file access is separate and must not be constrained by
+the browser directory implementation.
+
+---
+
+# Legacy Content Mutation Rejection Acceptance
+
+Real browser and physical-file mutation rejection has been accepted.
+
+The approved CUVS baseline content identity remains:
+
+fileName:
+
+CUVS.txt
+
+byteLength:
+
+3159350
+
+SHA-256:
+
+55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3
+
+A mutation acceptance test used an isolated temporary copy of the
+approved package.
+
+Test mutation:
+
+- exactly one CUVS.txt byte was changed;
+- total byte length remained 3159350;
+- SQLite metadata was unchanged;
+- manifest identity was unchanged.
+
+The mutated content SHA-256 became:
+
+f562b5e8783043019e182e4b04128de4d9daad1afbcdb3bfca143aebd84de4b7
+
+Therefore:
+
+SQLite works.bLength
+==
+manifest byteLength
+==
+actual content byteLength
+
+still passed.
+
+SHA-256 verification then detected the changed content and rejected the
+Work.
+
+Acceptance result:
+
+MUTATION REJECTION ACCEPTANCE: PASS
+
+Frozen behavior:
+
+same length
++
+different raw bytes
+↓
+SHA-256 mismatch
+↓
+content-verification failure
+↓
+Work MUST NOT be exposed
+↓
+Scripture MUST NOT open from that Work
+
+The application MUST NOT:
+
+- display Scripture from the rejected Work;
+- use stale previously loaded Scripture as if it belonged to the
+  rejected package;
+- fall back to demo Scripture;
+- regenerate the manifest automatically;
+- update the expected digest automatically;
+- rebuild offsets automatically;
+- normalize or repair the changed text.
+
+Recovery must remain available through selection or restoration of a
+valid package.
+
+After the mutation test, the approved permanent baseline was verified
+again as:
+
+byteLength:
+
+3159350
+
+SHA-256:
+
+55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3
+
+The temporary mutated package was deleted after testing.
+
+Mutation tests MUST always operate on temporary copies.
+
+Never mutate the approved baseline in place.
+
+This acceptance proves change detection relative to the frozen content
+identity.
+
+It does NOT provide:
+
+- external textual certification;
+- authorship proof;
+- digital-signature authenticity;
+- DRM.
+
+---
+
+# Repository UI Lifecycle
+
+UI/application Repository lifecycle states include:
+
+- loading
+- ready
+- failed
+- no-compatible-work
+
+Repository initialization failures must not render as:
+
+- empty Scripture
+- empty Verse array
+- verse-unavailable
+- chapter-unavailable
+
+Infrastructure/read failure remains distinct from normal content
+availability.
+
+Repository lifecycle/disposal remains owned by the composition root.
+
+Do not add lifecycle methods to BibleRepository merely for UI
+convenience.
+
+---
+
+# Work Selection UI
+
+Each physical pane owns an independent workCode.
+
+Example:
+
+Left:
+workCode = CUVS
+
+Right:
+workCode = CUVS
+
+or, later:
+
+Left:
+workCode = CUVS
+
+Right:
+workCode = another compatible Work
+
+Canonical Scripture coordinates remain independent of Work.
+
+Changing a Work should preserve when possible:
+
+- absoluteChapterNumber
+- bookNumber
+- chapterNumber
+- requestedVerseNumber
+
+Do not reset to Genesis merely because the Work changes.
+
+Do not silently substitute another Work when a selected Work is
+unavailable.
+
+When only one compatible Work exists, both panes may initially select
+that Work returned by BibleRepository.
+
+Do not hard-code CUVS as Scripture content in React.
+
+---
+
+# Repository-backed Book Selection
+
+Book selectors load Books through:
+
+BibleRepository.getBooks(workCode)
+
+Book UI data comes from returned Book objects.
+
+React MUST NOT maintain a duplicate Book title or abbreviation table
+for Repository-backed display.
+
+Book selection remains canonical by bookNumber.
+
+---
+
+# Repository-backed Chapter Selection
+
+Canonical navigation remains:
+
+Book + Chapter
+⇄
+absoluteChapterNumber
+
+Core coordinate helpers remain authoritative.
+
+After canonical navigation, obtain Work-specific Chapter data through
+BibleRepository.
+
+UI MUST NOT use:
+
+- storageId
+- SQLite row position
+- legacy chapter IDs
+
+for canonical navigation.
+
+---
+
+# Repository-backed Verse Rendering
+
+The production UI MUST NOT use fixed/sample Scripture Verse data.
+
+For the selected pane:
+
+workCode
++
+bookNumber
++
+chapterNumber
+↓
+BibleRepository.getVerses(...)
+↓
+actual Verse[]
+
+Render only actual Verse objects returned by BibleRepository.
+
+Do not:
+
+- manufacture Verse rows
+- assume five Verses per Chapter
+- infer verseCount from demo fixtures
+- use SAMPLE_VERSES as production fallback
+
+Synthetic Verse data remains acceptable only inside tests.
+
+---
+
+# Requested Verse vs Available Selected Verse
+
+Keep these concepts distinct:
+
+requestedVerseNumber
+
+and:
+
+actual available selected Verse
+
+When a user selects an available Verse:
+
+requestedVerseNumber
+=
+selected Verse number
+
+When candidate navigation propagates a Verse request:
+
+requestedVerseNumber remains unchanged.
+
+If the requested Verse is unavailable:
+
+- preserve requestedVerseNumber;
+- do not select another Verse;
+- do not clamp;
+- display explicit unavailable state.
+
+---
+
+# VerseResolution UI Integration
+
+Authoritative Verse availability comes from BibleRepository.
+
+For a target request:
+
+BibleRepository.resolveVerse({
+  workCode,
+  absoluteChapterNumber,
+  requestedVerseNumber
+})
+
+Handle states explicitly.
+
+## available
+
+- display Chapter;
+- render actual Verses;
+- highlight/select the exact requested Verse.
+
+## verse-unavailable
+
+- display the actual Chapter and available Verses;
+- preserve requestedVerseNumber;
+- display explicit unavailable notification;
+- highlight no substitute Verse.
+
+## chapter-unavailable
+
+- display explicit Chapter-unavailable state;
+- do not convert it into an empty successful Chapter.
+
+## work-unavailable
+
+- display explicit Work-unavailable state;
+- do not automatically substitute another Work.
+
+## invalid-request
+
+- display validation feedback;
+- do not clamp coordinates or Verse numbers.
+
+Repository/read exceptions:
+
+- display an infrastructure/read failure;
+- do not convert the failure into a normal availability status.
+
+---
+
+# Candidate Navigation with Real Scripture
+
+Candidate Panel order remains exactly:
+
+- 原位
+- 1176-n
+- 1162-n
+- 1190-n
+- 1200-n
+- 447+n
+
+Candidate generation depends only on:
+
+- physical base side
+- base canonical absoluteChapterNumber
+
+Candidate generation does not depend on:
+
+- target Work
+- target Verse availability
+- legacy storage
+
+When a candidate is selected:
+
+base canonical absolute chapter
+↓
+existing Core transform
+↓
+target canonical absolute chapter
+↓
+existing Core locator
+↓
+target Book + Chapter
+↓
+target pane's workCode
+↓
+BibleRepository
+↓
+actual Scripture
+
+The base requestedVerseNumber propagates unchanged to the target pane.
+
+Required example:
+
+Base:
+John 13:3
+absoluteChapterNumber = 1010
+
+Select:
+
+1200-n
+
+Target canonical Chapter:
+
+Joshua 3
+absoluteChapterNumber = 190
+
+Target requestedVerseNumber:
+
+3
+
+BibleRepository determines whether Verse 3 exists in the target Work.
+
+---
+
+# Dual Pane State
+
+Each physical pane independently owns:
+
+- workCode
+- bookNumber
+- chapterNumber
+- absoluteChapterNumber
+- editable absolute chapter input state
+- requestedVerseNumber
+- actual selected Verse when available
+- loaded Books
+- loaded Chapter metadata
+- loaded Verses
+- loading state
+- availability state
+- validation state
+- infrastructure/read error state
+
+One pane must not overwrite the other pane's Repository state.
+
+Candidate navigation intentionally changes only the target pane's
+canonical position and propagated requested Verse.
+
+---
+
+# Base Side Semantics
+
+Base remains the physical side:
+
+- Left
+- Right
+
+Candidate selection does not change the base side.
+
+Changing the target pane manually does not change the candidate list.
+
+Swap behavior must preserve physical-side base semantics.
+
+After swap-triggered state changes, pending stale asynchronous results
+must not overwrite the newly swapped state.
+
+---
+
+# Asynchronous Loading and Stale Results
+
+Each physical pane must protect against stale asynchronous Repository
+results.
+
+Use a small deterministic mechanism such as a monotonically increasing
+request/version token per pane.
+
+Example:
+
+request Chapter 10
+↓
+request Chapter 11
+↓
+request Chapter 12
+
+If Chapter 10 or 11 completes after Chapter 12 was requested:
+
+discard stale result
+
+Only the latest request may update that physical pane.
+
+Changing Work, Chapter, absolute Chapter, or performing a relevant swap
+must invalidate obsolete requests.
+
+Do not add a large state-management dependency solely for this.
+
+---
+
+# UI Error and Loading States
+
+Keep these presentation states distinct:
+
+- Repository startup/loading
+- Repository startup failure
+- no compatible Work
+- Work loading
+- Work unavailable
+- Chapter loading
+- Chapter unavailable
+- Verse unavailable
+- Scripture read/infrastructure failure
+- invalid canonical input
+- ready Scripture
+
+Do not represent infrastructure error as:
+
+[]
+
+Do not represent absent Verse as infrastructure failure.
+
+Do not represent unavailable requested Verse as another selected Verse.
+
+---
+
+# Full Candidate Chapter Panel
+
+One physical pane is the active comparison base:
+
+- Left
+- Right
+
+The selected base pane supplies absoluteChapterNumber n.
+
+The panel displays in stable order:
+
+- 原位
+- 1176-n
+- 1162-n
+- 1190-n
+- 1200-n
+- 447+n
+
+原位 is a UI comparison option only.
+
+It is not:
+
+- CandidateTransformLabel
+- a Transform Graph edge
+- a mathematical transform formula
+
+When the base side is Left, candidate selection navigates Right.
+
+When the base side is Right, candidate selection navigates Left.
+
+Candidate selection must not automatically change the base side.
+
+Candidate calculations must reuse Core.
+
+React must not duplicate transform formulas or canonical lookup logic.
+
+Candidate controls must remain keyboard accessible.
+
+---
+
+# Transform Graph Core
+
+Transform Graph represents repeated mechanical application of the
+frozen candidate chapter transforms.
+
+Node identity is determined by:
+
+absoluteChapterNumber
+
+Edge identity contains:
+
+- source node
+- exact transform label
+- target node
+
+Graph logic must reuse the existing frozen candidate transform
+implementation.
+
+Do not copy transform formulas into Transform Graph.
+
+Graph analysis may identify:
+
+- paths
+- cycles
+- convergences
+- repeated nodes
+- frontier nodes
+
+Graph analysis is bounded by configured limits such as:
+
+- maxDepth
+- maxPaths
+
+A bounded analysis result is not a claim of global mathematical
+completeness.
+
+Transform Graph must not contain theological interpretation.
+
+Nested Transform Hypothesis remains:
+
+Status: CANDIDATE
+
+Do not label cycles or convergences as:
+
+- wheel
+- wheel within wheel
+- direction
+- judgment
+
+unless explicitly approved after independent evidence.
 
 ---
 
@@ -1360,59 +2451,6 @@ Do not introduce Bible-specific rules into DeepDelta.
 
 ---
 
-# Transform Graph Core
-
-Transform Graph represents repeated mechanical application of the
-frozen candidate chapter transforms.
-
-Node identity is determined by:
-
-absoluteChapterNumber
-
-Edge identity contains:
-
-- source node
-- exact transform label
-- target node
-
-Graph logic must reuse the existing frozen candidate transform
-implementation.
-
-Do not copy transform formulas into Transform Graph.
-
-Graph analysis may identify:
-
-- paths
-- cycles
-- convergences
-- repeated nodes
-- frontier nodes
-
-Graph analysis is bounded by configured limits such as:
-
-- maxDepth
-- maxPaths
-
-A bounded analysis result is not a claim of global mathematical
-completeness.
-
-Transform Graph must not contain theological interpretation.
-
-Nested Transform Hypothesis remains:
-
-Status: CANDIDATE
-
-Do not label cycles or convergences as:
-
-- wheel
-- wheel within wheel
-- direction
-- judgment
-
-unless explicitly approved after independent evidence.
-
----
-
 # Platform Rules
 
 Windows target:
@@ -1429,15 +2467,22 @@ Platform-specific code belongs under:
 
 src/platform/
 
+Browser-specific code belongs under:
+
+src/platform/browser/
+
 Capacitor-specific code belongs under:
 
 src/platform/capacitor/
 
-Core must run without Capacitor.
+Core must run without Browser or Capacitor APIs.
 
 Platform adapters may implement Core ports.
 
 Core MUST NOT import Platform adapters.
+
+Production browser Platform code MUST NOT depend on Node filesystem
+modules.
 
 ---
 
@@ -1452,7 +2497,9 @@ UI may display:
 - Book selector
 - Chapter selector
 - absolute chapter input
+- actual Verses
 - candidate chapter panel
+- availability/error status
 
 UI must delegate coordinate calculations to Core.
 
@@ -1463,71 +2510,9 @@ UI MUST NOT contain independent copies of:
 - canonical lookup logic
 - SQL queries
 - legacy byte/character offset logic
-
----
-
-# Absolute Chapter UI
-
-Each comparison pane may expose:
-
-Absolute Chapter:
-[n]
-
-Changing absolute chapter synchronizes:
-
-- selected Book
-- selected Chapter
-
-Changing Book or Chapter synchronizes:
-
-- absoluteChapterNumber
-
-Invalid absolute chapter input must produce validation feedback.
-
-Do not silently clamp invalid values.
-
----
-
-# Full Candidate Chapter Panel
-
-One physical pane is the active comparison base:
-
-- Left
-- Right
-
-The selected base pane supplies absoluteChapterNumber n.
-
-The panel displays in stable order:
-
-- 原位
-- 1176-n
-- 1162-n
-- 1190-n
-- 1200-n
-- 447+n
-
-原位 is a UI comparison option only.
-
-It is not:
-
-- CandidateTransformLabel
-- a Transform Graph edge
-- a mathematical transform formula
-
-When the base side is Left, candidate selection navigates Right.
-
-When the base side is Right, candidate selection navigates Left.
-
-Candidate selection must not automatically change the base side.
-
-The base refers to the physical pane.
-
-Changing only the target pane does not alter the candidate list.
-
-Candidate calculations must reuse Core.
-
-React must not duplicate transform formulas or canonical lookup
-logic.
+- SHA-256 logic
+- charset decoding
+- SQL.js initialization
 
 ---
 
@@ -1585,13 +2570,51 @@ Every normalized result must remain in:
 1..1189
 
 Do not weaken existing transform tests while implementing Repository or
-Platform work.
+UI work.
+
+---
+
+# V0.4-F UI Test Gates
+
+V0.4-F tests must cover:
+
+1. Repository startup loading.
+2. Repository startup ready.
+3. Repository startup failure.
+4. No-compatible-Work state.
+5. Work list from BibleRepository.
+6. Books loaded from BibleRepository.
+7. Absolute 998 resolves and loads John 1.
+8. Actual Repository Verses render.
+9. Selecting an available Verse updates requestedVerseNumber.
+10. 1010 + 1200-n navigates target to absolute 190.
+11. requested Verse 3 propagates unchanged.
+12. Available target Verse 3 is selected.
+13. Unavailable requested Verse is reported without clamping.
+14. Unavailable requested Verse does not select a substitute.
+15. Work changes preserve canonical position when possible.
+16. Work changes preserve requestedVerseNumber.
+17. Left and Right Work selection remain independent.
+18. Stale Chapter load results cannot overwrite newer state.
+19. Repository read failure does not become empty Scripture.
+20. Candidate order remains frozen.
+21. Physical-side base behavior remains frozen.
+22. Swap does not change base-side identity.
+23. UI contains no production SAMPLE_VERSES fallback.
+24. React/UI contains no SQL.js or legacy-offset interpretation.
+
+Normal component tests should use synthetic/test BibleRepository
+implementations.
+
+Do not require the permanent CUVS baseline for every UI unit test.
+
+Real-baseline smoke/integration tests remain separate.
 
 ---
 
 # Repository and Legacy Regression Gates
 
-Changes to V0.4-D or later phases must preserve tests for:
+Changes to V0.4-F or later phases must preserve:
 
 - V0.3.1 chapter locator/transforms
 - V0.3.2 candidate panel
@@ -1599,21 +2622,12 @@ Changes to V0.4-D or later phases must preserve tests for:
 - V0.4-A BibleRepository
 - V0.4-B content verification
 - V0.4-C AloudBiblesReader
+- V0.4-D AloudBiblesRepository
+- V0.4-E physical SQLite/file adapter
+- CUVS baseline validation where explicitly exercised
 - DeepDelta
 
-Repository-specific tests must include:
-
-- verified Work exposure
-- failed Work isolation
-- canonical Book ordering
-- canonical Chapter coordinates
-- lazy Verse retrieval
-- Verse ordering
-- VerseResolution states
-- no requestedVerseNumber clamping
-- verification before Work exposure
-- no repeated full-content hash per Verse
-- dependency-direction audit
+Do not weaken old tests to make new UI behavior pass.
 
 ---
 
@@ -1634,6 +2648,7 @@ Repository-specific tests must include:
 - Fix only failures related to the current task unless explicitly asked otherwise.
 - Do not duplicate an existing frozen rule in another layer.
 - Prefer composition of frozen components over reimplementation.
+- Keep presentation independent of physical Scripture storage.
 
 ---
 
@@ -1654,12 +2669,13 @@ After implementation:
 1. Run the TypeScript build.
 2. Run all tests.
 3. Run dependency-direction checks when architectural boundaries were changed.
-4. Report changed files.
-5. Report build result.
-6. Report test totals.
-7. Report regressions by frozen phase when relevant.
-8. Report unresolved TODOs.
-9. Do not declare completion when build or required tests fail.
+4. Run browser production Node-import checks when Browser Platform code changed.
+5. Report changed files.
+6. Report build result.
+7. Report test totals.
+8. Report regressions by frozen phase when relevant.
+9. Report unresolved TODOs.
+10. Do not declare completion when build or required tests fail.
 
 ---
 
@@ -1759,6 +2775,96 @@ Repository does not interpret legacy offsets.
 
 Repository does not duplicate canonical coordinate mathematics.
 
+## Physical Legacy Data
+
+Physical legacy source:
+
+SQLite + raw content file + identity manifest
+
+Physical SQL mapping:
+
+Platform only
+
+SQL engine:
+
+SQL.js
+
+Node filesystem:
+
+test-only unless separately approved
+
+## UI
+
+Production Scripture presentation:
+
+BibleRepository only
+
+Fixed/sample Scripture:
+
+test-only
+
+Work selection:
+
+independent per physical pane
+
+Candidate navigation:
+
+canonical Chapter transform + unchanged requestedVerseNumber
+
+Verse availability:
+
+BibleRepository / VerseResolution
+
+## Browser Startup
+
+Remembered Scripture source:
+
+FileSystemDirectoryHandle
+
+Persistence:
+
+Platform/browser only
+
+Absolute Windows path:
+
+not the browser access identity
+
+Refresh behavior:
+
+restore handle
+↓
+check permission
+↓
+reread package
+↓
+rerun integrity validation
+↓
+open Repository
+
+Remembering a directory MUST NOT mean remembering permanent trust.
+
+## Content Mutation
+
+Same-length byte mutation:
+
+must be detected by SHA-256
+
+Changed content:
+
+must not expose its Work
+
+Manifest:
+
+must not be automatically rewritten to accept changed content
+
+Recovery:
+
+valid baseline may be reopened after rejection
+
+CUVS real mutation rejection acceptance:
+
+PASS
+
 ## Research
 
 Research records remain separate from Scripture source records.
@@ -1832,17 +2938,43 @@ FROZEN
 
 V0.4-E
 Real Legacy SQLite / File Platform Adapter
++
+SQL.js
++
+Raw-byte File Boundary
++
+Content Identity Manifest
++
+Physical Integration
 ↓
-CURRENT
+FROZEN
 
 V0.4-F
 Repository UI Wiring
++
+Browser Repository Composition
++
+Actual Verse Rendering
++
+Authoritative Verse Availability
 ↓
-PLANNED
+FROZEN
 
-Do not start a later phase before the current phase passes its:
+Post-freeze acceptance:
+- real CUVS browser UI: PASS
+- live candidate relationship: PASS
+- manual target override: PASS
+- swap physical-base semantics: PASS
+- same-Chapter Verse scroll preservation: PASS
+- browser directory-handle restoration: PASS
+- refresh automatic Repository reload: PASS
+- one-byte same-length mutation rejection: PASS
+- valid-baseline recovery after rejection: PASS
+
+Do not start a later phase before it passes its:
 
 - build gate
 - test gate
 - regression gate
 - dependency-direction gate
+- browser production dependency gate when applicable

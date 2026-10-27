@@ -1,5 +1,214 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App'
-import './styles.css'
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
+import { StrictMode, useEffect, useRef, useState } from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App.js";
+import { RepositoryStartup } from "./components/RepositoryStartup.js";
+import {
+  pickBrowserDataDirectory,
+} from "./platform/browser/BrowserDirectoryRawByteFileReader.js";
+import {
+  createBrowserBibleRepositoryRuntime,
+  type BrowserBibleRepositoryRuntime,
+} from "./platform/browser/createBrowserBibleRepositoryRuntime.js";
+import {
+  IndexedDbBibleDirectoryStore,
+  type BibleDirectoryStore,
+  type RememberedBibleDirectory,
+} from "./platform/browser/RememberedBibleDirectoryStore.js";
+import {
+  openAndRememberBibleDirectory,
+  reopenRememberedBibleDirectory,
+  restoreRememberedBibleDirectory,
+} from "./platform/browser/rememberedBibleDirectory.js";
+import "./styles.css";
+
+function BrowserApplication() {
+  const [runtime, setRuntime] = useState<BrowserBibleRepositoryRuntime | null>(
+    null,
+  );
+  const [opening, setOpening] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const [previousDirectory, setPreviousDirectory] =
+    useState<RememberedBibleDirectory | null>(null);
+  const [canForgetDirectory, setCanForgetDirectory] = useState(false);
+  const storeRef = useRef<BibleDirectoryStore | null>(null);
+  const restoreStartedRef = useRef(false);
+  if (!storeRef.current) {
+    storeRef.current = new IndexedDbBibleDirectoryStore();
+  }
+  const store = storeRef.current;
+
+  const createVerifiedRuntime = async (
+    directory: RememberedBibleDirectory,
+  ): Promise<BrowserBibleRepositoryRuntime> => {
+    const nextRuntime = createBrowserBibleRepositoryRuntime({
+      directoryHandle: directory.handle,
+      databaseFileName: directory.databaseFileName,
+      manifestFileName: directory.manifestFileName,
+    });
+    try {
+      const works = await nextRuntime.repository.getWorks();
+      if (works.length === 0) {
+        throw new Error(
+          "The selected directory contains no Bible Work that passed integrity and Reader validation.",
+        );
+      }
+      return nextRuntime;
+    } catch (error) {
+      try {
+        await nextRuntime.dispose();
+      } catch (disposeError) {
+        throw new Error(
+          `${errorMessage(error)} The failed Repository could not be disposed: ${errorMessage(disposeError)}`,
+        );
+      }
+      throw error;
+    }
+  };
+
+  const activateRuntime = (nextRuntime: BrowserBibleRepositoryRuntime) => {
+    activeRuntime = nextRuntime;
+    setRuntime(nextRuntime);
+  };
+
+  useEffect(() => {
+    if (restoreStartedRef.current) {
+      return;
+    }
+    restoreStartedRef.current = true;
+    void restoreRememberedBibleDirectory(store, async (directory) => {
+      const restoredRuntime = await createVerifiedRuntime(directory);
+      activateRuntime(restoredRuntime);
+    }).then((result) => {
+      setPreviousDirectory(
+        result.kind === "permission-required" ||
+          result.kind === "recovery"
+          ? result.directory
+          : null,
+      );
+      setCanForgetDirectory(result.kind === "recovery");
+      if (result.kind === "recovery") {
+        setOpenError(
+          `Could not reopen the previous Bible data directory: ${result.error}`,
+        );
+      }
+      setChecking(false);
+    });
+  }, [store]);
+
+  const openNewDirectory = async ({
+    databaseFileName,
+    manifestFileName,
+  }: {
+    readonly databaseFileName: string;
+    readonly manifestFileName: string;
+  }) => {
+    setOpening(true);
+    setOpenError(null);
+    let nextRuntime: BrowserBibleRepositoryRuntime | null = null;
+    try {
+      const handle = await pickBrowserDataDirectory();
+      const directory = {
+        handle,
+        databaseFileName,
+        manifestFileName,
+      };
+      nextRuntime = await openAndRememberBibleDirectory(
+        store,
+        directory,
+        () => createVerifiedRuntime(directory),
+      );
+      activateRuntime(nextRuntime);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setOpenError(errorMessage(error));
+      }
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const reopenPreviousDirectory = async () => {
+    if (!previousDirectory) {
+      setOpenError("No previous Bible data directory is available.");
+      return;
+    }
+    setOpening(true);
+    setOpenError(null);
+    try {
+      await reopenRememberedBibleDirectory(previousDirectory, async (directory) => {
+        const restoredRuntime = await createVerifiedRuntime(directory);
+        activateRuntime(restoredRuntime);
+      });
+    } catch (error) {
+      setOpenError(
+        `Could not reopen the previous Bible data directory: ${errorMessage(error)}`,
+      );
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const forgetPreviousDirectory = async () => {
+    try {
+      await store.clear();
+      setPreviousDirectory(null);
+      setCanForgetDirectory(false);
+      setOpenError(null);
+    } catch (error) {
+      setOpenError(
+        `Could not forget the previous Bible data directory: ${errorMessage(error)}`,
+      );
+    }
+  };
+
+  if (runtime) {
+    return <App repository={runtime.repository} />;
+  }
+
+  return (
+    <RepositoryStartup
+      checking={checking}
+      loading={opening}
+      error={openError}
+      previousDirectoryAvailable={
+        previousDirectory !== null || canForgetDirectory
+      }
+      onOpen={openNewDirectory}
+      onReopenPrevious={reopenPreviousDirectory}
+      onForgetPrevious={forgetPreviousDirectory}
+    />
+  );
+}
+
+let activeRuntime: BrowserBibleRepositoryRuntime | null = null;
+function disposeActiveRuntime() {
+  const runtime = activeRuntime;
+  activeRuntime = null;
+  if (runtime) {
+    void runtime.dispose().catch((error: unknown) => {
+      console.error("Could not dispose the browser Bible Repository.", error);
+    });
+  }
+}
+
+window.addEventListener("pagehide", disposeActiveRuntime);
+
+const root = ReactDOM.createRoot(document.getElementById("root")!);
+root.render(
+  <StrictMode>
+    <BrowserApplication />
+  </StrictMode>,
+);
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    root.unmount();
+    window.removeEventListener("pagehide", disposeActiveRuntime);
+    disposeActiveRuntime();
+  });
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
