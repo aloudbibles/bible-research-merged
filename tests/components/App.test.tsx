@@ -10,6 +10,13 @@ import {
   within,
 } from "@testing-library/react";
 import App from "../../src/App.js";
+import type { HistoryPersistencePort } from "../../src/application/comparison-history/historyPersistence.js";
+import {
+  createHistoryTimeline,
+  type HistoryEntryDraft,
+  type HistoryTimelineState,
+} from "../../src/core/comparison-history/index.js";
+import type { HistoryPersistenceLoadResult } from "../../src/application/comparison-history/historyPersistence.js";
 import type { BibleRepository } from "../../src/core/repository/BibleRepository.js";
 import type { VerseRequest } from "../../src/core/repository/VerseRequest.js";
 import type { VerseResolution } from "../../src/core/repository/VerseResolution.js";
@@ -234,8 +241,74 @@ class SyntheticBibleRepository implements BibleRepository {
   }
 }
 
-function renderApp(repository = new SyntheticBibleRepository()) {
-  return render(<App repository={repository} />);
+const NO_HISTORY: HistoryPersistencePort = {
+  load: async () => ({ status: "missing" }),
+  save: async () => {},
+};
+
+class TestHistoryPersistence implements HistoryPersistencePort {
+  readonly saved: HistoryTimelineState[] = [];
+
+  constructor(
+    private readonly loadResult: () => Promise<HistoryPersistenceLoadResult>,
+    private readonly saveOperation: (
+      timeline: HistoryTimelineState,
+    ) => Promise<void> = async () => {},
+  ) {}
+
+  load(): Promise<HistoryPersistenceLoadResult> {
+    return this.loadResult();
+  }
+
+  async save(timeline: HistoryTimelineState): Promise<void> {
+    await this.saveOperation(timeline);
+    this.saved.push(timeline);
+  }
+}
+
+function historyDraft(
+  id: string,
+  leftAbsoluteChapterNumber: number,
+  rightAbsoluteChapterNumber = leftAbsoluteChapterNumber,
+): HistoryEntryDraft {
+  return {
+    id,
+    left: {
+      workCode: "ONE",
+      absoluteChapterNumber: leftAbsoluteChapterNumber,
+      requestedVerseNumber: null,
+    },
+    right: {
+      workCode: "TWO",
+      absoluteChapterNumber: rightAbsoluteChapterNumber,
+      requestedVerseNumber: null,
+    },
+    baseSide: "left",
+    candidate: { status: "none" },
+    cause:
+      id === "s0"
+        ? { type: "initial" }
+        : { type: "navigation", side: "left", source: "absolute-chapter" },
+    createdAt: `2026-01-01T00:00:0${id.length}.000Z`,
+  };
+}
+
+function pushHistory(
+  timeline: ReturnType<typeof createHistoryTimeline>,
+  draft: HistoryEntryDraft,
+) {
+  const result = timeline.push(draft);
+  if (!result.valid) throw new Error(result.error);
+  return result.timeline;
+}
+
+function renderApp(
+  repository = new SyntheticBibleRepository(),
+  historyPersistence: HistoryPersistencePort = NO_HISTORY,
+) {
+  return render(
+    <App repository={repository} historyPersistence={historyPersistence} />,
+  );
 }
 
 async function waitForInitialVerses() {
@@ -283,7 +356,9 @@ describe("Repository-backed dual-pane UI", () => {
     const repository = new SyntheticBibleRepository();
     vi.spyOn(repository, "getWorks").mockReturnValue(pending.promise);
     renderApp(repository);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading Bible Works");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading comparison History",
+    );
     pending.resolve(WORKS);
     await waitForInitialVerses();
   });
@@ -1392,5 +1467,108 @@ describe("Repository-backed dual-pane UI", () => {
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
     );
     expect(passage.scrollTop).toBe(0);
+  });
+
+  it("waits for successful hydration before capturing or saving initial History", async () => {
+    const pending = deferred<HistoryPersistenceLoadResult>();
+    const persistence = new TestHistoryPersistence(() => pending.promise);
+    renderApp(new SyntheticBibleRepository(), persistence);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading comparison History",
+    );
+    expect(persistence.saved).toHaveLength(0);
+
+    pending.resolve({ status: "missing" });
+    await waitForInitialVerses();
+    await waitFor(() => expect(persistence.saved).toHaveLength(1));
+    expect(persistence.saved[0].entries).toHaveLength(1);
+    expect(persistence.saved[0].entries[0].cause).toEqual({ type: "initial" });
+  });
+
+  it("restores a persisted cursor and does not append another startup S0", async () => {
+    let timeline = createHistoryTimeline();
+    timeline = pushHistory(timeline, historyDraft("s0", 998));
+    timeline = pushHistory(timeline, historyDraft("s1", 1000));
+    timeline = pushHistory(timeline, historyDraft("s2", 1010, 190));
+    timeline = timeline.back();
+    const persistence = new TestHistoryPersistence(async () => ({
+      status: "loaded",
+      timeline,
+    }));
+
+    renderApp(new SyntheticBibleRepository(), persistence);
+    await waitFor(() =>
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000),
+    );
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000);
+    await waitForHistoryEntries(3);
+    expect(
+      screen.getByRole("group", { name: "Comparison history entries" })
+        .querySelector('[aria-current="true"]'),
+    ).toHaveAccessibleName(/^History entry 2:/);
+    expect(persistence.saved).toHaveLength(0);
+  });
+
+  it("keeps History unavailable after load failure and retries hydration safely", async () => {
+    let loads = 0;
+    const persistence = new TestHistoryPersistence(async () => {
+      loads += 1;
+      if (loads === 1) throw new Error("storage read failed");
+      return { status: "missing" };
+    });
+    renderApp(new SyntheticBibleRepository(), persistence);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "storage read failed",
+    );
+    expect(persistence.saved).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Retry History loading" }));
+    await waitForInitialVerses();
+    await waitFor(() => expect(persistence.saved).toHaveLength(1));
+    expect(loads).toBe(2);
+  });
+
+  it("keeps the current History snapshot unsaved after write failure and restores durable status on retry", async () => {
+    let writes = 0;
+    const persistence = new TestHistoryPersistence(
+      async () => ({ status: "missing" }),
+      async () => {
+        writes += 1;
+        if (writes === 2) throw new Error("quota exceeded");
+      },
+    );
+    renderApp(new SyntheticBibleRepository(), persistence);
+    await waitForInitialVerses();
+    await waitFor(() => expect(persistence.saved).toHaveLength(1));
+    const durableS1 = persistence.saved[0];
+
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "quota exceeded",
+    );
+    await waitForHistoryEntries(2);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000);
+    expect(persistence.saved).toHaveLength(1);
+    expect(persistence.saved[0]).toBe(durableS1);
+    expect(
+      screen.getByRole("button", { name: /History entry 2:.*1000/ }),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry History save" }));
+    await waitFor(() =>
+      expect(screen.queryByText(/Comparison History is not saved/)).toBeNull(),
+    );
+    expect(writes).toBe(3);
+    expect(persistence.saved).toHaveLength(2);
+    expect(persistence.saved[1].entries).toHaveLength(2);
+    expect(persistence.saved[1].current()?.left.absoluteChapterNumber).toBe(
+      1000,
+    );
   });
 });

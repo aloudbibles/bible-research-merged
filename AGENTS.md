@@ -2,17 +2,45 @@
 
 ## 1. Project Status
 
-Latest frozen version:
+Last frozen implementation phase:
 
-V0.5-B
+V0.5-C History Persistence
 
 Current phase:
 
-None
+NONE
+
+Current phase status:
+
+NONE
+
+Governing specification:
+
+docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md
+
+Specification:
+
+0.1.0 FROZEN SPECIFICATION
+
+Implementation blockers:
+
+0
+
+Implementation acceptance:
+
+V0.5-C ACCEPTANCE RE-AUDIT:
+IMPLEMENTATION READY FOR FREEZE
 
 Next planned phase:
 
-V0.5-C History Persistence
+V0.5-D
+
+V0.5-C is frozen for the bounded scope in its frozen specification.
+This does not authorize V0.5-D, V0.6-A, Scripture Evidence Compiler
+implementation, Observation persistence, Evidence persistence,
+ResearchClaim persistence, Keyword Concordance persistence, Hebrew/L1/L2
+persistence, or cloud/multi-device synchronization. V0.6-A and Scripture
+Evidence Compiler implementation remain NOT AUTHORIZED.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -27,12 +55,11 @@ Primary targets:
 - Windows browser / PWA;
 - Android and iOS through Capacitor.
 
-Persistent History, Observation, Evidence, Blind isolation, Keyword
-Concordance, and ontology research are not implemented.
+Observation, Evidence, Blind isolation, Keyword Concordance, and
+ontology research are not implemented.
 
-V0.5-B implements in-memory Comparison History UI and Replay only.
-
-History persistence remains deferred to V0.5-C.
+V0.5-B implements the Comparison History UI and Replay. V0.5-C adds
+durable History persistence and is FROZEN after acceptance.
 
 Do not infer implementation from goals, planned phases, UI
 placeholders, or future-design candidates.
@@ -902,6 +929,39 @@ Refresh may discard the History timeline.
 
 Persistent History belongs to V0.5-C.
 
+### V0.5-C History Persistence
+
+Status:
+
+FROZEN
+
+V0.5-C implements durable persistence for the existing frozen
+Comparison History timeline. It does not create another History model,
+change replay semantics, or persist Scripture or Research data.
+
+The browser composition root supplies the application
+`HistoryPersistencePort` implementation. The browser Platform adapter
+uses IndexedDB; Core remains independent of IndexedDB and application
+coordination remains independent of React.
+
+The adapter persists a versioned complete timeline snapshot, including
+the existing entries, order, cursor, and `nextSequence`. It validates
+the complete timeline and rejects duplicate entry IDs without repairing
+or salvaging it. Startup hydration gates History interaction and saving;
+load failures remain explicit and do not become writable empty History.
+
+History is unbounded by policy. The adapter does not prune, expire,
+evict, compact, or substitute entries. A failed complete-snapshot write
+leaves the acknowledged durable snapshot intact while the current valid
+in-memory timeline is reported unsaved. Retrying may durably save the
+current complete snapshot. Writes are serialized, and IndexedDB
+transactions preserve whole-snapshot consistency.
+
+Acceptance result:
+
+V0.5-C ACCEPTANCE RE-AUDIT:
+IMPLEMENTATION READY FOR FREEZE
+
 ### Architecture Boundary
 
 V0.5-B may introduce a narrow application layer for Comparison History
@@ -1722,10 +1782,10 @@ Base: Left · 1190-n
 Do not add display-only metadata to HistoryEntry. This backlog does not
 block the V0.5-B freeze and is not implemented.
 
-### Later Planned Phases
+### Current and Later Planned Phases
 
-V0.5-C:
-History Persistence
+V0.5-C History Persistence:
+FROZEN
 
 V0.5-D:
 ResearchRun + Observation
@@ -1827,9 +1887,13 @@ only; contracts live in the sections above.
 | V0.4-F | FROZEN |
 | V0.5-A | FROZEN |
 | V0.5-B | FROZEN |
-| V0.5-C | PLANNED |
+| V0.5-C | FROZEN |
 | V0.5-D | PLANNED |
 | V0.5-E | PLANNED |
 
-No phase is CURRENT. V0.5-C History Persistence is the next planned
-phase; do not begin it until separately approved.
+V0.5-C History Persistence is FROZEN under
+`docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
+FROZEN SPECIFICATION). Implementation acceptance:
+`V0.5-C ACCEPTANCE RE-AUDIT: IMPLEMENTATION READY FOR FREEZE`.
+V0.5-D is next planned and NOT STARTED. V0.6-A and Scripture Evidence
+Compiler implementation remain NOT AUTHORIZED.

@@ -41,6 +41,11 @@ import {
   prepareHistoryReplay,
   type HistoryReplayPane,
 } from "./application/comparison-history/historyReplay.js";
+import {
+  HistoryPersistenceError,
+  validatePersistedHistoryTimeline,
+  type HistoryPersistencePort,
+} from "./application/comparison-history/historyPersistence.js";
 import "./styles.css";
 
 type Availability =
@@ -73,6 +78,28 @@ interface Observation {
 }
 
 type StartupState = "loading" | "ready" | "failed" | "no-compatible-work";
+
+type HistoryHydrationState =
+  | { readonly status: "loading"; readonly attempt: number }
+  | {
+      readonly status: "ready";
+      readonly attempt: number;
+      readonly origin: "missing" | "empty" | "non-empty";
+    }
+  | {
+      readonly status: "failed";
+      readonly attempt: number;
+      readonly error: string;
+      readonly kind: string;
+    };
+
+type HistoryLoadOrigin = "missing" | "empty" | "non-empty";
+
+type HistoryDurabilityState =
+  | { readonly status: "idle" }
+  | { readonly status: "saved" }
+  | { readonly status: "saving" }
+  | { readonly status: "unsaved"; readonly error: string };
 
 const INITIAL_ABSOLUTE_CHAPTER = 998;
 
@@ -286,10 +313,21 @@ function Passage({
   );
 }
 
-export default function App({ repository }: { readonly repository: BibleRepository }) {
+export default function App({
+  repository,
+  historyPersistence,
+}: {
+  readonly repository: BibleRepository;
+  readonly historyPersistence: HistoryPersistencePort;
+}) {
   const [startup, setStartup] = useState<StartupState>("loading");
   const [startupError, setStartupError] = useState<string | null>(null);
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
+  const [historyHydration, setHistoryHydration] =
+    useState<HistoryHydrationState>({ status: "loading", attempt: 0 });
+  const [historySessionReady, setHistorySessionReady] = useState(false);
+  const [historyDurability, setHistoryDurability] =
+    useState<HistoryDurabilityState>({ status: "idle" });
   const [comparison, setComparison] = useState(() => ({
     leftPane: initialPane(),
     rightPane: initialPane(),
@@ -341,10 +379,103 @@ export default function App({ repository }: { readonly repository: BibleReposito
   >({});
   const replayVersion = useRef(0);
   const transitionVersion = useRef(0);
+  const hydrationAttempt = useRef(0);
+  const initializedHistoryAttempt = useRef(0);
+  const initialReplayAttempt = useRef(0);
+  const saveGeneration = useRef(0);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingCapture = useRef<{
     readonly version: number;
     readonly cause: HistoryCause;
   } | null>(null);
+
+  const loadHistory = useCallback(async () => {
+    const attempt = ++hydrationAttempt.current;
+    setHistorySessionReady(false);
+    setHistoryHydration({ status: "loading", attempt });
+    try {
+      const result = await historyPersistence.load();
+      if (hydrationAttempt.current !== attempt) return;
+      let timeline: HistoryTimelineState = createHistoryTimeline();
+      let origin: HistoryLoadOrigin = "missing";
+      if (result.status === "loaded") {
+        const validation = validatePersistedHistoryTimeline(result.timeline);
+        if (!validation.valid) {
+          throw new HistoryPersistenceError(
+            "malformed",
+            `Persisted History is invalid: ${validation.error}`,
+          );
+        }
+        timeline = validation.timeline;
+        origin =
+          timeline.entries.length === 0 ? "empty" : "non-empty";
+      }
+      setComparison((current) => ({
+        ...current,
+        historyTimeline: timeline,
+        historyError: null,
+      }));
+      setHistoryDurability(
+        origin === "non-empty" || origin === "empty"
+          ? { status: "saved" }
+          : { status: "idle" },
+      );
+      setHistoryHydration({ status: "ready", attempt, origin });
+    } catch (error) {
+      if (hydrationAttempt.current !== attempt) return;
+      setHistoryHydration({
+        status: "failed",
+        attempt,
+        error: errorMessage(error),
+        kind:
+          error instanceof HistoryPersistenceError ? error.kind : "read-failed",
+      });
+    }
+  }, [historyPersistence]);
+
+  useEffect(() => {
+    void loadHistory();
+    return () => {
+      hydrationAttempt.current += 1;
+    };
+  }, [loadHistory]);
+
+  const saveHistory = useCallback(
+    (timeline: HistoryTimelineState) => {
+      if (historyHydration.status !== "ready") return;
+      const generation = ++saveGeneration.current;
+      const validation = validatePersistedHistoryTimeline(timeline);
+      if (!validation.valid) {
+        setHistoryDurability({
+          status: "unsaved",
+          error: `History was not saved: ${validation.error}`,
+        });
+        return;
+      }
+
+      setHistoryDurability({ status: "saving" });
+      const operation = saveQueue.current
+        .catch(() => undefined)
+        .then(() => historyPersistence.save(validation.timeline));
+      saveQueue.current = operation.catch(() => undefined);
+      void operation.then(
+        () => {
+          if (saveGeneration.current === generation) {
+            setHistoryDurability({ status: "saved" });
+          }
+        },
+        (error: unknown) => {
+          if (saveGeneration.current === generation) {
+            setHistoryDurability({
+              status: "unsaved",
+              error: errorMessage(error),
+            });
+          }
+        },
+      );
+    },
+    [historyHydration.status, historyPersistence],
+  );
 
   const setPane = useCallback(
     (side: PaneSide, update: (pane: PaneState) => PaneState) => {
@@ -639,29 +770,6 @@ export default function App({ repository }: { readonly repository: BibleReposito
         }
         setWorks(compatibleWorks);
         setStartup("ready");
-        const initialWork = compatibleWorks[0];
-        const locationResult = absoluteChapterToBookChapter(
-          INITIAL_ABSOLUTE_CHAPTER,
-        );
-        if (!locationResult.valid) {
-          throw new Error(locationResult.error);
-        }
-        pendingCapture.current = {
-          version: ++transitionVersion.current,
-          cause: { type: "initial" },
-        };
-        void loadPane(
-          "left",
-          initialWork.code,
-          locationResult.value,
-          null,
-        );
-        void loadPane(
-          "right",
-          initialWork.code,
-          locationResult.value,
-          null,
-        );
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -682,7 +790,12 @@ export default function App({ repository }: { readonly repository: BibleReposito
 
   useLayoutEffect(() => {
     const pending = pendingCapture.current;
-    if (startup !== "ready" || !pending) return;
+    if (
+      startup !== "ready" ||
+      historyHydration.status !== "ready" ||
+      !historySessionReady ||
+      !pending
+    ) return;
     if (leftPane.readError !== null || rightPane.readError !== null) {
       pendingCapture.current = null;
       return;
@@ -735,11 +848,15 @@ export default function App({ repository }: { readonly repository: BibleReposito
       ...current,
       historyTimeline: pushResult.timeline,
     }));
+    saveHistory(pushResult.timeline);
   }, [
     baseSide,
     historyTimeline,
+    historyHydration.status,
+    historySessionReady,
     leftPane,
     rightPane,
+    saveHistory,
     selectedTransform,
     startup,
   ]);
@@ -795,6 +912,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
 
   const targetSide = baseSide === "left" ? "right" : "left";
   const historyDisabled =
+    !historySessionReady ||
     leftPane.loading ||
     rightPane.loading ||
     resolutionPending.current.left ||
@@ -1202,9 +1320,12 @@ export default function App({ repository }: { readonly repository: BibleReposito
     );
   };
 
-  const replayTimeline = async (targetTimeline: HistoryTimelineState) => {
+  const replayTimeline = async (
+    targetTimeline: HistoryTimelineState,
+    persistCursorChange = true,
+  ): Promise<boolean> => {
     const entry = targetTimeline.current();
-    if (!entry) return;
+    if (!entry) return false;
 
     const generation = ++replayVersion.current;
     transitionVersion.current += 1;
@@ -1225,7 +1346,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
       left: leftPane,
       right: rightPane,
     });
-    if (replayVersion.current !== generation) return;
+    if (replayVersion.current !== generation) return false;
     if (prepared.status !== "ready") {
       setComparison((current) => ({
         ...current,
@@ -1235,7 +1356,7 @@ export default function App({ repository }: { readonly repository: BibleReposito
             ? `History replay failed: ${errorMessage(prepared.error)}`
             : `History replay ${prepared.status}: ${prepared.error}`,
       }));
-      return;
+      return false;
     }
 
     const scrollFor = (
@@ -1280,7 +1401,89 @@ export default function App({ repository }: { readonly repository: BibleReposito
       replaying: false,
     }));
     setScrollRevision((current) => current + 1);
+    if (persistCursorChange) {
+      saveHistory(targetTimeline);
+    }
+    return true;
   };
+
+  useEffect(() => {
+    if (
+      startup !== "ready" ||
+      historyHydration.status !== "ready" ||
+      initializedHistoryAttempt.current === historyHydration.attempt
+    ) {
+      return;
+    }
+
+    initializedHistoryAttempt.current = historyHydration.attempt;
+    const initialWork = works[0];
+    if (!initialWork) return;
+    const locationResult = absoluteChapterToBookChapter(
+      INITIAL_ABSOLUTE_CHAPTER,
+    );
+    if (!locationResult.valid) {
+      setStartupError(locationResult.error);
+      setStartup("failed");
+      return;
+    }
+
+    if (historyHydration.origin === "non-empty") {
+      pendingCapture.current = null;
+      initialReplayAttempt.current = historyHydration.attempt;
+      setHistorySessionReady(false);
+    } else {
+      pendingCapture.current = {
+        version: ++transitionVersion.current,
+        cause: { type: "initial" },
+      };
+      setHistorySessionReady(true);
+    }
+    void loadPane(
+      "left",
+      initialWork.code,
+      locationResult.value,
+      null,
+    );
+    void loadPane(
+      "right",
+      initialWork.code,
+      locationResult.value,
+      null,
+    );
+  }, [historyHydration, loadPane, startup, works]);
+
+  useEffect(() => {
+    if (
+      startup !== "ready" ||
+      historyHydration.status !== "ready" ||
+      historyHydration.origin !== "non-empty" ||
+      initialReplayAttempt.current !== historyHydration.attempt ||
+      leftPane.loading ||
+      rightPane.loading ||
+      leftPane.workCode === null ||
+      rightPane.workCode === null
+    ) {
+      return;
+    }
+
+    const attempt = historyHydration.attempt;
+    initialReplayAttempt.current = 0;
+    void replayTimeline(historyTimeline, false).finally(() => {
+      if (hydrationAttempt.current === attempt) {
+        setHistorySessionReady(true);
+      }
+    });
+  }, [
+    historyHydration,
+    historyTimeline,
+    leftPane.loading,
+    leftPane.workCode,
+    replayTimeline,
+    rightPane.loading,
+    rightPane.workCode,
+    startup,
+  ]);
 
   const moveHistory = (direction: "back" | "forward") => {
     const targetTimeline =
@@ -1316,6 +1519,54 @@ export default function App({ repository }: { readonly repository: BibleReposito
     ]);
     setDraft("");
   };
+
+  if (historyHydration.status === "loading") {
+    return (
+      <main>
+        <header>
+          <div>
+            <small>RESEARCH WORKSPACE</small>
+            <h1>经文双栏比较</h1>
+          </div>
+        </header>
+        <p role="status">Loading comparison History…</p>
+      </main>
+    );
+  }
+
+  if (historyHydration.status === "failed") {
+    return (
+      <main>
+        <header>
+          <div>
+            <small>RESEARCH WORKSPACE</small>
+            <h1>经文双栏比较</h1>
+          </div>
+        </header>
+        <p role="alert">
+          Comparison History is not ready ({historyHydration.kind}):{" "}
+          {historyHydration.error}
+        </p>
+        <button type="button" onClick={() => void loadHistory()}>
+          Retry History loading
+        </button>
+      </main>
+    );
+  }
+
+  if (startup === "ready" && !historySessionReady) {
+    return (
+      <main>
+        <header>
+          <div>
+            <small>RESEARCH WORKSPACE</small>
+            <h1>经文双栏比较</h1>
+          </div>
+        </header>
+        <p role="status">Restoring comparison History…</p>
+      </main>
+    );
+  }
 
   if (startup !== "ready") {
     return (
@@ -1372,6 +1623,20 @@ export default function App({ repository }: { readonly repository: BibleReposito
       {historyError && (
         <p className="read-error" role="alert">
           {historyError}
+        </p>
+      )}
+      {historyDurability.status === "saving" && (
+        <p role="status">Saving comparison History…</p>
+      )}
+      {historyDurability.status === "unsaved" && (
+        <p className="read-error" role="alert">
+          Comparison History is not saved: {historyDurability.error}{" "}
+          <button
+            type="button"
+            onClick={() => saveHistory(historyTimeline)}
+          >
+            Retry History save
+          </button>
         </p>
       )}
       <div className="layout">

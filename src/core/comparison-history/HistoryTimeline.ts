@@ -9,6 +9,20 @@ import type {
   HistoryTimelineState,
 } from "./HistoryTypes.js";
 
+export interface HistoryTimelineSnapshot {
+  readonly entries: readonly HistoryEntry[];
+  readonly cursor: number;
+  readonly nextSequence: number;
+}
+
+export type HistoryTimelineRestoreResult =
+  | { readonly valid: true; readonly timeline: HistoryTimeline }
+  | {
+      readonly valid: false;
+      readonly reason: "invalid-timeline" | "invalid-entry" | "candidate-mismatch";
+      readonly error: string;
+    };
+
 const ENTRY_DRAFT_KEYS = [
   "id",
   "left",
@@ -74,6 +88,94 @@ export class HistoryTimeline implements HistoryTimelineState {
 
   static empty(): HistoryTimeline {
     return new HistoryTimeline([], -1, 1);
+  }
+
+  static restore(value: unknown): HistoryTimelineRestoreResult {
+    if (
+      typeof value !== "object" ||
+      value === null ||
+      Array.isArray(value) ||
+      Reflect.ownKeys(value).length !== 3 ||
+      !Object.hasOwn(value, "entries") ||
+      !Object.hasOwn(value, "cursor") ||
+      !Object.hasOwn(value, "nextSequence")
+    ) {
+      return {
+        valid: false,
+        reason: "invalid-timeline",
+        error: "History timeline fields are malformed or contain unsupported data.",
+      };
+    }
+
+    const snapshot = value as HistoryTimelineSnapshot;
+    if (
+      !Array.isArray(snapshot.entries) ||
+      !Number.isSafeInteger(snapshot.cursor) ||
+      !Number.isSafeInteger(snapshot.nextSequence) ||
+      snapshot.nextSequence <= 0
+    ) {
+      return {
+        valid: false,
+        reason: "invalid-timeline",
+        error: "History timeline cursor, entries, or next sequence is invalid.",
+      };
+    }
+
+    if (snapshot.entries.length === 0) {
+      return snapshot.cursor === -1 && snapshot.nextSequence === 1
+        ? { valid: true, timeline: HistoryTimeline.empty() }
+        : {
+            valid: false,
+            reason: "invalid-timeline",
+            error: "An empty History timeline must use cursor -1 and next sequence 1.",
+          };
+    }
+
+    if (
+      snapshot.cursor < 0 ||
+      snapshot.cursor >= snapshot.entries.length
+    ) {
+      return {
+        valid: false,
+        reason: "invalid-timeline",
+        error: "A non-empty History timeline must have a valid current cursor.",
+      };
+    }
+
+    const entries: HistoryEntry[] = [];
+    let previousSequence = 0;
+    for (const entry of snapshot.entries) {
+      const validation = validateHistoryEntry(entry);
+      if (!validation.valid) {
+        return validation;
+      }
+      if (validation.value.sequence <= previousSequence) {
+        return {
+          valid: false,
+          reason: "invalid-timeline",
+          error: "History entry sequences must increase in timeline order.",
+        };
+      }
+      previousSequence = validation.value.sequence;
+      entries.push(freezeEntry(validation.value));
+    }
+
+    if (snapshot.nextSequence <= previousSequence) {
+      return {
+        valid: false,
+        reason: "invalid-timeline",
+        error: "History next sequence must exceed every retained entry sequence.",
+      };
+    }
+
+    return {
+      valid: true,
+      timeline: new HistoryTimeline(
+        entries,
+        snapshot.cursor,
+        snapshot.nextSequence,
+      ),
+    };
   }
 
   current(): HistoryEntry | null {
@@ -152,6 +254,12 @@ export class HistoryTimeline implements HistoryTimelineState {
 
 export function createHistoryTimeline(): HistoryTimeline {
   return HistoryTimeline.empty();
+}
+
+export function restoreHistoryTimeline(
+  value: unknown,
+): HistoryTimelineRestoreResult {
+  return HistoryTimeline.restore(value);
 }
 
 export type {

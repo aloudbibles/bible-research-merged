@@ -19,6 +19,8 @@ import {
   reopenRememberedBibleDirectory,
   restoreRememberedBibleDirectory,
 } from "./platform/browser/rememberedBibleDirectory.js";
+import { IndexedDbHistoryPersistence } from "./platform/browser/IndexedDbHistoryPersistence.js";
+import type { HistoryPersistencePort } from "./application/comparison-history/historyPersistence.js";
 import "./styles.css";
 
 function BrowserApplication() {
@@ -32,11 +34,16 @@ function BrowserApplication() {
     useState<RememberedBibleDirectory | null>(null);
   const [canForgetDirectory, setCanForgetDirectory] = useState(false);
   const storeRef = useRef<BibleDirectoryStore | null>(null);
+  const historyPersistenceRef = useRef<HistoryPersistencePort | null>(null);
   const restoreStartedRef = useRef(false);
   if (!storeRef.current) {
     storeRef.current = new IndexedDbBibleDirectoryStore();
   }
   const store = storeRef.current;
+  if (!historyPersistenceRef.current) {
+    historyPersistenceRef.current = new IndexedDbHistoryPersistence();
+  }
+  const historyPersistence = historyPersistenceRef.current;
 
   const createVerifiedRuntime = async (
     directory: RememberedBibleDirectory,
@@ -163,7 +170,12 @@ function BrowserApplication() {
   };
 
   if (runtime) {
-    return <App repository={runtime.repository} />;
+    return (
+      <App
+        repository={runtime.repository}
+        historyPersistence={historyPersistence}
+      />
+    );
   }
 
   return (
