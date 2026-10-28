@@ -17,6 +17,15 @@ import type {
 import type { EvidenceDataset } from "../../../src/core/evidence/EvidenceTypes.js";
 import type { ResearchState } from "../../../src/core/research/ResearchTypes.js";
 
+type Assert<T extends true> = T;
+type HasOnlyReadCapability<T> =
+  Exclude<keyof T, "load"> extends never ? true : false;
+type CoordinatorPersistenceIsReadOnly = Assert<
+  HasOnlyReadCapability<
+    ConstructorParameters<typeof EvidenceStartupCoordinator>[1]
+  >
+>;
+
 const researchState: ResearchState = {
   runs: [{ id: "run-1" }],
   observations: [
@@ -320,6 +329,29 @@ describe("EvidenceStartupCoordinator", () => {
       evidenceDataset: { decisions: [], evidence: [] },
     });
     expect(evidencePersistence.saveCalls).toBe(0);
+  });
+
+  it("accepts a load-only Evidence persistence dependency", async () => {
+    const researchService = new ResearchService(
+      new TestResearchPersistence(),
+      () => "unused",
+    );
+    const persistence = {
+      async load(): Promise<EvidencePersistenceLoadResult> {
+        return { status: "decoded", dataset: validDataset };
+      },
+    };
+    const coordinator = new EvidenceStartupCoordinator(
+      researchService,
+      persistence,
+    );
+
+    await coordinator.hydrate();
+
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "ready",
+      evidenceSource: "decoded",
+    });
   });
 
   it.each([

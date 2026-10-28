@@ -115,7 +115,7 @@ Final re-audited checkpoint:
 9f40ccf6efa68521d5b18f3c20dba79982b63d43
 Current implementation phase: V0.5-E
 V0.5-E implementation: IN PROGRESS
-Unit #3: IMPLEMENTED / PENDING INDEPENDENT AUDIT
+Unit #3: IMPLEMENTED / PENDING INDEPENDENT RE-AUDIT
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -135,6 +135,27 @@ Unit #3 validation:
 - Complete suite: 30 files, 490 tests passed.
 - Production build: PASS.
 - `git diff --check`: PASS before checkpoint.
+
+Unit #3 minimal remediation:
+
+V05E-IMPL3-AUD-001 (MAJOR): REMEDIATED / PENDING INDEPENDENT RE-AUDIT.
+EvidenceStartupCoordinator now depends on a load-only
+EvidencePersistenceReader; EvidencePersistencePort and the browser
+adapter remain unchanged. A type-level assertion and runtime test
+verify that the coordinator accepts only the read capability.
+
+Remediation validation:
+
+- Focused Evidence, Research, and architecture tests: 7 files,
+  174 tests passed.
+- `npx tsc --ignoreConfig --noEmit --strict --target ES2022
+  --moduleResolution Bundler --module ESNext --skipLibCheck
+  tests/application/evidence/EvidenceStartupCoordinator.test.ts`: PASS.
+- Complete suite: 30 files, 491 tests passed.
+- Production build: PASS.
+- `git diff --check`: PASS before checkpoint.
+
+Unit #3 remains pending independent re-audit and is not accepted.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry

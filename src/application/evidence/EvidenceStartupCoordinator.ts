@@ -8,10 +8,11 @@ import type {
   ResearchService,
   ResearchServiceSnapshot,
 } from "../research/ResearchService.js";
-import type {
-  EvidencePersistenceLoadResult,
-  EvidencePersistencePort,
-} from "./evidencePersistence.js";
+import type { EvidencePersistenceLoadResult } from "./evidencePersistence.js";
+
+interface EvidencePersistenceReader {
+  load(): Promise<EvidencePersistenceLoadResult>;
+}
 
 export type EvidenceStartupSnapshot =
   | { readonly status: "not-started" }
@@ -78,7 +79,7 @@ export class EvidenceStartupCoordinator {
 
   constructor(
     private readonly researchService: ResearchService,
-    private readonly evidencePersistence: EvidencePersistencePort,
+    private readonly evidencePersistence: EvidencePersistenceReader,
   ) {}
 
   getSnapshot = (): EvidenceStartupSnapshot => this.#snapshot;
