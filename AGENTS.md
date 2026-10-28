@@ -115,12 +115,31 @@ Final re-audited checkpoint:
 9f40ccf6efa68521d5b18f3c20dba79982b63d43
 Current implementation phase: V0.5-E
 V0.5-E implementation: IN PROGRESS
-Unit #3: NOT STARTED
+Unit #3: IMPLEMENTED / PENDING INDEPENDENT AUDIT
+
+Unit #3 implements read-only Evidence startup hydration and composite
+readiness coordination. It hydrates and validates Research through
+ResearchService before loading Evidence, validates decoded or genuine
+first-run empty Evidence through the accepted Evidence Core validator,
+and publishes READY only for the current validated Research/Evidence
+pair. Persistence failures, including previously-acknowledged-but-
+missing, remain distinct non-ready outcomes. Unit #3 does not implement
+admission mutation, persistence saves, pending S1, retry, uncertain
+write recovery, missing-data recovery, UI integration, or composition
+root wiring. Unit #4 and later V0.5-E work have not started.
+
+Unit #3 validation:
+
+- Focused Evidence, Research, and architecture tests: 7 files,
+  173 tests passed.
+- Complete suite: 30 files, 490 tests passed.
+- Production build: PASS.
+- `git diff --check`: PASS before checkpoint.
 
 Unit #2 does not implement Evidence hydration coordination, composite
-readiness, admission mutation coordination, pending-proposal ownership,
-retry orchestration, uncertain-write recovery, missing-data recovery,
-or UI integration. V0.5-E remains IN PROGRESS and is not frozen.
+admission mutation coordination, pending-proposal ownership, retry
+orchestration, uncertain-write recovery, missing-data recovery, or UI
+integration. V0.5-E remains IN PROGRESS and is not frozen.
 V0.6-A and Scripture Evidence Compiler implementation remain NOT
 AUTHORIZED.
 

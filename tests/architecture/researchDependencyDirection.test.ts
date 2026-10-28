@@ -457,6 +457,41 @@ describe("Research dependency and authority boundaries", () => {
     ).toEqual([]);
   });
 
+  it("keeps Evidence startup coordination in Application above Core and persistence ports", async () => {
+    const coordinatorPath = resolve(
+      SOURCE_ROOT,
+      "application",
+      "evidence",
+      "EvidenceStartupCoordinator.ts",
+    );
+    const graph = await moduleGraph([coordinatorPath]);
+    const resolved = [...graph.files.keys()].map(sourcePath);
+
+    expect(resolved).toContain(
+      "application/evidence/evidencestartupcoordinator.ts",
+    );
+    expect(resolved).toContain("application/evidence/evidencepersistence.ts");
+    expect(resolved).toContain("application/research/researchservice.ts");
+    expect(resolved).toContain("core/evidence/evidencevalidation.ts");
+    expect(resolved).toContain("core/research/researchtypes.ts");
+    expect(
+      resolved.some(
+        (path) =>
+          path.startsWith("platform/") || path.startsWith("components/"),
+      ),
+    ).toBe(false);
+    expect(
+      graph.references.filter((reference) => reference.resolvedPath === null),
+    ).toEqual([]);
+    expect(
+      graph.references.filter((reference) =>
+        ["fs", "path", "crypto", "os", "sql.js"].includes(
+          modulePackageName(reference.specifier),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
   it("keeps the Evidence browser adapter within its Application and Core dependencies", async () => {
     const adapterPath = resolve(
       SOURCE_ROOT,
