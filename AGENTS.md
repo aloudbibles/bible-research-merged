@@ -8,7 +8,7 @@ V0.5-D ResearchRun + Observation
 
 Current implementation phase:
 
-NONE
+V0.5-E
 
 V0.5-E phase definition:
 
@@ -29,7 +29,11 @@ V0.5-E normative specification:
 
 V0.5-E implementation:
 
-NOT AUTHORIZED
+AUTHORIZED
+
+V0.5-E implementation-entry audit:
+
+PASS
 
 V0.5-E specification audit:
 
@@ -102,11 +106,13 @@ contradiction audit passes.
 V0.5-D ResearchRun + Observation is the latest frozen implementation
 phase. V0.5-C remains frozen for the bounded scope in its frozen
 specification. V0.5-D is accepted and frozen under its governing 0.1.0
-specification. The current implementation phase is NONE. This does not
-authorize V0.6-A, Scripture Evidence Compiler implementation, Evidence
-or ResearchClaim implementation, Keyword Concordance, Hebrew/L1/L2
-persistence, or cloud/multi-device synchronization. V0.6-A and
-Scripture Evidence Compiler implementation remain NOT AUTHORIZED.
+specification. V0.5-E is the current implementation phase and is
+authorized only within its frozen phase definition and normative
+specification. This does not authorize V0.6-A, Scripture Evidence
+Compiler implementation, ResearchClaim implementation, Keyword
+Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
+synchronization. V0.6-A and Scripture Evidence Compiler implementation
+remain NOT AUTHORIZED.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -1941,10 +1947,16 @@ V0.5-D implementation:
 ACCEPTED / FROZEN
 
 Current implementation phase:
-NONE
+V0.5-E
 
 V0.5-E:
 Evidence Promotion + Audit
+
+V0.5-E implementation-entry audit:
+PASS
+
+V0.5-E implementation:
+AUTHORIZED
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -1969,12 +1981,10 @@ V0.5-E specification findings:
 V05E-SPEC-AUD-001: CLOSED
 V05E-SPEC-AUD-002: CLOSED
 
-V0.5-E implementation:
-NOT AUTHORIZED
-
-V0.5-E implementation and Blind Run Isolation remain later and NOT
-AUTHORIZED. Freezing the V0.5-E specification does not activate an
-implementation phase or authorize implementation.
+V0.5-E implementation is authorized within the frozen V0.5-E
+specification. Blind Run Isolation remains later and NOT AUTHORIZED.
+V0.6-A, ResearchClaim, Scripture Evidence Compiler, and interpretation
+implementation remain NOT AUTHORIZED.
 
 ---
 
@@ -2070,7 +2080,7 @@ only; contracts live in the sections above.
 | V0.5-B | FROZEN |
 | V0.5-C | FROZEN |
 | V0.5-D | ACCEPTED / FROZEN |
-| V0.5-E | PLANNED |
+| V0.5-E | IMPLEMENTATION AUTHORIZED |
 
 V0.5-C History Persistence is FROZEN under
 `docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
@@ -2081,8 +2091,10 @@ V0.5-D implementation was AUTHORIZED only under
 0.1.0, FROZEN SPECIFICATION); implementation is ACCEPTED and FROZEN
 after `V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT: ACCEPTED —
 READY FOR IMPLEMENTATION FREEZE`. The current implementation phase is
-NONE. V0.6-A and Scripture Evidence Compiler implementation remain NOT
-AUTHORIZED.
+V0.5-E. The V0.5-E implementation-entry audit passed with no blockers,
+and V0.5-E implementation is AUTHORIZED within its frozen phase
+definition and normative specification. V0.6-A and Scripture Evidence
+Compiler implementation remain NOT AUTHORIZED.
 
 The V0.5-E phase definition is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`, following
@@ -2091,8 +2103,9 @@ FINALIZATION`. Blocking user decisions: 0. The normative specification
 is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md`. The
 independent specification audit and re-audit are complete;
-V05E-SPEC-AUD-001 and V05E-SPEC-AUD-002 are CLOSED. The current
-implementation phase remains NONE, and V0.5-E implementation remains
-NOT AUTHORIZED. Freezing the specification does not activate an
-implementation phase. V0.6-A and Scripture Evidence Compiler
-implementation remain NOT AUTHORIZED.
+V05E-SPEC-AUD-001 and V05E-SPEC-AUD-002 are CLOSED. The
+implementation-entry audit passed with no blockers. The current
+implementation phase is V0.5-E, and implementation is AUTHORIZED only
+within the frozen V0.5-E phase definition and normative specification.
+V0.6-A and Scripture Evidence Compiler implementation remain NOT
+AUTHORIZED.
