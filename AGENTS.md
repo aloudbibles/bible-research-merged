@@ -31,6 +31,18 @@ V0.5-E implementation:
 
 AUTHORIZED
 
+V0.5-E implementation progress:
+
+The first authorized implementation unit—storage-independent Core
+Evidence semantics, complete-dataset validation, predecessor
+preservation, and pure admission-decision proposals—is implemented.
+Production build and full regression suite pass (431 tests). Independent
+implementation acceptance audit is pending. This does not complete or
+freeze V0.5-E. Durable Evidence persistence, lifecycle/recovery, and
+application/UI integration remain outside this unit and are not yet
+implemented. V0.6-A and Scripture Evidence Compiler remain NOT
+AUTHORIZED.
+
 V0.5-E implementation-entry audit:
 
 PASS

@@ -277,6 +277,7 @@ function modulePackageName(specifier: string): string {
 function forbiddenReferences(
   graph: ModuleGraph,
   layer: "core" | "application" | "ui",
+  allowEvidenceCore = false,
 ): string[] {
   const violations: string[] = [];
 
@@ -295,7 +296,8 @@ function forbiddenReferences(
       path.startsWith("application/comparison-history/") ||
       path.includes("indexeddbhistorypersistence");
     const evidenceOrCompilerModule =
-      /(?:^|\/)(?:evidence|compiler|concordance)(?:\/|\.|$)/.test(path);
+      /(?:^|\/)(?:evidence|compiler|concordance)(?:\/|\.|$)/.test(path) &&
+      !(allowEvidenceCore && path.startsWith("core/evidence/"));
     const presentationModule =
       path.startsWith("components/") ||
       path === "app.tsx" ||
@@ -366,6 +368,24 @@ describe("Research dependency and authority boundaries", () => {
     const graph = await moduleGraph(await directoryRoots("core/research"));
 
     expect(forbiddenReferences(graph, "core")).toEqual([]);
+  });
+
+  it("keeps Evidence Core dependent only on Evidence, Research, and Scripture Core", async () => {
+    const graph = await moduleGraph(await directoryRoots("core/evidence"));
+    const resolved = [...graph.files.keys()].map(sourcePath);
+
+    expect(forbiddenReferences(graph, "core", true)).toEqual([]);
+    expect(
+      resolved.filter(
+        (path) =>
+          !path.startsWith("core/evidence/") &&
+          !path.startsWith("core/research/") &&
+          !path.startsWith("core/scripture/"),
+      ),
+    ).toEqual([]);
+    expect(
+      graph.references.filter((reference) => reference.resolvedPath === null),
+    ).toEqual([]);
   });
 
   it("keeps the transitive TypeScript-import Research application graph independent of UI, platform, and History", async () => {
