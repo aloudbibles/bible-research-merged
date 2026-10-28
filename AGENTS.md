@@ -10,6 +10,27 @@ Current implementation phase:
 
 NONE
 
+V0.5-E phase definition:
+
+0.1.0 FROZEN
+
+V0.5-E decision-integration audit:
+
+V0.5-E DECISION-INTEGRATION AUDIT:
+READY FOR PHASE-DEFINITION FINALIZATION
+
+V0.5-E blocking user decisions:
+
+0
+
+V0.5-E normative specification:
+
+NOT CREATED
+
+V0.5-E implementation:
+
+NOT AUTHORIZED
+
 V0.5-D implementation status:
 
 ACCEPTED / FROZEN
@@ -1912,7 +1933,25 @@ NONE
 V0.5-E:
 Evidence Promotion + Audit
 
-V0.5-E and Blind Run Isolation remain later and NOT AUTHORIZED.
+V0.5-E phase definition:
+0.1.0 FROZEN
+
+V0.5-E blocking user decisions:
+0
+
+V0.5-E decision-integration audit:
+V0.5-E DECISION-INTEGRATION AUDIT:
+READY FOR PHASE-DEFINITION FINALIZATION
+
+V0.5-E normative specification:
+NOT CREATED
+
+V0.5-E implementation:
+NOT AUTHORIZED
+
+V0.5-E implementation and Blind Run Isolation remain later and NOT
+AUTHORIZED. Freezing the V0.5-E phase definition does not activate an
+implementation phase or authorize specification drafting.
 
 ---
 
@@ -2021,3 +2060,12 @@ after `V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT: ACCEPTED —
 READY FOR IMPLEMENTATION FREEZE`. The current implementation phase is
 NONE. V0.6-A and Scripture Evidence Compiler implementation remain NOT
 AUTHORIZED.
+
+The V0.5-E phase definition is FROZEN at version 0.1.0 in
+`docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`, following
+`V0.5-E DECISION-INTEGRATION AUDIT: READY FOR PHASE-DEFINITION
+FINALIZATION`. Blocking user decisions: 0. The normative specification
+has NOT BEEN CREATED, and V0.5-E implementation remains NOT AUTHORIZED.
+This phase-definition freeze does not activate an implementation phase
+or authorize specification drafting. V0.6-A and Scripture Evidence
+Compiler implementation remain NOT AUTHORIZED.
