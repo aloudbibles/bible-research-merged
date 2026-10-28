@@ -33,15 +33,25 @@ AUTHORIZED
 
 V0.5-E implementation progress:
 
-The first authorized implementation unit—storage-independent Core
-Evidence semantics, complete-dataset validation, predecessor
-preservation, and pure admission-decision proposals—is implemented.
-Production build and full regression suite pass (431 tests). Independent
-implementation acceptance audit is pending. This does not complete or
-freeze V0.5-E. Durable Evidence persistence, lifecycle/recovery, and
-application/UI integration remain outside this unit and are not yet
-implemented. V0.6-A and Scripture Evidence Compiler remain NOT
-AUTHORIZED.
+Unit #1—storage-independent Core Evidence semantics, complete-dataset
+validation, predecessor preservation, and pure admission-decision
+proposals—is implemented at checkpoint
+2328ec1c1a5aef8214a4daf6c6626d51ef569f27 and independently accepted.
+Its audit passed with 0 blockers and 0 major findings. The two
+non-blocking findings are:
+
+- V05E-IMPL1-AUD-001: TEST-GAP; no direct self-supersession regression
+  test exists, although the implementation contains an explicit
+  guard.
+- V05E-IMPL1-AUD-002: MAPPING-ERROR, not an implementation defect;
+  AuditTarget-10 is a Unit #2 candidate, not implemented by Unit #1.
+
+The Unit #2 task definition is READY. Its defined scope is versioned
+complete Evidence persistence and atomic snapshot acknowledgment.
+Unit #2 implementation has NOT STARTED. Durable Evidence persistence,
+lifecycle/recovery, and application/UI integration remain unimplemented.
+This does not complete or freeze V0.5-E. V0.6-A and Scripture Evidence
+Compiler remain NOT AUTHORIZED.
 
 V0.5-E implementation-entry audit:
 
