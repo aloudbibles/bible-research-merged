@@ -6,57 +6,73 @@ Last frozen implementation phase:
 
 V0.5-C History Persistence
 
-Current phase:
+Current implementation phase:
 
-NONE
+V0.5-D ResearchRun + Observation
 
-Current phase status:
+V0.5-D implementation status:
 
-NONE
+AUTHORIZED / NOT COMPLETE / NOT ACCEPTED / NOT FROZEN
 
-Governing specification:
+V0.5-D governing implementation specification:
 
-docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md
+docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md
 
-Specification:
+V0.5-D specification:
+0.1.0 FROZEN
 
-0.1.0 FROZEN SPECIFICATION
-
-Implementation blockers:
+V0.5-D specification implementation blockers:
 
 0
 
-Implementation acceptance:
+V0.5-D implementation acceptance contract:
 
-V0.5-C ACCEPTANCE RE-AUDIT:
-IMPLEMENTATION READY FOR FREEZE
+36 acceptance criteria
+53 negative acceptance tests
+22 adversarial audit targets
 
-Next planned phase:
+V0.5-D implementation-entry audit result before reconciliation:
 
-V0.5-D
+PRE-AUTHORIZATION RECONCILIATION REQUIRED
 
-V0.5-C is frozen for the bounded scope in its frozen specification.
-This does not authorize V0.5-D, V0.6-A, Scripture Evidence Compiler
-implementation, Observation persistence, Evidence persistence,
-ResearchClaim persistence, Keyword Concordance persistence, Hebrew/L1/L2
-persistence, or cloud/multi-device synchronization. V0.6-A and Scripture
-Evidence Compiler implementation remain NOT AUTHORIZED.
+Implementation-entry gate:
+A-Z PASS
+
+Implementation-entry blockers:
+0
+
+Pre-authorization reconciliation:
+RESOLVED by this authorization checkpoint after the AGENTS.md
+contradiction audit passes.
+
+V0.5-C is the latest frozen implementation phase and remains frozen
+for the bounded scope in its frozen specification. V0.5-D
+implementation is authorized only under its governing 0.1.0 frozen
+specification and is not complete, accepted, or frozen. This does not
+authorize V0.6-A, Scripture Evidence Compiler implementation, Evidence
+or ResearchClaim implementation, Keyword Concordance, Hebrew/L1/L2
+persistence, or cloud/multi-device synchronization. V0.6-A and
+Scripture Evidence Compiler implementation remain NOT AUTHORIZED.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
 transforms, mechanical analysis, and auditable research.
 
-Planned capabilities include persistent History, research
-observations, evidence, blind runs, Keyword Concordance, and
-ontology/entity research. These are not all implemented.
+V0.5-C implements and freezes persistent History. V0.5-D
+ResearchRun + Observation implementation is authorized but not
+complete, accepted, or frozen. Other research capabilities, including
+Evidence, Blind isolation, Keyword Concordance, and ontology/entity
+research, are not authorized by V0.5-D and are not all implemented.
 
 Primary targets:
 
 - Windows browser / PWA;
 - Android and iOS through Capacitor.
 
-Observation, Evidence, Blind isolation, Keyword Concordance, and
-ontology research are not implemented.
+The App Observation UI is a non-authoritative in-memory prototype.
+V0.5-D ResearchRun + Observation implementation is not complete,
+accepted, or frozen. Evidence, Blind isolation, Keyword Concordance,
+and ontology research are not implemented by this phase.
 
 V0.5-B implements the Comparison History UI and Replay. V0.5-C adds
 durable History persistence and is FROZEN after acceptance.
@@ -808,8 +824,9 @@ V0.5-A.
 History MUST remain distinct from Observation and Evidence. Candidate
 selection MUST NOT automatically create Observation; “Shown in target”
 MUST NOT create Evidence. Do not add researchRunId to HistoryEntry.
-Before persistent History references are combined with Observation,
-define retention so an Observation cannot reference a deleted entry.
+V0.5-C persistent History is unbounded by policy. V0.5-D ResearchAnchor
+does not reference HistoryEntry or the History timeline; do not change
+History retention or semantics to support Research.
 
 ### H. Research and Analysis Boundary
 
@@ -857,42 +874,61 @@ Future design must explicitly decide:
 
 Do not choose or freeze FTS/index/tokenizer technology before search
 semantics are approved. Positional patterns discovered from
-occurrences remain observations or research candidates; the search
-layer MUST NOT automatically interpret them as Evidence or
-Conclusions.
+occurrences may be independently examined by a researcher.
+Occurrences MUST NOT automatically create Observations or other
+Research records, and the search layer MUST NOT interpret them as
+Evidence or Conclusions.
 
-The existing research table declarations in
-src/platform/sqlite/schema.sql are historical/unwired and are NOT the
-frozen Research contract. Before Research persistence:
+### V0.5-D ResearchRun + Observation
 
-- audit schema ownership, migration, and coordinate consistency;
-- define structured semantic Scripture references;
-- define run association explicitly;
-- preserve Scripture/research separation;
-- do not infer Blind isolation from run_kind;
-- do not write research data into immutable Scripture packages.
+Status:
 
-Use one canonical future base table/concept: research_runs. Do not
-create comparison_runs or blind_runs base tables. The current schema
-uses run_kind; reconcile it with a future domain kind property rather
-than assuming they are already identical.
+IMPLEMENTATION AUTHORIZED / NOT COMPLETE / NOT ACCEPTED / NOT FROZEN
 
-The current UI Observation list and Blind ON/OFF control are not
-durable Research or Blind-isolation implementations. Blind Run
-Isolation is later and separately approved. Blind runs must ultimately
-be able to hide prior mappings, conclusions, and interpretations; a
-blind run_kind value alone does not provide isolation.
+The sole normative V0.5-D implementation specification is
+`docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md`
+(version 0.1.0, FROZEN SPECIFICATION). Its implementation acceptance
+contract is 36 acceptance criteria, 53 negative acceptance tests, and
+22 adversarial audit targets. The specification defines semantics; it
+does not mean implementation or acceptance has occurred.
 
-The current research schema has nullable run associations for
-observations and mappings, free-text content/reference fields, and no
-semantic reference constraints or observation promotion/audit
-behavior. Later Research persistence must explicitly review those
-limitations. Scripture schema columns that persist first/last absolute
-chapter or duplicate chapter coordinates must be reconciled with the
-canonical derived-coordinate rule.
-Its run_kind CHECK currently allows only comparison and blind; that
-enumeration is neither the complete future ResearchRun contract nor an
-implementation of Blind isolation.
+V0.5-D is limited to durable ResearchRun contexts, explicitly
+researcher-created durable Observations, and the specified
+ResearchAnchor / canonical Scripture-location behavior. Each
+Observation has exactly one ResearchRun owner. The ResearchRun
+semantic record has a stable identity; a ResearchRun `kind` property
+is NOT required. Legacy SQLite `run_kind` is not Research semantic
+authority and MUST NOT be promoted into a required Core property.
+
+The only V0.5-D ResearchAnchor variant is `scripture-location`, using
+canonical Scripture coordinates validated by Scripture Core
+authority. ResearchRun and Observation persistence semantics,
+ownership, startup hydration, and History decoupling are defined by
+the governing specification. Physical storage technology is not
+selected. Research remains separate from Scripture storage and does
+not copy Scripture text.
+
+ResearchRun is not a History timeline or Compiler run. Observation is
+not a mechanical fact, Evidence, or ResearchClaim. ResearchAnchor is
+not HistoryEntry, provenance, or lineage. Mechanical facts do not
+automatically create Observations. V0.5-D does not implement Evidence,
+ResearchClaim, Evidence promotion, Blind isolation, V0.6-A, or
+Scripture Evidence Compiler functionality.
+
+The `research_runs`, `observations`, and related declarations in
+`src/platform/sqlite/schema.sql` are UNWIRED and NON-AUTHORITATIVE.
+They are potentially reusable only after adaptation to the frozen
+V0.5-D specification. Their existing columns MUST NOT define
+ResearchRun or Observation identity, ownership, ResearchAnchor,
+ResearchRun kind, cascade semantics, or Research lifecycle. If legacy
+SQLite declarations are selected for an adapter, they must be reviewed
+and adapted for full specification conformance; this rule does not
+select SQLite or authorize schema changes.
+
+The current App Observation UI is a NON-AUTHORITATIVE PROTOTYPE.
+Its in-memory storage, trimming, pair strings, and deletion behavior
+do not define V0.5-D semantics. It is not a durable Research
+implementation.
 
 ---
 
@@ -961,6 +997,32 @@ Acceptance result:
 
 V0.5-C ACCEPTANCE RE-AUDIT:
 IMPLEMENTATION READY FOR FREEZE
+
+### V0.5-D ResearchRun + Observation
+
+V0.5-D is the current implementation phase. Implementation is
+AUTHORIZED only under
+`docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md`.
+Implementation remains NOT COMPLETE, NOT ACCEPTED, and NOT FROZEN.
+
+The frozen specification is the sole normative V0.5-D implementation
+contract. Conformance requires all 36 acceptance criteria, 53 negative
+acceptance tests, and 22 adversarial audit targets. These counts define
+acceptance requirements; they are not claims that implementation or
+tests have passed.
+
+The implementation-entry audit reported A-Z PASS and 0
+implementation blockers, with pre-authorization reconciliation
+required. The reconciliation is complete only after this
+AGENTS.md-only change passes the contradiction and scope checks.
+
+Implementation is bounded to the frozen V0.5-D specification. It MUST
+preserve the frozen V0.5-C History implementation, Scripture Core and
+BibleRepository authority, Mechanical Fact / Research isolation,
+Evidence and Compiler boundaries, and V0.6-A's NOT AUTHORIZED status.
+Physical Research storage remains an implementation choice. If legacy
+SQLite declarations are selected, they MUST be reviewed and adapted
+for conformance; their existing schema is not semantic authority.
 
 ### Architecture Boundary
 
@@ -1787,13 +1849,16 @@ block the V0.5-B freeze and is not implemented.
 V0.5-C History Persistence:
 FROZEN
 
-V0.5-D:
-ResearchRun + Observation
+Current implementation phase:
+V0.5-D ResearchRun + Observation
+
+V0.5-D implementation:
+AUTHORIZED / NOT COMPLETE / NOT ACCEPTED / NOT FROZEN
 
 V0.5-E:
 Evidence Promotion + Audit
 
-Blind Run Isolation remains later and separately approved.
+V0.5-E and Blind Run Isolation remain later and NOT AUTHORIZED.
 
 ---
 
@@ -1888,12 +1953,15 @@ only; contracts live in the sections above.
 | V0.5-A | FROZEN |
 | V0.5-B | FROZEN |
 | V0.5-C | FROZEN |
-| V0.5-D | PLANNED |
+| V0.5-D | AUTHORIZED / NOT COMPLETE |
 | V0.5-E | PLANNED |
 
 V0.5-C History Persistence is FROZEN under
 `docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
 FROZEN SPECIFICATION). Implementation acceptance:
 `V0.5-C ACCEPTANCE RE-AUDIT: IMPLEMENTATION READY FOR FREEZE`.
-V0.5-D is next planned and NOT STARTED. V0.6-A and Scripture Evidence
-Compiler implementation remain NOT AUTHORIZED.
+V0.5-D implementation is AUTHORIZED only under
+`docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md` (version
+0.1.0, FROZEN SPECIFICATION); implementation remains NOT COMPLETE,
+NOT ACCEPTED, and NOT FROZEN. V0.6-A and Scripture Evidence Compiler
+implementation remain NOT AUTHORIZED.
