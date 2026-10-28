@@ -25,11 +25,24 @@ V0.5-E blocking user decisions:
 
 V0.5-E normative specification:
 
-NOT CREATED
+0.1.0 FROZEN
 
 V0.5-E implementation:
 
 NOT AUTHORIZED
+
+V0.5-E specification audit:
+
+COMPLETED / READY FOR FREEZE
+
+V0.5-E specification re-audit:
+
+READY FOR SPECIFICATION FREEZE
+
+V0.5-E specification findings:
+
+V05E-SPEC-AUD-001: CLOSED
+V05E-SPEC-AUD-002: CLOSED
 
 V0.5-D implementation status:
 
@@ -1944,14 +1957,24 @@ V0.5-E DECISION-INTEGRATION AUDIT:
 READY FOR PHASE-DEFINITION FINALIZATION
 
 V0.5-E normative specification:
-NOT CREATED
+0.1.0 FROZEN
+
+V0.5-E specification audit:
+COMPLETED / READY FOR FREEZE
+
+V0.5-E specification re-audit:
+READY FOR SPECIFICATION FREEZE
+
+V0.5-E specification findings:
+V05E-SPEC-AUD-001: CLOSED
+V05E-SPEC-AUD-002: CLOSED
 
 V0.5-E implementation:
 NOT AUTHORIZED
 
 V0.5-E implementation and Blind Run Isolation remain later and NOT
-AUTHORIZED. Freezing the V0.5-E phase definition does not activate an
-implementation phase or authorize specification drafting.
+AUTHORIZED. Freezing the V0.5-E specification does not activate an
+implementation phase or authorize implementation.
 
 ---
 
@@ -2065,7 +2088,11 @@ The V0.5-E phase definition is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`, following
 `V0.5-E DECISION-INTEGRATION AUDIT: READY FOR PHASE-DEFINITION
 FINALIZATION`. Blocking user decisions: 0. The normative specification
-has NOT BEEN CREATED, and V0.5-E implementation remains NOT AUTHORIZED.
-This phase-definition freeze does not activate an implementation phase
-or authorize specification drafting. V0.6-A and Scripture Evidence
-Compiler implementation remain NOT AUTHORIZED.
+is FROZEN at version 0.1.0 in
+`docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md`. The
+independent specification audit and re-audit are complete;
+V05E-SPEC-AUD-001 and V05E-SPEC-AUD-002 are CLOSED. The current
+implementation phase remains NONE, and V0.5-E implementation remains
+NOT AUTHORIZED. Freezing the specification does not activate an
+implementation phase. V0.6-A and Scripture Evidence Compiler
+implementation remain NOT AUTHORIZED.
