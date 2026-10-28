@@ -46,12 +46,29 @@ non-blocking findings are:
 - V05E-IMPL1-AUD-002: MAPPING-ERROR, not an implementation defect;
   AuditTarget-10 is a Unit #2 candidate, not implemented by Unit #1.
 
-The Unit #2 task definition is READY. Its defined scope is versioned
-complete Evidence persistence and atomic snapshot acknowledgment.
-Unit #2 implementation has NOT STARTED. Durable Evidence persistence,
-lifecycle/recovery, and application/UI integration remain unimplemented.
-This does not complete or freeze V0.5-E. V0.6-A and Scripture Evidence
-Compiler remain NOT AUTHORIZED.
+Unit #2—versioned complete Evidence persistence and atomic snapshot
+acknowledgment—is implemented. Its narrow Application port and
+IndexedDB adapter persist one complete versioned EvidenceDataset and
+acknowledgment marker in the same transaction. Loads distinguish
+never-created storage from previously acknowledged-but-missing data,
+reject malformed or unsupported representations without rewriting
+them, and return decoded data without claiming semantic validation or
+application readiness. Writes validate against the supplied
+ResearchState, preserve acknowledged records, and distinguish
+acknowledged, known-non-commit, and uncertain outcomes.
+
+Unit #2 validation passed: focused Evidence, Research, persistence,
+and architecture tests passed (6 files, 137 tests); the complete suite
+passed (29 files, 454 tests); the production build passed. AuditTarget-10
+has direct complete-snapshot and transaction-acknowledgment test
+coverage and is pending independent audit.
+
+Unit #2 does not implement Evidence hydration coordination, composite
+readiness, admission mutation coordination, pending-proposal ownership,
+retry orchestration, uncertain-write recovery, missing-data recovery,
+or UI integration. V0.5-E remains IN PROGRESS and is not frozen.
+V0.6-A and Scripture Evidence Compiler implementation remain NOT
+AUTHORIZED.
 
 V0.5-E implementation-entry audit:
 

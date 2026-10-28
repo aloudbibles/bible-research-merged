@@ -437,6 +437,80 @@ describe("Research dependency and authority boundaries", () => {
     ).toEqual([]);
   });
 
+  it("keeps the Evidence persistence port between Application and Core", async () => {
+    const portPath = resolve(
+      SOURCE_ROOT,
+      "application",
+      "evidence",
+      "evidencePersistence.ts",
+    );
+    const graph = await moduleGraph([portPath]);
+    const resolved = [...graph.files.keys()].map(sourcePath).sort();
+
+    expect(resolved).toEqual([
+      "application/evidence/evidencepersistence.ts",
+      "core/evidence/evidencetypes.ts",
+      "core/research/researchtypes.ts",
+    ]);
+    expect(
+      graph.references.filter((reference) => reference.resolvedPath === null),
+    ).toEqual([]);
+  });
+
+  it("keeps the Evidence browser adapter within its Application and Core dependencies", async () => {
+    const adapterPath = resolve(
+      SOURCE_ROOT,
+      "platform",
+      "browser",
+      "IndexedDbEvidencePersistence.ts",
+    );
+    const graph = await moduleGraph([adapterPath]);
+    const resolved = [...graph.files.keys()].map(sourcePath);
+
+    expect(resolved).toContain(
+      "platform/browser/indexeddbevidencepersistence.ts",
+    );
+    expect(resolved).toContain(
+      "application/evidence/evidencepersistence.ts",
+    );
+    expect(
+      graph.references.filter((reference) => reference.resolvedPath === null),
+    ).toEqual([]);
+    expect(
+      resolved.filter(
+        (path) =>
+          path !== "platform/browser/indexeddbevidencepersistence.ts" &&
+          !path.startsWith("application/evidence/") &&
+          !path.startsWith("core/evidence/") &&
+          !path.startsWith("core/research/") &&
+          !path.startsWith("core/scripture/"),
+      ),
+    ).toEqual([]);
+    expect(
+      graph.references.filter((reference) =>
+        ["fs", "path", "crypto", "os", "sql.js"].includes(
+          modulePackageName(reference.specifier),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps the Evidence browser adapter out of the UI import graph", async () => {
+    const graph = await moduleGraph([
+      resolve(SOURCE_ROOT, "App.tsx"),
+      resolve(SOURCE_ROOT, "components", "ResearchWorkbench.tsx"),
+    ]);
+    const resolved = [...graph.files.keys()].map(sourcePath);
+
+    expect(resolved).not.toContain(
+      "platform/browser/indexeddbevidencepersistence.ts",
+    );
+    expect(resolved).not.toContain(
+      "application/evidence/evidencepersistence.ts",
+    );
+    expect(forbiddenReferences(graph, "ui")).toEqual([]);
+  });
+
   it("keeps application-level Research creation in the ResearchWorkbench", async () => {
     const app = await readFile(resolve(SOURCE_ROOT, "App.tsx"), "utf8");
     const workbench = await readFile(
