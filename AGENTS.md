@@ -27,9 +27,13 @@ V0.5-E normative specification:
 
 0.1.0 FROZEN
 
-V0.5-E implementation:
+V0.5-E implementation authorization:
 
 AUTHORIZED
+
+V0.5-E implementation:
+
+IN PROGRESS
 
 V0.5-E implementation progress:
 
@@ -47,14 +51,13 @@ non-blocking findings are:
   AuditTarget-10 is a Unit #2 candidate, not implemented by Unit #1.
 
 Unit #2—versioned complete Evidence persistence and atomic snapshot
-acknowledgment—is implemented at baseline checkpoint
-e6eb4839b8292965322f16a5413f46b2fc84f030 and remains pending
-independent acceptance. Original findings V05E-IMPL2-AUD-001 and
-V05E-IMPL2-AUD-002 are CLOSED by the checkpoint titled
-`fix: remediate V0.5-E evidence persistence audit blockers`. The later
-finding V05E-IMPL2-REAUD-001 is remediated by the Round 2 checkpoint
-`fix: restrict V0.5-E acknowledgment witness bootstrap` and remains
-REMEDIATED / PENDING INDEPENDENT RE-AUDIT.
+acknowledgment—was initially implemented at baseline checkpoint
+e6eb4839b8292965322f16a5413f46b2fc84f030. Original findings
+V05E-IMPL2-AUD-001 and V05E-IMPL2-AUD-002 were CLOSED by the checkpoint
+titled `fix: remediate V0.5-E evidence persistence audit blockers`.
+The later finding V05E-IMPL2-REAUD-001 was remediated by the Round 2
+checkpoint `fix: restrict V0.5-E acknowledgment witness bootstrap` and
+subsequently CLOSED by the final independent re-audit recorded below.
 
 The IndexedDB snapshot database continues to commit one complete,
 versioned EvidenceDataset and its local acknowledgment marker in one
@@ -99,11 +102,20 @@ remains an explicit read failure and does not change the snapshot. No
 Node-only import or public transaction-outcome observer is present in
 the browser Evidence adapter.
 
-V05E-IMPL2-AUD-001 and V05E-IMPL2-AUD-002 remain CLOSED. AuditTarget-10
-remains PASS / PRESERVED / PENDING FINAL UNIT #2 ACCEPTANCE.
-V05E-IMPL2-REAUD-001 remains REMEDIATED / PENDING INDEPENDENT
-RE-AUDIT. Unit #2 remains implemented and pending independent
-acceptance; Unit #3 has not started.
+V05E-IMPL2-AUD-001: CLOSED
+V05E-IMPL2-AUD-002: CLOSED
+V05E-IMPL2-REAUD-001: CLOSED
+AuditTarget-10: PASS
+New blockers: 0
+New major findings: 0
+Unit #1: INDEPENDENTLY ACCEPTED
+Unit #2: INDEPENDENTLY ACCEPTED
+Unit #2 final independent re-audit: PASS
+Final re-audited checkpoint:
+9f40ccf6efa68521d5b18f3c20dba79982b63d43
+Current implementation phase: V0.5-E
+V0.5-E implementation: IN PROGRESS
+Unit #3: NOT STARTED
 
 Unit #2 does not implement Evidence hydration coordination, composite
 readiness, admission mutation coordination, pending-proposal ownership,
@@ -2036,8 +2048,13 @@ Evidence Promotion + Audit
 V0.5-E implementation-entry audit:
 PASS
 
-V0.5-E implementation:
+V0.5-E implementation authorization:
+
 AUTHORIZED
+
+V0.5-E implementation:
+
+IN PROGRESS
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -2161,7 +2178,7 @@ only; contracts live in the sections above.
 | V0.5-B | FROZEN |
 | V0.5-C | FROZEN |
 | V0.5-D | ACCEPTED / FROZEN |
-| V0.5-E | IMPLEMENTATION AUTHORIZED |
+| V0.5-E | IMPLEMENTATION IN PROGRESS |
 
 V0.5-C History Persistence is FROZEN under
 `docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
@@ -2174,8 +2191,9 @@ after `V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT: ACCEPTED —
 READY FOR IMPLEMENTATION FREEZE`. The current implementation phase is
 V0.5-E. The V0.5-E implementation-entry audit passed with no blockers,
 and V0.5-E implementation is AUTHORIZED within its frozen phase
-definition and normative specification. V0.6-A and Scripture Evidence
-Compiler implementation remain NOT AUTHORIZED.
+definition and normative specification. The current implementation
+status is IN PROGRESS. V0.6-A and Scripture Evidence Compiler
+implementation remain NOT AUTHORIZED.
 
 The V0.5-E phase definition is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`, following
