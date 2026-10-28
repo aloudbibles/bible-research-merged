@@ -90,6 +90,7 @@ export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
       ]);
       const result = classifyStoredEvidence(state, witness);
       if (
+        result.status === "decoded" &&
         !witness.exists &&
         state.acknowledgment.exists &&
         isValidAcknowledgment(state.acknowledgment.value)

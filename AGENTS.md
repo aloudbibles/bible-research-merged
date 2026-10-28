@@ -49,10 +49,11 @@ non-blocking findings are:
 Unit #2—versioned complete Evidence persistence and atomic snapshot
 acknowledgment—is implemented at baseline checkpoint
 e6eb4839b8292965322f16a5413f46b2fc84f030 and remains pending
-independent re-audit. The independent audit identified blockers
-V05E-IMPL2-AUD-001 and V05E-IMPL2-AUD-002. Both are remediated by the
-checkpoint titled `fix: remediate V0.5-E evidence persistence audit
-blockers`, based on that Unit #2 checkpoint; the findings remain
+independent acceptance. Original findings V05E-IMPL2-AUD-001 and
+V05E-IMPL2-AUD-002 are CLOSED by the checkpoint titled
+`fix: remediate V0.5-E evidence persistence audit blockers`. The later
+finding V05E-IMPL2-REAUD-001 is remediated by the Round 2 checkpoint
+`fix: restrict V0.5-E acknowledgment witness bootstrap` and remains
 REMEDIATED / PENDING INDEPENDENT RE-AUDIT.
 
 The IndexedDB snapshot database continues to commit one complete,
@@ -66,7 +67,9 @@ validated. The external witness has no Evidence semantics and does not
 establish readiness or authorize writes. If the snapshot database is
 deleted while the witness remains readable, loads report
 previously-acknowledged-but-missing; witness read failures remain
-explicit failures and never become never-created.
+explicit failures and never become never-created. A legacy co-stored
+acknowledgment marker can establish the witness only when the current
+snapshot is successfully classified as a decoded snapshot.
 
 The production adapter no longer exposes a transaction-outcome
 observer or injectable IndexedDB factory. It classifies transaction
@@ -78,12 +81,29 @@ readiness. Writes validate against the supplied ResearchState, preserve
 acknowledged records, and distinguish acknowledged, known-non-commit,
 and uncertain outcomes.
 
-Unit #2 remediation validation passed: focused Evidence, Research,
-persistence, and architecture tests passed (6 files, 149 tests); the
-complete suite passed (29 files, 466 tests); the production build and
-`git diff --check` passed. The browser Evidence adapter has no Node-only
-imports. AuditTarget-10 is REMEDIATED / PENDING INDEPENDENT RE-AUDIT.
-Unit #1 remains independently accepted and unchanged.
+Original Unit #2 blocker-remediation validation passed: focused
+Evidence, Research, persistence, and architecture tests (6 files, 149
+tests); complete suite (29 files, 466 tests); production build and
+`git diff --check`. The browser Evidence adapter has no Node-only
+imports. Unit #1 remains independently accepted and unchanged.
+
+Round 2 remediation validation passed: focused IndexedDB Evidence
+persistence tests (1 file, 37 tests); focused Evidence, Research Core,
+ResearchService, Research persistence, and architecture tests (5 files,
+117 tests); complete suite (29 files, 471 tests); production build;
+and `git diff --check`. The load-path regressions verify that malformed,
+unsupported, absent, null, partial, structurally invalid, or unreadable
+snapshots do not establish the witness, while a valid decoded snapshot
+with its valid co-stored marker still does. Witness write failure
+remains an explicit read failure and does not change the snapshot. No
+Node-only import or public transaction-outcome observer is present in
+the browser Evidence adapter.
+
+V05E-IMPL2-AUD-001 and V05E-IMPL2-AUD-002 remain CLOSED. AuditTarget-10
+remains PASS / PRESERVED / PENDING FINAL UNIT #2 ACCEPTANCE.
+V05E-IMPL2-REAUD-001 remains REMEDIATED / PENDING INDEPENDENT
+RE-AUDIT. Unit #2 remains implemented and pending independent
+acceptance; Unit #3 has not started.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 readiness, admission mutation coordination, pending-proposal ownership,

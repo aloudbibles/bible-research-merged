@@ -703,6 +703,10 @@ describe("IndexedDB Evidence persistence", () => {
       dataset: acceptedDataset,
     });
     expect(await readWitness(factory)).toBe(witness());
+    expect(await readRaw(factory)).toEqual({
+      dataset: envelope(acceptedDataset),
+      acknowledgment: acknowledgment(),
+    });
   });
 
   it("round-trips the complete dataset without changing semantic identities or retained records", async () => {
@@ -790,6 +794,7 @@ describe("IndexedDB Evidence persistence", () => {
     ).resolves.toEqual({
       status: "previously-acknowledged-but-missing",
     });
+    expect(await readWitness(markerOnlyFactory)).toBeUndefined();
 
     const malformedMarkerFactory = new IDBFactory();
     await storeRaw(malformedMarkerFactory, envelope(acceptedDataset), "{");
@@ -823,6 +828,12 @@ describe("IndexedDB Evidence persistence", () => {
         extra: true,
       }),
     ],
+    ["null snapshot", null],
+    ["null dataset", envelope(null)],
+    [
+      "partial dataset",
+      envelope({ decisions: [], evidence: [], extra: true }),
+    ],
     [
       "malformed Decision record",
       envelope({
@@ -837,21 +848,50 @@ describe("IndexedDB Evidence persistence", () => {
         evidence: [{ id: "incomplete" }],
       }),
     ],
-  ])("rejects %s without rewriting it or returning an empty dataset", async (
-    label,
-    value,
-  ) => {
-    const factory = new IDBFactory();
-    await storeRaw(factory, value);
+  ])(
+    "rejects %s without rewriting it, returning an empty dataset, or bootstrapping a witness",
+    async (label, value) => {
+      const factory = new IDBFactory();
+      await storeRaw(factory, value);
 
-    const result = await persistenceFor(factory).load();
-    expect(result.status).toBe(
-      label.startsWith("unsupported") ? "unsupported-format" : "malformed",
-    );
+      const result = await persistenceFor(factory).load();
+      expect(result.status).toBe(
+        label.startsWith("unsupported") ? "unsupported-format" : "malformed",
+      );
+      expect(await readRaw(factory)).toEqual({
+        dataset: value,
+        acknowledgment: acknowledgment(),
+      });
+      expect(await readWitness(factory)).toBeUndefined();
+    },
+  );
+
+  it("does not bootstrap a witness when reading the snapshot fails", async () => {
+    const factory = new IDBFactory();
+    await storeRaw(factory, envelope(acceptedDataset));
+
+    await expect(
+      persistenceFor(
+        failTransaction(factory, "readonly", DATABASE_NAME),
+      ).load(),
+    ).resolves.toMatchObject({ status: "read-failure" });
+    expect(await readWitness(factory)).toBeUndefined();
+  });
+
+  it("does not claim witness establishment when its write fails after decoding", async () => {
+    const factory = new IDBFactory();
+    await storeRaw(factory, envelope(acceptedDataset));
+
+    await expect(
+      persistenceFor(
+        failTransaction(factory, "readwrite", WITNESS_DATABASE_NAME),
+      ).load(),
+    ).resolves.toMatchObject({ status: "read-failure" });
     expect(await readRaw(factory)).toEqual({
-      dataset: value,
+      dataset: envelope(acceptedDataset),
       acknowledgment: acknowledgment(),
     });
+    expect(await readWitness(factory)).toBeUndefined();
   });
 
   it("does not accept an invalid admission snapshot or write either semantic record", async () => {
