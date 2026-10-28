@@ -47,21 +47,43 @@ non-blocking findings are:
   AuditTarget-10 is a Unit #2 candidate, not implemented by Unit #1.
 
 Unit #2—versioned complete Evidence persistence and atomic snapshot
-acknowledgment—is implemented. Its narrow Application port and
-IndexedDB adapter persist one complete versioned EvidenceDataset and
-acknowledgment marker in the same transaction. Loads distinguish
-never-created storage from previously acknowledged-but-missing data,
-reject malformed or unsupported representations without rewriting
-them, and return decoded data without claiming semantic validation or
-application readiness. Writes validate against the supplied
-ResearchState, preserve acknowledged records, and distinguish
-acknowledged, known-non-commit, and uncertain outcomes.
+acknowledgment—is implemented at baseline checkpoint
+e6eb4839b8292965322f16a5413f46b2fc84f030 and remains pending
+independent re-audit. The independent audit identified blockers
+V05E-IMPL2-AUD-001 and V05E-IMPL2-AUD-002. Both are remediated by the
+checkpoint titled `fix: remediate V0.5-E evidence persistence audit
+blockers`, based on that Unit #2 checkpoint; the findings remain
+REMEDIATED / PENDING INDEPENDENT RE-AUDIT.
 
-Unit #2 validation passed: focused Evidence, Research, persistence,
-and architecture tests passed (6 files, 137 tests); the complete suite
-passed (29 files, 454 tests); the production build passed. AuditTarget-10
-has direct complete-snapshot and transaction-acknowledgment test
-coverage and is pending independent audit.
+The IndexedDB snapshot database continues to commit one complete,
+versioned EvidenceDataset and its local acknowledgment marker in one
+transaction. A separate IndexedDB database stores only a minimal
+historical acknowledgment witness. The adapter writes that witness
+only after observing snapshot transaction completion and does not
+return `acknowledged` until the witness transaction also completes.
+Existing co-stored markers are migrated only after they are read and
+validated. The external witness has no Evidence semantics and does not
+establish readiness or authorize writes. If the snapshot database is
+deleted while the witness remains readable, loads report
+previously-acknowledged-but-missing; witness read failures remain
+explicit failures and never become never-created.
+
+The production adapter no longer exposes a transaction-outcome
+observer or injectable IndexedDB factory. It classifies transaction
+results from actual completion, abort, and error events; an unobserved
+completion times out as uncertain. Loads reject malformed or
+unsupported representations without rewriting the snapshot and return
+decoded data without claiming semantic validation or application
+readiness. Writes validate against the supplied ResearchState, preserve
+acknowledged records, and distinguish acknowledged, known-non-commit,
+and uncertain outcomes.
+
+Unit #2 remediation validation passed: focused Evidence, Research,
+persistence, and architecture tests passed (6 files, 149 tests); the
+complete suite passed (29 files, 466 tests); the production build and
+`git diff --check` passed. The browser Evidence adapter has no Node-only
+imports. AuditTarget-10 is REMEDIATED / PENDING INDEPENDENT RE-AUDIT.
+Unit #1 remains independently accepted and unchanged.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 readiness, admission mutation coordination, pending-proposal ownership,

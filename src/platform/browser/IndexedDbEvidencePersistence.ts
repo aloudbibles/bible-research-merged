@@ -22,10 +22,16 @@ const DATABASE_VERSION = 1;
 const STORE_NAME = "evidence";
 const DATASET_KEY = "active-dataset";
 const ACKNOWLEDGMENT_KEY = "acknowledged";
+const WITNESS_DATABASE_NAME = "bible-research-evidence-acknowledgment";
+const WITNESS_STORE_NAME = "acknowledgment";
+const WITNESS_KEY = "prior-acknowledgment";
 const FORMAT_NAME = "BibleResearchEvidence";
 const FORMAT_VERSION = 1;
 const ACKNOWLEDGMENT_FORMAT = "BibleResearchEvidenceAcknowledgment";
 const ACKNOWLEDGMENT_VERSION = 1;
+const WITNESS_FORMAT = "BibleResearchEvidenceAcknowledgmentWitness";
+const WITNESS_VERSION = 1;
+const TRANSACTION_OUTCOME_TIMEOUT_MS = 30_000;
 
 interface EvidenceEnvelope {
   readonly format: typeof FORMAT_NAME;
@@ -38,6 +44,11 @@ interface AcknowledgmentEnvelope {
   readonly version: typeof ACKNOWLEDGMENT_VERSION;
 }
 
+interface AcknowledgmentWitnessEnvelope {
+  readonly format: typeof WITNESS_FORMAT;
+  readonly version: typeof WITNESS_VERSION;
+}
+
 interface StoredValue {
   readonly exists: boolean;
   readonly value: unknown;
@@ -48,26 +59,23 @@ interface StoredEvidenceState {
   readonly acknowledgment: StoredValue;
 }
 
-export type IndexedDbTransactionOutcome =
+type IndexedDbTransactionOutcome =
   | { readonly status: "committed" }
   | { readonly status: "aborted"; readonly error: string }
   | { readonly status: "uncertain"; readonly error: string };
 
-export type IndexedDbTransactionOutcomeObserver = (
-  transaction: IDBTransaction,
-) => Promise<IndexedDbTransactionOutcome>;
+interface EvidenceDatabases {
+  readonly snapshot: IDBDatabase;
+  readonly witness: IDBDatabase;
+
+  close(): void;
+}
 
 export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
-  constructor(
-    private readonly factory?: IDBFactory,
-    private readonly observeTransaction: IndexedDbTransactionOutcomeObserver =
-      observeIndexedDbTransaction,
-  ) {}
-
   async load(): Promise<EvidencePersistenceLoadResult> {
-    let database: IDBDatabase;
+    let databases: EvidenceDatabases;
     try {
-      database = await openDatabase(this.factory ?? getIndexedDbFactory());
+      databases = await openEvidenceDatabases(getIndexedDbFactory());
     } catch (error) {
       return {
         status: "storage-unavailable",
@@ -76,15 +84,32 @@ export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
     }
 
     try {
-      const state = await readStoredState(database, "readonly");
-      return classifyStoredEvidence(state);
+      const [state, witness] = await Promise.all([
+        readStoredState(databases.snapshot),
+        readAcknowledgmentWitness(databases.witness),
+      ]);
+      const result = classifyStoredEvidence(state, witness);
+      if (
+        !witness.exists &&
+        state.acknowledgment.exists &&
+        isValidAcknowledgment(state.acknowledgment.value)
+      ) {
+        const outcome = await writeAcknowledgmentWitness(databases.witness);
+        if (outcome.status !== "committed") {
+          return {
+            status: "read-failure",
+            error: `Could not establish the durable Evidence acknowledgment witness: ${outcome.error}`,
+          };
+        }
+      }
+      return result;
     } catch (error) {
       return {
         status: "read-failure",
         error: `Could not read Evidence storage: ${errorMessage(error)}`,
       };
     } finally {
-      database.close();
+      databases.close();
     }
   }
 
@@ -101,9 +126,9 @@ export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
       };
     }
 
-    let database: IDBDatabase;
+    let databases: EvidenceDatabases;
     try {
-      database = await openDatabase(this.factory ?? getIndexedDbFactory());
+      databases = await openEvidenceDatabases(getIndexedDbFactory());
     } catch (error) {
       return {
         status: "known-non-commit",
@@ -113,21 +138,34 @@ export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
     }
 
     try {
-      return await this.writeCompleteSnapshot(
-        database,
+      return await this.#writeCompleteSnapshot(
+        databases.snapshot,
+        databases.witness,
         proposed.value,
         researchState,
       );
     } finally {
-      database.close();
+      databases.close();
     }
   }
 
-  private async writeCompleteSnapshot(
+  async #writeCompleteSnapshot(
     database: IDBDatabase,
+    witnessDatabase: IDBDatabase,
     proposed: EvidenceDataset,
     researchState: ResearchState,
   ): Promise<EvidencePersistenceSaveResult> {
+    let witness: StoredValue;
+    try {
+      witness = await readAcknowledgmentWitness(witnessDatabase);
+    } catch (error) {
+      return {
+        status: "known-non-commit",
+        kind: "write-failure",
+        error: `Could not validate Evidence acknowledgment witness: ${errorMessage(error)}`,
+      };
+    }
+
     let transaction: IDBTransaction;
     try {
       transaction = database.transaction(STORE_NAME, "readwrite");
@@ -141,25 +179,12 @@ export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
 
     let writeResult: EvidencePersistenceSaveResult | undefined;
     let writesQueued = false;
-    let outcomePromise: Promise<IndexedDbTransactionOutcome>;
-    try {
-      outcomePromise = Promise.resolve(this.observeTransaction(transaction)).catch(
-        (error): IndexedDbTransactionOutcome => ({
-          status: "uncertain",
-          error: `Could not establish Evidence transaction outcome: ${errorMessage(error)}`,
-        }),
-      );
-    } catch (error) {
-      outcomePromise = Promise.resolve({
-        status: "uncertain",
-        error: `Could not establish Evidence transaction outcome: ${errorMessage(error)}`,
-      });
-    }
+    const outcomePromise = observeIndexedDbTransaction(transaction);
 
     try {
       const store = transaction.objectStore(STORE_NAME);
       readStoredStateInTransaction(store, (state) => {
-        const current = classifyStoredEvidence(state);
+        const current = classifyStoredEvidence(state, witness);
         if (current.status === "previously-acknowledged-but-missing") {
           writeResult = {
             status: "known-non-commit",
@@ -288,22 +313,34 @@ export class IndexedDbEvidencePersistence implements EvidencePersistencePort {
           }
         : writeResult;
     }
+
+    const witnessOutcome = await writeAcknowledgmentWitness(witnessDatabase);
+    if (witnessOutcome.status !== "committed") {
+      return {
+        status: "uncertain-outcome",
+        error: `The complete Evidence snapshot committed, but its durable acknowledgment witness could not be established: ${witnessOutcome.error}`,
+      };
+    }
     return { status: "acknowledged" };
   }
 }
 
 function classifyStoredEvidence(
   state: StoredEvidenceState,
+  witness: StoredValue,
 ): EvidencePersistenceLoadResult {
-  if (!state.dataset.exists && !state.acknowledgment.exists) {
-    return { status: "never-created" };
+  if (witness.exists) {
+    const parsedWitness = parseAcknowledgmentWitness(witness.value);
+    if (!parsedWitness.valid) return parsedWitness.failure;
   }
   if (state.acknowledgment.exists) {
     const acknowledgment = parseAcknowledgment(state.acknowledgment.value);
     if (!acknowledgment.valid) return acknowledgment.failure;
   }
   if (!state.dataset.exists) {
-    return { status: "previously-acknowledged-but-missing" };
+    return state.acknowledgment.exists || witness.exists
+      ? { status: "previously-acknowledged-but-missing" }
+      : { status: "never-created" };
   }
   if (!state.acknowledgment.exists) {
     return {
@@ -360,6 +397,55 @@ function parseAcknowledgment(
       version: ACKNOWLEDGMENT_VERSION,
     },
   };
+}
+
+function parseAcknowledgmentWitness(
+  value: unknown,
+):
+  | { readonly valid: true; readonly value: AcknowledgmentWitnessEnvelope }
+  | { readonly valid: false; readonly failure: EvidencePersistenceLoadResult } {
+  if (typeof value !== "string") {
+    return malformed("Evidence acknowledgment witness must be a JSON string.");
+  }
+
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(value);
+  } catch (error) {
+    return malformed(
+      `Evidence acknowledgment witness is not valid JSON: ${errorMessage(error)}`,
+    );
+  }
+  if (
+    !isRecord(decoded) ||
+    !hasExactKeys(decoded, ["format", "version"])
+  ) {
+    return malformed("Evidence acknowledgment witness is malformed.");
+  }
+  if (decoded.format !== WITNESS_FORMAT) {
+    return unsupportedFormat(
+      "Evidence acknowledgment witness format is unsupported.",
+    );
+  }
+  if (!isSupportedVersionNumber(decoded.version)) {
+    return malformed("Evidence acknowledgment witness version is malformed.");
+  }
+  if (decoded.version !== WITNESS_VERSION) {
+    return unsupportedFormat(
+      `Evidence acknowledgment witness version ${String(decoded.version)} is unsupported.`,
+    );
+  }
+  return {
+    valid: true,
+    value: {
+      format: WITNESS_FORMAT,
+      version: WITNESS_VERSION,
+    },
+  };
+}
+
+function isValidAcknowledgment(value: unknown): boolean {
+  return parseAcknowledgment(value).valid;
 }
 
 function parseEnvelope(
@@ -490,11 +576,8 @@ function parseDatasetShape(
   };
 }
 
-function readStoredState(
-  database: IDBDatabase,
-  mode: IDBTransactionMode,
-): Promise<StoredEvidenceState> {
-  const transaction = database.transaction(STORE_NAME, mode);
+function readStoredState(database: IDBDatabase): Promise<StoredEvidenceState> {
+  const transaction = database.transaction(STORE_NAME, "readonly");
   const completed = observeIndexedDbTransaction(transaction);
   const store = transaction.objectStore(STORE_NAME);
   return Promise.all([
@@ -511,6 +594,68 @@ function readStoredState(
     }
     return { dataset, acknowledgment };
   });
+}
+
+function readAcknowledgmentWitness(database: IDBDatabase): Promise<StoredValue> {
+  const transaction = database.transaction(WITNESS_STORE_NAME, "readonly");
+  const completed = observeIndexedDbTransaction(transaction);
+  const value = readStoredValue(
+    transaction.objectStore(WITNESS_STORE_NAME),
+    WITNESS_KEY,
+  );
+  return Promise.all([value, completed]).then(([witness, outcome]) => {
+    if (outcome.status !== "committed") {
+      throw new Error(
+        outcome.status === "aborted"
+          ? `Evidence acknowledgment witness read aborted: ${outcome.error}`
+          : `Evidence acknowledgment witness read outcome is uncertain: ${outcome.error}`,
+      );
+    }
+    return witness;
+  });
+}
+
+function writeAcknowledgmentWitness(
+  database: IDBDatabase,
+): Promise<IndexedDbTransactionOutcome> {
+  let transaction: IDBTransaction;
+  try {
+    transaction = database.transaction(WITNESS_STORE_NAME, "readwrite");
+  } catch (error) {
+    return Promise.resolve({
+      status: "aborted",
+      error: `Could not start acknowledgment witness transaction: ${errorMessage(error)}`,
+    });
+  }
+
+  const outcome = observeIndexedDbTransaction(transaction);
+  let writeError: string | undefined;
+  try {
+    const request = transaction.objectStore(WITNESS_STORE_NAME).put(
+      JSON.stringify({
+        format: WITNESS_FORMAT,
+        version: WITNESS_VERSION,
+      } satisfies AcknowledgmentWitnessEnvelope),
+      WITNESS_KEY,
+    );
+    request.onerror = () => {
+      writeError =
+        request.error?.message ??
+        "Could not persist Evidence acknowledgment witness.";
+    };
+  } catch (error) {
+    writeError = `Could not queue Evidence acknowledgment witness: ${errorMessage(error)}`;
+    abortTransaction(transaction);
+  }
+
+  return outcome.then((result) =>
+    result.status === "committed" && writeError !== undefined
+      ? {
+          status: "uncertain",
+          error: `Acknowledgment witness transaction completed after a write failure: ${writeError}`,
+        }
+      : result,
+  );
 }
 
 function readStoredStateInTransaction(
@@ -586,14 +731,42 @@ function observeIndexedDbTransaction(
   transaction: IDBTransaction,
 ): Promise<IndexedDbTransactionOutcome> {
   return new Promise((resolve) => {
-    transaction.oncomplete = () => resolve({ status: "committed" });
-    transaction.onabort = () =>
-      resolve({
+    let settled = false;
+    let transactionError: string | undefined;
+    const settle = (outcome: IndexedDbTransactionOutcome) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve(outcome);
+    };
+    const timeout = setTimeout(
+      () =>
+        settle({
+          status: "uncertain",
+          error: "IndexedDB transaction completion was not observed in time.",
+        }),
+      TRANSACTION_OUTCOME_TIMEOUT_MS,
+    );
+    transaction.addEventListener("complete", () => {
+      settle(
+        transactionError === undefined
+          ? { status: "committed" }
+          : { status: "uncertain", error: transactionError },
+      );
+    });
+    transaction.addEventListener("abort", () =>
+      settle({
         status: "aborted",
         error: errorMessage(
           transaction.error ?? new Error("IndexedDB transaction was aborted."),
         ),
-      });
+      }),
+    );
+    transaction.addEventListener("error", () => {
+      transactionError = errorMessage(
+        transaction.error ?? new Error("IndexedDB transaction reported an error."),
+      );
+    });
   });
 }
 
@@ -606,18 +779,46 @@ function abortTransaction(transaction: IDBTransaction): void {
   }
 }
 
-function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
+async function openEvidenceDatabases(
+  factory: IDBFactory,
+): Promise<EvidenceDatabases> {
+  const snapshot = await openDatabase(factory, DATABASE_NAME, STORE_NAME);
+  try {
+    const witness = await openDatabase(
+      factory,
+      WITNESS_DATABASE_NAME,
+      WITNESS_STORE_NAME,
+    );
+    return {
+      snapshot,
+      witness,
+      close() {
+        snapshot.close();
+        witness.close();
+      },
+    };
+  } catch (error) {
+    snapshot.close();
+    throw error;
+  }
+}
+
+function openDatabase(
+  factory: IDBFactory,
+  databaseName: string,
+  storeName: string,
+): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     let request: IDBOpenDBRequest;
     try {
-      request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+      request = factory.open(databaseName, DATABASE_VERSION);
     } catch (error) {
       reject(error);
       return;
     }
     request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME);
+      if (!request.result.objectStoreNames.contains(storeName)) {
+        request.result.createObjectStore(storeName);
       }
     };
     let settled = false;

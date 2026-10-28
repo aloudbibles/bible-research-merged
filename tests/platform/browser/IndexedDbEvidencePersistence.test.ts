@@ -1,11 +1,8 @@
 import { IDBFactory } from "fake-indexeddb";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EvidenceDataset } from "../../../src/core/evidence/EvidenceTypes.js";
 import type { ResearchState } from "../../../src/core/research/ResearchTypes.js";
-import {
-  IndexedDbEvidencePersistence,
-  type IndexedDbTransactionOutcome,
-} from "../../../src/platform/browser/IndexedDbEvidencePersistence.js";
+import { IndexedDbEvidencePersistence } from "../../../src/platform/browser/IndexedDbEvidencePersistence.js";
 
 const DATABASE_NAME = "bible-research-evidence";
 const DATABASE_VERSION = 1;
@@ -14,6 +11,10 @@ const DATASET_KEY = "active-dataset";
 const ACKNOWLEDGMENT_KEY = "acknowledged";
 const FORMAT_NAME = "BibleResearchEvidence";
 const ACKNOWLEDGMENT_FORMAT = "BibleResearchEvidenceAcknowledgment";
+const WITNESS_DATABASE_NAME = "bible-research-evidence-acknowledgment";
+const WITNESS_STORE_NAME = "acknowledgment";
+const WITNESS_KEY = "prior-acknowledgment";
+const WITNESS_FORMAT = "BibleResearchEvidenceAcknowledgmentWitness";
 
 const researchState: ResearchState = {
   runs: [{ id: "run-1" }],
@@ -59,12 +60,26 @@ const deAdmittedDataset: EvidenceDataset = {
   evidence: acceptedDataset.evidence,
 };
 
-async function openDatabase(factory: IDBFactory): Promise<IDBDatabase> {
+function persistenceFor(factory: IDBFactory): IndexedDbEvidencePersistence {
+  vi.stubGlobal("indexedDB", factory);
+  return new IndexedDbEvidencePersistence();
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+async function openDatabase(
+  factory: IDBFactory,
+  databaseName = DATABASE_NAME,
+  storeName = STORE_NAME,
+): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = factory.open(DATABASE_NAME, DATABASE_VERSION);
+    const request = factory.open(databaseName, DATABASE_VERSION);
     request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-        request.result.createObjectStore(STORE_NAME);
+      if (!request.result.objectStoreNames.contains(storeName)) {
+        request.result.createObjectStore(storeName);
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -121,6 +136,54 @@ async function removeRawKey(factory: IDBFactory, key: string): Promise<void> {
   }
 }
 
+async function storeWitness(factory: IDBFactory, value = witness()): Promise<void> {
+  const database = await openDatabase(
+    factory,
+    WITNESS_DATABASE_NAME,
+    WITNESS_STORE_NAME,
+  );
+  try {
+    const transaction = database.transaction(WITNESS_STORE_NAME, "readwrite");
+    const completed = transactionCompletion(transaction);
+    transaction.objectStore(WITNESS_STORE_NAME).put(value, WITNESS_KEY);
+    await completed;
+  } finally {
+    database.close();
+  }
+}
+
+async function readWitness(factory: IDBFactory): Promise<unknown> {
+  const database = await openDatabase(
+    factory,
+    WITNESS_DATABASE_NAME,
+    WITNESS_STORE_NAME,
+  );
+  try {
+    const transaction = database.transaction(WITNESS_STORE_NAME, "readonly");
+    const completed = transactionCompletion(transaction);
+    const value = await requestResult(
+      transaction.objectStore(WITNESS_STORE_NAME).get(WITNESS_KEY),
+    );
+    await completed;
+    return value;
+  } finally {
+    database.close();
+  }
+}
+
+async function deleteDatabase(
+  factory: IDBFactory,
+  databaseName: string,
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const request = factory.deleteDatabase(databaseName);
+    request.onsuccess = () => resolve();
+    request.onerror = () =>
+      reject(request.error ?? new Error("Database deletion failed."));
+    request.onblocked = () => reject(new Error("Database deletion is blocked."));
+  });
+}
+
 function envelope(dataset: unknown, version: unknown = 1): string {
   return JSON.stringify({
     format: FORMAT_NAME,
@@ -132,6 +195,13 @@ function envelope(dataset: unknown, version: unknown = 1): string {
 function acknowledgment(): string {
   return JSON.stringify({
     format: ACKNOWLEDGMENT_FORMAT,
+    version: 1,
+  });
+}
+
+function witness(): string {
+  return JSON.stringify({
+    format: WITNESS_FORMAT,
     version: 1,
   });
 }
@@ -231,6 +301,7 @@ function abortNextTransaction(
 function failTransaction(
   factory: IDBFactory,
   failedMode: IDBTransactionMode,
+  databaseName?: string,
 ): IDBFactory {
   return {
     open(name: string, version?: number): IDBOpenDBRequest {
@@ -241,6 +312,9 @@ function failTransaction(
             return Reflect.get(target, property, target);
           }
           const database = target.result;
+          if (databaseName !== undefined && database.name !== databaseName) {
+            return database;
+          }
           return new Proxy(database, {
             get(databaseTarget, databaseProperty) {
               if (databaseProperty !== "transaction") {
@@ -279,6 +353,242 @@ function failTransaction(
   } as IDBFactory;
 }
 
+function failAcknowledgmentPut(factory: IDBFactory): IDBFactory {
+  return {
+    open(name: string, version?: number): IDBOpenDBRequest {
+      const request = factory.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property !== "result" || target.readyState !== "done") {
+            return Reflect.get(target, property, target);
+          }
+          const database = target.result;
+          if (database.name !== DATABASE_NAME) return database;
+          return new Proxy(database, {
+            get(databaseTarget, databaseProperty) {
+              if (databaseProperty !== "transaction") {
+                const member = Reflect.get(
+                  databaseTarget,
+                  databaseProperty,
+                  databaseTarget,
+                );
+                return typeof member === "function"
+                  ? member.bind(databaseTarget)
+                  : member;
+              }
+              return (
+                storeNames: string | string[],
+                transactionMode?: IDBTransactionMode,
+              ) => {
+                const transaction = databaseTarget.transaction(
+                  storeNames,
+                  transactionMode,
+                );
+                if (transactionMode !== "readwrite") return transaction;
+                return new Proxy(transaction, {
+                  get(transactionTarget, propertyName) {
+                    if (propertyName !== "objectStore") {
+                      const member = Reflect.get(
+                        transactionTarget,
+                        propertyName,
+                        transactionTarget,
+                      );
+                      return typeof member === "function"
+                        ? member.bind(transactionTarget)
+                        : member;
+                    }
+                    return (storeName: string) => {
+                      const store =
+                        transactionTarget.objectStore(storeName);
+                      return new Proxy(store, {
+                        get(storeTarget, storeProperty) {
+                          if (storeProperty !== "put") {
+                            const member = Reflect.get(
+                              storeTarget,
+                              storeProperty,
+                              storeTarget,
+                            );
+                            return typeof member === "function"
+                              ? member.bind(storeTarget)
+                              : member;
+                          }
+                          return (value: unknown, key: IDBValidKey) => {
+                            const result = storeTarget.put(value, key);
+                            if (key === ACKNOWLEDGMENT_KEY) {
+                              storeTarget.add(value, key);
+                            }
+                            return result;
+                          };
+                        },
+                      });
+                    };
+                  },
+                });
+              };
+            },
+          });
+        },
+        set(target, property, value) {
+          return Reflect.set(target, property, value, target);
+        },
+      });
+    },
+  } as IDBFactory;
+}
+
+function delayTransactionCompletion(
+  factory: IDBFactory,
+  databaseName: string,
+  mode: IDBTransactionMode,
+): {
+  readonly factory: IDBFactory;
+  readonly requestSucceeded: Promise<void>;
+  readonly completed: Promise<void>;
+  release(): void;
+} {
+  let deferredListener:
+    | { readonly listener: EventListenerOrEventListenerObject; readonly event: Event; readonly target: IDBTransaction }
+    | undefined;
+  let signalCompletion: (() => void) | undefined;
+  const completed = new Promise<void>((resolve) => {
+    signalCompletion = resolve;
+  });
+  let signalRequestSuccess: (() => void) | undefined;
+  const requestSucceeded = new Promise<void>((resolve) => {
+    signalRequestSuccess = resolve;
+  });
+  const wrappedFactory = {
+    open(name: string, version?: number): IDBOpenDBRequest {
+      const request = factory.open(name, version);
+      return new Proxy(request, {
+        get(target, property) {
+          if (property !== "result" || target.readyState !== "done") {
+            return Reflect.get(target, property, target);
+          }
+          const database = target.result;
+          if (database.name !== databaseName) return database;
+          return new Proxy(database, {
+            get(databaseTarget, databaseProperty) {
+              if (databaseProperty !== "transaction") {
+                const member = Reflect.get(
+                  databaseTarget,
+                  databaseProperty,
+                  databaseTarget,
+                );
+                return typeof member === "function"
+                  ? member.bind(databaseTarget)
+                  : member;
+              }
+              return (
+                storeNames: string | string[],
+                transactionMode?: IDBTransactionMode,
+              ) => {
+                const transaction = databaseTarget.transaction(
+                  storeNames,
+                  transactionMode,
+                );
+                if (transactionMode !== mode) return transaction;
+                let transactionProxy: IDBTransaction;
+                transactionProxy = new Proxy(transaction, {
+                  get(transactionTarget, propertyName) {
+                    if (propertyName === "objectStore") {
+                      return (storeName: string) => {
+                        const store =
+                          transactionTarget.objectStore(storeName);
+                        return new Proxy(store, {
+                          get(storeTarget, storeProperty) {
+                            if (storeProperty !== "put") {
+                              const member = Reflect.get(
+                                storeTarget,
+                                storeProperty,
+                                storeTarget,
+                              );
+                              return typeof member === "function"
+                                ? member.bind(storeTarget)
+                                : member;
+                            }
+                            return (
+                              value: unknown,
+                              key?: IDBValidKey,
+                            ) => {
+                              const request = storeTarget.put(value, key);
+                              request.addEventListener(
+                                "success",
+                                () => signalRequestSuccess?.(),
+                                { once: true },
+                              );
+                              return request;
+                            };
+                          },
+                        });
+                      };
+                    }
+                    if (propertyName !== "addEventListener") {
+                      const member = Reflect.get(
+                        transactionTarget,
+                        propertyName,
+                        transactionTarget,
+                      );
+                      return typeof member === "function"
+                        ? member.bind(transactionTarget)
+                        : member;
+                    }
+                    return (
+                      type: string,
+                      listener: EventListenerOrEventListenerObject | null,
+                      options?: boolean | AddEventListenerOptions,
+                    ) => {
+                      if (type !== "complete" || listener === null) {
+                        transactionTarget.addEventListener(
+                          type,
+                          listener,
+                          options,
+                        );
+                        return;
+                      }
+                      transactionTarget.addEventListener(
+                        "complete",
+                        (event) => {
+                          deferredListener = {
+                            listener,
+                            event,
+                            target: transactionProxy,
+                          };
+                          signalCompletion?.();
+                        },
+                        { once: true },
+                      );
+                    };
+                  },
+                });
+                return transactionProxy;
+              };
+            },
+          });
+        },
+        set(target, property, value) {
+          return Reflect.set(target, property, value, target);
+        },
+      });
+    },
+  } as IDBFactory;
+
+  return {
+    factory: wrappedFactory,
+    requestSucceeded,
+    completed,
+    release() {
+      const pending = deferredListener;
+      if (!pending) throw new Error("No real transaction completion to release.");
+      if (typeof pending.listener === "function") {
+        pending.listener.call(pending.target, pending.event);
+      } else {
+        pending.listener.handleEvent(pending.event);
+      }
+    },
+  };
+}
+
 function transactionCompletion(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
@@ -298,16 +608,25 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
 }
 
 describe("IndexedDB Evidence persistence", () => {
+  it("does not expose a public transaction-outcome injection parameter", () => {
+    expect(IndexedDbEvidencePersistence.length).toBe(0);
+    expect(
+      Object.getOwnPropertyNames(IndexedDbEvidencePersistence.prototype),
+    ).toEqual(["constructor", "load", "save"]);
+  });
+
   it("distinguishes never-created storage from previously acknowledged data that is missing", async () => {
     const factory = new IDBFactory();
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
 
     await expect(persistence.load()).resolves.toEqual({
       status: "never-created",
     });
+    expect(await readWitness(factory)).toBeUndefined();
     await expect(
       persistence.save(acceptedDataset, researchState),
     ).resolves.toEqual({ status: "acknowledged" });
+    expect(await readWitness(factory)).toBe(witness());
 
     await removeRawKey(factory, DATASET_KEY);
     await expect(persistence.load()).resolves.toEqual({
@@ -321,9 +640,74 @@ describe("IndexedDB Evidence persistence", () => {
     });
   });
 
+  it("keeps the prior-acknowledgment distinction after deleting the complete snapshot database", async () => {
+    const factory = new IDBFactory();
+    const persistence = persistenceFor(factory);
+
+    await expect(persistence.load()).resolves.toEqual({
+      status: "never-created",
+    });
+    await expect(
+      persistence.save(acceptedDataset, researchState),
+    ).resolves.toEqual({ status: "acknowledged" });
+
+    await deleteDatabase(factory, DATABASE_NAME);
+
+    await expect(persistence.load()).resolves.toEqual({
+      status: "previously-acknowledged-but-missing",
+    });
+    expect(await readWitness(factory)).toBe(witness());
+    await expect(persistence.save(acceptedDataset, researchState)).resolves
+      .toMatchObject({
+        status: "known-non-commit",
+        kind: "previously-acknowledged-but-missing",
+      });
+  });
+
+  it("does not establish an acknowledgment witness by opening or creating storage", async () => {
+    const factory = new IDBFactory();
+    await expect(persistenceFor(factory).load()).resolves.toEqual({
+      status: "never-created",
+    });
+    expect(await readWitness(factory)).toBeUndefined();
+  });
+
+  it("does not classify a witness-only store as empty or never-created", async () => {
+    const factory = new IDBFactory();
+    await storeWitness(factory);
+
+    await expect(persistenceFor(factory).load()).resolves.toEqual({
+      status: "previously-acknowledged-but-missing",
+    });
+    expect(await readRaw(factory)).toEqual({
+      dataset: undefined,
+      acknowledgment: undefined,
+    });
+  });
+
+  it("rejects a malformed witness instead of inferring never-created", async () => {
+    const factory = new IDBFactory();
+    await storeWitness(factory, "{");
+
+    await expect(persistenceFor(factory).load()).resolves.toMatchObject({
+      status: "malformed",
+    });
+  });
+
+  it("migrates a valid co-stored acknowledgment into the durable external witness", async () => {
+    const factory = new IDBFactory();
+    await storeRaw(factory, envelope(acceptedDataset));
+
+    await expect(persistenceFor(factory).load()).resolves.toEqual({
+      status: "decoded",
+      dataset: acceptedDataset,
+    });
+    expect(await readWitness(factory)).toBe(witness());
+  });
+
   it("round-trips the complete dataset without changing semantic identities or retained records", async () => {
     const factory = new IDBFactory();
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
 
     await expect(
       persistence.save(acceptedDataset, researchState),
@@ -332,7 +716,7 @@ describe("IndexedDB Evidence persistence", () => {
       persistence.save(deAdmittedDataset, researchState),
     ).resolves.toEqual({ status: "acknowledged" });
 
-    const result = await new IndexedDbEvidencePersistence(factory).load();
+    const result = await persistenceFor(factory).load();
     expect(result).toEqual({
       status: "decoded",
       dataset: deAdmittedDataset,
@@ -348,7 +732,7 @@ describe("IndexedDB Evidence persistence", () => {
 
   it("persists a first ACCEPTED Decision and its Evidence in one acknowledged envelope", async () => {
     const factory = new IDBFactory();
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
 
     await expect(
       persistence.save(acceptedDataset, researchState),
@@ -379,7 +763,7 @@ describe("IndexedDB Evidence persistence", () => {
       ],
       evidence: [],
     };
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
 
     await expect(
       persistence.save(rejectedDataset, researchState),
@@ -395,14 +779,14 @@ describe("IndexedDB Evidence persistence", () => {
     await storeRaw(snapshotOnlyFactory, envelope(acceptedDataset));
     await removeRawKey(snapshotOnlyFactory, ACKNOWLEDGMENT_KEY);
     await expect(
-      new IndexedDbEvidencePersistence(snapshotOnlyFactory).load(),
+      persistenceFor(snapshotOnlyFactory).load(),
     ).resolves.toMatchObject({ status: "malformed" });
 
     const markerOnlyFactory = new IDBFactory();
     await storeRaw(markerOnlyFactory, undefined, acknowledgment());
     await removeRawKey(markerOnlyFactory, DATASET_KEY);
     await expect(
-      new IndexedDbEvidencePersistence(markerOnlyFactory).load(),
+      persistenceFor(markerOnlyFactory).load(),
     ).resolves.toEqual({
       status: "previously-acknowledged-but-missing",
     });
@@ -410,7 +794,7 @@ describe("IndexedDB Evidence persistence", () => {
     const malformedMarkerFactory = new IDBFactory();
     await storeRaw(malformedMarkerFactory, envelope(acceptedDataset), "{");
     await expect(
-      new IndexedDbEvidencePersistence(malformedMarkerFactory).load(),
+      persistenceFor(malformedMarkerFactory).load(),
     ).resolves.toMatchObject({ status: "malformed" });
   });
 
@@ -460,7 +844,7 @@ describe("IndexedDB Evidence persistence", () => {
     const factory = new IDBFactory();
     await storeRaw(factory, value);
 
-    const result = await new IndexedDbEvidencePersistence(factory).load();
+    const result = await persistenceFor(factory).load();
     expect(result.status).toBe(
       label.startsWith("unsupported") ? "unsupported-format" : "malformed",
     );
@@ -472,7 +856,7 @@ describe("IndexedDB Evidence persistence", () => {
 
   it("does not accept an invalid admission snapshot or write either semantic record", async () => {
     const factory = new IDBFactory();
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
     const invalidSnapshots: readonly unknown[] = [
       {
         decisions: [
@@ -529,11 +913,12 @@ describe("IndexedDB Evidence persistence", () => {
     await expect(persistence.load()).resolves.toEqual({
       status: "never-created",
     });
+    expect(await readWitness(factory)).toBeUndefined();
   });
 
   it("rejects removal of previously acknowledged Decisions and Evidence", async () => {
     const factory = new IDBFactory();
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
     await persistence.save(deAdmittedDataset, researchState);
 
     await expect(
@@ -566,7 +951,7 @@ describe("IndexedDB Evidence persistence", () => {
       decisions,
       evidence: acceptedDataset.evidence,
     };
-    const persistence = new IndexedDbEvidencePersistence(factory);
+    const persistence = persistenceFor(factory);
 
     await expect(
       persistence.save(fullDataset, researchState),
@@ -581,10 +966,10 @@ describe("IndexedDB Evidence persistence", () => {
 
   it("reports known non-commit on an aborted transaction and preserves the prior complete snapshot", async () => {
     const factory = new IDBFactory();
-    const initial = new IndexedDbEvidencePersistence(factory);
+    const initial = persistenceFor(factory);
     await initial.save(acceptedDataset, researchState);
 
-    const result = await new IndexedDbEvidencePersistence(
+    const result = await persistenceFor(
       abortNextTransaction(factory, "readwrite", "put"),
     ).save(deAdmittedDataset, researchState);
 
@@ -598,64 +983,180 @@ describe("IndexedDB Evidence persistence", () => {
     });
   });
 
-  it("does not acknowledge success until transaction completion is confirmed", async () => {
+  it("does not establish the first acknowledgment witness after a confirmed snapshot abort", async () => {
     const factory = new IDBFactory();
-    let completed = false;
-    let signalCompletion: (() => void) | undefined;
-    let acknowledgeCompletion:
-      | ((outcome: IndexedDbTransactionOutcome) => void)
-      | undefined;
-    const transactionCompleted = new Promise<void>((resolve) => {
-      signalCompletion = resolve;
-    });
-    const observeTransaction = (
-      transaction: IDBTransaction,
-    ): Promise<IndexedDbTransactionOutcome> =>
-      new Promise((resolve) => {
-        transaction.oncomplete = () => {
-          completed = true;
-          acknowledgeCompletion = resolve;
-          signalCompletion?.();
-        };
-        transaction.onabort = () =>
-          resolve({
-            status: "aborted",
-            error: transaction.error?.message ?? "aborted",
-          });
-      });
-
-    const result = new IndexedDbEvidencePersistence(
-      factory,
-      observeTransaction,
+    const result = await persistenceFor(
+      abortNextTransaction(factory, "readwrite", "put"),
     ).save(acceptedDataset, researchState);
 
-    await transactionCompleted;
-    expect(completed).toBe(true);
+    expect(result).toMatchObject({
+      status: "known-non-commit",
+      kind: "write-failure",
+    });
+    expect(await readRaw(factory)).toEqual({
+      dataset: undefined,
+      acknowledgment: undefined,
+    });
+    expect(await readWitness(factory)).toBeUndefined();
+    await expect(persistenceFor(factory).load()).resolves.toEqual({
+      status: "never-created",
+    });
+  });
+
+  it("does not acknowledge success until the real transaction complete event is observed", async () => {
+    const factory = new IDBFactory();
+    const delayed = delayTransactionCompletion(
+      factory,
+      DATABASE_NAME,
+      "readwrite",
+    );
+    const result = persistenceFor(delayed.factory).save(
+      acceptedDataset,
+      researchState,
+    );
+    await delayed.requestSucceeded;
+
     let resolved = false;
     void result.then(() => {
       resolved = true;
     });
     await Promise.resolve();
     expect(resolved).toBe(false);
-    acknowledgeCompletion?.({ status: "committed" });
+
+    await delayed.completed;
+    delayed.release();
     await expect(result).resolves.toEqual({ status: "acknowledged" });
   });
 
-  it("surfaces an injected indeterminate transaction confirmation without resolving recovery", async () => {
+  it("does not acknowledge until the separate witness transaction completes", async () => {
     const factory = new IDBFactory();
-    const observeUncertainOutcome = async (): Promise<IndexedDbTransactionOutcome> => ({
-      status: "uncertain",
-      error: "The transaction completion signal was lost.",
-    });
-    const result = await new IndexedDbEvidencePersistence(
+    const delayed = delayTransactionCompletion(
       factory,
-      observeUncertainOutcome,
+      WITNESS_DATABASE_NAME,
+      "readwrite",
+    );
+    const result = persistenceFor(delayed.factory).save(
+      acceptedDataset,
+      researchState,
+    );
+    await delayed.completed;
+
+    let resolved = false;
+    void result.then(() => {
+      resolved = true;
+    });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+    expect(await readRaw(factory)).toEqual({
+      dataset: envelope(acceptedDataset),
+      acknowledgment: acknowledgment(),
+    });
+    expect(await readWitness(factory)).toBe(witness());
+
+    delayed.release();
+    await expect(result).resolves.toEqual({ status: "acknowledged" });
+  });
+
+  it("returns an uncertain outcome when a real completion signal is not observed", async () => {
+    const factory = new IDBFactory();
+    const delayed = delayTransactionCompletion(
+      factory,
+      DATABASE_NAME,
+      "readwrite",
+    );
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    const save = persistenceFor(delayed.factory).save(
+      acceptedDataset,
+      researchState,
+    );
+    await delayed.completed;
+    await vi.advanceTimersByTimeAsync(30_000);
+    const result = await save;
+
+    expect(result.status).toBe("uncertain-outcome");
+    expect(await readWitness(factory)).toBeUndefined();
+  });
+
+  it("does not acknowledge a transaction error and does not establish a witness", async () => {
+    const factory = new IDBFactory();
+    const result = await persistenceFor(
+      failAcknowledgmentPut(factory),
     ).save(acceptedDataset, researchState);
 
-    expect(result).toEqual({
-      status: "uncertain-outcome",
-      error: "The transaction completion signal was lost.",
+    expect(result.status).toBe("known-non-commit");
+    expect(await readWitness(factory)).toBeUndefined();
+    await expect(persistenceFor(factory).load()).resolves.toEqual({
+      status: "never-created",
     });
+  });
+
+  it("does not report success when the witness transaction cannot be established", async () => {
+    const factory = new IDBFactory();
+    const result = await persistenceFor(
+      failTransaction(factory, "readwrite", WITNESS_DATABASE_NAME),
+    ).save(acceptedDataset, researchState);
+
+    expect(result.status).toBe("uncertain-outcome");
+    expect(await readRaw(factory)).toEqual({
+      dataset: envelope(acceptedDataset),
+      acknowledgment: acknowledgment(),
+    });
+    expect(await readWitness(factory)).toBeUndefined();
+
+    await expect(persistenceFor(factory).load()).resolves.toEqual({
+      status: "decoded",
+      dataset: acceptedDataset,
+    });
+    expect(await readWitness(factory)).toBe(witness());
+  });
+
+  it("does not classify a missing witness as never-created when reading it fails", async () => {
+    const factory = new IDBFactory();
+    const persistence = persistenceFor(factory);
+    await persistence.save(acceptedDataset, researchState);
+
+    await expect(
+      persistenceFor(
+        failTransaction(factory, "readonly", WITNESS_DATABASE_NAME),
+      ).load(),
+    ).resolves.toMatchObject({ status: "read-failure" });
+  });
+
+  it("does not classify unavailable snapshot or witness storage as never-created", async () => {
+    const factory = new IDBFactory();
+    const snapshotUnavailable = {
+      open(name: string, version?: number): IDBOpenDBRequest {
+        if (name === DATABASE_NAME) {
+          throw new DOMException("snapshot unavailable", "SecurityError");
+        }
+        return factory.open(name, version);
+      },
+    } as IDBFactory;
+    await expect(
+      persistenceFor(snapshotUnavailable).load(),
+    ).resolves.toMatchObject({ status: "storage-unavailable" });
+
+    const witnessUnavailable = {
+      open(name: string, version?: number): IDBOpenDBRequest {
+        if (name === WITNESS_DATABASE_NAME) {
+          throw new DOMException("witness unavailable", "SecurityError");
+        }
+        return factory.open(name, version);
+      },
+    } as IDBFactory;
+    await expect(
+      persistenceFor(witnessUnavailable).load(),
+    ).resolves.toMatchObject({ status: "storage-unavailable" });
+
+    const bothUnavailable = {
+      open(): IDBOpenDBRequest {
+        throw new DOMException("storage unavailable", "SecurityError");
+      },
+    } as IDBFactory;
+    await expect(
+      persistenceFor(bothUnavailable).load(),
+    ).resolves.toMatchObject({ status: "storage-unavailable" });
   });
 
   it("distinguishes unavailable storage from a failed read", async () => {
@@ -665,16 +1166,16 @@ describe("IndexedDB Evidence persistence", () => {
       },
     } as IDBFactory;
     await expect(
-      new IndexedDbEvidencePersistence(unavailableFactory).load(),
+      persistenceFor(unavailableFactory).load(),
     ).resolves.toMatchObject({ status: "storage-unavailable" });
 
     const factory = new IDBFactory();
-    await new IndexedDbEvidencePersistence(factory).save(
+    await persistenceFor(factory).save(
       acceptedDataset,
       researchState,
     );
     await expect(
-      new IndexedDbEvidencePersistence(
+      persistenceFor(
         failTransaction(factory, "readonly"),
       ).load(),
     ).resolves.toMatchObject({ status: "read-failure" });
