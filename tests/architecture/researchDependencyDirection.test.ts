@@ -1,0 +1,473 @@
+import { readdir, readFile } from "node:fs/promises";
+import {
+  dirname,
+  extname,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
+import {
+  createScanner,
+  LanguageVariant,
+  ScriptTarget,
+  SyntaxKind,
+} from "typescript/unstable/ast";
+import { describe, expect, it } from "vitest";
+
+const PROJECT_ROOT = resolve(process.cwd());
+const SOURCE_ROOT = resolve(PROJECT_ROOT, "src");
+
+interface ScannedToken {
+  readonly kind: SyntaxKind;
+  readonly value: string;
+  readonly hasPrecedingLineBreak: boolean;
+}
+
+interface ModuleReference {
+  readonly from: string;
+  readonly specifier: string;
+  readonly resolvedPath: string | null;
+}
+
+interface ModuleGraph {
+  readonly files: ReadonlyMap<string, string>;
+  readonly references: readonly ModuleReference[];
+}
+
+interface ProjectConfig {
+  readonly compilerOptions?: {
+    readonly baseUrl?: string;
+    readonly paths?: Readonly<Record<string, readonly string[]>>;
+  };
+}
+
+async function sourceFiles(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map((entry) => {
+      const path = join(directory, entry.name);
+      return entry.isDirectory()
+        ? sourceFiles(path)
+        : entry.isFile() &&
+            (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx"))
+          ? [path]
+          : [];
+    }),
+  );
+  return nested.flat();
+}
+
+function scanTokens(source: string): ScannedToken[] {
+  const scanner = createScanner(
+    true,
+    LanguageVariant.Standard,
+    source,
+  );
+  const tokens: ScannedToken[] = [];
+  for (;;) {
+    const kind = scanner.scan();
+    tokens.push({
+      kind,
+      value: scanner.getTokenValue(),
+      hasPrecedingLineBreak: scanner.hasPrecedingLineBreak(),
+    });
+    if (kind === SyntaxKind.EndOfFile) return tokens;
+  }
+}
+
+function moduleSpecifiers(source: string): string[] {
+  const tokens = scanTokens(source);
+  const specifiers: string[] = [];
+
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (!token) continue;
+
+    if (
+      token.kind === SyntaxKind.ImportKeyword &&
+      tokens[index + 1]?.kind === SyntaxKind.OpenParenToken &&
+      tokens[index + 2]?.kind === SyntaxKind.StringLiteral
+    ) {
+      specifiers.push(tokens[index + 2]!.value);
+      continue;
+    }
+
+    if (
+      token.kind === SyntaxKind.Identifier &&
+      token.value === "require" &&
+      tokens[index + 1]?.kind === SyntaxKind.OpenParenToken &&
+      tokens[index + 2]?.kind === SyntaxKind.StringLiteral
+    ) {
+      specifiers.push(tokens[index + 2]!.value);
+      continue;
+    }
+
+    if (
+      token.kind !== SyntaxKind.ImportKeyword &&
+      token.kind !== SyntaxKind.ExportKeyword
+    ) {
+      continue;
+    }
+
+    if (
+      token.kind === SyntaxKind.ImportKeyword &&
+      tokens[index + 1]?.kind === SyntaxKind.StringLiteral
+    ) {
+      specifiers.push(tokens[index + 1]!.value);
+      continue;
+    }
+
+    for (let cursor = index + 1; cursor < tokens.length; cursor += 1) {
+      const next = tokens[cursor];
+      if (!next || next.kind === SyntaxKind.SemicolonToken) break;
+      if (
+        cursor > index + 1 &&
+        next.hasPrecedingLineBreak &&
+        (next.kind === SyntaxKind.ImportKeyword ||
+          next.kind === SyntaxKind.ExportKeyword)
+      ) {
+        break;
+      }
+      if (
+        next.kind === SyntaxKind.FromKeyword &&
+        tokens[cursor + 1]?.kind === SyntaxKind.StringLiteral
+      ) {
+        specifiers.push(tokens[cursor + 1]!.value);
+        break;
+      }
+    }
+  }
+
+  return specifiers;
+}
+
+function isResearchSource(filePath: string): boolean {
+  const path = resolve(filePath);
+  const pathFromSource = relative(SOURCE_ROOT, path);
+  return (
+    pathFromSource !== "" &&
+    pathFromSource !== ".." &&
+    !pathFromSource.startsWith(`..${sep}`) &&
+    !path.split(sep).includes("node_modules") &&
+    /\.(?:ts|tsx)$/.test(path)
+  );
+}
+
+async function resolveLocalModule(
+  from: string,
+  specifier: string,
+  config: ProjectConfig,
+): Promise<string | null> {
+  const moduleBases =
+    specifier.startsWith(".")
+      ? [resolve(dirname(from), specifier)]
+      : specifier.startsWith("/")
+        ? [resolve(PROJECT_ROOT, `.${specifier}`)]
+        : aliasedModuleBases(specifier, config);
+  const candidates = new Set<string>();
+
+  for (const moduleBase of moduleBases) {
+    if (/\.(?:ts|tsx)$/.test(moduleBase)) {
+      candidates.add(moduleBase);
+    } else if (moduleBase.endsWith(".js")) {
+      candidates.add(moduleBase.slice(0, -3) + ".ts");
+      candidates.add(moduleBase.slice(0, -3) + ".tsx");
+    } else {
+      candidates.add(`${moduleBase}.ts`);
+      candidates.add(`${moduleBase}.tsx`);
+      candidates.add(join(moduleBase, "index.ts"));
+      candidates.add(join(moduleBase, "index.tsx"));
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (!isResearchSource(candidate)) continue;
+    try {
+      await readFile(candidate);
+      return resolve(candidate);
+    } catch (error) {
+      if (!isMissingFile(error)) throw error;
+      continue;
+    }
+  }
+  return null;
+}
+
+function isMissingFile(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "ENOENT"
+  );
+}
+
+function aliasedModuleBases(
+  specifier: string,
+  config: ProjectConfig,
+): string[] {
+  const baseUrl = resolve(
+    PROJECT_ROOT,
+    config.compilerOptions?.baseUrl ?? ".",
+  );
+  const bases: string[] = [];
+
+  for (const [pattern, targets] of Object.entries(
+    config.compilerOptions?.paths ?? {},
+  )) {
+    const wildcardAt = pattern.indexOf("*");
+    if (wildcardAt < 0 && specifier !== pattern) continue;
+    const prefix = wildcardAt < 0 ? pattern : pattern.slice(0, wildcardAt);
+    const suffix =
+      wildcardAt < 0 ? "" : pattern.slice(wildcardAt + 1);
+    if (
+      !specifier.startsWith(prefix) ||
+      !specifier.endsWith(suffix) ||
+      specifier.length < prefix.length + suffix.length
+    ) {
+      continue;
+    }
+    const wildcard = specifier.slice(
+      prefix.length,
+      specifier.length - suffix.length,
+    );
+    for (const target of targets) {
+      bases.push(resolve(baseUrl, target.replace("*", wildcard)));
+    }
+  }
+  return bases;
+}
+
+async function moduleGraph(roots: readonly string[]): Promise<ModuleGraph> {
+  const files = new Map<string, string>();
+  const references: ModuleReference[] = [];
+  const pending = roots.map((path) => resolve(path));
+  const config = JSON.parse(
+    await readFile(resolve(PROJECT_ROOT, "tsconfig.json"), "utf8"),
+  ) as ProjectConfig;
+
+  while (pending.length > 0) {
+    const filePath = pending.pop()!;
+    if (files.has(filePath) || !isResearchSource(filePath)) continue;
+
+    const source = await readFile(filePath, "utf8");
+    files.set(filePath, source);
+    for (const specifier of moduleSpecifiers(source)) {
+      const resolvedPath = await resolveLocalModule(filePath, specifier, config);
+      references.push({ from: filePath, specifier, resolvedPath });
+      if (resolvedPath) pending.push(resolvedPath);
+    }
+  }
+
+  return { files, references };
+}
+
+function sourcePath(filePath: string): string {
+  return relative(SOURCE_ROOT, filePath).replaceAll("\\", "/").toLowerCase();
+}
+
+function modulePackageName(specifier: string): string {
+  const segments = specifier.replace(/^node:/, "").split("/");
+  return segments[0]?.startsWith("@")
+    ? `${segments[0]}/${segments[1] ?? ""}`
+    : (segments[0] ?? "");
+}
+
+function forbiddenReferences(
+  graph: ModuleGraph,
+  layer: "core" | "application" | "ui",
+): string[] {
+  const violations: string[] = [];
+
+  for (const reference of graph.references) {
+    const packageName = modulePackageName(reference.specifier).toLowerCase();
+    const path = reference.resolvedPath ? sourcePath(reference.resolvedPath) : "";
+    const packageIsForbidden = [
+      "sql.js",
+      "fs",
+      "path",
+      "crypto",
+      "os",
+    ].includes(packageName);
+    const historyModule =
+      path.startsWith("core/comparison-history/") ||
+      path.startsWith("application/comparison-history/") ||
+      path.includes("indexeddbhistorypersistence");
+    const evidenceOrCompilerModule =
+      /(?:^|\/)(?:evidence|compiler|concordance)(?:\/|\.|$)/.test(path);
+    const presentationModule =
+      path.startsWith("components/") ||
+      path === "app.tsx" ||
+      path === "main.tsx";
+    const platformModule = path.startsWith("platform/");
+    const sqliteModule = path.startsWith("platform/sqlite/");
+    const forbidden =
+      packageName === "sql.js" ||
+      packageIsForbidden ||
+      sqliteModule ||
+      evidenceOrCompilerModule ||
+      (layer !== "ui" &&
+        (packageName === "react" || packageName === "react-dom")) ||
+      (layer === "core" &&
+        (historyModule ||
+          presentationModule ||
+          platformModule ||
+          path.startsWith("application/"))) ||
+      (layer === "application" &&
+        (historyModule ||
+          presentationModule ||
+          platformModule)) ||
+      (layer === "ui" && platformModule);
+
+    if (forbidden) {
+      violations.push(
+        `${sourcePath(reference.from)} -> ${reference.specifier}${
+          reference.resolvedPath
+            ? ` (${sourcePath(reference.resolvedPath)})`
+            : ""
+        }`,
+      );
+    }
+  }
+
+  const forbiddenGlobals = new Set([
+    "indexeddb",
+    "idbdatabase",
+    "idbtransaction",
+    "idbfactory",
+    "sql",
+    "sqlite",
+    "sqlitedatabase",
+  ]);
+  for (const [filePath, source] of graph.files) {
+    for (const token of scanTokens(source)) {
+      if (
+        (token.kind === SyntaxKind.Identifier ||
+          token.kind === SyntaxKind.StringLiteral) &&
+        forbiddenGlobals.has(token.value.toLowerCase())
+      ) {
+        violations.push(
+          `${sourcePath(filePath)} uses prohibited API identifier ${token.value}`,
+        );
+      }
+    }
+  }
+
+  return violations;
+}
+
+async function directoryRoots(path: string): Promise<string[]> {
+  return sourceFiles(resolve(SOURCE_ROOT, path));
+}
+
+describe("Research dependency and authority boundaries", () => {
+  it("keeps the transitive TypeScript-import Research Core graph out of platform and application layers", async () => {
+    const graph = await moduleGraph(await directoryRoots("core/research"));
+
+    expect(forbiddenReferences(graph, "core")).toEqual([]);
+  });
+
+  it("keeps the transitive TypeScript-import Research application graph independent of UI, platform, and History", async () => {
+    const graph = await moduleGraph(
+      await directoryRoots("application/research"),
+    );
+
+    expect(forbiddenReferences(graph, "application")).toEqual([]);
+  });
+
+  it("keeps the Research UI import graph away from persistence and platform APIs", async () => {
+    const graph = await moduleGraph([
+      resolve(SOURCE_ROOT, "components", "ResearchWorkbench.tsx"),
+    ]);
+
+    expect(forbiddenReferences(graph, "ui")).toEqual([]);
+  });
+
+  it("resolves the browser adapter's relative graph to the Research port and Core validator", async () => {
+    const adapterPath = resolve(
+      SOURCE_ROOT,
+      "platform",
+      "browser",
+      "IndexedDbResearchPersistence.ts",
+    );
+    const graph = await moduleGraph([adapterPath]);
+    const resolved = [...graph.files.keys()].map(sourcePath);
+
+    expect(resolved).toContain(
+      "platform/browser/indexeddbresearchpersistence.ts",
+    );
+    expect(resolved).toContain("application/research/researchpersistence.ts");
+    expect(resolved).toContain("core/research/researchvalidation.ts");
+    expect(
+      graph.references.filter((reference) =>
+        ["fs", "path", "crypto", "os"].includes(
+          modulePackageName(reference.specifier),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      resolved.filter(
+        (path) =>
+          path !== "platform/browser/indexeddbresearchpersistence.ts" &&
+          !path.startsWith("application/research/") &&
+          !path.startsWith("core/research/") &&
+          !path.startsWith("core/scripture/"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps application-level Research creation in the ResearchWorkbench", async () => {
+    const app = await readFile(resolve(SOURCE_ROOT, "App.tsx"), "utf8");
+    const workbench = await readFile(
+      resolve(SOURCE_ROOT, "components", "ResearchWorkbench.tsx"),
+      "utf8",
+    );
+
+    expect(callNames(app)).not.toContain("createResearchRun");
+    expect(callNames(app)).not.toContain("createObservation");
+    expect(callNames(workbench)).toContain("createResearchRun");
+    expect(callNames(workbench)).toContain("createObservation");
+  });
+
+  it("does not export unsupported Research lifecycle operations", async () => {
+    const service = await readFile(
+      resolve(SOURCE_ROOT, "application", "research", "ResearchService.ts"),
+      "utf8",
+    );
+    const identifiers = new Set(
+      scanTokens(service)
+        .filter((token) => token.kind === SyntaxKind.Identifier)
+        .map((token) => token.value),
+    );
+
+    for (const operation of [
+      "deleteObservation",
+      "editObservation",
+      "transferObservation",
+      "deleteResearchRun",
+      "archiveResearchRun",
+    ]) {
+      expect(identifiers).not.toContain(operation);
+    }
+  });
+});
+
+function callNames(source: string): string[] {
+  const tokens = scanTokens(source);
+  const names: string[] = [];
+  for (let index = 0; index < tokens.length - 2; index += 1) {
+    const token = tokens[index];
+    const next = tokens[index + 1];
+    const afterNext = tokens[index + 2];
+    if (
+      token?.kind === SyntaxKind.Identifier &&
+      next?.kind === SyntaxKind.DotToken &&
+      afterNext?.kind === SyntaxKind.Identifier &&
+      tokens[index + 3]?.kind === SyntaxKind.OpenParenToken
+    ) {
+      names.push(afterNext.value);
+    }
+  }
+  return names;
+}

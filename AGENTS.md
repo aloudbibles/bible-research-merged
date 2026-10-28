@@ -2,17 +2,17 @@
 
 ## 1. Project Status
 
-Last frozen implementation phase:
-
-V0.5-C History Persistence
-
-Current implementation phase:
+Latest frozen implementation phase:
 
 V0.5-D ResearchRun + Observation
 
+Current implementation phase:
+
+NONE
+
 V0.5-D implementation status:
 
-AUTHORIZED / NOT COMPLETE / NOT ACCEPTED / NOT FROZEN
+ACCEPTED / FROZEN
 
 V0.5-D governing implementation specification:
 
@@ -31,6 +31,26 @@ V0.5-D implementation acceptance contract:
 53 negative acceptance tests
 22 adversarial audit targets
 
+V0.5-D final independent implementation acceptance:
+
+V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT:
+ACCEPTED — READY FOR IMPLEMENTATION FREEZE
+
+Prior implementation findings:
+4 / 4 CLOSED
+
+Accepted validation:
+
+AC: 36 / 36 PASS
+Negative tests: 53 / 53 PASS
+Audit targets: 22 / 22 PASS
+AuditTarget-13: PASS
+Targeted ResearchService: 1 file / 32 tests PASS
+ResearchService + architecture: 2 files / 38 tests PASS
+Focused: 6 files / 134 tests PASS
+Full: 27 files / 404 tests PASS
+Production build: PASS
+
 V0.5-D implementation-entry audit result before reconciliation:
 
 PRE-AUTHORIZATION RECONCILIATION REQUIRED
@@ -45,10 +65,10 @@ Pre-authorization reconciliation:
 RESOLVED by this authorization checkpoint after the AGENTS.md
 contradiction audit passes.
 
-V0.5-C is the latest frozen implementation phase and remains frozen
-for the bounded scope in its frozen specification. V0.5-D
-implementation is authorized only under its governing 0.1.0 frozen
-specification and is not complete, accepted, or frozen. This does not
+V0.5-D ResearchRun + Observation is the latest frozen implementation
+phase. V0.5-C remains frozen for the bounded scope in its frozen
+specification. V0.5-D is accepted and frozen under its governing 0.1.0
+specification. The current implementation phase is NONE. This does not
 authorize V0.6-A, Scripture Evidence Compiler implementation, Evidence
 or ResearchClaim implementation, Keyword Concordance, Hebrew/L1/L2
 persistence, or cloud/multi-device synchronization. V0.6-A and
@@ -59,8 +79,7 @@ parallel comparison, canonical chapter navigation, candidate
 transforms, mechanical analysis, and auditable research.
 
 V0.5-C implements and freezes persistent History. V0.5-D
-ResearchRun + Observation implementation is authorized but not
-complete, accepted, or frozen. Other research capabilities, including
+ResearchRun + Observation is accepted and frozen. Other research capabilities, including
 Evidence, Blind isolation, Keyword Concordance, and ontology/entity
 research, are not authorized by V0.5-D and are not all implemented.
 
@@ -69,10 +88,11 @@ Primary targets:
 - Windows browser / PWA;
 - Android and iOS through Capacitor.
 
-The App Observation UI is a non-authoritative in-memory prototype.
-V0.5-D ResearchRun + Observation implementation is not complete,
-accepted, or frozen. Evidence, Blind isolation, Keyword Concordance,
-and ontology research are not implemented by this phase.
+The former in-memory Observation prototype has been replaced by the
+V0.5-D ResearchWorkbench and durable Research persistence. The
+implementation is accepted and frozen. Evidence, Blind isolation,
+Keyword Concordance, and ontology research are not implemented by this
+phase.
 
 V0.5-B implements the Comparison History UI and Replay. V0.5-C adds
 durable History persistence and is FROZEN after acceptance.
@@ -883,14 +903,14 @@ Evidence or Conclusions.
 
 Status:
 
-IMPLEMENTATION AUTHORIZED / NOT COMPLETE / NOT ACCEPTED / NOT FROZEN
+ACCEPTED / FROZEN
 
 The sole normative V0.5-D implementation specification is
 `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md`
 (version 0.1.0, FROZEN SPECIFICATION). Its implementation acceptance
 contract is 36 acceptance criteria, 53 negative acceptance tests, and
-22 adversarial audit targets. The specification defines semantics; it
-does not mean implementation or acceptance has occurred.
+22 adversarial audit targets. The specification defines semantics;
+implementation is independently accepted and frozen.
 
 V0.5-D is limited to durable ResearchRun contexts, explicitly
 researcher-created durable Observations, and the specified
@@ -906,7 +926,10 @@ authority. ResearchRun and Observation persistence semantics,
 ownership, startup hydration, and History decoupling are defined by
 the governing specification. Physical storage technology is not
 selected. Research remains separate from Scripture storage and does
-not copy Scripture text.
+not copy Scripture text. The final independent implementation
+acceptance re-audit accepted the implementation for freeze; all 36
+acceptance criteria, 53 negative acceptance tests, and 22 audit targets
+passed.
 
 ResearchRun is not a History timeline or Compiler run. Observation is
 not a mechanical fact, Evidence, or ResearchClaim. ResearchAnchor is
@@ -925,10 +948,10 @@ SQLite declarations are selected for an adapter, they must be reviewed
 and adapted for full specification conformance; this rule does not
 select SQLite or authorize schema changes.
 
-The current App Observation UI is a NON-AUTHORITATIVE PROTOTYPE.
-Its in-memory storage, trimming, pair strings, and deletion behavior
-do not define V0.5-D semantics. It is not a durable Research
-implementation.
+The former App Observation prototype's in-memory storage, trimming,
+pair strings, and deletion behavior did not define V0.5-D semantics.
+It has been replaced by the V0.5-D ResearchWorkbench and a separate
+Research persistence path. This implementation is ACCEPTED and FROZEN.
 
 ---
 
@@ -1000,21 +1023,49 @@ IMPLEMENTATION READY FOR FREEZE
 
 ### V0.5-D ResearchRun + Observation
 
-V0.5-D is the current implementation phase. Implementation is
-AUTHORIZED only under
+V0.5-D is the latest frozen implementation phase; there is no current
+implementation phase. Implementation was AUTHORIZED only under
 `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md`.
-Implementation remains NOT COMPLETE, NOT ACCEPTED, and NOT FROZEN.
+Implementation is ACCEPTED and FROZEN.
 
 The frozen specification is the sole normative V0.5-D implementation
 contract. Conformance requires all 36 acceptance criteria, 53 negative
-acceptance tests, and 22 adversarial audit targets. These counts define
-acceptance requirements; they are not claims that implementation or
-tests have passed.
+acceptance tests, and 22 adversarial audit targets. The final
+independent implementation acceptance re-audit passed all of them.
+Audit targets V05D-IMPL-AUD-001, V05D-IMPL-AUD-002,
+V05D-IMPL-REAUD-001, and V05D-IMPL-REAUD-002 are CLOSED.
 
 The implementation-entry audit reported A-Z PASS and 0
-implementation blockers, with pre-authorization reconciliation
-required. The reconciliation is complete only after this
-AGENTS.md-only change passes the contradiction and scope checks.
+implementation blockers. Pre-authorization reconciliation was
+completed by the authorization checkpoint. The final implementation
+acceptance and freeze status are recorded above.
+
+### V0.5-D implementation facts
+
+- Research Core defines ResearchRun, Observation, and the sole
+  `scripture-location` ResearchAnchor variant. It validates complete
+  datasets, exact authored content, ownership, anchor tuples, and
+  canonical Book/Chapter coordinates through Scripture Core.
+- `src/application/research/ResearchService.ts` coordinates complete
+  dataset hydration, explicit creation, durable acknowledgment,
+  known-failure retry, and reload after uncertain writes.
+- `src/platform/browser/IndexedDbResearchPersistence.ts` stores a
+  versioned complete Research dataset in a separate IndexedDB database.
+  It does not use or alter the V0.5-C History adapter or legacy SQLite
+  Research declarations.
+- `src/components/ResearchWorkbench.tsx` provides explicit
+  ResearchRun and Observation creation, selection, and coordinate-only
+  anchor capture. Research hydration is independent of Scripture
+  Repository startup; History, Scripture display, and presentation
+  state do not create Research records.
+- Core, application, persistence, UI, architecture-boundary, and
+  History/App regression tests are present. The complete test suite
+  passes: 27 files, 404 tests. The focused V0.5-D and regression suite
+  passes: 6 files, 134 tests. `npm run build` passes.
+- The final independent acceptance also passed 36/36 acceptance
+  criteria, 53/53 negative acceptance tests, and 22/22 adversarial
+  audit targets, including AuditTarget-13. V0.5-D is ACCEPTED and
+  FROZEN.
 
 Implementation is bounded to the frozen V0.5-D specification. It MUST
 preserve the frozen V0.5-C History implementation, Scripture Core and
@@ -1849,11 +1900,14 @@ block the V0.5-B freeze and is not implemented.
 V0.5-C History Persistence:
 FROZEN
 
-Current implementation phase:
+Latest frozen implementation phase:
 V0.5-D ResearchRun + Observation
 
 V0.5-D implementation:
-AUTHORIZED / NOT COMPLETE / NOT ACCEPTED / NOT FROZEN
+ACCEPTED / FROZEN
+
+Current implementation phase:
+NONE
 
 V0.5-E:
 Evidence Promotion + Audit
@@ -1953,15 +2007,17 @@ only; contracts live in the sections above.
 | V0.5-A | FROZEN |
 | V0.5-B | FROZEN |
 | V0.5-C | FROZEN |
-| V0.5-D | AUTHORIZED / NOT COMPLETE |
+| V0.5-D | ACCEPTED / FROZEN |
 | V0.5-E | PLANNED |
 
 V0.5-C History Persistence is FROZEN under
 `docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
 FROZEN SPECIFICATION). Implementation acceptance:
 `V0.5-C ACCEPTANCE RE-AUDIT: IMPLEMENTATION READY FOR FREEZE`.
-V0.5-D implementation is AUTHORIZED only under
+V0.5-D implementation was AUTHORIZED only under
 `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md` (version
-0.1.0, FROZEN SPECIFICATION); implementation remains NOT COMPLETE,
-NOT ACCEPTED, and NOT FROZEN. V0.6-A and Scripture Evidence Compiler
-implementation remain NOT AUTHORIZED.
+0.1.0, FROZEN SPECIFICATION); implementation is ACCEPTED and FROZEN
+after `V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT: ACCEPTED —
+READY FOR IMPLEMENTATION FREEZE`. The current implementation phase is
+NONE. V0.6-A and Scripture Evidence Compiler implementation remain NOT
+AUTHORIZED.

@@ -21,6 +21,9 @@ import {
 } from "./platform/browser/rememberedBibleDirectory.js";
 import { IndexedDbHistoryPersistence } from "./platform/browser/IndexedDbHistoryPersistence.js";
 import type { HistoryPersistencePort } from "./application/comparison-history/historyPersistence.js";
+import { ResearchService } from "./application/research/ResearchService.js";
+import { IndexedDbResearchPersistence } from "./platform/browser/IndexedDbResearchPersistence.js";
+import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import "./styles.css";
 
 function BrowserApplication() {
@@ -35,6 +38,7 @@ function BrowserApplication() {
   const [canForgetDirectory, setCanForgetDirectory] = useState(false);
   const storeRef = useRef<BibleDirectoryStore | null>(null);
   const historyPersistenceRef = useRef<HistoryPersistencePort | null>(null);
+  const researchServiceRef = useRef<ResearchService | null>(null);
   const restoreStartedRef = useRef(false);
   if (!storeRef.current) {
     storeRef.current = new IndexedDbBibleDirectoryStore();
@@ -44,6 +48,17 @@ function BrowserApplication() {
     historyPersistenceRef.current = new IndexedDbHistoryPersistence();
   }
   const historyPersistence = historyPersistenceRef.current;
+  if (!researchServiceRef.current) {
+    researchServiceRef.current = new ResearchService(
+      new IndexedDbResearchPersistence(),
+      () => crypto.randomUUID(),
+    );
+  }
+  const researchService = researchServiceRef.current;
+
+  useEffect(() => {
+    void researchService.hydrate();
+  }, [researchService]);
 
   const createVerifiedRuntime = async (
     directory: RememberedBibleDirectory,
@@ -174,22 +189,32 @@ function BrowserApplication() {
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}
+        researchService={researchService}
       />
     );
   }
 
   return (
-    <RepositoryStartup
-      checking={checking}
-      loading={opening}
-      error={openError}
-      previousDirectoryAvailable={
-        previousDirectory !== null || canForgetDirectory
-      }
-      onOpen={openNewDirectory}
-      onReopenPrevious={reopenPreviousDirectory}
-      onForgetPrevious={forgetPreviousDirectory}
-    />
+    <>
+      <RepositoryStartup
+        checking={checking}
+        loading={opening}
+        error={openError}
+        previousDirectoryAvailable={
+          previousDirectory !== null || canForgetDirectory
+        }
+        onOpen={openNewDirectory}
+        onReopenPrevious={reopenPreviousDirectory}
+        onForgetPrevious={forgetPreviousDirectory}
+      />
+      <aside>
+        <ResearchWorkbench
+          researchService={researchService}
+          leftPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
+          rightPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
+        />
+      </aside>
+    </>
   );
 }
 

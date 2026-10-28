@@ -6,8 +6,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeftRight, EyeOff, Link2, Plus, X } from "lucide-react";
+import { ArrowLeftRight, Link2 } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
+import type { ResearchService } from "./application/research/ResearchService.js";
 import {
   createHistoryTimeline,
   type HistoryCause,
@@ -32,6 +33,7 @@ import {
   type PaneSide,
 } from "./components/candidateChapterPanelModel.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
+import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import {
   captureHistoryEntryDraft,
   candidateAfterBaseSideChange,
@@ -69,12 +71,6 @@ interface PaneState {
   readonly availability: Availability;
   readonly readError: string | null;
   readonly validationError: string | null;
-}
-
-interface Observation {
-  readonly id: string;
-  readonly pair: string;
-  readonly text: string;
 }
 
 type StartupState = "loading" | "ready" | "failed" | "no-compatible-work";
@@ -316,9 +312,11 @@ function Passage({
 export default function App({
   repository,
   historyPersistence,
+  researchService,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
+  readonly researchService: ResearchService;
 }) {
   const [startup, setStartup] = useState<StartupState>("loading");
   const [startupError, setStartupError] = useState<string | null>(null);
@@ -360,9 +358,6 @@ export default function App({
     left: false,
     right: false,
   });
-  const [blind, setBlind] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [observations, setObservations] = useState<Observation[]>([]);
   const [scrollRevision, setScrollRevision] = useState(0);
   const leftScrollRef = useRef<HTMLDivElement | null>(null);
   const rightScrollRef = useRef<HTMLDivElement | null>(null);
@@ -897,6 +892,23 @@ export default function App({
     () =>
       `${selectedReference(leftPane)}:${leftPane.requestedVerseNumber ?? "-"} ↔ ${selectedReference(rightPane)}:${rightPane.requestedVerseNumber ?? "-"}`,
     [leftPane, rightPane],
+  );
+  const researchPanel = (
+    <ResearchWorkbench
+      researchService={researchService}
+      leftPosition={{
+        workCode:
+          leftPane.validationError === null ? leftPane.workCode : null,
+        bookNumber: leftPane.location.bookNumber,
+        chapterNumber: leftPane.location.chapterNumber,
+      }}
+      rightPosition={{
+        workCode:
+          rightPane.validationError === null ? rightPane.workCode : null,
+        bookNumber: rightPane.location.bookNumber,
+        chapterNumber: rightPane.location.chapterNumber,
+      }}
+    />
   );
   const basePane = baseSide === "left" ? leftPane : rightPane;
   const targetPane = baseSide === "left" ? rightPane : leftPane;
@@ -1510,16 +1522,6 @@ export default function App({
     }
   };
 
-  const addObservation = () => {
-    const text = draft.trim();
-    if (!text) return;
-    setObservations((current) => [
-      ...current,
-      { id: crypto.randomUUID(), pair, text },
-    ]);
-    setDraft("");
-  };
-
   if (historyHydration.status === "loading") {
     return (
       <main>
@@ -1530,6 +1532,7 @@ export default function App({
           </div>
         </header>
         <p role="status">Loading comparison History…</p>
+        <aside>{researchPanel}</aside>
       </main>
     );
   }
@@ -1550,6 +1553,7 @@ export default function App({
         <button type="button" onClick={() => void loadHistory()}>
           Retry History loading
         </button>
+        <aside>{researchPanel}</aside>
       </main>
     );
   }
@@ -1564,6 +1568,7 @@ export default function App({
           </div>
         </header>
         <p role="status">Restoring comparison History…</p>
+        <aside>{researchPanel}</aside>
       </main>
     );
   }
@@ -1583,6 +1588,7 @@ export default function App({
           {startup === "no-compatible-work" &&
             "No compatible 66-book / 1189-chapter Work is available."}
         </p>
+        <aside>{researchPanel}</aside>
       </main>
     );
   }
@@ -1609,14 +1615,6 @@ export default function App({
           <button type="button" onClick={swap}>
             <ArrowLeftRight size={16} />
             交换
-          </button>
-          <button
-            type="button"
-            className={blind ? "dark" : ""}
-            onClick={() => setBlind(!blind)}
-          >
-            <EyeOff size={16} />
-            Blind {blind ? "ON" : "OFF"}
           </button>
         </nav>
       </header>
@@ -1775,35 +1773,7 @@ export default function App({
               </p>
             )}
           </section>
-          <label htmlFor="observation">Observation</label>
-          <textarea
-            id="observation"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="只记录当前观察，不先解释……"
-          />
-          <button className="save" type="button" onClick={addObservation}>
-            <Plus size={17} />
-            保存观察
-          </button>
-          <hr />
-          {observations.map((observation) => (
-            <article key={observation.id}>
-              <small>{observation.pair}</small>
-              <div>{observation.text}</div>
-              <button
-                type="button"
-                aria-label="删除"
-                onClick={() =>
-                  setObservations((current) =>
-                    current.filter((item) => item.id !== observation.id),
-                  )
-                }
-              >
-                <X size={14} />
-              </button>
-            </article>
-          ))}
+          {researchPanel}
         </aside>
       </div>
     </main>

@@ -110,11 +110,6 @@ button {
   cursor: pointer;
 }
 
-.dark {
-  background: #172033;
-  color: #fff;
-}
-
 .layout {
   display: grid;
   grid-template-columns: 1fr 1fr 330px;
@@ -384,20 +379,18 @@ textarea {
   resize: vertical;
 }
 
-.save {
-  width: 100%;
-  justify-content: center;
-  background: #f59e0b;
-  color: #fff;
-  border: 0;
-  margin-top: 8px;
-}
-
 article {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   padding: 10px;
   margin: 8px 0;
+}
+
+article pre {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
 }
 
 @media (max-width: 950px) {

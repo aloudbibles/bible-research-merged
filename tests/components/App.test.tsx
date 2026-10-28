@@ -10,6 +10,8 @@ import {
   within,
 } from "@testing-library/react";
 import App from "../../src/App.js";
+import { ResearchService } from "../../src/application/research/ResearchService.js";
+import type { ResearchPersistencePort } from "../../src/application/research/researchPersistence.js";
 import type { HistoryPersistencePort } from "../../src/application/comparison-history/historyPersistence.js";
 import {
   createHistoryTimeline,
@@ -246,6 +248,11 @@ const NO_HISTORY: HistoryPersistencePort = {
   save: async () => {},
 };
 
+const EMPTY_RESEARCH: ResearchPersistencePort = {
+  load: async () => ({ status: "no-data" }),
+  save: async () => ({ status: "saved" }),
+};
+
 class TestHistoryPersistence implements HistoryPersistencePort {
   readonly saved: HistoryTimelineState[] = [];
 
@@ -305,9 +312,14 @@ function pushHistory(
 function renderApp(
   repository = new SyntheticBibleRepository(),
   historyPersistence: HistoryPersistencePort = NO_HISTORY,
+  researchService = new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
 ) {
   return render(
-    <App repository={repository} historyPersistence={historyPersistence} />,
+    <App
+      repository={repository}
+      historyPersistence={historyPersistence}
+      researchService={researchService}
+    />,
   );
 }
 
@@ -356,9 +368,11 @@ describe("Repository-backed dual-pane UI", () => {
     const repository = new SyntheticBibleRepository();
     vi.spyOn(repository, "getWorks").mockReturnValue(pending.promise);
     renderApp(repository);
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading comparison History",
-    );
+    expect(
+      screen.getAllByRole("status").some((status) =>
+        status.textContent?.includes("Loading comparison History"),
+      ),
+    ).toBe(true);
     pending.resolve(WORKS);
     await waitForInitialVerses();
   });
@@ -425,6 +439,40 @@ describe("Repository-backed dual-pane UI", () => {
         (node) => node.textContent,
       ),
     ).toEqual(["原位", "1176-n", "1162-n", "1190-n", "1200-n", "447+n"]);
+  });
+
+  it("does not create Research records from Scripture display, candidate navigation, or History capture", async () => {
+    let saves = 0;
+    const researchPersistence: ResearchPersistencePort = {
+      load: async () => ({ status: "no-data" }),
+      save: async () => {
+        saves += 1;
+        return { status: "saved" };
+      },
+    };
+    const researchService = new ResearchService(
+      researchPersistence,
+      () => "unexpected-id",
+    );
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      researchService,
+    );
+    await waitForInitialVerses();
+    await screen.findByText("No persisted Research dataset was found.");
+    await waitForHistoryEntries(1);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /1176-n:.*verse .* requested/i }),
+    );
+    await waitForHistoryEntries(2);
+
+    expect(researchService.getSnapshot()).toMatchObject({
+      status: "ready",
+      state: { runs: [], observations: [] },
+    });
+    expect(saves).toBe(0);
   });
 
   it("maps 1010 + 1200-n to 190 and propagates Verse 3 unchanged", async () => {
@@ -1466,7 +1514,7 @@ describe("Repository-backed dual-pane UI", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
     );
-    expect(passage.scrollTop).toBe(0);
+    await waitFor(() => expect(passage.scrollTop).toBe(0));
   });
 
   it("waits for successful hydration before capturing or saving initial History", async () => {
@@ -1474,9 +1522,11 @@ describe("Repository-backed dual-pane UI", () => {
     const persistence = new TestHistoryPersistence(() => pending.promise);
     renderApp(new SyntheticBibleRepository(), persistence);
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Loading comparison History",
-    );
+    expect(
+      screen.getAllByRole("status").some((status) =>
+        status.textContent?.includes("Loading comparison History"),
+      ),
+    ).toBe(true);
     expect(persistence.saved).toHaveLength(0);
 
     pending.resolve({ status: "missing" });
