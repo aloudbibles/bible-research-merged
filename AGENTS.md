@@ -135,8 +135,9 @@ V05E-UNIT5-AUD-001: OPEN (BLOCKER)
 V05E-UNIT5-AUD-002: OPEN (MAJOR, TEST-GAP)
 V05E-UNIT5-AUD-003: OPEN (MINOR, TEST-GAP)
 V05E-UNIT5-AUD-004: OBSERVATION
-Next gate: V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
-V05E-UNIT5-AUD-001
+V0.5-E UNIT #5 AUD-001 REMEDIATION DECISION: R-C AUTHORIZED
+(`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`)
+Next gate: V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -649,11 +650,52 @@ IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
 REMEDIATION and is NOT INDEPENDENTLY ACCEPTED. Units #1–#4 remain
 independently accepted and unchanged. Historical default validation
 remains DEFAULT VALIDATION INCOMPLETE / BASELINE-BLOCKED; blocker
-V05E-VALBASE-OOM-001 remains CLOSED by alternative revalidation. Next
-gate: V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
-V05E-UNIT5-AUD-001, bounded to the Unit #5 service/UI gating with a
-committed regression for the demonstrated interleaving; it must not
-reopen Unit #1–#4 or frozen V0.5-E documents.
+V05E-VALBASE-OOM-001 remains CLOSED by alternative revalidation. The
+V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION gate
+(V05E-UNIT5-AUD001-REMEDIATION-DECISION-001) then re-verified AUD-001
+against the unchanged source and authorized exactly one remediation
+unit, R-C, in
+`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`:
+a minimal Unit #5 orchestration-layer correction in which `recover()`
+uses an explicit safe-to-recover predicate derived from accepted public
+coordinator state, fails closed (programmatically, not merely via UI
+disabling) at least while admission is `saving` or
+`pending-known-noncommit`, re-evaluates the predicate immediately
+before any coordinator replacement, never replaces coordinator
+identity while the previous instance owns an in-flight mutation, and
+never builds authoritative READY from a hydration that began before
+the relevant acknowledgment (Unit #4 CREAUD3-001 attempt/freshness
+rule preserved; `startup.attempt > startupAttemptAtAcknowledgment`
+required when the instance is `acknowledged-needs-startup-refresh`).
+Unit #4 remains the sole serialized mutation/freshness authority; no
+cancellation, abandonment, proposal regeneration, last-write-wins,
+stale-load overwrite, or inferred persistence success is authorized.
+AUD-002 is included as required closure: committed service-level
+recover-during-save/stale-load-after-acknowledgment race regressions,
+a programmatic unsafe-state fail-closed test, a safe-recovery-after-
+settlement test, a real `IndexedDbEvidencePersistence` wedge-path
+regression under existing `fake-indexeddb` infrastructure (or an
+equivalent public-path test with written justification and re-audit
+coverage), and predecessor-failure proof. AUD-003 is bounded to small
+public-surface regressions of already-frozen Unit #5 negative
+behaviors (hydrate-while-pending/exact retry, recovery-required
+blocking and recovered-content equality, failed-recovery non-empty,
+explicit action, save-path missing distinction). AUD-004 remains an
+OBSERVATION and is out of scope unless R-C implementation demonstrates
+a concrete frozen violation, in which case the implementation gate
+must STOP for separate authorization. Authorized surfaces:
+`EvidenceWorkbenchService` and its tests primarily;
+`EvidenceWorkbench` capability/component only to expose recovery
+availability (never as the sole fix); the smallest application-layer
+exposure from accepted coordinator code only if strictly required; no
+platform persistence changes. Unit #1–#4 files, frozen V0.5-E
+documents, the validation policy, blocker history, and the independent
+audit artifact remain unmodified. This decision does not implement
+the remediation and does not accept Unit #5. Unit #5 remains
+IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
+REMEDIATION / NOT INDEPENDENTLY ACCEPTED; V05E-UNIT5-AUD-001 remains
+OPEN. Next gate: V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION —
+R-C, followed by a separate independent controlled re-audit.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
