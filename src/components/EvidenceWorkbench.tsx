@@ -221,7 +221,11 @@ export function EvidenceWorkbench({
         <button
           type="button"
           onClick={() => void recover()}
-          disabled={evidence.operation !== "idle"}
+          disabled={
+            evidence.operation !== "idle" ||
+            admission.status === "saving" ||
+            admission.status === "pending-known-noncommit"
+          }
         >
           Recover Evidence readiness
         </button>

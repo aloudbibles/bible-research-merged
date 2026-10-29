@@ -42,6 +42,7 @@ class UiEvidencePersistence implements EvidencePersistencePort {
     dataset: createEmptyEvidenceDataset(),
   };
   saveResults: EvidencePersistenceSaveResult[] = [];
+  saveOperation: (() => Promise<EvidencePersistenceSaveResult>) | null = null;
   saveCalls: Array<{ dataset: unknown; state: ResearchState }> = [];
 
   async load(): Promise<EvidencePersistenceLoadResult> {
@@ -53,6 +54,7 @@ class UiEvidencePersistence implements EvidencePersistencePort {
     state: ResearchState,
   ): Promise<EvidencePersistenceSaveResult> {
     this.saveCalls.push({ dataset, state });
+    if (this.saveOperation) return this.saveOperation();
     return this.saveResults.shift() ?? { status: "acknowledged" };
   }
 }
@@ -139,5 +141,40 @@ describe("EvidenceWorkbench", () => {
       ).toBeDisabled(),
     );
     expect(persistence.saveCalls).toHaveLength(2);
+  });
+
+  it("reflects recovery unavailability while a save is in flight and while a proposal is pending, mirroring the service guard", async () => {
+    const persistence = new UiEvidencePersistence();
+    let resolveSave!: (result: EvidencePersistenceSaveResult) => void;
+    persistence.saveOperation = () =>
+      new Promise<EvidencePersistenceSaveResult>((resolve) => {
+        resolveSave = resolve;
+      });
+    const { evidenceService } = renderWorkbench(persistence);
+
+    await screen.findByRole("button", { name: "Submit Evidence admission" });
+    const recover = screen.getByRole("button", {
+      name: "Recover Evidence readiness",
+    });
+    expect(recover).toBeEnabled();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Submit Evidence admission" }),
+    );
+    await waitFor(() => expect(recover).toBeDisabled());
+    // The UI reflection is not the guard: programmatic recovery fails closed.
+    expect(await evidenceService.recover()).toMatchObject({ status: "blocked" });
+
+    resolveSave({
+      status: "known-non-commit",
+      kind: "write-failure",
+      error: "not committed",
+    });
+    await screen.findByText(/did not commit/i);
+    expect(recover).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Retry pending Evidence proposal" }),
+    ).toBeEnabled();
+    expect(await evidenceService.recover()).toMatchObject({ status: "blocked" });
   });
 });

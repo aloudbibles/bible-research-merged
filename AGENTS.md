@@ -126,18 +126,21 @@ Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
 Unit #4: INDEPENDENTLY ACCEPTED
 Unit #5: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
-REMEDIATION / NOT INDEPENDENTLY ACCEPTED
+RE-AUDIT / NOT INDEPENDENTLY ACCEPTED
 V05E-VALBASE-OOM-001: CLOSED — ALTERNATIVE REVALIDATION PASS AFTER
 R-A + R-B
 V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT: FAIL
 (`docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`)
-V05E-UNIT5-AUD-001: OPEN (BLOCKER)
-V05E-UNIT5-AUD-002: OPEN (MAJOR, TEST-GAP)
-V05E-UNIT5-AUD-003: OPEN (MINOR, TEST-GAP)
-V05E-UNIT5-AUD-004: OBSERVATION
+V05E-UNIT5-AUD-001: REMEDIATION IMPLEMENTED / PENDING CONTROLLED
+INDEPENDENT RE-AUDIT (BLOCKER; not independently closed)
+V05E-UNIT5-AUD-002: REMEDIATION EVIDENCE ADDED / PENDING RE-AUDIT
+V05E-UNIT5-AUD-003: BOUNDED REGRESSIONS ADDED / PENDING RE-AUDIT
+V05E-UNIT5-AUD-004: OBSERVATION (unchanged)
 V0.5-E UNIT #5 AUD-001 REMEDIATION DECISION: R-C AUTHORIZED
 (`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`)
-Next gate: V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C
+V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C: IMPLEMENTED
+(`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
+Next gate: V0.5-E UNIT #5 AUD-001 CONTROLLED INDEPENDENT RE-AUDIT
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -695,7 +698,49 @@ the remediation and does not accept Unit #5. Unit #5 remains
 IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
 REMEDIATION / NOT INDEPENDENTLY ACCEPTED; V05E-UNIT5-AUD-001 remains
 OPEN. Next gate: V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION —
-R-C, followed by a separate independent controlled re-audit.
+R-C, followed by a separate independent controlled re-audit. The
+V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C gate
+(V05E-UNIT5-AUD001-RC-IMPL-001) then implemented R-C, recorded in
+`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`.
+Predecessor failure was proven in a temporary worktree against both a
+test double and the real `IndexedDbEvidencePersistence` wedge path
+before implementation. `EvidenceWorkbenchService.recover()` now
+evaluates one explicit safe-to-recover predicate over accepted public
+coordinator state before starting hydration and again immediately
+before coordinator replacement: `saving` and
+`pending-known-noncommit` are unsafe at both points; at the
+replacement point `acknowledged-needs-startup-refresh` additionally
+requires the hydrated startup attempt to be strictly later than
+`startupAttemptAtAcknowledgment`. Programmatic `recover()` fails
+closed in unsafe states without starting hydration; no coordinator is
+replaced while it owns an in-flight mutation; no stale hydration can
+become authoritative after acknowledgment. No coordinator contract
+exposure was needed; Unit #3/#4 coordinators, Core, the persistence
+adapter, frozen documents, policy, blocker history, and prior audit/
+decision artifacts are byte-identical. The "Recover Evidence
+readiness" control additionally reflects `saving`/pending as disabled;
+this mirrors the service and is not the guard. Regressions added:
+four AUD-002 service race/freshness/settlement tests, one real
+`IndexedDbEvidencePersistence` integration regression
+(`tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts`),
+one component reflection/programmatic fail-closed test, and four
+bounded AUD-003 service regressions (pending S1 preserved across
+read-only hydrate with blocked recover and identical exact retry;
+recovery-required retry blocking and recovered-content equality;
+failed recovery load without empty substitution; save-path
+previously-acknowledged-but-missing distinction). Four of the
+committed regressions fail against the predecessor source and all
+pass with R-C. Validation: new regressions 3 files/19 tests; focused
+9 files/187 and 5 files/54; architecture 15/15; strict TypeScript;
+build; repository-default `npm test` 34 files/552 tests PASS with no
+resource failure (manifest 34; partition policy not required);
+`git diff --check` PASS. AUD-004 remains an OBSERVATION and was not
+implemented. V05E-UNIT5-AUD-001 is REMEDIATION IMPLEMENTED / PENDING
+CONTROLLED INDEPENDENT RE-AUDIT and is not independently closed;
+Unit #5 remains IMPLEMENTED / INDEPENDENT AUDIT FAIL / PENDING
+RE-AUDIT / NOT INDEPENDENTLY ACCEPTED. Next gate: V0.5-E UNIT #5
+AUD-001 CONTROLLED INDEPENDENT RE-AUDIT, which must not inherit
+acceptance from this implementation gate.
 
 The task-definition gate did not authorize Unit #5 implementation.
 

@@ -90,15 +90,22 @@ export class EvidenceWorkbenchService {
 
   async recover(): Promise<EvidenceWorkbenchOperationResult> {
     if (this.#operationPromise) return this.#operationPromise;
-    if (this.#admission.getSnapshot().status === "pending-known-noncommit") {
-      return {
-        status: "blocked",
-        error:
-          "Retry the exact pending Evidence proposal before requesting full recovery.",
-      };
+    const unsafeBefore = this.#coordinatorReplacementUnsafeReason(
+      "before-hydration",
+    );
+    if (unsafeBefore !== null) {
+      return { status: "blocked", error: unsafeBefore };
     }
     return this.#runOperation("recovering", async () => {
       await this.#startup.hydrate();
+      // The accepted coordinator may have changed while hydration was in
+      // flight; never replace it from a hydration it has since outrun.
+      const unsafeAfter = this.#coordinatorReplacementUnsafeReason(
+        "before-replacement",
+      );
+      if (unsafeAfter !== null) {
+        return { status: "blocked", error: unsafeAfter };
+      }
       this.#replaceAdmissionCoordinator();
       return this.#startup.getSnapshot().status === "ready"
         ? { status: "ok" }
@@ -155,6 +162,39 @@ export class EvidenceWorkbenchService {
     const operationPromise = pending();
     this.#operationPromise = operationPromise;
     return operationPromise;
+  }
+
+  /**
+   * Safe-to-recover predicate over accepted public Unit #4 state. Returns
+   * the blocking reason when replacing the admission coordinator could
+   * discard an in-flight mutation or a pending exact proposal. At the
+   * replacement point it additionally requires the hydrated startup
+   * attempt to be strictly later than any attempt current at
+   * acknowledgment, mirroring the accepted Unit #4 freshness rule.
+   */
+  #coordinatorReplacementUnsafeReason(
+    point: "before-hydration" | "before-replacement",
+  ): string | null {
+    const admission = this.#admission.getSnapshot();
+    if (admission.status === "saving") {
+      return "An Evidence save is in flight; recovery is blocked until persistence reports its outcome.";
+    }
+    if (admission.status === "pending-known-noncommit") {
+      return "Retry the exact pending Evidence proposal before requesting full recovery.";
+    }
+    if (
+      point === "before-replacement" &&
+      admission.status === "acknowledged-needs-startup-refresh"
+    ) {
+      const startup = this.#startup.getSnapshot();
+      if (
+        startup.status === "not-started" ||
+        startup.attempt <= admission.startupAttemptAtAcknowledgment
+      ) {
+        return "Evidence was acknowledged during an in-flight startup attempt; recovery requires a strictly later startup attempt.";
+      }
+    }
+    return null;
   }
 
   #replaceAdmissionCoordinator(): void {
