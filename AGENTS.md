@@ -520,14 +520,25 @@ mutation and no checkpoint. The replacement single-use gate
 DECISION and defined the narrow fail-closed BASELINE-EQUIVALENCE +
 COMPLETE BOUNDED-PARTITION policy in
 `docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
-POLICY-002 defined the policy only; it executed no alternative
-validation and performed no Unit #5 independent audit. Blocker
-V05E-VALBASE-OOM-001 is OPEN / POLICY-DEFINED / PENDING AUTHORIZED
-ALTERNATIVE VALIDATION. See
-`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E
-VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE VALIDATION —
-V05E-VALBASE-OOM-001. Do not checkpoint or independently audit the
-Unit #5 implementation until the blocker is CLOSED.
+The authorized alternative-validation gate
+(V05E-VALBASE-OOM-ALTVAL-001) then executed the frozen policy and
+returned ALTERNATIVE VALIDATION FAIL, recorded in
+`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`:
+32 of 33 manifest files passed in bounded partitions (526 tests, 0
+failures) and the clean-baseline bounded architecture run passed
+11/11, but the candidate's architecture run is non-terminating —
+candidate-introduced reachability makes the committed architecture
+test scan a committed file on which its token loop never reaches EOF —
+and the candidate's direct UI-layer import of `application/evidence/…`
+is a forbidden reference under the committed architecture test. No
+actual candidate architecture assertion result exists. Default
+validation remains DEFAULT VALIDATION INCOMPLETE / BASELINE-BLOCKED.
+Blocker V05E-VALBASE-OOM-001 is OPEN / ALTERNATIVE VALIDATION FAIL /
+PENDING NARROW REMEDIATION DECISION. See
+`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: a narrowly
+scoped blocker remediation/validation decision derived from the failed
+policy criteria. Do not checkpoint or independently audit the Unit #5
+implementation until the blocker is CLOSED.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
