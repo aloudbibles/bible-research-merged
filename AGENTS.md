@@ -124,8 +124,8 @@ Final audited implementation checkpoint:
 7c10d506b1dcc20ad683c26430209851141465a1
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
-Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
-Unit #5: NOT STARTED
+Unit #4: INDEPENDENTLY ACCEPTED
+Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -228,8 +228,8 @@ New blockers: 0
 New major findings: 0
 Current implementation phase: V0.5-E
 V0.5-E implementation: IN PROGRESS
-Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
-Unit #5: NOT STARTED
+Unit #4: INDEPENDENTLY ACCEPTED
+Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED
 V0.6-A and Scripture Evidence Compiler implementation remain NOT
 AUTHORIZED.
 
@@ -291,8 +291,8 @@ V05E-IMPL4-CREAUD-001: REMEDIATED / PENDING CONTROLLED INDEPENDENT
 RE-AUDIT
 V05E-IMPL4-CREAUD-002: REMEDIATED / PENDING CONTROLLED INDEPENDENT
 RE-AUDIT
-Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
-Unit #5: NOT STARTED
+Unit #4: INDEPENDENTLY ACCEPTED
+Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED
 Units #1, #2, and #3 remain independently accepted.
 V0.5-E remains IN PROGRESS; no later phase is authorized.
 
@@ -339,8 +339,8 @@ V05E-IMPL4-CREAUD-002: MAPPING-CORRECTED / PENDING CONTROLLED
 INDEPENDENT RE-AUDIT
 V05E-IMPL4-CREAUD2-001: REMEDIATED / PENDING CONTROLLED INDEPENDENT
 RE-AUDIT
-Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
-Unit #5: NOT STARTED
+Unit #4: INDEPENDENTLY ACCEPTED
+Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED
 Units #1, #2, and #3 remain independently accepted.
 V0.5-E remains IN PROGRESS; no later phase is authorized.
 
@@ -373,10 +373,9 @@ verify that a later post-acknowledgment hydration loads S1 and permits
 a valid subsequent admission. The regression failed against the
 predecessor implementation and passed after remediation.
 
-V05E-IMPL4-CREAUD3-001: REMEDIATED / PENDING CONTROLLED INDEPENDENT
-RE-AUDIT
-Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
-Unit #5: NOT STARTED
+V05E-IMPL4-CREAUD3-001: CLOSED
+Unit #4: INDEPENDENTLY ACCEPTED
+Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED
 Units #1, #2, and #3 remain independently accepted.
 V0.5-E remains IN PROGRESS; no later phase is authorized.
 
@@ -391,6 +390,126 @@ Round 3 validation:
 - Isolated timed-out component files: 4 files, 50 tests passed.
 - Rerun ordinary `npm test`: 31 files, 529 tests passed.
 - `git diff --check`: PASS before checkpoint.
+
+Unit #4 controlled independent re-audit after Round 3:
+
+V0.5-E UNIT #4 CONTROLLED INDEPENDENT RE-AUDIT AFTER ROUND 3
+REMEDIATION: PASS
+
+- Audit-success checkpoint: b1be6b396f8a04183af2007e1636ab740fe5b2d9
+  (empty checkpoint; tree-identical to
+  71dd1cd1ba774cbb9741a5788a4acbba4c4bd0c5).
+- V05E-IMPL4-CREAUD-001: CLOSED (non-regressed).
+- V05E-IMPL4-CREAUD-002: MAPPING-CORRECTED / MAPPING-CORRECTED
+  (non-regressed).
+- V05E-IMPL4-CREAUD2-001: REMEDIATED (non-regressed).
+- V05E-IMPL4-CREAUD3-001: CLOSED.
+- Unit #4: INDEPENDENTLY ACCEPTED.
+
+V0.5-E Unit #5 task definition:
+
+Task identifier:
+V05E-UNIT5-IMPL-TASK-001
+
+Task title:
+V0.5-E Unit #5 — Evidence admission recovery and UI/composition
+integration
+
+Authority sources:
+
+- docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md
+- docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md
+- Accepted Unit #1 through Unit #4 checkpoints recorded in this file
+
+Objective:
+
+Implement only the remaining frozen V0.5-E responsibilities not already
+independently accepted in Units #1 through #4 by wiring accepted
+Evidence startup/admission/persistence behavior into application/UI
+surfaces and by implementing the missing recovery orchestration required
+to satisfy uncertain and missing-after-acknowledgment paths without
+altering frozen semantics.
+
+In-scope implementation responsibilities:
+
+1. Add a bounded application orchestration surface that composes accepted
+   Unit #3 startup and accepted Unit #4 admission behavior without
+   redefining either contract.
+2. Implement recovery orchestration for recovery-required states so that
+   mutation remains blocked until a fresh complete load/validation
+   re-establishes READY (AC-32, AC-33, AC-34; INV-21).
+3. Preserve and surface the distinct previously-acknowledged-dataset-
+   missing condition as non-ready/mutation-blocked through the
+   application/UI path (AC-22, AC-38; INV-17; Negative-52;
+   AuditTarget-21).
+4. Wire explicit, user-initiated admission actions (ACCEPTED/REJECTED)
+   through the accepted Unit #4 contract; no automatic admission.
+5. Expose known non-commit pending-proposal behavior through public
+   application/UI behavior, including exact retry and competing-mutation
+   blocking (AC-29, AC-30, AC-31; INV-22; Negative-38, Negative-51;
+   AuditTarget-11).
+6. Preserve frozen isolation boundaries in UI/composition behavior:
+   History isolation, Mechanical Fact isolation, and
+   Claim/Compiler-isolation non-regression (AC-35, AC-36, AC-37).
+
+Explicit non-goals / forbidden scope:
+
+- No changes to frozen V0.5-E semantics, requirement IDs, or wording.
+- No Unit #1 Core semantic redesign or identity model change.
+- No Unit #2 persistence-schema or durability-contract redesign.
+- No Unit #3 startup capability expansion beyond load/readiness.
+- No Unit #4 mutation semantics redesign, cancellation, abandonment,
+  or proposal replacement.
+- No implementation of ResearchClaim, Compiler/provenance/lineage,
+  V0.6-A, or future-phase workflow/authorization machinery.
+- No unauthorized package/configuration/schema/UI-phase expansion.
+
+Accepted dependencies:
+
+- Unit #1 accepted Evidence Core semantics and validators.
+- Unit #2 accepted persistence outcomes and durability boundaries.
+- Unit #3 accepted startup/readiness hydration contract.
+- Unit #4 accepted admission/known-noncommit/freshness/serialized
+  mutation contract.
+
+Protected boundaries:
+
+- `src/core/evidence/`: preserve accepted semantics and identities.
+- `src/platform/browser/IndexedDbEvidencePersistence.ts`: preserve
+  accepted durability and missing-after-acknowledgment behavior.
+- `src/application/evidence/EvidenceStartupCoordinator.ts`: remains
+  load-only startup/readiness coordination.
+- `src/application/evidence/EvidenceAdmissionCoordinator.ts`: remains
+  the accepted mutation coordinator; Unit #5 consumes it.
+- Frozen docs under `docs/architecture/V0.5-E-*.md` are immutable.
+
+Minimum required implementation evidence:
+
+1. Public-behavior tests for Unit #5 orchestration/UI paths covering:
+   uncertain recovery gating/recovery, missing-after-acknowledgment
+   gating, explicit admission-only behavior, known non-commit pending
+   preservation, exact retry, and competing-mutation blocking.
+2. Negative tests for forbidden transitions relevant to Unit #5:
+   Negative-07/08/09/10, Negative-38, Negative-40/41/42/43,
+   Negative-51, and Negative-52.
+3. Non-regression coverage for accepted Unit #1 through Unit #4
+   contracts wherever Unit #5 touches their surfaces.
+4. Focused validation suite plus strict TypeScript check, production
+   build, ordinary `npm test`, dependency-direction checks, and
+   `git diff --check`.
+
+Task completion boundary:
+
+Unit #5 task completion means implementation and committed tests satisfy
+this bounded task definition with a clean validation gate. Independent
+acceptance still requires a separate controlled Unit #5 audit gate.
+
+Current status:
+
+Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED.
+This task-definition gate does not authorize Unit #5 implementation.
+Next gate: V0.5-E UNIT #5 IMPLEMENTATION AUTHORIZATION /
+IMPLEMENTATION PROMPT PREPARATION.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry
