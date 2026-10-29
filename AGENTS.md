@@ -507,10 +507,12 @@ acceptance still requires a separate controlled Unit #5 audit gate.
 
 Current status:
 
-Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINTED / NOT
-INDEPENDENTLY ACCEPTED. A provenance-verified implementation attempt
-remains in the uncommitted worktree and is excluded from the blocker
-documentation and validation-policy checkpoints. Required default
+Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINT-COMPLETE / NOT
+INDEPENDENTLY ACCEPTED. The provenance-verified implementation attempt
+was excluded from the blocker documentation, validation-policy,
+alternative-validation, and remediation-decision checkpoints and was
+first committed, together with the authorized R-A/R-B remediation, in
+the remediation checkpoint recorded below. Required default
 architecture and full-suite validation are blocked by reproducible
 Node/V8 heap exhaustion; this does not identify a specific root cause
 or establish acceptance or rejection. The first validation-policy
@@ -544,14 +546,37 @@ the minimum Unit #5 composition-boundary correction removing direct
 UI-layer imports of `application/evidence` capabilities while
 preserving explicit-admission-only, startup/recovery, exact retry,
 competing-mutation blocking, uncertainty fail-closed, and Unit #4
-freshness behavior. The decision implements nothing and closes
-nothing. Blocker V05E-VALBASE-OOM-001 is OPEN / REMEDIATION DECISION
-DEFINED / PENDING AUTHORIZED REMEDIATION. See
-`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E UNIT #5
-ARCHITECTURE BLOCKER REMEDIATION IMPLEMENTATION — R-A + R-B, followed
-by a separate rerun of the frozen alternative-validation policy. Do
-not checkpoint or independently audit the Unit #5 implementation until
-the blocker is CLOSED.
+freshness behavior. The V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION
+IMPLEMENTATION gate (V05E-UNIT5-ARCHBLOCK-IMPL-001) then implemented
+R-A and R-B and committed them together with the inherited Unit #5
+candidate in one remediation checkpoint. R-A: the architecture test's
+token loop now tracks template substitutions and rescans `}` as
+template text, and enforces a progress invariant that raises an
+explicit diagnostic rather than stalling; four committed regressions
+cover template `#` termination, continued prohibited-identifier
+detection, the explicit stall diagnostic, and rejection of UI-layer
+`application/evidence/` and `core/evidence/` dependencies. R-B: a
+narrow `EvidenceWorkbenchCapability` presentation interface is defined
+in `src/components/EvidenceWorkbench.tsx` with no Evidence-path
+imports; `src/App.tsx` consumes only that type; `src/main.tsx` remains
+the sole constructor of `EvidenceWorkbenchService` and
+`IndexedDbEvidencePersistence` and injects the service structurally.
+Focused validation: corrected architecture test 15/15 actual PASS on
+the remediated candidate and on the clean baseline tree; R-A alone
+against the pre-R-B candidate produced 1 actual FAIL on the forbidden
+UI dependency; focused Unit #5 9 PASS; Unit #3/#4, Evidence Core,
+Evidence persistence, ResearchService, platform dependency-direction
+157 PASS; touched component tests 50 PASS; formerly-OOM five-file
+grouping 75 PASS; strict TypeScript, build, `git diff --check` PASS.
+The remediation checkpoint is not the Unit #5 implementation
+checkpoint-completion commit. Default validation remains DEFAULT
+VALIDATION INCOMPLETE / BASELINE-BLOCKED. Blocker V05E-VALBASE-OOM-001
+is OPEN / REMEDIATION IMPLEMENTED / PENDING AUTHORIZED ALTERNATIVE
+REVALIDATION. See `docs/architecture/V05E-VALBASE-OOM-001.md`. Next
+gate: V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
+REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B. Unit #5 is NOT
+YET CHECKPOINT-COMPLETE / NOT INDEPENDENTLY ACCEPTED; do not complete
+its checkpoint or independently audit it until the blocker is CLOSED.
 
 The task-definition gate did not authorize Unit #5 implementation.
 

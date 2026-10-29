@@ -58,15 +58,48 @@ async function sourceFiles(directory: string): Promise<string[]> {
   return nested.flat();
 }
 
-function scanTokens(source: string): ScannedToken[] {
+function scanTokens(source: string, origin = "<source>"): ScannedToken[] {
   const scanner = createScanner(
     true,
     LanguageVariant.Standard,
     source,
   );
   const tokens: ScannedToken[] = [];
+  // Brace depth at which each open template substitution began. A `}` at
+  // that depth closes the substitution, so the remaining template text must
+  // be rescanned as a template token instead of as code.
+  const templateSubstitutionDepths: number[] = [];
+  let braceDepth = 0;
+  let previousEnd = -1;
   for (;;) {
-    const kind = scanner.scan();
+    let kind = scanner.scan();
+    if (
+      kind === SyntaxKind.CloseBraceToken &&
+      templateSubstitutionDepths.length > 0 &&
+      templateSubstitutionDepths[templateSubstitutionDepths.length - 1] ===
+        braceDepth
+    ) {
+      kind = scanner.reScanTemplateToken(false);
+      templateSubstitutionDepths.pop();
+    }
+    if (kind === SyntaxKind.OpenBraceToken) braceDepth += 1;
+    else if (kind === SyntaxKind.CloseBraceToken) braceDepth -= 1;
+    if (
+      kind === SyntaxKind.TemplateHead ||
+      kind === SyntaxKind.TemplateMiddle
+    ) {
+      templateSubstitutionDepths.push(braceDepth);
+    }
+
+    const end = scanner.getTokenEnd();
+    if (kind !== SyntaxKind.EndOfFile && end <= previousEnd) {
+      throw new Error(
+        `Scanner failed to advance in ${origin} at offset ${end} ` +
+          `(token ${SyntaxKind[kind]} ${JSON.stringify(scanner.getTokenValue())})`,
+      );
+    }
+    previousEnd = end;
+
     tokens.push({
       kind,
       value: scanner.getTokenValue(),
@@ -76,8 +109,8 @@ function scanTokens(source: string): ScannedToken[] {
   }
 }
 
-function moduleSpecifiers(source: string): string[] {
-  const tokens = scanTokens(source);
+function moduleSpecifiers(source: string, origin?: string): string[] {
+  const tokens = scanTokens(source, origin);
   const specifiers: string[] = [];
 
   for (let index = 0; index < tokens.length; index += 1) {
@@ -253,7 +286,7 @@ async function moduleGraph(roots: readonly string[]): Promise<ModuleGraph> {
 
     const source = await readFile(filePath, "utf8");
     files.set(filePath, source);
-    for (const specifier of moduleSpecifiers(source)) {
+    for (const specifier of moduleSpecifiers(source, filePath)) {
       const resolvedPath = await resolveLocalModule(filePath, specifier, config);
       references.push({ from: filePath, specifier, resolvedPath });
       if (resolvedPath) pending.push(resolvedPath);
@@ -343,7 +376,7 @@ function forbiddenReferences(
     "sqlitedatabase",
   ]);
   for (const [filePath, source] of graph.files) {
-    for (const token of scanTokens(source)) {
+    for (const token of scanTokens(source, filePath)) {
       if (
         (token.kind === SyntaxKind.Identifier ||
           token.kind === SyntaxKind.StringLiteral) &&
@@ -579,6 +612,99 @@ describe("Research dependency and authority boundaries", () => {
     ]) {
       expect(identifiers).not.toContain(operation);
     }
+  });
+});
+
+describe("Architecture scanner progress invariant", () => {
+  it("terminates and keeps scanning across `#` followed by a non-identifier inside template text", () => {
+    const source = [
+      "const message = `Current Unit #3 READY Evidence failed validation: ${detail}`;",
+      "const nested = `${this.#blocked(\"x\")} Unit #3 ${value}`;",
+      'import { later } from "./after-template.js";',
+    ].join("\n");
+
+    const tokens = scanTokens(source, "fixture");
+
+    expect(tokens[tokens.length - 1]?.kind).toBe(SyntaxKind.EndOfFile);
+    expect(
+      tokens.filter((token) => token.kind === SyntaxKind.TemplateTail),
+    ).toHaveLength(2);
+    expect(
+      tokens.some(
+        (token) =>
+          token.kind === SyntaxKind.Identifier && token.value === "READY",
+      ),
+    ).toBe(false);
+    expect(moduleSpecifiers(source, "fixture")).toEqual([
+      "./after-template.js",
+    ]);
+  });
+
+  it("still detects prohibited API identifiers after template text containing `#`", () => {
+    const filePath = resolve(SOURCE_ROOT, "components", "ScannerFixture.tsx");
+    const source = [
+      "const label = `Unit #3 ${count} pending`;",
+      "const database = indexedDB;",
+    ].join("\n");
+
+    expect(
+      forbiddenReferences(
+        { files: new Map([[filePath, source]]), references: [] },
+        "ui",
+      ),
+    ).toEqual([
+      "components/scannerfixture.tsx uses prohibited API identifier indexedDB",
+    ]);
+  });
+
+  it("raises an explicit diagnostic instead of stalling when the scanner cannot advance", () => {
+    expect(() => scanTokens("const invalid = #3;", "stall-fixture")).toThrow(
+      /Scanner failed to advance in stall-fixture at offset \d+/,
+    );
+  });
+
+  it("still rejects a UI-layer dependency on application/evidence and core/evidence", async () => {
+    const config = JSON.parse(
+      await readFile(resolve(PROJECT_ROOT, "tsconfig.json"), "utf8"),
+    ) as ProjectConfig;
+    const fixturePath = resolve(
+      SOURCE_ROOT,
+      "components",
+      "ForbiddenEvidenceFixture.tsx",
+    );
+    const source = [
+      'import type { EvidencePersistencePort } from "../application/evidence/evidencePersistence.js";',
+      'import type { EvidenceDecisionOutcome } from "../core/evidence/EvidenceTypes.js";',
+      "export const label = `Unit #3 ${\"ready\"}`;",
+    ].join("\n");
+
+    const specifiers = moduleSpecifiers(source, fixturePath);
+    const references: ModuleReference[] = [];
+    for (const specifier of specifiers) {
+      references.push({
+        from: fixturePath,
+        specifier,
+        resolvedPath: await resolveLocalModule(fixturePath, specifier, config),
+      });
+    }
+
+    expect(specifiers).toEqual([
+      "../application/evidence/evidencePersistence.js",
+      "../core/evidence/EvidenceTypes.js",
+    ]);
+    expect(references.map((reference) => reference.resolvedPath)).toEqual([
+      resolve(SOURCE_ROOT, "application", "evidence", "evidencePersistence.ts"),
+      resolve(SOURCE_ROOT, "core", "evidence", "EvidenceTypes.ts"),
+    ]);
+    expect(
+      forbiddenReferences(
+        { files: new Map([[fixturePath, source]]), references },
+        "ui",
+      ),
+    ).toEqual([
+      "components/forbiddenevidencefixture.tsx -> ../application/evidence/evidencePersistence.js (application/evidence/evidencepersistence.ts)",
+      "components/forbiddenevidencefixture.tsx -> ../core/evidence/EvidenceTypes.js (core/evidence/evidencetypes.ts)",
+    ]);
   });
 });
 

@@ -35,6 +35,10 @@ import {
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import {
+  EvidenceWorkbench,
+  type EvidenceWorkbenchCapability,
+} from "./components/EvidenceWorkbench.js";
+import {
   captureHistoryEntryDraft,
   candidateAfterBaseSideChange,
   hasSameHistoryState,
@@ -313,10 +317,12 @@ export default function App({
   repository,
   historyPersistence,
   researchService,
+  evidenceCapability,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
   readonly researchService: ResearchService;
+  readonly evidenceCapability?: EvidenceWorkbenchCapability;
 }) {
   const [startup, setStartup] = useState<StartupState>("loading");
   const [startupError, setStartupError] = useState<string | null>(null);
@@ -894,21 +900,29 @@ export default function App({
     [leftPane, rightPane],
   );
   const researchPanel = (
-    <ResearchWorkbench
-      researchService={researchService}
-      leftPosition={{
-        workCode:
-          leftPane.validationError === null ? leftPane.workCode : null,
-        bookNumber: leftPane.location.bookNumber,
-        chapterNumber: leftPane.location.chapterNumber,
-      }}
-      rightPosition={{
-        workCode:
-          rightPane.validationError === null ? rightPane.workCode : null,
-        bookNumber: rightPane.location.bookNumber,
-        chapterNumber: rightPane.location.chapterNumber,
-      }}
-    />
+    <>
+      <ResearchWorkbench
+        researchService={researchService}
+        leftPosition={{
+          workCode:
+            leftPane.validationError === null ? leftPane.workCode : null,
+          bookNumber: leftPane.location.bookNumber,
+          chapterNumber: leftPane.location.chapterNumber,
+        }}
+        rightPosition={{
+          workCode:
+            rightPane.validationError === null ? rightPane.workCode : null,
+          bookNumber: rightPane.location.bookNumber,
+          chapterNumber: rightPane.location.chapterNumber,
+        }}
+      />
+      {evidenceCapability && (
+        <EvidenceWorkbench
+          researchService={researchService}
+          evidenceCapability={evidenceCapability}
+        />
+      )}
+    </>
   );
   const basePane = baseSide === "left" ? leftPane : rightPane;
   const targetPane = baseSide === "left" ? rightPane : leftPane;

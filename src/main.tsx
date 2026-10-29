@@ -23,7 +23,10 @@ import { IndexedDbHistoryPersistence } from "./platform/browser/IndexedDbHistory
 import type { HistoryPersistencePort } from "./application/comparison-history/historyPersistence.js";
 import { ResearchService } from "./application/research/ResearchService.js";
 import { IndexedDbResearchPersistence } from "./platform/browser/IndexedDbResearchPersistence.js";
+import { IndexedDbEvidencePersistence } from "./platform/browser/IndexedDbEvidencePersistence.js";
+import { EvidenceWorkbenchService } from "./application/evidence/EvidenceWorkbenchService.js";
 import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
+import { EvidenceWorkbench } from "./components/EvidenceWorkbench.js";
 import "./styles.css";
 
 function BrowserApplication() {
@@ -39,6 +42,7 @@ function BrowserApplication() {
   const storeRef = useRef<BibleDirectoryStore | null>(null);
   const historyPersistenceRef = useRef<HistoryPersistencePort | null>(null);
   const researchServiceRef = useRef<ResearchService | null>(null);
+  const evidenceServiceRef = useRef<EvidenceWorkbenchService | null>(null);
   const restoreStartedRef = useRef(false);
   if (!storeRef.current) {
     storeRef.current = new IndexedDbBibleDirectoryStore();
@@ -55,6 +59,13 @@ function BrowserApplication() {
     );
   }
   const researchService = researchServiceRef.current;
+  if (!evidenceServiceRef.current) {
+    evidenceServiceRef.current = new EvidenceWorkbenchService(
+      researchService,
+      new IndexedDbEvidencePersistence(),
+    );
+  }
+  const evidenceService = evidenceServiceRef.current;
 
   useEffect(() => {
     void researchService.hydrate();
@@ -190,6 +201,7 @@ function BrowserApplication() {
         repository={runtime.repository}
         historyPersistence={historyPersistence}
         researchService={researchService}
+        evidenceCapability={evidenceService}
       />
     );
   }
@@ -212,6 +224,10 @@ function BrowserApplication() {
           researchService={researchService}
           leftPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
           rightPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
+        />
+        <EvidenceWorkbench
+          researchService={researchService}
+          evidenceCapability={evidenceService}
         />
       </aside>
     </>

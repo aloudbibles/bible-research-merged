@@ -2,8 +2,8 @@
 
 ## Status
 
-**OPEN / REMEDIATION DECISION DEFINED / PENDING AUTHORIZED
-REMEDIATION**
+**OPEN / REMEDIATION IMPLEMENTED / PENDING AUTHORIZED ALTERNATIVE
+REVALIDATION**
 
 This blocker prevents creation of the V0.5-E Unit #5 implementation
 checkpoint. It does not resolve or reject the implementation.
@@ -32,8 +32,33 @@ composition-boundary correction removing the forbidden
 UI-to-`application/evidence` dependency while preserving accepted
 behavior) — in
 `docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
-The decision defines authorization only; neither remediation is
-implemented, and the blocker remains OPEN.
+The decision defines authorization only.
+
+The V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION IMPLEMENTATION gate
+(IMPL-001) then implemented R-A and R-B. R-A tracks template
+substitutions in the committed architecture test's token loop and
+rescans `}` as template text, and enforces a progress invariant that
+raises an explicit diagnostic if the scanner does not advance; four
+committed regressions cover `#` + non-identifier template termination,
+continued prohibited-identifier detection after template text, the
+explicit stall diagnostic, and rejection of a UI-layer dependency on
+`application/evidence/` and `core/evidence/`. R-B defines a narrow
+`EvidenceWorkbenchCapability` presentation interface in
+`src/components/EvidenceWorkbench.tsx` with no Evidence-path imports;
+`src/App.tsx` consumes only that capability type, and `src/main.tsx`
+(composition root) constructs `EvidenceWorkbenchService` with
+`IndexedDbEvidencePersistence` and injects it structurally. Focused
+validation: corrected architecture test 15/15 actual PASS on the
+remediated candidate and 15/15 on the clean baseline tree; the
+R-A-only run against the pre-R-B candidate terminated with 1 actual
+FAIL on the forbidden UI dependency (Blocker B proof); focused Unit #5
+9 tests PASS; Unit #3/#4, Evidence Core, Evidence persistence,
+ResearchService, and platform dependency-direction 157 tests PASS;
+touched component tests 50 PASS; the formerly-OOM five-file grouping
+75 tests PASS; strict TypeScript, build, and `git diff --check` PASS.
+This remediation does not close the blocker: default validation
+remains INCOMPLETE / BASELINE-BLOCKED and the frozen alternative-
+validation policy has not been rerun.
 
 Committed chain anchor: `b980f3d3fc4b79eea0cb7f9e21a9f7f68b02636b`
 
@@ -169,11 +194,11 @@ authorized remediation units R-A and R-B in
 
 The next gate is exactly:
 
-**V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION IMPLEMENTATION —
-R-A + R-B**
+**V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
+REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B**
 
-After the remediation checkpoint, the frozen authorized
-alternative-validation policy must be rerun in a separate gate. Until
-then, retain this blocker as OPEN and keep the Unit #5 implementation
-uncheckpointed. After blocker resolution, Unit #5 implementation
-checkpointing and independent audit remain separate gates.
+That gate must rerun the frozen policy and may close or retain this
+blocker. Until then, retain this blocker as OPEN; the Unit #5
+implementation checkpoint-completion gate may proceed only after
+blocker closure. Unit #5 independent audit remains a separate later
+gate.
