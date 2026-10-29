@@ -2,11 +2,39 @@
 
 ## Status
 
-**OPEN / REMEDIATION IMPLEMENTED / PENDING AUTHORIZED ALTERNATIVE
-REVALIDATION**
+**CLOSED — ALTERNATIVE REVALIDATION PASS AFTER R-A + R-B**
 
-This blocker prevents creation of the V0.5-E Unit #5 implementation
-checkpoint. It does not resolve or reject the implementation.
+The V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
+REVALIDATION gate (V05E-VALBASE-OOM-ALTREVAL-RARB-001) re-executed the
+frozen policy against the R-A/R-B-remediated candidate at
+`8029b4eef7ad97f3898ff0257505aae230690d09` and returned
+**ALTERNATIVE REVALIDATION PASS**; the full evidence record is
+`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
+All 33 manifest files passed in 7 bounded partitions (542 tests, 0
+failures, 0 subdivisions, reconciliation 33/0/0/0); the corrected
+architecture test produced 15/15 actual assertions standalone under the
+default runner on the candidate and 15/15 on a temporary clean baseline
+worktree; R-B dependency inspection found no UI-layer Evidence import
+or bypass; focused Unit #5 (9), Unit #3/#4 and related (178 + 53 in
+focused groups), strict TypeScript, build, `git diff --check`, and
+frozen/protected-scope checks passed; the candidate-specific
+architecture non-termination is resolved without heap, worker, or
+timeout changes.
+
+Default validation remains historically recorded as DEFAULT VALIDATION
+INCOMPLETE / BASELINE-BLOCKED; it is not relabeled PASS. Closure
+authorizes only resumption of the Unit #5 implementation-checkpoint
+gate. It does not checkpoint, independently audit, or accept Unit #5.
+
+The history below is preserved unchanged.
+
+### Status history
+
+Prior status: OPEN / REMEDIATION IMPLEMENTED / PENDING AUTHORIZED
+ALTERNATIVE REVALIDATION.
+
+This blocker prevented creation of the V0.5-E Unit #5 implementation
+checkpoint while OPEN. It did not resolve or reject the implementation.
 
 The V0.5-E VALIDATION POLICY DECISION gate (POLICY-002) defined the
 governing narrow fail-closed policy in
@@ -192,13 +220,16 @@ The **V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION DECISION** gate
 authorized remediation units R-A and R-B in
 `docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
 
+The **V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
+REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B** gate then reran
+the frozen policy and returned **ALTERNATIVE REVALIDATION PASS**; see
+`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
+This blocker is CLOSED.
+
 The next gate is exactly:
 
-**V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
-REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B**
+**V0.5-E UNIT #5 IMPLEMENTATION CHECKPOINT COMPLETION**
 
-That gate must rerun the frozen policy and may close or retain this
-blocker. Until then, retain this blocker as OPEN; the Unit #5
-implementation checkpoint-completion gate may proceed only after
-blocker closure. Unit #5 independent audit remains a separate later
-gate.
+Unit #5 remains NOT YET CHECKPOINT-COMPLETE / NOT INDEPENDENTLY
+ACCEPTED until that gate and the later separate independent audit gate
+complete.

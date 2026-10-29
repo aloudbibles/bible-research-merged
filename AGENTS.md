@@ -125,8 +125,11 @@ Final audited implementation checkpoint:
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
 Unit #4: INDEPENDENTLY ACCEPTED
-Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINTED / NOT
+Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINT-COMPLETE / NOT
 INDEPENDENTLY ACCEPTED
+V05E-VALBASE-OOM-001: CLOSED — ALTERNATIVE REVALIDATION PASS AFTER
+R-A + R-B
+Next gate: V0.5-E UNIT #5 IMPLEMENTATION CHECKPOINT COMPLETION
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -569,14 +572,33 @@ Evidence persistence, ResearchService, platform dependency-direction
 157 PASS; touched component tests 50 PASS; formerly-OOM five-file
 grouping 75 PASS; strict TypeScript, build, `git diff --check` PASS.
 The remediation checkpoint is not the Unit #5 implementation
-checkpoint-completion commit. Default validation remains DEFAULT
+checkpoint-completion commit. The V0.5-E VALIDATION BASELINE BLOCKER
+AUTHORIZED ALTERNATIVE REVALIDATION gate
+(V05E-VALBASE-OOM-ALTREVAL-RARB-001) then re-executed the frozen policy
+against the remediated candidate at
+8029b4eef7ad97f3898ff0257505aae230690d09 and returned ALTERNATIVE
+REVALIDATION PASS, recorded in
+`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`:
+all 33 manifest files passed in 7 bounded partitions (542 tests, 0
+failures, no subdivision; reconciliation 33 assigned / 0 duplicate /
+0 missing / 0 extraneous); the corrected architecture test produced
+15/15 actual assertions standalone under the default runner on the
+candidate and 15/15 on a temporary clean baseline worktree; R-B
+dependency inspection found no UI-layer `application/evidence` or
+`core/evidence` import and no alias, dynamic-import, re-export,
+service-locator, global-state, or folder-renaming bypass; focused
+Unit #5 (9), Unit #3/#4 and related non-regression (178 + 53 across
+two focused groups), strict TypeScript, build, `git diff --check`, and
+frozen/protected-scope checks passed; the candidate-specific
+architecture non-termination is resolved without heap, worker, or
+timeout changes. Default validation remains historically DEFAULT
 VALIDATION INCOMPLETE / BASELINE-BLOCKED. Blocker V05E-VALBASE-OOM-001
-is OPEN / REMEDIATION IMPLEMENTED / PENDING AUTHORIZED ALTERNATIVE
-REVALIDATION. See `docs/architecture/V05E-VALBASE-OOM-001.md`. Next
-gate: V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
-REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B. Unit #5 is NOT
-YET CHECKPOINT-COMPLETE / NOT INDEPENDENTLY ACCEPTED; do not complete
-its checkpoint or independently audit it until the blocker is CLOSED.
+is CLOSED — ALTERNATIVE REVALIDATION PASS AFTER R-A + R-B. See
+`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E UNIT #5
+IMPLEMENTATION CHECKPOINT COMPLETION. Unit #5 is NOT YET
+CHECKPOINT-COMPLETE / NOT INDEPENDENTLY ACCEPTED; blocker closure
+authorizes only the checkpoint-completion gate, and the independent
+audit remains a separate later gate.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
