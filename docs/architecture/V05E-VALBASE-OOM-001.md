@@ -2,8 +2,8 @@
 
 ## Status
 
-**OPEN / ALTERNATIVE VALIDATION FAIL / PENDING NARROW REMEDIATION
-DECISION**
+**OPEN / REMEDIATION DECISION DEFINED / PENDING AUTHORIZED
+REMEDIATION**
 
 This blocker prevents creation of the V0.5-E Unit #5 implementation
 checkpoint. It does not resolve or reject the implementation.
@@ -23,7 +23,17 @@ but exhausts the heap with the candidate present, through
 candidate-introduced reachability of a scanner-non-terminating
 committed file; and (3) the candidate's direct UI-layer import of
 `application/evidence/…` is a forbidden reference under the committed
-architecture test's rules. The blocker remains OPEN.
+architecture test's rules.
+
+The V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION DECISION gate has
+since authorized exactly two remediation units — R-A (scanner progress
+invariant repair with positive/negative regressions) and R-B (Unit #5
+composition-boundary correction removing the forbidden
+UI-to-`application/evidence` dependency while preserving accepted
+behavior) — in
+`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
+The decision defines authorization only; neither remediation is
+implemented, and the blocker remains OPEN.
 
 Committed chain anchor: `b980f3d3fc4b79eea0cb7f9e21a9f7f68b02636b`
 
@@ -153,9 +163,17 @@ VALIDATION** gate executed that policy and returned
 Default validation remains DEFAULT VALIDATION INCOMPLETE /
 BASELINE-BLOCKED.
 
-The next gate is a narrowly scoped blocker remediation/validation
-decision derived from the failed policy criteria recorded in the
-alternative-validation evidence artifact. Until then, retain this
-blocker as OPEN and keep the Unit #5 implementation uncheckpointed.
-After blocker resolution, Unit #5 implementation checkpointing and
-independent audit remain separate gates.
+The **V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION DECISION** gate
+authorized remediation units R-A and R-B in
+`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
+
+The next gate is exactly:
+
+**V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION IMPLEMENTATION —
+R-A + R-B**
+
+After the remediation checkpoint, the frozen authorized
+alternative-validation policy must be rerun in a separate gate. Until
+then, retain this blocker as OPEN and keep the Unit #5 implementation
+uncheckpointed. After blocker resolution, Unit #5 implementation
+checkpointing and independent audit remain separate gates.

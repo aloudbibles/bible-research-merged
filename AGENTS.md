@@ -533,12 +533,25 @@ and the candidate's direct UI-layer import of `application/evidence/…`
 is a forbidden reference under the committed architecture test. No
 actual candidate architecture assertion result exists. Default
 validation remains DEFAULT VALIDATION INCOMPLETE / BASELINE-BLOCKED.
-Blocker V05E-VALBASE-OOM-001 is OPEN / ALTERNATIVE VALIDATION FAIL /
-PENDING NARROW REMEDIATION DECISION. See
-`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: a narrowly
-scoped blocker remediation/validation decision derived from the failed
-policy criteria. Do not checkpoint or independently audit the Unit #5
-implementation until the blocker is CLOSED.
+The V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION DECISION gate
+(V05E-UNIT5-ARCHBLOCK-DECISION-001) has authorized exactly two
+remediation units in
+`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`:
+R-A, a minimal scanner progress-invariant repair in the committed
+architecture test with committed positive/negative regressions and no
+weakening of assertions, roots, scope, or forbidden patterns; and R-B,
+the minimum Unit #5 composition-boundary correction removing direct
+UI-layer imports of `application/evidence` capabilities while
+preserving explicit-admission-only, startup/recovery, exact retry,
+competing-mutation blocking, uncertainty fail-closed, and Unit #4
+freshness behavior. The decision implements nothing and closes
+nothing. Blocker V05E-VALBASE-OOM-001 is OPEN / REMEDIATION DECISION
+DEFINED / PENDING AUTHORIZED REMEDIATION. See
+`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E UNIT #5
+ARCHITECTURE BLOCKER REMEDIATION IMPLEMENTATION — R-A + R-B, followed
+by a separate rerun of the frozen alternative-validation policy. Do
+not checkpoint or independently audit the Unit #5 implementation until
+the blocker is CLOSED.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
