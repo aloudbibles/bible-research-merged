@@ -125,11 +125,18 @@ Final audited implementation checkpoint:
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
 Unit #4: INDEPENDENTLY ACCEPTED
-Unit #5: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION AUDIT / NOT
-INDEPENDENTLY ACCEPTED
+Unit #5: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
+REMEDIATION / NOT INDEPENDENTLY ACCEPTED
 V05E-VALBASE-OOM-001: CLOSED — ALTERNATIVE REVALIDATION PASS AFTER
 R-A + R-B
-Next gate: V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT
+V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT: FAIL
+(`docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`)
+V05E-UNIT5-AUD-001: OPEN (BLOCKER)
+V05E-UNIT5-AUD-002: OPEN (MAJOR, TEST-GAP)
+V05E-UNIT5-AUD-003: OPEN (MINOR, TEST-GAP)
+V05E-UNIT5-AUD-004: OBSERVATION
+Next gate: V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
+V05E-UNIT5-AUD-001
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -510,8 +517,9 @@ acceptance still requires a separate controlled Unit #5 audit gate.
 
 Current status:
 
-Unit #5: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION AUDIT / NOT
-INDEPENDENTLY ACCEPTED. The provenance-verified implementation attempt
+Unit #5: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
+REMEDIATION / NOT INDEPENDENTLY ACCEPTED. The provenance-verified
+implementation attempt
 was excluded from the blocker documentation, validation-policy,
 alternative-validation, and remediation-decision checkpoints and was
 first committed, together with the authorized R-A/R-B remediation, in
@@ -609,12 +617,43 @@ V0.5-E documents, the validation policy, the ALTVAL-001 record, the
 remediation decision, the revalidation evidence, package/lockfile/
 runner/schema files, and accepted Unit #1–#4 semantic files are
 unchanged, and that no acceptance-critical Unit #5 requirement is
-recorded as unresolved or PARTIAL. Unit #5 is IMPLEMENTED / PENDING
-INDEPENDENT IMPLEMENTATION AUDIT and is NOT YET INDEPENDENTLY ACCEPTED.
-Next gate: V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT, which must
-evaluate Unit #5 independently against the frozen task definition and
-specification and must not inherit acceptance from the
-checkpoint-completion gate.
+recorded as unresolved or PARTIAL. The V0.5-E UNIT #5 INDEPENDENT
+IMPLEMENTATION AUDIT gate (V05E-UNIT5-INDEPENDENT-AUDIT-001) then
+audited the complete range b980f3d..8029b4e independently and returned
+**FAIL**, recorded in
+`docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
+Composition boundaries, the R-A scanner, protected scope, and every
+validation command passed (repository-default `npm test` completed in
+the audit environment: 33 files, 542 tests; architecture 15/15;
+focused 178 + 53; strict TypeScript; build; `git diff --check`), but
+an adversarial probe demonstrated V05E-UNIT5-AUD-001 (BLOCKER):
+`EvidenceWorkbenchService.recover()` guards only
+`pending-known-noncommit` and otherwise replaces the accepted Unit #4
+admission coordinator, including while a save is in flight; a startup
+hydration that read storage before the write committed then publishes
+stale S0 as authoritative READY after S1 acknowledgment, bypassing the
+Unit #4 freshness protection. With a permissive persistence a
+competing S2 from stale S0 is acknowledged; with the accepted
+IndexedDB adapter S2 is rejected at persistence but the service is
+left in `pending-known-noncommit` with a false authoritative S0, an
+unretryable proposal, blocked `recover()`, and no `hydrate()` exit.
+The "Recover Evidence readiness" control is enabled during `saving`,
+so the path is user-reachable. Related findings: V05E-UNIT5-AUD-002
+(MAJOR, TEST-GAP: no committed regression for `recover()` racing a
+save), V05E-UNIT5-AUD-003 (MINOR, TEST-GAP: Negative-43, Negative-40/
+AC-33 content, AC-31/Negative-38 hydrate-while-pending, save-path
+missing alert, Negative-07/08 covered only transitively), and
+V05E-UNIT5-AUD-004 (OBSERVATION: `hydrate()` does not resynchronize
+`acknowledged-needs-startup-refresh`; usability only). Unit #5 is
+IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
+REMEDIATION and is NOT INDEPENDENTLY ACCEPTED. Units #1–#4 remain
+independently accepted and unchanged. Historical default validation
+remains DEFAULT VALIDATION INCOMPLETE / BASELINE-BLOCKED; blocker
+V05E-VALBASE-OOM-001 remains CLOSED by alternative revalidation. Next
+gate: V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
+V05E-UNIT5-AUD-001, bounded to the Unit #5 service/UI gating with a
+committed regression for the demonstrated interleaving; it must not
+reopen Unit #1–#4 or frozen V0.5-E documents.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
