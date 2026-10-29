@@ -224,6 +224,49 @@ describe("EvidenceAdmissionCoordinator", () => {
     });
   });
 
+  it("blocks reentrant admission during READY synchronization before proposing or saving", async () => {
+    const { coordinator, startup, writer } = createCoordinator();
+    const initialSnapshot = startup.snapshot;
+    startup.snapshot = readySnapshot(createEmptyEvidenceDataset(), 2);
+    let nestedResult: Promise<unknown> | null = null;
+    coordinator.subscribe(() => {
+      const snapshot = coordinator.getSnapshot();
+      if (
+        snapshot.status === "ready" &&
+        snapshot.startupSnapshot !== initialSnapshot &&
+        nestedResult === null
+      ) {
+        nestedResult = coordinator.admit(
+          acceptedJudgment({
+            decisionId: "decision-nested",
+            evidenceId: undefined,
+            outcome: "REJECTED",
+          }),
+        );
+      }
+    });
+
+    const outerResult = await coordinator.admit(
+      acceptedJudgment({
+        decisionId: "decision-outer",
+        evidenceId: undefined,
+        outcome: "REJECTED",
+      }),
+    );
+    const reentrantResult = await nestedResult;
+
+    expect(reentrantResult).toMatchObject({
+      status: "blocked",
+      reason: "mutation-in-progress",
+    });
+    expect(outerResult.status).toBe("acknowledged");
+    expect(writer.calls).toHaveLength(1);
+    expect(writer.calls[0]?.dataset).toMatchObject({
+      decisions: [{ id: "decision-outer" }],
+      evidence: [],
+    });
+  });
+
   it("does not retry when no known-noncommit proposal exists", async () => {
     const { coordinator, writer } = createCoordinator();
 
@@ -378,6 +421,59 @@ describe("EvidenceAdmissionCoordinator", () => {
       authoritativeDataset: first.authoritativeDataset,
       pendingDataset: s1,
     });
+  });
+
+  it("blocks a competing admission while an exact pending retry is in flight", async () => {
+    const save = deferred<EvidencePersistenceSaveResult>();
+    const writer = new TestEvidenceWriter();
+    writer.results.push({
+      status: "known-non-commit",
+      kind: "write-failure",
+      error: "Write did not commit.",
+    });
+    const { coordinator, startup } = createCoordinator(readySnapshot(), writer);
+    const first = await coordinator.admit(acceptedJudgment());
+    if (first.status !== "known-non-commit") {
+      throw new Error("Expected known non-commit.");
+    }
+    const exactS1 = first.pendingDataset;
+    startup.snapshot = readySnapshot(first.authoritativeDataset, 2);
+    writer.operation = () => save.promise;
+
+    const retry = coordinator.retryPending();
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "saving",
+      operation: "retry",
+      proposedDataset: exactS1,
+    });
+    expect(writer.calls).toHaveLength(2);
+    expect(writer.calls[1]?.dataset).toBe(exactS1);
+
+    const competingMutation = await coordinator.admit(
+      acceptedJudgment({
+        decisionId: "decision-competing",
+        evidenceId: undefined,
+        outcome: "REJECTED",
+      }),
+    );
+    expect(competingMutation).toMatchObject({
+      status: "blocked",
+      reason: "save-in-flight",
+    });
+    expect(writer.calls).toHaveLength(2);
+    expect(writer.calls[1]?.dataset).toBe(exactS1);
+
+    save.resolve({ status: "acknowledged" });
+    const retryResult = await retry;
+    expect(retryResult).toMatchObject({
+      status: "acknowledged",
+      evidenceDataset: exactS1,
+    });
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "ready",
+      evidenceDataset: exactS1,
+    });
+    expect(writer.calls).toHaveLength(2);
   });
 
   it("keeps pending S1 when Unit #3 is temporarily non-ready and blocks retry", async () => {
@@ -666,6 +762,90 @@ describe("EvidenceAdmissionCoordinator", () => {
       status: "blocked",
       reason: "startup-refresh-required",
     });
+  });
+
+  it("preserves the exact pending proposal when a retry becomes known non-commit after startup changes", async () => {
+    const save = deferred<EvidencePersistenceSaveResult>();
+    const writer = new TestEvidenceWriter();
+    writer.results.push({
+      status: "known-non-commit",
+      kind: "write-failure",
+      error: "Initial write did not commit.",
+    });
+    const { coordinator, startup } = createCoordinator(readySnapshot(), writer);
+    const first = await coordinator.admit(acceptedJudgment());
+    if (first.status !== "known-non-commit") {
+      throw new Error("Expected known non-commit.");
+    }
+    const exactS1 = first.pendingDataset;
+    startup.snapshot = readySnapshot(first.authoritativeDataset, 2);
+    writer.operation = () => save.promise;
+
+    const retry = coordinator.retryPending();
+    startup.snapshot = { status: "loading", attempt: 3 };
+    save.resolve({
+      status: "known-non-commit",
+      kind: "write-failure",
+      error: "Retry did not commit.",
+    });
+    const retryResult = await retry;
+
+    expect(retryResult).toMatchObject({
+      status: "known-non-commit",
+      authoritativeDataset: first.authoritativeDataset,
+      pendingDataset: exactS1,
+    });
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "pending-known-noncommit",
+      authoritativeDataset: first.authoritativeDataset,
+      pendingDataset: exactS1,
+    });
+    expect(writer.calls[1]?.dataset).toBe(exactS1);
+    expect(await coordinator.retryPending()).toMatchObject({
+      status: "blocked",
+      reason: "not-ready",
+    });
+    expect(writer.calls).toHaveLength(2);
+  });
+
+  it("keeps an uncertain retry fail-closed when startup changes before completion", async () => {
+    const save = deferred<EvidencePersistenceSaveResult>();
+    const writer = new TestEvidenceWriter();
+    writer.results.push({
+      status: "known-non-commit",
+      kind: "write-failure",
+      error: "Initial write did not commit.",
+    });
+    const { coordinator, startup } = createCoordinator(readySnapshot(), writer);
+    const first = await coordinator.admit(acceptedJudgment());
+    if (first.status !== "known-non-commit") {
+      throw new Error("Expected known non-commit.");
+    }
+    const exactS1 = first.pendingDataset;
+    startup.snapshot = readySnapshot(first.authoritativeDataset, 2);
+    writer.operation = () => save.promise;
+
+    const retry = coordinator.retryPending();
+    startup.snapshot = { status: "loading", attempt: 3 };
+    save.resolve({
+      status: "uncertain-outcome",
+      error: "Retry outcome is unknown.",
+    });
+    const retryResult = await retry;
+
+    expect(retryResult).toMatchObject({ status: "uncertain-outcome" });
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "recovery-required",
+      reason: "uncertain-outcome",
+    });
+    expect(coordinator.getSnapshot()).not.toHaveProperty("evidenceDataset");
+    expect(coordinator.getSnapshot()).not.toHaveProperty("pendingDataset");
+    expect(writer.calls[1]?.dataset).toBe(exactS1);
+    expect(await coordinator.retryPending()).toMatchObject({
+      status: "blocked",
+      reason: "recovery-required",
+    });
+    expect(writer.calls).toHaveLength(2);
   });
 
   it("preserves Core identity and supersession semantics across admissions", async () => {

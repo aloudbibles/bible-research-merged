@@ -124,7 +124,7 @@ Final audited implementation checkpoint:
 7c10d506b1dcc20ad683c26430209851141465a1
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
-Unit #4: IMPLEMENTED / PENDING INDEPENDENT AUDIT
+Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
 Unit #5: NOT STARTED
 
 Unit #3 implements read-only Evidence startup hydration and composite
@@ -228,7 +228,7 @@ New blockers: 0
 New major findings: 0
 Current implementation phase: V0.5-E
 V0.5-E implementation: IN PROGRESS
-Unit #4: IMPLEMENTED / PENDING INDEPENDENT AUDIT
+Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
 Unit #5: NOT STARTED
 V0.6-A and Scripture Evidence Compiler implementation remain NOT
 AUTHORIZED.
@@ -261,6 +261,51 @@ Unit #4 validation:
 - First ordinary `npm test`: 5 existing tests timed out under load;
   512 passed. No timeout or worker settings were changed.
 - Rerun ordinary `npm test`: 31 files, 517 tests passed.
+- `git diff --check`: PASS before checkpoint.
+
+Unit #4 controlled re-audit remediation:
+
+The controlled independent re-audit found
+V05E-IMPL4-CREAUD-001 (BLOCKER): synchronous READY-snapshot
+notification could reenter admission before the outer operation had
+established mutation exclusivity. The directly related proof gap,
+V05E-IMPL4-CREAUD-002 (TEST-GAP), identified missing regression
+coverage for READY reentry, retry-in-flight competition, and stale
+known-noncommit/uncertain completion after startup changes.
+
+The coordinator now acquires one operation identity before READY
+synchronization or any synchronous listener notification. Competing
+admit/retry calls are blocked until the owning operation reaches a
+terminal result; the same identity guards its save completion. READY
+revalidation, stale-startup checks, exact pending S1 retry, and
+uncertainty/missing-data distinctions remain in force.
+
+Remediation tests cover synchronous READY reentry with exactly one
+proposal/save, competing admission during an exact retry held in
+flight, known-noncommit retry completion after startup changes, and
+uncertain retry completion after startup changes. The uncertain case
+remains recovery-required because the current save outcome is
+unresolved; it publishes neither S0 nor S1 as authoritative.
+
+V05E-IMPL4-CREAUD-001: REMEDIATED / PENDING CONTROLLED INDEPENDENT
+RE-AUDIT
+V05E-IMPL4-CREAUD-002: REMEDIATED / PENDING CONTROLLED INDEPENDENT
+RE-AUDIT
+Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
+Unit #5: NOT STARTED
+Units #1, #2, and #3 remain independently accepted.
+V0.5-E remains IN PROGRESS; no later phase is authorized.
+
+Remediation validation:
+
+- Focused Unit #4 and prerequisite regression: 8 files,
+  204 tests passed.
+- Explicit strict Unit #4 TypeScript capability check: PASS.
+- Production build: PASS.
+- First ordinary `npm test`: 1 pre-existing App test timed out under
+  suite load; 520 tests passed. No timeout or worker settings changed.
+- Isolated `tests/components/App.test.tsx`: 41 tests passed.
+- Rerun ordinary `npm test`: 31 files, 521 tests passed.
 - `git diff --check`: PASS before checkpoint.
 
 Unit #2 does not implement Evidence hydration coordination, composite

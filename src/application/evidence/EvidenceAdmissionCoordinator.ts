@@ -91,6 +91,7 @@ export type EvidenceAdmissionMutationResult =
       readonly status: "blocked";
       readonly reason:
         | "not-ready"
+        | "mutation-in-progress"
         | "save-in-flight"
         | "pending-proposal"
         | "recovery-required"
@@ -114,6 +115,7 @@ export class EvidenceAdmissionCoordinator {
   #snapshot: EvidenceAdmissionCoordinatorSnapshot;
   #listeners = new Set<() => void>();
   #nextOperationId = 1;
+  #activeMutationId: number | null = null;
   #activeOperation: SaveOperation | null = null;
   #startup: EvidenceStartupReader;
   #persistence: EvidencePersistenceWriter;
@@ -142,44 +144,63 @@ export class EvidenceAdmissionCoordinator {
   async admit(
     judgment: EvidenceAdmissionJudgment,
   ): Promise<EvidenceAdmissionMutationResult> {
-    const ready = this.#readyForAdmission();
-    if (ready.status !== "ready") return ready;
+    const operationId = this.#beginMutation();
+    if (operationId === null) return this.#mutationBlocked();
+    try {
+      const ready = this.#readyForAdmission();
+      if (ready.status !== "ready") return ready;
 
-    const proposal = proposeEvidenceAdmissionDecision(
-      ready.snapshot.researchState,
-      ready.snapshot.evidenceDataset,
-      judgment,
-    );
-    if (!proposal.valid) {
-      return {
-        status: "rejected",
-        reason: "proposal-invalid",
-        error: proposal.error,
-      };
+      const proposal = proposeEvidenceAdmissionDecision(
+        ready.snapshot.researchState,
+        ready.snapshot.evidenceDataset,
+        judgment,
+      );
+      if (!proposal.valid) {
+        return {
+          status: "rejected",
+          reason: "proposal-invalid",
+          error: proposal.error,
+        };
+      }
+
+      const evolution = validateEvidenceDatasetEvolution(
+        ready.snapshot.evidenceDataset,
+        proposal.value,
+        ready.snapshot.researchState,
+      );
+      if (!evolution.valid) {
+        return {
+          status: "rejected",
+          reason: "evolution-invalid",
+          error: evolution.error,
+        };
+      }
+
+      return await this.#saveProposal(
+        operationId,
+        "admission",
+        ready.snapshot.startupSnapshot,
+        ready.snapshot.evidenceDataset,
+        proposal.value,
+      );
+    } finally {
+      this.#endMutation(operationId);
     }
-
-    const evolution = validateEvidenceDatasetEvolution(
-      ready.snapshot.evidenceDataset,
-      proposal.value,
-      ready.snapshot.researchState,
-    );
-    if (!evolution.valid) {
-      return {
-        status: "rejected",
-        reason: "evolution-invalid",
-        error: evolution.error,
-      };
-    }
-
-    return this.#saveProposal(
-      "admission",
-      ready.snapshot.startupSnapshot,
-      ready.snapshot.evidenceDataset,
-      proposal.value,
-    );
   }
 
   async retryPending(): Promise<EvidenceAdmissionMutationResult> {
+    const operationId = this.#beginMutation();
+    if (operationId === null) return this.#mutationBlocked();
+    try {
+      return await this.#retryPending(operationId);
+    } finally {
+      this.#endMutation(operationId);
+    }
+  }
+
+  async #retryPending(
+    operationId: number,
+  ): Promise<EvidenceAdmissionMutationResult> {
     if (this.#snapshot.status === "saving") {
       return this.#blocked(
         "save-in-flight",
@@ -249,6 +270,7 @@ export class EvidenceAdmissionCoordinator {
     }
 
     return this.#saveProposal(
+      operationId,
       "retry",
       currentStartup,
       pending.authoritativeDataset,
@@ -354,13 +376,14 @@ export class EvidenceAdmissionCoordinator {
   }
 
   async #saveProposal(
+    operationId: number,
     kind: SaveOperation["kind"],
     startupSnapshot: ReadyStartupSnapshot,
     authoritativeDataset: EvidenceDataset,
     proposedDataset: EvidenceDataset,
   ): Promise<EvidenceAdmissionMutationResult> {
     const operation: SaveOperation = {
-      id: this.#nextOperationId++,
+      id: operationId,
       kind,
       startupSnapshot,
       authoritativeDataset,
@@ -497,6 +520,7 @@ export class EvidenceAdmissionCoordinator {
 
   #isCurrentOperation(operation: SaveOperation): boolean {
     return (
+      this.#activeMutationId === operation.id &&
       this.#activeOperation?.id === operation.id &&
       this.#snapshot.status === "saving" &&
       this.#snapshot.operationId === operation.id
@@ -540,6 +564,32 @@ export class EvidenceAdmissionCoordinator {
   #publish(snapshot: EvidenceAdmissionCoordinatorSnapshot): void {
     this.#snapshot = Object.freeze(snapshot);
     for (const listener of this.#listeners) listener();
+  }
+
+  #beginMutation(): number | null {
+    if (this.#activeMutationId !== null) return null;
+    const operationId = this.#nextOperationId++;
+    this.#activeMutationId = operationId;
+    return operationId;
+  }
+
+  #endMutation(operationId: number): void {
+    if (this.#activeMutationId === operationId) {
+      this.#activeMutationId = null;
+    }
+  }
+
+  #mutationBlocked(): EvidenceAdmissionMutationResult {
+    if (this.#snapshot.status === "saving") {
+      return this.#blocked(
+        "save-in-flight",
+        "An Evidence mutation is already saving.",
+      );
+    }
+    return this.#blocked(
+      "mutation-in-progress",
+      "Another Evidence mutation attempt is being coordinated.",
+    );
   }
 
   #blocked(
