@@ -124,7 +124,8 @@ Final audited implementation checkpoint:
 7c10d506b1dcc20ad683c26430209851141465a1
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
-Unit #4: NOT STARTED
+Unit #4: IMPLEMENTED / PENDING INDEPENDENT AUDIT
+Unit #5: NOT STARTED
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -135,7 +136,8 @@ pair. Persistence failures, including previously-acknowledged-but-
 missing, remain distinct non-ready outcomes. Unit #3 does not implement
 admission mutation, persistence saves, pending S1, retry, uncertain
 write recovery, missing-data recovery, UI integration, or composition
-root wiring. Unit #4 and later V0.5-E work have not started.
+root wiring. At the Unit #3 acceptance checkpoint, Unit #4 and later
+V0.5-E work had not started.
 
 Unit #3 validation:
 
@@ -226,9 +228,40 @@ New blockers: 0
 New major findings: 0
 Current implementation phase: V0.5-E
 V0.5-E implementation: IN PROGRESS
-Unit #4: NOT STARTED
+Unit #4: IMPLEMENTED / PENDING INDEPENDENT AUDIT
+Unit #5: NOT STARTED
 V0.6-A and Scripture Evidence Compiler implementation remain NOT
 AUTHORIZED.
+
+Unit #4 implements Evidence admission mutation coordination with exact
+pending-proposal retry. It admits only from current Unit #3 composite
+READY, constructs and validates proposals through accepted Evidence
+Core APIs, and publishes S1 only after acknowledged persistence.
+Known non-commit preserves authoritative S0 and the exact pending S1,
+blocks competing semantic mutation, and permits explicit retry of the
+same S1. A persistence report that previously acknowledged data is
+missing blocks mutation and retry without recreating the dataset. An
+uncertain outcome enters a distinct mutation-blocked recovery-required
+state without asserting either dataset as newly durable authority.
+
+Unit #4 does not implement full uncertain-write recovery,
+previously-acknowledged-missing recovery, cancellation, abandonment,
+replacement, UI, composition-root wiring, Unit #5, V0.6-A,
+ResearchClaim, Scripture Evidence Compiler, provenance/lineage
+expansion, or interpretation. Units #1, #2, and #3 remain
+independently accepted. V0.5-E remains IN PROGRESS.
+
+Unit #4 validation:
+
+- Focused Unit #4, Unit #3 startup, Unit #1 Evidence Core, Unit #2
+  Evidence persistence, V0.5-D Research Core/Application/persistence,
+  and architecture tests: 8 files, 200 tests passed.
+- Explicit strict Unit #4 TypeScript check: PASS.
+- Production build: PASS.
+- First ordinary `npm test`: 5 existing tests timed out under load;
+  512 passed. No timeout or worker settings were changed.
+- Rerun ordinary `npm test`: 31 files, 517 tests passed.
+- `git diff --check`: PASS before checkpoint.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry
