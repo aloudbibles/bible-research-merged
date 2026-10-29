@@ -64,6 +64,7 @@ export type EvidenceAdmissionCoordinatorSnapshot =
   | {
       readonly status: "acknowledged-needs-startup-refresh";
       readonly startupSnapshotAtAcknowledgment: EvidenceStartupSnapshot;
+      readonly startupAttemptAtAcknowledgment: number;
       readonly evidenceDataset: EvidenceDataset;
     };
 
@@ -313,14 +314,17 @@ export class EvidenceAdmissionCoordinator {
     }
 
     const currentStartup = this.#startup.getSnapshot();
-    if (
-      this.#snapshot.status === "acknowledged-needs-startup-refresh" &&
-      currentStartup === this.#snapshot.startupSnapshotAtAcknowledgment
-    ) {
-      return this.#blocked(
-        "startup-refresh-required",
-        "The save was acknowledged after Unit #3 changed state; wait for a newer validated READY snapshot before mutating again.",
-      );
+    if (this.#snapshot.status === "acknowledged-needs-startup-refresh") {
+      if (
+        currentStartup.status !== "ready" ||
+        currentStartup.attempt <=
+          this.#snapshot.startupAttemptAtAcknowledgment
+      ) {
+        return this.#blocked(
+          "startup-refresh-required",
+          "The save was acknowledged while a Unit #3 startup attempt was in flight; wait for a later validated READY snapshot before mutating again.",
+        );
+      }
     }
     if (
       this.#snapshot.status === "ready" &&
@@ -486,6 +490,7 @@ export class EvidenceAdmissionCoordinator {
       this.#publish({
         status: "acknowledged-needs-startup-refresh",
         startupSnapshotAtAcknowledgment: currentStartup,
+        startupAttemptAtAcknowledgment: startupAttempt(currentStartup),
         evidenceDataset: proposedDataset,
       });
     } else {
@@ -674,4 +679,8 @@ function sameEvidenceDataset(
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function startupAttempt(snapshot: EvidenceStartupSnapshot): number {
+  return "attempt" in snapshot ? snapshot.attempt : 0;
 }

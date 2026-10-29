@@ -353,6 +353,45 @@ Round 2 validation:
 - Ordinary `npm test`: 31 files, 528 tests passed.
 - `git diff --check`: PASS before checkpoint.
 
+Unit #4 Round 3 minimal remediation:
+
+The controlled Round 2 re-audit reproduced
+V05E-IMPL4-CREAUD3-001 (MAJOR): a Unit #3 hydration started before Unit
+#4 save acknowledgment could publish stale READY afterward, allowing
+Unit #4 to propose a competing mutation from stale S0. Unit #4 now
+records the Unit #3 startup attempt current at acknowledgment and
+requires a READY snapshot from a strictly later attempt before
+subsequent admission. Pre-acknowledgment hydration completion remains
+read-only and cannot replace acknowledged S1 as the mutation base.
+Known-noncommit exact-S1 retry, uncertain fail-closed behavior,
+serialized mutation ownership, and listener isolation are unchanged.
+
+A permanent public-coordinator regression uses deferred persistence to
+start Unit #3 hydration before acknowledgment, complete its stale S0
+load after acknowledgment, verify that it cannot persist S2, then
+verify that a later post-acknowledgment hydration loads S1 and permits
+a valid subsequent admission. The regression failed against the
+predecessor implementation and passed after remediation.
+
+V05E-IMPL4-CREAUD3-001: REMEDIATED / PENDING CONTROLLED INDEPENDENT
+RE-AUDIT
+Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
+Unit #5: NOT STARTED
+Units #1, #2, and #3 remain independently accepted.
+V0.5-E remains IN PROGRESS; no later phase is authorized.
+
+Round 3 validation:
+
+- Focused Unit #4 and prerequisite regression: 8 files,
+  212 tests passed.
+- Explicit strict Unit #4 TypeScript check: PASS.
+- Production build: PASS.
+- First ordinary `npm test`: 4 component files failed with 21 test
+  timeouts under suite load; 508 tests passed.
+- Isolated timed-out component files: 4 files, 50 tests passed.
+- Rerun ordinary `npm test`: 31 files, 529 tests passed.
+- `git diff --check`: PASS before checkpoint.
+
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry
 orchestration, uncertain-write recovery, missing-data recovery, or UI

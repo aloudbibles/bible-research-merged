@@ -71,6 +71,7 @@ class TestEvidenceWriter implements Pick<EvidencePersistencePort, "save"> {
     status: "decoded",
     dataset: createEmptyEvidenceDataset(),
   };
+  loadOperation: (() => Promise<EvidencePersistenceLoadResult>) | null = null;
   loadCalls = 0;
   operation:
     | (() => Promise<EvidencePersistenceSaveResult>)
@@ -78,7 +79,9 @@ class TestEvidenceWriter implements Pick<EvidencePersistencePort, "save"> {
 
   async load(): Promise<EvidencePersistenceLoadResult> {
     this.loadCalls += 1;
-    return this.loadResult;
+    return this.loadOperation
+      ? this.loadOperation()
+      : this.loadResult;
   }
 
   async save(
@@ -968,6 +971,104 @@ describe("EvidenceAdmissionCoordinator", () => {
     ).toMatchObject({
       status: "blocked",
       reason: "startup-refresh-required",
+    });
+  });
+
+  it("does not admit against a pre-acknowledgment hydration that publishes stale READY late", async () => {
+    const staleLoad = deferred<EvidencePersistenceLoadResult>();
+    const save = deferred<EvidencePersistenceSaveResult>();
+    const writer = new TestEvidenceWriter();
+    writer.loadResult = { status: "never-created" };
+    writer.operation = () => save.promise;
+    const researchPersistence: ResearchPersistencePort = {
+      load: async () => ({
+        status: "loaded-non-empty",
+        state: researchState,
+      }),
+      save: async () => ({ status: "saved" }),
+    };
+    const researchService = new ResearchService(
+      researchPersistence,
+      () => "unused",
+    );
+    const startup = new EvidenceStartupCoordinator(researchService, writer);
+    await startup.hydrate();
+    const coordinator = new EvidenceAdmissionCoordinator(startup, writer);
+
+    const firstAdmission = coordinator.admit(acceptedJudgment());
+    expect(coordinator.getSnapshot().status).toBe("saving");
+    expect(writer.calls).toHaveLength(1);
+
+    writer.loadOperation = () => staleLoad.promise;
+    const staleHydration = startup.hydrate();
+    expect(startup.getSnapshot()).toMatchObject({
+      status: "loading",
+      attempt: 2,
+    });
+    await Promise.resolve();
+    expect(writer.loadCalls).toBe(2);
+
+    save.resolve({ status: "acknowledged" });
+    const firstResult = await firstAdmission;
+    expect(firstResult.status).toBe("acknowledged");
+    if (firstResult.status !== "acknowledged") {
+      throw new Error("Expected first admission to be acknowledged.");
+    }
+
+    staleLoad.resolve({
+      status: "decoded",
+      dataset: createEmptyEvidenceDataset(),
+    });
+    await staleHydration;
+    expect(startup.getSnapshot()).toMatchObject({
+      status: "ready",
+      attempt: 2,
+      evidenceDataset: { decisions: [], evidence: [] },
+    });
+
+    const staleAdmission = await coordinator.admit(
+      acceptedJudgment({
+        decisionId: "decision-stale",
+        evidenceId: undefined,
+        outcome: "REJECTED",
+      }),
+    );
+    expect(staleAdmission).toMatchObject({
+      status: "blocked",
+      reason: "startup-refresh-required",
+    });
+    expect(writer.calls).toHaveLength(1);
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "acknowledged-needs-startup-refresh",
+      evidenceDataset: firstResult.evidenceDataset,
+    });
+
+    writer.loadOperation = null;
+    writer.loadResult = {
+      status: "decoded",
+      dataset: firstResult.evidenceDataset,
+    };
+    await startup.hydrate();
+    expect(startup.getSnapshot()).toMatchObject({
+      status: "ready",
+      attempt: 3,
+      evidenceDataset: firstResult.evidenceDataset,
+    });
+
+    const freshAdmission = await coordinator.admit(
+      acceptedJudgment({
+        decisionId: "decision-fresh",
+        evidenceId: undefined,
+        outcome: "REJECTED",
+      }),
+    );
+    expect(freshAdmission.status).toBe("acknowledged");
+    expect(writer.calls).toHaveLength(2);
+    expect(writer.calls[1]?.dataset).toMatchObject({
+      decisions: [
+        { id: "decision-1", outcome: "ACCEPTED" },
+        { id: "decision-fresh", supersedesDecisionId: "decision-1" },
+      ],
     });
   });
 
