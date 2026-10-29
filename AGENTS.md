@@ -510,15 +510,24 @@ Current status:
 Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINTED / NOT
 INDEPENDENTLY ACCEPTED. A provenance-verified implementation attempt
 remains in the uncommitted worktree and is excluded from the blocker
-documentation checkpoint. Required default architecture and full-suite
-validation are blocked by reproducible Node/V8 heap exhaustion; this
-does not identify a specific root cause or establish acceptance or
-rejection. Blocker V05E-VALBASE-OOM-001 is OPEN, with no authorized
-alternative validation rule found. See
+documentation and validation-policy checkpoints. Required default
+architecture and full-suite validation are blocked by reproducible
+Node/V8 heap exhaustion; this does not identify a specific root cause
+or establish acceptance or rejection. The first validation-policy
+attempt (V05E-VALBASE-OOM-POLICY-001) ABORTED with no repository
+mutation and no checkpoint. The replacement single-use gate
+(V05E-VALBASE-OOM-POLICY-002) completed the V0.5-E VALIDATION POLICY
+DECISION and defined the narrow fail-closed BASELINE-EQUIVALENCE +
+COMPLETE BOUNDED-PARTITION policy in
+`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+POLICY-002 defined the policy only; it executed no alternative
+validation and performed no Unit #5 independent audit. Blocker
+V05E-VALBASE-OOM-001 is OPEN / POLICY-DEFINED / PENDING AUTHORIZED
+ALTERNATIVE VALIDATION. See
 `docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E
-VALIDATION POLICY DECISION for V05E-VALBASE-OOM-001. Do not checkpoint
-or independently audit the Unit #5 implementation until an authorized
-validation resolution exists.
+VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE VALIDATION —
+V05E-VALBASE-OOM-001. Do not checkpoint or independently audit the
+Unit #5 implementation until the blocker is CLOSED.
 
 The task-definition gate did not authorize Unit #5 implementation.
 

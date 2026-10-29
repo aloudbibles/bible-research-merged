@@ -2,10 +2,16 @@
 
 ## Status
 
-**OPEN — BASELINE VALIDATION BLOCKER**
+**OPEN / POLICY-DEFINED / PENDING AUTHORIZED ALTERNATIVE VALIDATION**
 
 This blocker prevents creation of the V0.5-E Unit #5 implementation
 checkpoint. It does not resolve or reject the implementation.
+
+The V0.5-E VALIDATION POLICY DECISION gate (POLICY-002) defined the
+governing narrow fail-closed policy in
+`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+The policy has been defined only; it has not been executed, and this
+blocker remains OPEN.
 
 Committed chain anchor: `b980f3d3fc4b79eea0cb7f9e21a9f7f68b02636b`
 
@@ -122,10 +128,20 @@ independent audit.
 
 ## Resolution evidence and next gate
 
-The next gate is a **V0.5-E VALIDATION POLICY DECISION** for
-`V05E-VALBASE-OOM-001`. It must explicitly determine whether an
-alternative validation path is authorized and define its scope and
-acceptance evidence; this record does not prejudge that decision.
+The **V0.5-E VALIDATION POLICY DECISION** gate for
+`V05E-VALBASE-OOM-001` is complete. It authorized a narrow
+BASELINE-EQUIVALENCE + COMPLETE BOUNDED-PARTITION alternative
+validation path, defined in
+`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+
+The next gate is exactly:
+
+**V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
+VALIDATION — V05E-VALBASE-OOM-001**
+
+That gate executes the frozen policy and may close or retain this
+blocker; it must not redesign the policy while evaluating the
+candidate.
 
 Resolution requires the authorized validation path to be completed and
 its exact commands, outputs, and results recorded. Until then, retain
