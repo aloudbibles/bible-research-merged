@@ -125,7 +125,8 @@ Final audited implementation checkpoint:
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
 Unit #4: INDEPENDENTLY ACCEPTED
-Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED
+Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINTED / NOT
+INDEPENDENTLY ACCEPTED
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -506,10 +507,20 @@ acceptance still requires a separate controlled Unit #5 audit gate.
 
 Current status:
 
-Unit #5: TASK-DEFINED / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED.
-This task-definition gate does not authorize Unit #5 implementation.
-Next gate: V0.5-E UNIT #5 IMPLEMENTATION AUTHORIZATION /
-IMPLEMENTATION PROMPT PREPARATION.
+Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINTED / NOT
+INDEPENDENTLY ACCEPTED. A provenance-verified implementation attempt
+remains in the uncommitted worktree and is excluded from the blocker
+documentation checkpoint. Required default architecture and full-suite
+validation are blocked by reproducible Node/V8 heap exhaustion; this
+does not identify a specific root cause or establish acceptance or
+rejection. Blocker V05E-VALBASE-OOM-001 is OPEN, with no authorized
+alternative validation rule found. See
+`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E
+VALIDATION POLICY DECISION for V05E-VALBASE-OOM-001. Do not checkpoint
+or independently audit the Unit #5 implementation until an authorized
+validation resolution exists.
+
+The task-definition gate did not authorize Unit #5 implementation.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry

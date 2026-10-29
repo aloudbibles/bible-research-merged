@@ -1,0 +1,134 @@
+# V05E-VALBASE-OOM-001 — Baseline Validation Blocker
+
+## Status
+
+**OPEN — BASELINE VALIDATION BLOCKER**
+
+This blocker prevents creation of the V0.5-E Unit #5 implementation
+checkpoint. It does not resolve or reject the implementation.
+
+Committed chain anchor: `b980f3d3fc4b79eea0cb7f9e21a9f7f68b02636b`
+
+Unit #5 status:
+
+**TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINTED / NOT INDEPENDENTLY
+ACCEPTED**
+
+No Unit #5 implementation checkpoint exists.
+
+## Validation evidence
+
+Required repository-default validation did not complete:
+
+- `npm run test -- tests/architecture/researchDependencyDirection.test.ts`
+  terminated with Node/V8 heap exhaustion.
+- Ordinary `npm test` progressed through many tests and then terminated
+  with Node/V8 heap exhaustion.
+
+These are incomplete validation runs, not assertion PASS or FAIL
+results.
+
+The ordinary full-suite OOM was also reproduced in a temporary clean
+worktree at the committed chain anchor, without the uncommitted Unit #5
+implementation. This establishes that the observed OOM is not unique to
+the Unit #5 dirty worktree. It does not establish a specific
+infrastructure, runner, or environmental root cause, nor does it prove
+the implementation has no resource impact.
+
+Focused Unit #5 and prior-unit validation passed: 8 files and 201 tests.
+Strict TypeScript validation, the production build, and the separate
+platform dependency-direction test also passed. This is supporting
+evidence only; it does not replace or waive the incomplete required
+default architecture and full-suite validation.
+
+## Repository authority qualification
+
+The repository-local validation authority reviewed for this blocker is:
+
+- `AGENTS.md`, Section 5, **Development and Testing Workflow**:
+  requires focused tests, the complete test suite, dependency-direction
+  checks when boundaries change, and prohibits declaring completion
+  when required gates fail.
+- `AGENTS.md`, **V0.5-E Unit #5 task definition — Minimum required
+  implementation evidence**: requires focused validation, strict
+  TypeScript checking, production build, ordinary `npm test`,
+  dependency-direction checks, and `git diff --check`.
+- `package.json` scripts: `test` runs `vitest run`; `check` runs the
+  production build and `npm test`.
+- `README.md`: documents `npm test` and `npm run check`.
+- Frozen V0.5-E phase definition and Evidence Promotion + Audit
+  specification: reviewed for any applicable alternative validation
+  rule.
+
+No repository-local authority explicitly permits an alternative
+validation path for baseline OOM, resource exhaustion, or inability to
+complete a default suite. No such rule is inferred from focused-test
+success, prior practice, or the clean-baseline reproduction.
+
+**Qualification: OPEN — NO AUTHORIZED ALTERNATIVE VALIDATION RULE
+FOUND.**
+
+An explicit V0.5-E validation-policy decision is required before any
+alternative validation path may be used. This blocker record does not
+create that policy.
+
+## Preserved Unit #5 worktree
+
+The provenance-verified implementation attempt remains uncommitted and
+must be excluded from this blocker-documentation checkpoint. Its
+pre-documentation fingerprint matched the previously recorded
+V05E-UNIT5-IMPL-VALREC-001 fingerprint:
+
+| Path / fingerprint | SHA-256 |
+|---|---|
+| `git diff --binary` for `src/App.tsx` and `src/main.tsx` | `06faa7b63ab1dfa5712140a456ecb7299daeeb9a67fa68a30e4bfd041ec63a67` |
+| `src/application/evidence/EvidenceWorkbenchService.ts` | `47fba65f46583dcf8e658ddf12ca97983162f22db446e3519303d1dc41fb44fd` |
+| `src/components/EvidenceWorkbench.tsx` | `64d11105602790ebedd3a0ce36d8fc1ccb7885951ff3a9d6d3719c5457002a36` |
+| `tests/application/evidence/EvidenceWorkbenchService.test.ts` | `824a3eaf3fe0da3f7fb050ad5559702e41f00877f502631bae6171fa2b37cc7d` |
+| `tests/components/EvidenceWorkbench.test.tsx` | `866af13dd364cd2cf3f40200ae41e93e190e0660ff2e922b78e247b926a83797` |
+
+Expected dirty implementation inventory:
+
+- modified: `src/App.tsx`, `src/main.tsx`;
+- untracked: `src/application/evidence/EvidenceWorkbenchService.ts`,
+  `src/components/EvidenceWorkbench.tsx`,
+  `tests/application/evidence/EvidenceWorkbenchService.test.ts`, and
+  `tests/components/EvidenceWorkbench.test.tsx`;
+- no staged implementation changes.
+
+The documentation checkpoint must contain only this record and
+`AGENTS.md`.
+
+## What this blocker does not establish
+
+This blocker does not establish:
+
+- Unit #5 acceptance or independent audit;
+- semantic rejection or an implementation defect;
+- that the Unit #5 implementation caused the OOM;
+- a specific infrastructure or environmental root cause;
+- automatic authority to increase heap or alter test-runner defaults;
+- authority to waive required validation or substitute focused tests;
+- authorization to checkpoint the Unit #5 implementation or begin its
+  independent audit.
+
+## Prohibited while OPEN
+
+Until an authorized validation resolution exists, do not change
+test-runner defaults or heap settings as an acceptance workaround, waive
+incomplete required gates, substitute focused tests for the required
+default validation, commit the Unit #5 implementation, or begin its
+independent audit.
+
+## Resolution evidence and next gate
+
+The next gate is a **V0.5-E VALIDATION POLICY DECISION** for
+`V05E-VALBASE-OOM-001`. It must explicitly determine whether an
+alternative validation path is authorized and define its scope and
+acceptance evidence; this record does not prejudge that decision.
+
+Resolution requires the authorized validation path to be completed and
+its exact commands, outputs, and results recorded. Until then, retain
+this blocker as OPEN and keep the Unit #5 implementation uncheckpointed.
+After blocker resolution, Unit #5 implementation checkpointing and
+independent audit remain separate gates.
