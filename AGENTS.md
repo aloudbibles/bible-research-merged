@@ -125,11 +125,11 @@ Final audited implementation checkpoint:
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
 Unit #4: INDEPENDENTLY ACCEPTED
-Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINT-COMPLETE / NOT
+Unit #5: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION AUDIT / NOT
 INDEPENDENTLY ACCEPTED
 V05E-VALBASE-OOM-001: CLOSED — ALTERNATIVE REVALIDATION PASS AFTER
 R-A + R-B
-Next gate: V0.5-E UNIT #5 IMPLEMENTATION CHECKPOINT COMPLETION
+Next gate: V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -510,7 +510,7 @@ acceptance still requires a separate controlled Unit #5 audit gate.
 
 Current status:
 
-Unit #5: TASK-DEFINED / IMPLEMENTATION NOT CHECKPOINT-COMPLETE / NOT
+Unit #5: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION AUDIT / NOT
 INDEPENDENTLY ACCEPTED. The provenance-verified implementation attempt
 was excluded from the blocker documentation, validation-policy,
 alternative-validation, and remediation-decision checkpoints and was
@@ -594,11 +594,27 @@ architecture non-termination is resolved without heap, worker, or
 timeout changes. Default validation remains historically DEFAULT
 VALIDATION INCOMPLETE / BASELINE-BLOCKED. Blocker V05E-VALBASE-OOM-001
 is CLOSED — ALTERNATIVE REVALIDATION PASS AFTER R-A + R-B. See
-`docs/architecture/V05E-VALBASE-OOM-001.md`. Next gate: V0.5-E UNIT #5
-IMPLEMENTATION CHECKPOINT COMPLETION. Unit #5 is NOT YET
-CHECKPOINT-COMPLETE / NOT INDEPENDENTLY ACCEPTED; blocker closure
-authorizes only the checkpoint-completion gate, and the independent
-audit remains a separate later gate.
+`docs/architecture/V05E-VALBASE-OOM-001.md`. The V0.5-E UNIT #5
+IMPLEMENTATION CHECKPOINT COMPLETION gate
+(V05E-UNIT5-CHECKPOINT-COMPLETION-001) then verified, without any
+implementation change, that the Unit #5 implementation content entered
+history at remediation checkpoint
+8029b4eef7ad97f3898ff0257505aae230690d09 (sole parent
+d5a3e16b3fc341cf32094a5c9bb94eac85bfb24c; nine paths), that the
+revalidation checkpoint 9c3928019393dcc24c4df5b7589188b99159b812
+changed documentation only, that the current `src/` and `tests/` trees
+are byte-identical to the tree that received ALTERNATIVE REVALIDATION
+PASS, that the blocker is CLOSED with complete evidence, that frozen
+V0.5-E documents, the validation policy, the ALTVAL-001 record, the
+remediation decision, the revalidation evidence, package/lockfile/
+runner/schema files, and accepted Unit #1–#4 semantic files are
+unchanged, and that no acceptance-critical Unit #5 requirement is
+recorded as unresolved or PARTIAL. Unit #5 is IMPLEMENTED / PENDING
+INDEPENDENT IMPLEMENTATION AUDIT and is NOT YET INDEPENDENTLY ACCEPTED.
+Next gate: V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT, which must
+evaluate Unit #5 independently against the frozen task definition and
+specification and must not inherit acceptance from the
+checkpoint-completion gate.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
