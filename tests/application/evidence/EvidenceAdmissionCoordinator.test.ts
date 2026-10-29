@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   EvidenceAdmissionCoordinator,
   type EvidenceAdmissionCoordinatorSnapshot,
@@ -267,6 +267,208 @@ describe("EvidenceAdmissionCoordinator", () => {
     });
   });
 
+  it("isolates READY synchronization listener failures and continues later listeners", async () => {
+    const { coordinator, startup, writer } = createCoordinator();
+    const initialSnapshot = startup.snapshot;
+    startup.snapshot = readySnapshot(createEmptyEvidenceDataset(), 2);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    let laterListenerCalls = 0;
+    coordinator.subscribe(() => {
+      const snapshot = coordinator.getSnapshot();
+      if (
+        snapshot.status === "ready" &&
+        snapshot.startupSnapshot !== initialSnapshot
+      ) {
+        throw new Error("READY subscriber failed.");
+      }
+    });
+    coordinator.subscribe(() => {
+      const snapshot = coordinator.getSnapshot();
+      if (
+        snapshot.status === "ready" &&
+        snapshot.startupSnapshot !== initialSnapshot
+      ) {
+        laterListenerCalls += 1;
+      }
+    });
+
+    try {
+      const result = await coordinator.admit(
+        acceptedJudgment({ evidenceId: undefined, outcome: "REJECTED" }),
+      );
+
+      expect(result.status).toBe("acknowledged");
+      expect(writer.calls).toHaveLength(1);
+      expect(writer.calls[0]?.dataset).toMatchObject({
+        decisions: [{ id: "decision-1" }],
+        evidence: [],
+      });
+      expect(laterListenerCalls).toBeGreaterThan(0);
+      expect(consoleError).toHaveBeenCalledWith(
+        "Evidence admission coordinator subscriber failed.",
+        expect.any(Error),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("isolates saving listener failures without exposing unacknowledged S1", async () => {
+    const save = deferred<EvidencePersistenceSaveResult>();
+    const writer = new TestEvidenceWriter();
+    writer.operation = () => save.promise;
+    const { coordinator } = createCoordinator(readySnapshot(), writer);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    let laterSavingListenerCalls = 0;
+    coordinator.subscribe(() => {
+      if (coordinator.getSnapshot().status === "saving") {
+        throw new Error("Saving subscriber failed.");
+      }
+    });
+    coordinator.subscribe(() => {
+      if (coordinator.getSnapshot().status === "saving") {
+        laterSavingListenerCalls += 1;
+      }
+    });
+
+    try {
+      const mutation = coordinator.admit(acceptedJudgment());
+
+      expect(coordinator.getSnapshot().status).toBe("saving");
+      expect(writer.calls).toHaveLength(1);
+      expect(laterSavingListenerCalls).toBe(1);
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(coordinator.getSnapshot()).not.toHaveProperty("evidenceDataset");
+
+      save.resolve({ status: "acknowledged" });
+      const result = await mutation;
+      expect(result.status).toBe("acknowledged");
+      if (result.status !== "acknowledged") {
+        throw new Error("Expected acknowledged mutation.");
+      }
+      expect(coordinator.getSnapshot()).toMatchObject({
+        status: "ready",
+        evidenceDataset: result.evidenceDataset,
+      });
+      expect(writer.calls).toHaveLength(1);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it.each([
+    {
+      label: "acknowledged",
+      saveResult: { status: "acknowledged" } satisfies EvidencePersistenceSaveResult,
+      expectedStatus: "ready",
+    },
+    {
+      label: "known non-commit",
+      saveResult: {
+        status: "known-non-commit",
+        kind: "write-failure",
+        error: "Write did not commit.",
+      } satisfies EvidencePersistenceSaveResult,
+      expectedStatus: "pending-known-noncommit",
+    },
+    {
+      label: "uncertain",
+      saveResult: {
+        status: "uncertain-outcome",
+        error: "Commit status is unknown.",
+      } satisfies EvidencePersistenceSaveResult,
+      expectedStatus: "recovery-required",
+    },
+    {
+      label: "previously acknowledged but missing",
+      saveResult: {
+        status: "known-non-commit",
+        kind: "previously-acknowledged-but-missing",
+        error: "Previously acknowledged dataset is missing.",
+      } satisfies EvidencePersistenceSaveResult,
+      expectedStatus: "previously-acknowledged-but-missing",
+    },
+  ])(
+    "keeps the $label outcome truthful when a terminal listener fails",
+    async ({ saveResult, expectedStatus }) => {
+      const writer = new TestEvidenceWriter();
+      writer.results.push(saveResult);
+      const { coordinator } = createCoordinator(readySnapshot(), writer);
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+      coordinator.subscribe(() => {
+        const snapshot = coordinator.getSnapshot();
+        if (snapshot.status === expectedStatus) {
+          throw new Error("Terminal subscriber failed.");
+        }
+      });
+      let laterTerminalListenerCalls = 0;
+      coordinator.subscribe(() => {
+        if (coordinator.getSnapshot().status === expectedStatus) {
+          laterTerminalListenerCalls += 1;
+        }
+      });
+
+      try {
+        const result = await coordinator.admit(acceptedJudgment());
+
+        expect(coordinator.getSnapshot().status).toBe(expectedStatus);
+        expect(laterTerminalListenerCalls).toBe(1);
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        expect(writer.calls).toHaveLength(1);
+        if (expectedStatus === "ready") {
+          expect(result).toMatchObject({ status: "acknowledged" });
+        } else if (expectedStatus === "pending-known-noncommit") {
+          expect(result).toMatchObject({ status: "known-non-commit" });
+          expect(coordinator.getSnapshot()).not.toHaveProperty("evidenceDataset");
+        } else if (expectedStatus === "recovery-required") {
+          expect(result).toMatchObject({ status: "uncertain-outcome" });
+          expect(coordinator.getSnapshot()).not.toHaveProperty("evidenceDataset");
+          expect(coordinator.getSnapshot()).not.toHaveProperty("pendingDataset");
+        } else {
+          expect(result).toMatchObject({
+            status: "blocked",
+            reason: "previously-acknowledged-but-missing",
+          });
+        }
+      } finally {
+        consoleError.mockRestore();
+      }
+    },
+  );
+
+  it("allows a later admission after non-ready publication listener failure", async () => {
+    const { coordinator, startup, writer } = createCoordinator();
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    startup.snapshot = { status: "loading", attempt: 2 };
+    coordinator.subscribe(() => {
+      if (coordinator.getSnapshot().status === "not-ready") {
+        throw new Error("Non-ready subscriber failed.");
+      }
+    });
+
+    try {
+      expect(await coordinator.admit(acceptedJudgment())).toMatchObject({
+        status: "blocked",
+        reason: "not-ready",
+      });
+      expect(coordinator.getSnapshot()).toMatchObject({
+        status: "not-ready",
+        startupSnapshot: startup.snapshot,
+      });
+      expect(writer.calls).toHaveLength(0);
+
+      startup.snapshot = readySnapshot(createEmptyEvidenceDataset(), 3);
+      const result = await coordinator.admit(
+        acceptedJudgment({ evidenceId: undefined, outcome: "REJECTED" }),
+      );
+
+      expect(result.status).toBe("acknowledged");
+      expect(writer.calls).toHaveLength(1);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("does not retry when no known-noncommit proposal exists", async () => {
     const { coordinator, writer } = createCoordinator();
 
@@ -457,6 +659,11 @@ describe("EvidenceAdmissionCoordinator", () => {
       }),
     );
     expect(competingMutation).toMatchObject({
+      status: "blocked",
+      reason: "save-in-flight",
+    });
+    const competingRetry = await coordinator.retryPending();
+    expect(competingRetry).toMatchObject({
       status: "blocked",
       reason: "save-in-flight",
     });

@@ -308,6 +308,51 @@ Remediation validation:
 - Rerun ordinary `npm test`: 31 files, 521 tests passed.
 - `git diff --check`: PASS before checkpoint.
 
+Unit #4 Round 2 minimal remediation:
+
+The controlled re-audit identified V05E-IMPL4-CREAUD2-001 (MAJOR):
+a synchronous subscriber exception during `saving` publication could
+interrupt the operation before persistence began and leave a false
+permanent save-in-flight state. Unit #4 publication now isolates each
+subscriber exception, reports it through `console.error`, and
+continues notifying later subscribers. Persistence outcome and
+coordinator lifecycle remain independent of observer failures.
+Focused regressions cover READY synchronization, saving, acknowledged,
+known-noncommit, uncertain, previously-acknowledged-but-missing, and
+not-ready publication failures, including later listener delivery,
+truthful terminal snapshots, and subsequent mutation availability.
+
+The remaining stale-completion portion of
+V05E-IMPL4-CREAUD-002 is mapping-corrected: the frozen Unit #4
+coordinator serializes semantic mutations and holds ownership through
+each save completion. Unit #3 startup transitions do not supersede or
+cancel that Unit #4 operation. The applicable contract instead
+requires an acknowledged completion after startup changes to publish
+`acknowledged-needs-startup-refresh`, a known non-commit to preserve S0
+and exact pending S1, and an uncertain result to enter
+`recovery-required`. Existing deferred-persistence tests exercise
+these startup-change cases. There is no authorized operation that can
+make such a save completion stale or select a newer Unit #4 state.
+
+V05E-IMPL4-CREAUD-001: CLOSED
+V05E-IMPL4-CREAUD-002: MAPPING-CORRECTED / PENDING CONTROLLED
+INDEPENDENT RE-AUDIT
+V05E-IMPL4-CREAUD2-001: REMEDIATED / PENDING CONTROLLED INDEPENDENT
+RE-AUDIT
+Unit #4: IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT
+Unit #5: NOT STARTED
+Units #1, #2, and #3 remain independently accepted.
+V0.5-E remains IN PROGRESS; no later phase is authorized.
+
+Round 2 validation:
+
+- Focused Unit #4 and prerequisite regression: 8 files,
+  211 tests passed.
+- Explicit strict Unit #4 TypeScript capability check: PASS.
+- Production build: PASS.
+- Ordinary `npm test`: 31 files, 528 tests passed.
+- `git diff --check`: PASS before checkpoint.
+
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry
 orchestration, uncertain-write recovery, missing-data recovery, or UI

@@ -563,7 +563,13 @@ export class EvidenceAdmissionCoordinator {
 
   #publish(snapshot: EvidenceAdmissionCoordinatorSnapshot): void {
     this.#snapshot = Object.freeze(snapshot);
-    for (const listener of this.#listeners) listener();
+    for (const listener of this.#listeners) {
+      try {
+        listener();
+      } catch (error) {
+        console.error("Evidence admission coordinator subscriber failed.", error);
+      }
+    }
   }
 
   #beginMutation(): number | null {
