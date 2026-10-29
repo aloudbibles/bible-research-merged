@@ -155,6 +155,34 @@ Remediation validation:
 - Production build: PASS.
 - `git diff --check`: PASS before checkpoint.
 
+Unit #3 Round 2 minimal remediation:
+
+The independent re-audit found that the TypeScript-private parameter
+property still retained the original writable Evidence persistence
+object at runtime. The coordinator now stores a frozen projection with
+only a `load()` member, delegating through the incoming object's
+receiver. A runtime reflection regression verifies that this retained
+capability is a different object, exposes no `save()`, preserves
+receiver-dependent `load()` behavior, and never invokes the sentinel
+save operation. The Round 1 load-only constructor test, type-level
+assertion, and save non-use regression remain.
+
+Round 2 validation:
+
+- Focused Evidence, Research, and architecture tests: 7 files,
+  175 tests passed.
+- `npx tsc --ignoreConfig --noEmit --strict --target ES2022
+  --moduleResolution Bundler --module ESNext --skipLibCheck
+  tests/application/evidence/EvidenceStartupCoordinator.test.ts`: PASS.
+- Production build: PASS.
+- First ordinary `npm test`: 4 files failed with 7 component-test
+  timeouts; 485 tests passed.
+- Isolated aggregate-failure diagnostics: RepositoryStartup,
+  ComparisonHistoryControls, and ResearchWorkbench: 3 files, 9 tests
+  passed; App: 1 file, 41 tests passed.
+- Rerun ordinary `npm test`: 30 files, 492 tests passed.
+- `git diff --check`: PASS before checkpoint.
+
 Unit #3 remains pending independent re-audit and is not accepted.
 
 Unit #2 does not implement Evidence hydration coordination, composite

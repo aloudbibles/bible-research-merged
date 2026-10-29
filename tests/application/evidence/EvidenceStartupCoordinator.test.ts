@@ -354,6 +354,51 @@ describe("EvidenceStartupCoordinator", () => {
     });
   });
 
+  it("projects writable persistence to a receiver-safe load-only runtime capability", async () => {
+    const researchService = new ResearchService(
+      new TestResearchPersistence(),
+      () => "unused",
+    );
+    const writablePersistence: EvidencePersistencePort & {
+      loadCalls: number;
+      saveCalls: number;
+    } = {
+      loadCalls: 0,
+      saveCalls: 0,
+      async load(): Promise<EvidencePersistenceLoadResult> {
+        this.loadCalls += 1;
+        return { status: "decoded", dataset: validDataset };
+      },
+      async save(): Promise<EvidencePersistenceSaveResult> {
+        this.saveCalls += 1;
+        return { status: "acknowledged" };
+      },
+    };
+    const coordinator = new EvidenceStartupCoordinator(
+      researchService,
+      writablePersistence,
+    );
+    const retainedPersistence = Reflect.get(
+      coordinator,
+      "evidencePersistence",
+    ) as {
+      readonly load: () => Promise<EvidencePersistenceLoadResult>;
+    };
+
+    expect(retainedPersistence).not.toBe(writablePersistence);
+    expect(Object.keys(retainedPersistence)).toEqual(["load"]);
+    expect("save" in retainedPersistence).toBe(false);
+
+    await coordinator.hydrate();
+
+    expect(writablePersistence.loadCalls).toBe(1);
+    expect(writablePersistence.saveCalls).toBe(0);
+    expect(coordinator.getSnapshot()).toMatchObject({
+      status: "ready",
+      evidenceSource: "decoded",
+    });
+  });
+
   it.each([
     ["previously-acknowledged-but-missing", undefined],
     ["malformed", "bad envelope"],

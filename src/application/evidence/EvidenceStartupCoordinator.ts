@@ -76,11 +76,16 @@ export class EvidenceStartupCoordinator {
   #snapshot: EvidenceStartupSnapshot = { status: "not-started" };
   #listeners = new Set<() => void>();
   #attempt = 0;
+  private readonly evidencePersistence: EvidencePersistenceReader;
 
   constructor(
     private readonly researchService: ResearchService,
-    private readonly evidencePersistence: EvidencePersistenceReader,
-  ) {}
+    evidencePersistence: EvidencePersistenceReader,
+  ) {
+    this.evidencePersistence = Object.freeze({
+      load: () => evidencePersistence.load(),
+    });
+  }
 
   getSnapshot = (): EvidenceStartupSnapshot => this.#snapshot;
 
