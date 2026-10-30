@@ -125,9 +125,9 @@ Final audited implementation checkpoint:
 Final audit gate checkpoint:
 ec13567573b32ee6cd8384bba5c1cc84366fdf78
 Unit #4: INDEPENDENTLY ACCEPTED
-Unit #5: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL /
-CONTROLLED RE-AUDIT FAIL / PENDING RE-AUDIT / NOT INDEPENDENTLY
-ACCEPTED
+Unit #5: INDEPENDENTLY ACCEPTED (after independent implementation
+audit FAIL, R-C, controlled re-audit FAIL, R-D, and controlled
+independent re-audit Round 2 PASS)
 V05E-VALBASE-OOM-001: CLOSED — ALTERNATIVE REVALIDATION PASS AFTER
 R-A + R-B
 V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT: FAIL
@@ -138,27 +138,33 @@ V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C: IMPLEMENTED
 (`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
 V0.5-E UNIT #5 AUD-001 CONTROLLED INDEPENDENT RE-AUDIT: FAIL
 (`docs/architecture/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`)
-V05E-UNIT5-AUD-001: NOT INDEPENDENTLY CLOSED — audited entry (recover
-during saving) and real-adapter wedge remediated; underlying frozen
-violation still reproducible via V05E-UNIT5-REAUD-001
-V05E-UNIT5-REAUD-001: REMEDIATION IMPLEMENTED / PENDING CONTROLLED
-INDEPENDENT RE-AUDIT ROUND 2 (MAJOR; not independently closed) —
-recover() post-hydration check treated `ready` as replacement-safe, so
-a save admitted by a synchronous subscriber at the hydration READY
-publication and settled before the recover continuation let the
-hydration's pre-write S0 replace acknowledged S1 as authoritative; R-D
-now fails such recovery closed through a service-lifetime
-acknowledgment witness
-V05E-UNIT5-AUD-002: PARTIAL — CLOSURE EVIDENCE ADDED / PENDING
-INDEPENDENT ADJUDICATION
+V05E-UNIT5-AUD-001: CLOSED (independently, Round 2) — audited entry
+(recover during saving) and real-adapter wedge remediated by R-C;
+underlying frozen violation closed via V05E-UNIT5-REAUD-001
+V05E-UNIT5-REAUD-001: CLOSED (independently, Round 2) — recover()
+post-hydration check treated `ready` as replacement-safe, so a save
+admitted by a synchronous subscriber at the hydration READY publication
+and settled before the recover continuation let the hydration's
+pre-write S0 replace acknowledged S1 as authoritative; R-D fails such
+recovery closed through a service-lifetime acknowledgment witness,
+causally verified by fresh Round 2 probes with predecessor-failure proof
+V05E-UNIT5-AUD-002: CLOSED (Round 2)
 V05E-UNIT5-AUD-003: CLOSED
 V05E-UNIT5-AUD-004: OBSERVATION (unchanged)
+V05E-UNIT5-REAUD2-001: MINOR / NON-ACCEPTANCE-BLOCKING / OPEN —
+`hydrate()` (unchanged since the Unit #5 checkpoint; outside R-D scope)
+replaces a coordinator that received a fast save-path
+previously-acknowledged-but-missing report during the hydration READY
+window; unreachable with the accepted adapter; no data loss, false
+acknowledgment, or wedge; routed to the next gate
 V0.5-E UNIT #5 REAUD-001 REMEDIATION DECISION: R-D AUTHORIZED
 (`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`)
 V0.5-E UNIT #5 REAUD-001 REMEDIATION IMPLEMENTATION — R-D: IMPLEMENTED
 (`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
-Next gate: V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT —
-ROUND 2
+V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND 2: PASS
+(`docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`)
+Next gate: V0.5-E UNIT #5 FINAL AUDIT STATUS RECONCILIATION /
+REMAINING-UNITS ROADMAP REVIEW
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -539,7 +545,10 @@ acceptance still requires a separate controlled Unit #5 audit gate.
 
 Current status:
 
-Unit #5: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
+Unit #5: INDEPENDENTLY ACCEPTED after the controlled independent
+re-audit Round 2 PASS recorded in the status block above; the history
+below is preserved. At the independent implementation audit it was
+IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT FAIL / PENDING
 REMEDIATION / NOT INDEPENDENTLY ACCEPTED. The provenance-verified
 implementation attempt
 was excluded from the blocker documentation, validation-policy,
@@ -848,6 +857,42 @@ Unit #5 remains IMPLEMENTED / INDEPENDENT AUDIT FAIL / CONTROLLED
 RE-AUDIT FAIL / PENDING RE-AUDIT / NOT INDEPENDENTLY ACCEPTED. Next
 gate: V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND
 2, which must not inherit acceptance from this implementation gate.
+The V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND 2
+gate (V05E-UNIT5-REAUD001-ROUND2-001) then returned PASS, recorded in
+`docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`.
+Fresh independent probes (an independent ledger persistence double with
+tick-controlled settlement and a publication tracer) reproduced the P3
+race and seven settlement schedules: synchronous and one-hop
+acknowledgments are blocked by the witness, two or more hops and
+macrotasks by the R-C save-in-flight guard, and `recover()` never
+returned `ok`; acknowledged S1 remained the exact authoritative object,
+S2 derived from S1 with correct supersession, and durable state matched.
+Nine fresh probes and the four committed R-D discriminators fail on the
+pre-R-D predecessor `eb50c69d` with `recover()` returning `ok`. Fast
+known-non-commit, uncertain, previously-acknowledged-but-missing,
+rejected, and blocked outcomes never advanced the witness; the
+write-began rule also closes the fast previously-acknowledged-but-missing
+case that R-C did not enumerate; liveness is preserved after every
+unsafe outcome settles. Multiple acknowledgments across coordinator
+replacement keep invalidating earlier attempts. Both R-C guards remain
+reachable and decisive; R-B composition is intact; Unit #1–#4 files are
+unchanged since Unit #4 acceptance. Real-adapter probes with
+`IndexedDbEvidencePersistence` showed only R-C guard outcomes and exact
+durable state; adapter latency was not treated as proof. Validation:
+focused 9 files/200 and 5 files/54; architecture 20; strict TypeScript;
+build; repository-default `npm test` 34 files/565 PASS with no resource
+failure; `git diff --check` PASS. V05E-UNIT5-REAUD-001 and
+V05E-UNIT5-AUD-001 are CLOSED independently; AUD-002 is CLOSED; AUD-003
+remains CLOSED; AUD-004 remains an OBSERVATION. One new MINOR,
+non-acceptance-blocking finding, V05E-UNIT5-REAUD2-001, records that the
+unchanged `hydrate()` path replaces a coordinator that received a fast
+save-path previously-acknowledged-but-missing report during the
+hydration READY window (unreachable with the accepted adapter; no data
+loss, false acknowledgment, or wedge; outside R-D scope); it is routed
+to the next gate. Unit #5 is INDEPENDENTLY ACCEPTED. Next gate: V0.5-E
+UNIT #5 FINAL AUDIT STATUS RECONCILIATION / REMAINING-UNITS ROADMAP
+REVIEW; whether Unit #5 is the final V0.5-E unit must be read from
+current repository authority.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
