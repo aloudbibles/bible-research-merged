@@ -162,9 +162,28 @@ V0.5-E UNIT #5 REAUD-001 REMEDIATION DECISION: R-D AUTHORIZED
 V0.5-E UNIT #5 REAUD-001 REMEDIATION IMPLEMENTATION — R-D: IMPLEMENTED
 (`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
 V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND 2: PASS
-(`docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`)
-Next gate: V0.5-E UNIT #5 FINAL AUDIT STATUS RECONCILIATION /
-REMAINING-UNITS ROADMAP REVIEW
+(`docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`;
+checkpoint 157556c13154cf868ecaa4c92b165918b7a51c81)
+V0.5-E UNIT #5 FINAL AUDIT STATUS RECONCILIATION / REMAINING-UNITS
+ROADMAP REVIEW: COMPLETE
+(`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
+V05E-UNIT5-REAUD2-001 disposition: DEFERRED NON-BLOCKING BACKLOG ITEM
+(MINOR / NON-BLOCKING / OPEN; `hydrate()` hardening permitted by the
+R-D decision Section 4.6, not required; mandatory input to the
+phase-completion audit; not closed, implemented, or escalated here)
+Remaining V0.5-E implementation units: 0 (mechanically derived:
+133 / 133 frozen requirement items — 22 INV, 38 AC, 52 Negative,
+21 AuditTargets — satisfied by independently accepted Units #1–#5;
+no repository authority names a later unit)
+Phase-completion assessment: ALL PLANNED IMPLEMENTATION UNITS
+INDEPENDENTLY ACCEPTED; NO REMAINING IMPLEMENTATION UNITS; PHASE NOT
+YET DECLARED COMPLETE — administrative closure gates remain (phase-
+level independent acceptance audit, then freeze reconciliation)
+Historical lines below reading `Unit #5: TASK-DEFINED / NOT
+IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED` record status at the Unit
+#3/#4 checkpoints they describe and are superseded by this block.
+Next gate: V0.5-E PHASE-COMPLETION INDEPENDENT IMPLEMENTATION
+ACCEPTANCE AUDIT
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -889,10 +908,27 @@ unchanged `hydrate()` path replaces a coordinator that received a fast
 save-path previously-acknowledged-but-missing report during the
 hydration READY window (unreachable with the accepted adapter; no data
 loss, false acknowledgment, or wedge; outside R-D scope); it is routed
-to the next gate. Unit #5 is INDEPENDENTLY ACCEPTED. Next gate: V0.5-E
-UNIT #5 FINAL AUDIT STATUS RECONCILIATION / REMAINING-UNITS ROADMAP
-REVIEW; whether Unit #5 is the final V0.5-E unit must be read from
-current repository authority.
+to the next gate. Unit #5 is INDEPENDENTLY ACCEPTED. The V0.5-E UNIT
+#5 FINAL AUDIT STATUS RECONCILIATION / REMAINING-UNITS ROADMAP REVIEW
+gate (V05E-UNIT5-FINAL-STATUS-ROADMAP-001) then verified Round 2 PASS
+and Unit #5 acceptance independently from the Round 2 artifact,
+disposed V05E-UNIT5-REAUD2-001 as a DEFERRED NON-BLOCKING BACKLOG ITEM
+(hardening permitted, not required; mandatory input to the phase-
+completion audit), and mechanically derived from the frozen
+specification, the frozen phase definition, and the accepted Unit
+#1–#5 records that every one of the 133 frozen requirement items
+(22 INV, 38 AC, 52 Negative, 21 AuditTargets) is satisfied by an
+independently accepted unit and that no repository authority names a
+later implementation unit. Remaining V0.5-E implementation units: 0.
+V0.5-E is not declared complete or frozen by that review: repository
+precedent (V0.5-C, V0.5-D) requires a phase-level independent
+implementation acceptance audit over the integrated accepted units
+against the complete frozen acceptance contract, followed by AGENTS.md
+freeze reconciliation. The review is recorded in
+`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`; it
+performed no implementation and granted no new implementation
+authority. Next gate: V0.5-E PHASE-COMPLETION INDEPENDENT
+IMPLEMENTATION ACCEPTANCE AUDIT.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
@@ -2833,7 +2869,10 @@ AUTHORIZED
 
 V0.5-E implementation:
 
-IN PROGRESS
+IN PROGRESS (Units #1–#5 INDEPENDENTLY ACCEPTED; remaining
+implementation units: 0; phase-completion independent acceptance audit
+and freeze reconciliation pending — see
+`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -2971,7 +3010,12 @@ READY FOR IMPLEMENTATION FREEZE`. The current implementation phase is
 V0.5-E. The V0.5-E implementation-entry audit passed with no blockers,
 and V0.5-E implementation is AUTHORIZED within its frozen phase
 definition and normative specification. The current implementation
-status is IN PROGRESS. V0.6-A and Scripture Evidence Compiler
+status is IN PROGRESS: Units #1–#5 are INDEPENDENTLY ACCEPTED, the
+roadmap review in
+`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` derived
+zero remaining implementation units, and the phase-completion
+independent implementation acceptance audit and freeze reconciliation
+remain pending. V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 
 The V0.5-E phase definition is FROZEN at version 0.1.0 in
