@@ -4,11 +4,15 @@
 
 Latest frozen implementation phase:
 
-V0.5-D ResearchRun + Observation
+V0.5-E Evidence Promotion + Audit
 
 Current implementation phase:
 
-V0.5-E
+NONE
+
+V0.5-E phase status:
+
+COMPLETE / ACCEPTED / FROZEN
 
 V0.5-E phase definition:
 
@@ -29,15 +33,43 @@ V0.5-E normative specification:
 
 V0.5-E implementation authorization:
 
-AUTHORIZED
+AUTHORIZED (historical; the authorized implementation is complete)
 
 V0.5-E implementation:
 
-INDEPENDENTLY ACCEPTED / PENDING FINAL FREEZE AND STATUS RECONCILIATION
-(phase-completion independent implementation acceptance audit PASS;
-not FROZEN; see the phase-audit record below)
+COMPLETE / ACCEPTED / FROZEN
 
-V0.5-E implementation progress:
+V0.5-E final freeze and status reconciliation:
+
+V0.5-E FINAL FREEZE AND STATUS RECONCILIATION: COMPLETE
+(`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`;
+frozen implementation tree identical to phase-audit checkpoint
+d8ac0ed365749aa6c170f4be040a80188c69e898: `src`
+80e3f62ddcc192c29c6782e61ad6a6f698dcc140, `tests`
+c4f6714d550e84275bcc9454531850765090744d). Units #1–#5 are
+INDEPENDENTLY ACCEPTED; the frozen contract matrix is 133 / 133
+VERIFIED (22 INV, 38 AC, 52 Negative, 21 AuditTargets); remaining
+implementation units: 0; acceptance blockers: 0. The freeze performed
+no implementation, remediation, backlog closure, or new semantic
+decision.
+
+Post-V0.5-E non-blocking backlog (preserved with existing IDs and
+dispositions; not closed by the freeze):
+
+- V05E-UNIT5-REAUD2-001: MINOR / NON-BLOCKING / OPEN.
+- V05E-UNIT5-AUD-004: OBSERVATION.
+- V05E-IMPL1-AUD-001: TEST-GAP / NON-BLOCKING.
+
+NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED. No repository
+authority selects or authorizes a next implementation phase; the next
+activity is a new-phase / roadmap authority decision, not automatic
+implementation. V0.6-A, ResearchClaim, Scripture Evidence Compiler,
+interpretation, and Blind Run Isolation remain NOT AUTHORIZED.
+
+V0.5-E implementation progress (historical record of the unit
+checkpoints; status lines inside the unit narratives below describe
+the checkpoint they belong to and are superseded by the freeze status
+above):
 
 Unit #1—storage-independent Core Evidence semantics, complete-dataset
 validation, predecessor preservation, and pure admission-decision
@@ -182,8 +214,11 @@ INDEPENDENTLY ACCEPTED; NO REMAINING IMPLEMENTATION UNITS; PHASE NOT
 YET DECLARED COMPLETE — administrative closure gates remain (phase-
 level independent acceptance audit, then freeze reconciliation)
 Historical lines below reading `Unit #5: TASK-DEFINED / NOT
-IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED` record status at the Unit
-#3/#4 checkpoints they describe and are superseded by this block.
+IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED`, `Current implementation
+phase: V0.5-E`, `V0.5-E implementation: IN PROGRESS`, and `V0.5-E
+remains IN PROGRESS` record status at the Unit #2/#3/#4 checkpoints
+they describe and are superseded by this block and by the final freeze
+status at the top of this section.
 V0.5-E PHASE-COMPLETION INDEPENDENT IMPLEMENTATION ACCEPTANCE AUDIT:
 PASS
 (`docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`;
@@ -209,14 +244,19 @@ both snapshot and witness stores is indistinguishable from never-created
 by the accepted Unit #2 mechanism), V05E-PHASE-AUD-OBS-003 (Research
 additions after composite READY require an explicit Evidence startup
 reload before admission).
-V0.5-E implementation: INDEPENDENTLY ACCEPTED / PENDING FINAL FREEZE
-AND STATUS RECONCILIATION (not FROZEN or COMPLETE by this gate)
-Next gate: V0.5-E FINAL FREEZE AND STATUS RECONCILIATION
+At the phase-audit checkpoint d8ac0ed365749aa6c170f4be040a80188c69e898
+V0.5-E implementation was recorded as INDEPENDENTLY ACCEPTED / PENDING
+FINAL FREEZE AND STATUS RECONCILIATION (not FROZEN or COMPLETE by that
+gate), with next gate V0.5-E FINAL FREEZE AND STATUS RECONCILIATION.
+That gate has since completed
+(`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`):
+V0.5-E is COMPLETE / ACCEPTED / FROZEN, and the next boundary is
+NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED.
 The earlier next-gate line below (`V0.5-E PHASE-COMPLETION INDEPENDENT
 IMPLEMENTATION ACCEPTANCE AUDIT`) is the roadmap-review record of the
-gate that this audit has now completed.
-Next gate: V0.5-E PHASE-COMPLETION INDEPENDENT IMPLEMENTATION
-ACCEPTANCE AUDIT
+gate that the phase audit completed.
+Next gate (historical, roadmap-review record): V0.5-E PHASE-COMPLETION
+INDEPENDENT IMPLEMENTATION ACCEPTANCE AUDIT
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -960,15 +1000,19 @@ against the complete frozen acceptance contract, followed by AGENTS.md
 freeze reconciliation. The review is recorded in
 `docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`; it
 performed no implementation and granted no new implementation
-authority. Next gate: V0.5-E PHASE-COMPLETION INDEPENDENT
-IMPLEMENTATION ACCEPTANCE AUDIT.
+authority. Next gate at that checkpoint: V0.5-E PHASE-COMPLETION
+INDEPENDENT IMPLEMENTATION ACCEPTANCE AUDIT, which subsequently passed
+(checkpoint d8ac0ed365749aa6c170f4be040a80188c69e898) and was followed
+by the completed final freeze recorded at the top of this section.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
 Unit #2 does not implement Evidence hydration coordination, composite
 admission mutation coordination, pending-proposal ownership, retry
 orchestration, uncertain-write recovery, missing-data recovery, or UI
-integration. V0.5-E remains IN PROGRESS and is not frozen.
+integration. V0.5-E remained IN PROGRESS at the Unit #2 checkpoint
+(historical; V0.5-E is now COMPLETE / ACCEPTED / FROZEN, see the top
+of this section).
 V0.6-A and Scripture Evidence Compiler implementation remain NOT
 AUTHORIZED.
 
@@ -1044,25 +1088,29 @@ Pre-authorization reconciliation:
 RESOLVED by this authorization checkpoint after the AGENTS.md
 contradiction audit passes.
 
-V0.5-D ResearchRun + Observation is the latest frozen implementation
-phase. V0.5-C remains frozen for the bounded scope in its frozen
-specification. V0.5-D is accepted and frozen under its governing 0.1.0
-specification. V0.5-E is the current implementation phase and is
-authorized only within its frozen phase definition and normative
-specification. This does not authorize V0.6-A, Scripture Evidence
-Compiler implementation, ResearchClaim implementation, Keyword
+V0.5-E Evidence Promotion + Audit is the latest frozen implementation
+phase; there is no current implementation phase. V0.5-C remains frozen
+for the bounded scope in its frozen specification. V0.5-D is accepted
+and frozen under its governing 0.1.0 specification. V0.5-E is COMPLETE
+/ ACCEPTED / FROZEN under its frozen phase definition and normative
+specification; its accepted implementation tree is the authoritative
+completed V0.5-E baseline. This does not authorize V0.6-A, Scripture
+Evidence Compiler implementation, ResearchClaim implementation, Keyword
 Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
-remain NOT AUTHORIZED.
+remain NOT AUTHORIZED. NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION
+REQUIRED.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
 transforms, mechanical analysis, and auditable research.
 
 V0.5-C implements and freezes persistent History. V0.5-D
-ResearchRun + Observation is accepted and frozen. Other research capabilities, including
-Evidence, Blind isolation, Keyword Concordance, and ontology/entity
-research, are not authorized by V0.5-D and are not all implemented.
+ResearchRun + Observation is accepted and frozen. V0.5-E Evidence
+Promotion + Audit is complete, accepted, and frozen. Other research
+capabilities, including Blind isolation, Keyword Concordance,
+ResearchClaim, Scripture Evidence Compiler, and ontology/entity
+research, are not authorized and are not implemented.
 
 Primary targets:
 
@@ -2004,7 +2052,8 @@ IMPLEMENTATION READY FOR FREEZE
 
 ### V0.5-D ResearchRun + Observation
 
-V0.5-D is the latest frozen implementation phase; there is no current
+V0.5-D is a frozen implementation phase; V0.5-E Evidence Promotion +
+Audit is the latest frozen implementation phase, and there is no current
 implementation phase. Implementation was AUTHORIZED only under
 `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md`.
 Implementation is ACCEPTED and FROZEN.
@@ -2881,14 +2930,17 @@ block the V0.5-B freeze and is not implemented.
 V0.5-C History Persistence:
 FROZEN
 
-Latest frozen implementation phase:
-V0.5-D ResearchRun + Observation
-
-V0.5-D implementation:
+V0.5-D ResearchRun + Observation:
 ACCEPTED / FROZEN
 
+Latest frozen implementation phase:
+V0.5-E Evidence Promotion + Audit
+
+V0.5-E implementation:
+COMPLETE / ACCEPTED / FROZEN
+
 Current implementation phase:
-V0.5-E
+NONE
 
 V0.5-E:
 Evidence Promotion + Audit
@@ -2898,15 +2950,25 @@ PASS
 
 V0.5-E implementation authorization:
 
-AUTHORIZED
+AUTHORIZED (historical; implementation complete)
 
-V0.5-E implementation:
+V0.5-E final freeze and status reconciliation:
 
-INDEPENDENTLY ACCEPTED / PENDING FINAL FREEZE AND STATUS RECONCILIATION
-(Units #1–#5 INDEPENDENTLY ACCEPTED; remaining implementation units: 0;
-phase-completion independent implementation acceptance audit PASS — see
-`docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`;
-not FROZEN; next gate: V0.5-E FINAL FREEZE AND STATUS RECONCILIATION)
+COMPLETE
+(`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`;
+Units #1–#5 INDEPENDENTLY ACCEPTED; remaining implementation units: 0;
+phase-completion independent implementation acceptance audit PASS —
+`docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`,
+133 / 133 frozen requirement items VERIFIED; roadmap review —
+`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
+
+Post-V0.5-E non-blocking backlog (preserved; not closed by the freeze):
+V05E-UNIT5-REAUD2-001 MINOR / NON-BLOCKING / OPEN;
+V05E-UNIT5-AUD-004 OBSERVATION;
+V05E-IMPL1-AUD-001 TEST-GAP / NON-BLOCKING.
+
+Next phase:
+NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -2931,10 +2993,11 @@ V0.5-E specification findings:
 V05E-SPEC-AUD-001: CLOSED
 V05E-SPEC-AUD-002: CLOSED
 
-V0.5-E implementation is authorized within the frozen V0.5-E
-specification. Blind Run Isolation remains later and NOT AUTHORIZED.
-V0.6-A, ResearchClaim, Scripture Evidence Compiler, and interpretation
-implementation remain NOT AUTHORIZED.
+V0.5-E implementation was authorized within the frozen V0.5-E
+specification and is now COMPLETE / ACCEPTED / FROZEN. Blind Run
+Isolation remains later and NOT AUTHORIZED. V0.6-A, ResearchClaim,
+Scripture Evidence Compiler, and interpretation implementation remain
+NOT AUTHORIZED.
 
 ---
 
@@ -3030,7 +3093,7 @@ only; contracts live in the sections above.
 | V0.5-B | FROZEN |
 | V0.5-C | FROZEN |
 | V0.5-D | ACCEPTED / FROZEN |
-| V0.5-E | IMPLEMENTATION INDEPENDENTLY ACCEPTED / PENDING FINAL FREEZE AND STATUS RECONCILIATION |
+| V0.5-E | COMPLETE / ACCEPTED / FROZEN |
 
 V0.5-C History Persistence is FROZEN under
 `docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
@@ -3040,21 +3103,22 @@ V0.5-D implementation was AUTHORIZED only under
 `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md` (version
 0.1.0, FROZEN SPECIFICATION); implementation is ACCEPTED and FROZEN
 after `V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT: ACCEPTED —
-READY FOR IMPLEMENTATION FREEZE`. The current implementation phase is
-V0.5-E. The V0.5-E implementation-entry audit passed with no blockers,
-and V0.5-E implementation is AUTHORIZED within its frozen phase
-definition and normative specification. The current implementation
-status is INDEPENDENTLY ACCEPTED / PENDING FINAL FREEZE AND STATUS
-RECONCILIATION: Units #1–#5 are INDEPENDENTLY ACCEPTED, the
-roadmap review in
+READY FOR IMPLEMENTATION FREEZE`. V0.5-E Evidence Promotion + Audit is
+the latest frozen implementation phase and is COMPLETE / ACCEPTED /
+FROZEN: Units #1–#5 are INDEPENDENTLY ACCEPTED, the roadmap review in
 `docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` derived
-zero remaining implementation units, and the phase-completion
-independent implementation acceptance audit in
+zero remaining implementation units, the phase-completion independent
+implementation acceptance audit in
 `docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`
-returned PASS (133 / 133 frozen requirement items VERIFIED). V0.5-E is
-not FROZEN; the final freeze and status reconciliation gate remains
-pending. V0.6-A and Scripture Evidence Compiler
-implementation remain NOT AUTHORIZED.
+returned PASS (133 / 133 frozen requirement items VERIFIED), and the
+final freeze and status reconciliation is recorded in
+`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`.
+The current implementation phase is NONE. The post-V0.5-E non-blocking
+backlog items V05E-UNIT5-REAUD2-001 (MINOR / NON-BLOCKING / OPEN),
+V05E-UNIT5-AUD-004 (OBSERVATION), and V05E-IMPL1-AUD-001 (TEST-GAP /
+NON-BLOCKING) are preserved and not closed by the freeze.
+NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED. V0.6-A and
+Scripture Evidence Compiler implementation remain NOT AUTHORIZED.
 
 The V0.5-E phase definition is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`, following
@@ -3064,8 +3128,8 @@ is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md`. The
 independent specification audit and re-audit are complete;
 V05E-SPEC-AUD-001 and V05E-SPEC-AUD-002 are CLOSED. The
-implementation-entry audit passed with no blockers. The current
-implementation phase is V0.5-E, and implementation is AUTHORIZED only
-within the frozen V0.5-E phase definition and normative specification.
-V0.6-A and Scripture Evidence Compiler implementation remain NOT
-AUTHORIZED.
+implementation-entry audit passed with no blockers. V0.5-E
+implementation was AUTHORIZED only within the frozen V0.5-E phase
+definition and normative specification and is now COMPLETE / ACCEPTED
+/ FROZEN. V0.6-A and Scripture Evidence Compiler implementation remain
+NOT AUTHORIZED.
