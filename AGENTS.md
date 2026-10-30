@@ -149,8 +149,10 @@ hydration's pre-write S0 replace acknowledged S1 as authoritative
 V05E-UNIT5-AUD-002: PARTIAL
 V05E-UNIT5-AUD-003: CLOSED
 V05E-UNIT5-AUD-004: OBSERVATION (unchanged)
-Next gate: V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
-V05E-UNIT5-REAUD-001
+V0.5-E UNIT #5 REAUD-001 REMEDIATION DECISION: R-D AUTHORIZED /
+NOT IMPLEMENTED
+(`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`)
+Next gate: V0.5-E UNIT #5 REAUD-001 REMEDIATION IMPLEMENTATION — R-D
 
 Unit #3 implements read-only Evidence startup hydration and composite
 readiness coordination. It hydrates and validates Research through
@@ -774,10 +776,36 @@ strict TypeScript; build; repository-default `npm test` 34 files/552
 PASS; `git diff --check` PASS; protected scope and Unit #1–#4
 byte-identity intact. V05E-UNIT5-AUD-001 is NOT INDEPENDENTLY CLOSED;
 Unit #5 remains IMPLEMENTED / INDEPENDENT AUDIT FAIL / CONTROLLED
-RE-AUDIT FAIL / PENDING REMEDIATION / NOT INDEPENDENTLY ACCEPTED. Next
-gate: V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
-V05E-UNIT5-REAUD-001, bounded to the Unit #5 service post-hydration
-safety check and its committed regressions.
+RE-AUDIT FAIL / PENDING REMEDIATION / NOT INDEPENDENTLY ACCEPTED. The
+V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
+V05E-UNIT5-REAUD-001 gate (V05E-UNIT5-REAUD001-REMEDIATION-DECISION-001)
+then re-confirmed the P3 race in source and authorized exactly one
+remediation unit, R-D, in
+`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`:
+a monotonic acknowledgment witness owned by the
+`EvidenceWorkbenchService` lifetime, advanced synchronously at every
+acknowledged semantic mutation publication (never by known-non-commit,
+uncertain, rejected, blocked, synchronization, or replacement),
+preserved across coordinator replacement, captured by `recover()`
+before hydration together with the coordinator context, and compared
+immediately before replacement after the R-C checks; any advancement
+or incomparability fails recovery closed without replacing the
+coordinator or publishing hydrated S0. R-D supplements R-C and leaves
+Unit #4 the sole mutation/freshness authority; timing, latency,
+microtask order, and UI state are not correctness mechanisms; the
+smallest read-only coordinator exposure is permitted only if public
+snapshot transitions cannot observe acknowledgment reliably. Required
+evidence: a deterministic P3 service race with predecessor-failure
+proof at `eb50c69d`, a scheduling-varied fast-acknowledgment race,
+monotonic multi-acknowledgment invalidation, non-advancing outcomes,
+witness survival across replacement, three separately observable guard
+cases (R-C pre-hydration, R-C post-hydration in an actually unsafe
+state, R-D witness), real-adapter coverage where practical, and the
+full validation gate. AUD-003 is not reopened; AUD-004 remains an
+OBSERVATION. This decision does not implement R-D, does not close
+REAUD-001 or AUD-001, and does not accept Unit #5. Next gate: V0.5-E
+UNIT #5 REAUD-001 REMEDIATION IMPLEMENTATION — R-D, followed by a
+separate controlled independent re-audit.
 
 The task-definition gate did not authorize Unit #5 implementation.
 
