@@ -45,6 +45,13 @@ export class EvidenceWorkbenchService {
   #unsubscribeAdmission: (() => void) | null = null;
   #snapshot: EvidenceWorkbenchSnapshot;
   #persistence: EvidencePersistencePort;
+  // R-D acknowledgment witness: service-lifetime monotonic counters that
+  // survive coordinator replacement and never regress. They are advanced
+  // synchronously inside the coordinator's own publication, which precedes
+  // any awaiting continuation (including recover()'s post-hydration step).
+  #acknowledgedMutationGeneration = 0;
+  #persistenceWriteGeneration = 0;
+  #observedAdmissionSnapshot: EvidenceAdmissionCoordinatorSnapshot;
 
   constructor(
     researchService: ResearchService,
@@ -54,6 +61,7 @@ export class EvidenceWorkbenchService {
     const startup = new EvidenceStartupCoordinator(researchService, persistence);
     this.#startup = startup;
     this.#admission = new EvidenceAdmissionCoordinator(startup, persistence);
+    this.#observedAdmissionSnapshot = this.#admission.getSnapshot();
     this.#snapshot = Object.freeze({
       startup: this.#startup.getSnapshot(),
       admission: this.#admission.getSnapshot(),
@@ -96,6 +104,7 @@ export class EvidenceWorkbenchService {
     if (unsafeBefore !== null) {
       return { status: "blocked", error: unsafeBefore };
     }
+    const context = this.#captureRecoveryContext();
     return this.#runOperation("recovering", async () => {
       await this.#startup.hydrate();
       // The accepted coordinator may have changed while hydration was in
@@ -105,6 +114,10 @@ export class EvidenceWorkbenchService {
       );
       if (unsafeAfter !== null) {
         return { status: "blocked", error: unsafeAfter };
+      }
+      const staleReason = this.#recoveryContextStaleReason(context);
+      if (staleReason !== null) {
+        return { status: "blocked", error: staleReason };
       }
       this.#replaceAdmissionCoordinator();
       return this.#startup.getSnapshot().status === "ready"
@@ -197,6 +210,69 @@ export class EvidenceWorkbenchService {
     return null;
   }
 
+  /**
+   * R-D recovery context captured before hydration begins: the coordinator
+   * instance whose authority the recovery intends to replace, the number of
+   * acknowledged semantic mutations observed so far, and the number of
+   * persistence writes that have begun so far.
+   */
+  #captureRecoveryContext(): RecoveryContext {
+    return Object.freeze({
+      coordinator: this.#admission,
+      acknowledgedMutationGeneration: this.#acknowledgedMutationGeneration,
+      persistenceWriteGeneration: this.#persistenceWriteGeneration,
+    });
+  }
+
+  /**
+   * R-D commit rule, evaluated after both R-C checks: the hydrated view may
+   * establish authoritative READY only if no acknowledged mutation advanced
+   * the witness, no persistence write began, and the coordinator identity is
+   * unchanged since the recovery attempt captured its context. Ordinary
+   * READY alone never proves the loaded data current.
+   */
+  #recoveryContextStaleReason(context: RecoveryContext): string | null {
+    if (
+      this.#acknowledgedMutationGeneration !==
+      context.acknowledgedMutationGeneration
+    ) {
+      return "An Evidence mutation was acknowledged while recovery was loading; the recovered snapshot is stale. Request recovery again.";
+    }
+    if (this.#persistenceWriteGeneration !== context.persistenceWriteGeneration) {
+      return "An Evidence persistence write began while recovery was loading; recovery cannot prove the loaded snapshot is current. Request recovery again.";
+    }
+    if (this.#admission !== context.coordinator) {
+      return "The Evidence admission coordinator changed while recovery was loading; recovery cannot prove the loaded snapshot is current. Request recovery again.";
+    }
+    return null;
+  }
+
+  /**
+   * Observes every accepted public coordinator publication synchronously.
+   * Under the accepted Unit #4 coordinator, the only transitions out of
+   * `saving` into `ready` or `acknowledged-needs-startup-refresh` are
+   * acknowledgment outcomes; any publication of `saving` marks that a
+   * persistence write has begun. Known-non-commit, uncertain, rejected,
+   * blocked, READY synchronization, and replacement never advance either
+   * counter.
+   */
+  #observeAdmissionPublication(): void {
+    const previous = this.#observedAdmissionSnapshot;
+    const current = this.#admission.getSnapshot();
+    if (current === previous) return;
+    if (current.status === "saving") {
+      this.#persistenceWriteGeneration += 1;
+    }
+    if (
+      previous.status === "saving" &&
+      (current.status === "ready" ||
+        current.status === "acknowledged-needs-startup-refresh")
+    ) {
+      this.#acknowledgedMutationGeneration += 1;
+    }
+    this.#observedAdmissionSnapshot = current;
+  }
+
   #replaceAdmissionCoordinator(): void {
     this.#unsubscribeAdmission?.();
     this.#unsubscribeAdmission = null;
@@ -204,6 +280,9 @@ export class EvidenceWorkbenchService {
       this.#startup,
       this.#persistence,
     );
+    // A new coordinator never starts in `saving`; the witness counters are
+    // deliberately retained so replacement is not a fresh epoch.
+    this.#observedAdmissionSnapshot = this.#admission.getSnapshot();
     this.#subscribeAdmission();
   }
 
@@ -212,7 +291,10 @@ export class EvidenceWorkbenchService {
   }
 
   #subscribeAdmission(): void {
-    this.#unsubscribeAdmission = this.#admission.subscribe(() => this.#publish());
+    this.#unsubscribeAdmission = this.#admission.subscribe(() => {
+      this.#observeAdmissionPublication();
+      this.#publish();
+    });
   }
 
   #publish(): void {
@@ -229,4 +311,10 @@ export class EvidenceWorkbenchService {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+interface RecoveryContext {
+  readonly coordinator: EvidenceAdmissionReader;
+  readonly acknowledgedMutationGeneration: number;
+  readonly persistenceWriteGeneration: number;
 }

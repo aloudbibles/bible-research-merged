@@ -155,4 +155,80 @@ describe("EvidenceWorkbenchService with IndexedDbEvidencePersistence (R-C)", () 
       expect(durable.dataset.evidence.map((e) => e.id)).toEqual(["evidence-1"]);
     }
   });
+
+  it("R-D: never establishes authoritative READY from a recovery load that raced a real acknowledgment, and continues from durable S1", async () => {
+    vi.stubGlobal("indexedDB", new IDBFactory());
+    const adapter = new IndexedDbEvidencePersistence();
+    const persistence = new DeliveryGatedPersistence(adapter);
+    const service = new EvidenceWorkbenchService(
+      new ResearchService(new ReadyResearchPersistence(), () => "unused"),
+      persistence,
+    );
+    await service.hydrate();
+    expect(service.getSnapshot().admission.status).toBe("ready");
+
+    let admission: ReturnType<typeof service.admit> | null = null;
+    const unsubscribe = service.subscribe(() => {
+      const snapshot = service.getSnapshot();
+      if (
+        admission === null &&
+        snapshot.operation === "recovering" &&
+        snapshot.startup.status === "ready" &&
+        snapshot.startup.attempt === 2
+      ) {
+        admission = service.admit(acceptDecision1);
+        unsubscribe();
+      }
+    });
+
+    // The real adapter's write latency is not relied upon: whichever guard
+    // fires, recovery must fail closed and S1 must remain authoritative.
+    const racedRecovery = await service.recover();
+    expect(admission).not.toBeNull();
+    expect(racedRecovery.status).toBe("blocked");
+    if (racedRecovery.status === "blocked") {
+      expect(
+        /save is in flight|acknowledged while recovery was loading/.test(
+          racedRecovery.error,
+        ),
+      ).toBe(true);
+    }
+    expect((await admission!).status).toBe("acknowledged");
+    const afterRace = service.getSnapshot().admission;
+    expect(afterRace.status).toBe("ready");
+    if (afterRace.status === "ready") {
+      expect(afterRace.evidenceDataset.decisions.map((d) => d.id)).toEqual([
+        "decision-1",
+      ]);
+      expect(afterRace.startupSnapshot.attempt).toBe(2);
+    }
+
+    const second = await service.admit(rejectDecision2);
+    expect(second.status).toBe("acknowledged");
+
+    const recovery = await service.recover();
+    expect(recovery.status).toBe("ok");
+    const recovered = service.getSnapshot().admission;
+    expect(recovered.status).toBe("ready");
+    if (recovered.status === "ready") {
+      expect(recovered.startupSnapshot.attempt).toBe(3);
+      expect(recovered.evidenceDataset.decisions.map((d) => d.id)).toEqual([
+        "decision-1",
+        "decision-2",
+      ]);
+    }
+
+    const durable = await adapter.load();
+    expect(durable.status).toBe("decoded");
+    if (durable.status === "decoded") {
+      expect(durable.dataset.decisions.map((d) => d.id)).toEqual([
+        "decision-1",
+        "decision-2",
+      ]);
+      expect(durable.dataset.decisions[1]?.supersedesDecisionId).toBe(
+        "decision-1",
+      );
+      expect(durable.dataset.evidence.map((e) => e.id)).toEqual(["evidence-1"]);
+    }
+  });
 });
