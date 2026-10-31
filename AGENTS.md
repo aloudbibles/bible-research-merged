@@ -192,7 +192,42 @@ Unit 3 blocking finding remains. This governance closure changes no
 implementation, repeats no technical audit, and grants no later-unit
 or deferred-work authorization. Unit 4 requires a separate
 authorization/entry decision.
-Units 4-9 remain UNAUTHORIZED.
+
+Unit 4 — Durability repository boundary — is AUTHORIZED FOR
+IMPLEMENTATION ENTRY by POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001,
+following Unit 3 acceptance/governance closure at
+18c6845b6e4d3519646368590d53361d8382fabf. Unit 4 is NOT IMPLEMENTED /
+NOT INDEPENDENTLY ACCEPTED. Its adopted boundary is to define the
+minimum persistence/reload contract required for formally closed
+Evaluation and completed Assessment, without prescribing technology
+beyond what the existing codebase requires. The contract covers the
+accepted Unit 1-3 Evaluation and Assessment representations, so that
+later reload can preserve Evaluation and Assessment identity and single
+owning ResearchRun, original Plan versus amendments, retained execution
+history, material outcomes, EvaluationBasis, EpistemicStatement,
+BoundarySet, MaterialUnresolvedSet, and historical definition/version
+references. Unit 4 follows the existing application-layer persistence
+port pattern: a separate, versioned, complete dataset whose validation
+uses the accepted Unit 1-3 validators and owner resolution against a
+supplied complete ResearchState, with explicit load and write outcomes.
+It must not extend the frozen V0.5-D ResearchState or alter the frozen
+History, Research, or Evidence datasets, ports, adapters, or
+known-non-commit semantics, and it must not introduce a new persistence
+technology, framework, database, or migration strategy. Unit 4 is a
+contract/boundary unit. It does not authorize Unit 5 Evaluation
+closure and reload: closure semantics or eligibility, formal-closure
+gating, no-history-rewrite enforcement, complete closed-Evaluation
+save/reload behavior, restart/reload acceptance proof, concrete
+production adapter or composition-root wiring, or service, UI, or
+application exposure. It also does not authorize Assessment creation,
+reconsideration, current/effective Assessment, Governance, Transform
+qualification, automatic planning or generation, cross-Run Evidence
+authority or re-admission, global identity for subordinate Evaluation
+history, provenance/lineage ontology, or Compiler/Claim semantics. If
+the Unit 4 contract cannot be defined without one of these decisions or
+without changing a frozen lower-layer contract, implementation must
+stop for separate authorization.
+Units 5-9 remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1243,8 +1278,10 @@ synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
 Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
 IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
-INDEPENDENTLY ACCEPTED, as bounded in Section 1. Units 4-9 and all
-deferred work remain unauthorized.
+INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is AUTHORIZED
+FOR IMPLEMENTATION ENTRY / NOT IMPLEMENTED / NOT INDEPENDENTLY
+ACCEPTED, as bounded in Section 1. Units 5-9 and all deferred work
+remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3124,8 +3161,10 @@ and did not implement Unit 2. Unit 2 is now IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
 as defined in Section 1 above. Unit 3 — Retained Evaluation history
 model — is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
-Section 1.
-Units 4-9 remain unauthorized; all deferred exclusions are unchanged.
+Section 1. Unit 4 — Durability repository boundary — is AUTHORIZED FOR
+IMPLEMENTATION ENTRY / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED,
+as bounded in Section 1.
+Units 5-9 remain unauthorized; all deferred exclusions are unchanged.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3283,7 +3322,12 @@ Unit 3 — Retained Evaluation history model — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded as defined in Section 1, following
 POST-V05E-UNIT3-ACCEPTANCE-GOVERNANCE-001. AUD-001 is REMEDIATED /
 INDEPENDENTLY ACCEPTED; AUD-002 is INFORMATIONAL / RETAINED.
-Units 4-9 and all deferred work remain UNAUTHORIZED.
+Unit 4 — Durability repository boundary — is AUTHORIZED FOR
+IMPLEMENTATION ENTRY / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED,
+bounded as defined in Section 1, following
+POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001; this does not authorize
+Unit 5.
+Units 5-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 
