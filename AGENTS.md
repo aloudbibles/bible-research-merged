@@ -134,7 +134,7 @@ Governance. Unit 2 authorizes no persistence, repository, schema, API,
 service, UI, closure/reload, Assessment creation, reconsideration,
 Transform, Governance, or other Unit 3-9 behavior.
 
-Unit 3 — Retained Evaluation history model — is AUTHORIZED FOR
+Unit 3 — Retained Evaluation history model — was AUTHORIZED FOR
 IMPLEMENTATION ENTRY by POST-V05E-UNIT3-AUTHORIZATION-GOVERNANCE-001,
 following Unit 2 acceptance/governance closure at
 06a8a423cd643253cb194f4a2a3ba9610506cc46. Its adopted boundary is to
@@ -151,8 +151,10 @@ closure/reload behavior, or Unit 6-9 behavior. Frozen lower semantics,
 D4 qualification requirements, and all deferred exclusions remain
 unchanged.
 
-Unit 3 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED by
-POST-V05E-UNIT3-IMPLEMENTATION-001. `Evaluation` gains one required
+Unit 3 is IMPLEMENTED / INDEPENDENTLY ACCEPTED by governance closure
+POST-V05E-UNIT3-ACCEPTANCE-GOVERNANCE-001. Its implementation was sealed
+by POST-V05E-UNIT3-IMPLEMENTATION-001 at checkpoint
+9bd8eab6526b89a4b93ab1bb8df83f14111dbef7. `Evaluation` gains one required
 `executionHistory` (`EvaluationExecutionHistory`) of subordinate
 records addressed only by Evaluation-local `localId`s in one shared
 namespace: operations (`TransformApplication` and
@@ -172,9 +174,24 @@ relations, and researcher judgment distinct (PC-2). Plan and
 planAmendments remain the unchanged Unit 1 fields. No subordinate
 record carries a global id, owner, qualification, or Governance field;
 no lifecycle enum, append enforcement, closure, persistence,
-repository, schema, API, service, or UI was added. Independent
-acceptance requires a separate Unit 3 audit, and this implementation
-does not authorize Unit 4.
+repository, schema, API, service, or UI was added. This representation
+boundary and its acceptance do not authorize Unit 4.
+
+The original POST-V05E-UNIT3-INDEPENDENT-AUDIT-001 verdict remains
+REJECT at the implementation checkpoint, with one BLOCKING finding,
+POST-V05E-UNIT3-AUD-001, and one INFORMATIONAL finding,
+POST-V05E-UNIT3-AUD-002. AUD-001 was remediated in the sole remediation
+checkpoint 3cc013c00d0fed16e81e1df096519b4dc3785e27, whose sole parent
+is 9bd8eab6526b89a4b93ab1bb8df83f14111dbef7. The independent
+POST-V05E-UNIT3-AUD001-INDEPENDENT-REAUDIT-001 verdict is ACCEPT:
+AUD-001 REMEDIATION INDEPENDENTLY ACCEPTED; 0 BLOCKING / 0 NON-BLOCKING /
+0 INFORMATIONAL new findings. POST-V05E-UNIT3-AUD-001 is now
+REMEDIATED / INDEPENDENTLY ACCEPTED; POST-V05E-UNIT3-AUD-002 remains
+INFORMATIONAL / RETAINED, unchanged and not remediated. No unresolved
+Unit 3 blocking finding remains. This governance closure changes no
+implementation, repeats no technical audit, and grants no later-unit
+or deferred-work authorization. Unit 4 requires a separate
+authorization/entry decision.
 Units 4-9 remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
@@ -1225,7 +1242,7 @@ Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
 Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
-IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED / NOT YET
+IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1. Units 4-9 and all
 deferred work remain unauthorized.
 
@@ -3106,7 +3123,7 @@ checkpoint authorized only the separate Unit 2 implementation entry
 and did not implement Unit 2. Unit 2 is now IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
 as defined in Section 1 above. Unit 3 — Retained Evaluation history
-model — is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED, as bounded in
+model — is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
 Section 1.
 Units 4-9 remain unauthorized; all deferred exclusions are unchanged.
 
@@ -3262,9 +3279,10 @@ is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
 are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
 adopted. Unit 2 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, bounded to
 Validation and ownership invariants as defined in Section 1 above.
-Unit 3 — Retained Evaluation history model — is IMPLEMENTED / NOT YET
-INDEPENDENTLY ACCEPTED, bounded as defined in Section 1; independent
-acceptance requires a separate Unit 3 audit.
+Unit 3 — Retained Evaluation history model — is IMPLEMENTED /
+INDEPENDENTLY ACCEPTED, bounded as defined in Section 1, following
+POST-V05E-UNIT3-ACCEPTANCE-GOVERNANCE-001. AUD-001 is REMEDIATED /
+INDEPENDENTLY ACCEPTED; AUD-002 is INFORMATIONAL / RETAINED.
 Units 4-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
