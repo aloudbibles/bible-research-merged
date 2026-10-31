@@ -72,6 +72,7 @@ const evaluation: Evaluation = {
   plan: { status: "planned", content: "Original plan." },
   planAmendments: [{ content: "A later plan amendment." }],
   executionRecord: { status: "executed", details: "Execution record." },
+  executionHistory: { operations: [], results: [], ambiguities: [], stops: [] },
   completion: { status: "completed" },
   outcomePackage: {
     outcomes: [{ statement: "The result contradicts the target." }],

@@ -151,9 +151,30 @@ closure/reload behavior, or Unit 6-9 behavior. Frozen lower semantics,
 D4 qualification requirements, and all deferred exclusions remain
 unchanged.
 
-Unit 3 is NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. This governance
-gate performs no implementation; execution requires a new implementation
-prompt chained to its governance checkpoint.
+Unit 3 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED by
+POST-V05E-UNIT3-IMPLEMENTATION-001. `Evaluation` gains one required
+`executionHistory` (`EvaluationExecutionHistory`) of subordinate
+records addressed only by Evaluation-local `localId`s in one shared
+namespace: operations (`TransformApplication` and
+`CompositionApplication`, each with a `DefinitionVersionReference`
+id/version, and `ResearcherOperation`), each with separate open
+planning and execution status strings and execution details; results
+(`TransformResult`, `RelationResult`, `DerivedRelationResult`,
+`ResearcherJudgment`) with open outcome strings and a `producedBy`
+local operation reference, where a derived relation also carries a
+non-empty, acyclic `derivedFrom` list of local Relation or
+DerivedRelation results; ambiguity records; and `legal-stop` /
+`blocked` stop records with optional local operation references.
+`validateEvaluation` structurally validates this history and resolves
+its references only within the same Evaluation. Producer compatibility
+keeps deterministic Transform/Relation results, Composition-derived
+relations, and researcher judgment distinct (PC-2). Plan and
+planAmendments remain the unchanged Unit 1 fields. No subordinate
+record carries a global id, owner, qualification, or Governance field;
+no lifecycle enum, append enforcement, closure, persistence,
+repository, schema, API, service, or UI was added. Independent
+acceptance requires a separate Unit 3 audit, and this implementation
+does not authorize Unit 4.
 Units 4-9 remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
@@ -1204,10 +1225,9 @@ Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
 Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
-IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is AUTHORIZED FOR
-IMPLEMENTATION ENTRY only, as bounded in Section 1; it is NOT
-IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. Units 4-9 and all deferred
-work remain unauthorized.
+IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED, as bounded in Section 1. Units 4-9 and all
+deferred work remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3086,8 +3106,8 @@ checkpoint authorized only the separate Unit 2 implementation entry
 and did not implement Unit 2. Unit 2 is now IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
 as defined in Section 1 above. Unit 3 — Retained Evaluation history
-model — is AUTHORIZED FOR IMPLEMENTATION ENTRY only, as bounded in
-Section 1; it is NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED.
+model — is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED, as bounded in
+Section 1.
 Units 4-9 remain unauthorized; all deferred exclusions are unchanged.
 
 V0.5-E phase definition:
@@ -3242,10 +3262,9 @@ is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
 are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
 adopted. Unit 2 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, bounded to
 Validation and ownership invariants as defined in Section 1 above.
-Unit 3 — Retained Evaluation history model — is AUTHORIZED FOR
-IMPLEMENTATION ENTRY only, bounded as defined in Section 1; it is NOT
-IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. Execution requires a new
-implementation prompt chained to the Unit 3 governance checkpoint.
+Unit 3 — Retained Evaluation history model — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED, bounded as defined in Section 1; independent
+acceptance requires a separate Unit 3 audit.
 Units 4-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.

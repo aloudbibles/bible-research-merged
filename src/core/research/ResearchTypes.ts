@@ -72,6 +72,108 @@ export interface OutcomePackage {
   readonly outcomes: readonly EvaluationOutcome[];
 }
 
+export interface DefinitionVersionReference {
+  readonly id: string;
+  readonly version: string;
+}
+
+export interface EvaluationOperationPlanning {
+  readonly status: string;
+}
+
+export interface TransformApplication {
+  readonly kind: "transform-application";
+  readonly localId: string;
+  readonly definition: DefinitionVersionReference;
+  readonly planning: EvaluationOperationPlanning;
+  readonly execution: EvaluationExecutionRecord;
+}
+
+export interface CompositionApplication {
+  readonly kind: "composition-application";
+  readonly localId: string;
+  readonly definition: DefinitionVersionReference;
+  readonly planning: EvaluationOperationPlanning;
+  readonly execution: EvaluationExecutionRecord;
+}
+
+export interface ResearcherOperation {
+  readonly kind: "researcher-operation";
+  readonly localId: string;
+  readonly description: string;
+  readonly planning: EvaluationOperationPlanning;
+  readonly execution: EvaluationExecutionRecord;
+}
+
+export type EvaluationOperation =
+  | TransformApplication
+  | CompositionApplication
+  | ResearcherOperation;
+
+export interface TransformResult {
+  readonly kind: "transform-result";
+  readonly localId: string;
+  readonly producedBy: string;
+  readonly outcome: string;
+  readonly content: string;
+}
+
+export interface RelationResult {
+  readonly kind: "relation-result";
+  readonly localId: string;
+  readonly producedBy: string;
+  readonly outcome: string;
+  readonly content: string;
+}
+
+export interface DerivedRelationResult {
+  readonly kind: "derived-relation-result";
+  readonly localId: string;
+  readonly producedBy: string;
+  readonly derivedFrom: readonly string[];
+  readonly outcome: string;
+  readonly content: string;
+}
+
+export interface ResearcherJudgment {
+  readonly kind: "researcher-judgment";
+  readonly localId: string;
+  readonly producedBy: string;
+  readonly outcome: string;
+  readonly content: string;
+}
+
+export type EvaluationResult =
+  | TransformResult
+  | RelationResult
+  | DerivedRelationResult
+  | ResearcherJudgment;
+
+export interface EvaluationAmbiguityRecord {
+  readonly localId: string;
+  readonly operationId: string | null;
+  readonly statement: string;
+}
+
+export interface EvaluationStopRecord {
+  readonly localId: string;
+  readonly kind: "legal-stop" | "blocked";
+  readonly operationId: string | null;
+  readonly statement: string;
+}
+
+/**
+ * Subordinate retained history owned by exactly one Evaluation. Every
+ * localId is addressable only within its owning Evaluation and does not
+ * create a global entity identity.
+ */
+export interface EvaluationExecutionHistory {
+  readonly operations: readonly EvaluationOperation[];
+  readonly results: readonly EvaluationResult[];
+  readonly ambiguities: readonly EvaluationAmbiguityRecord[];
+  readonly stops: readonly EvaluationStopRecord[];
+}
+
 export interface Evaluation {
   readonly id: string;
   readonly researchRunId: string;
@@ -82,6 +184,7 @@ export interface Evaluation {
   readonly plan: EvaluationPlan | null;
   readonly planAmendments: readonly EvaluationPlanAmendment[];
   readonly executionRecord: EvaluationExecutionRecord | null;
+  readonly executionHistory: EvaluationExecutionHistory;
   readonly completion: EvaluationCompletion;
   readonly outcomePackage: OutcomePackage | null;
 }

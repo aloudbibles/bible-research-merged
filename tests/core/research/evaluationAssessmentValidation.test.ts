@@ -28,6 +28,7 @@ function evaluation(overrides: Record<string, unknown> = {}): Evaluation {
     plan: { status: "planned", content: "Original plan." },
     planAmendments: [{ content: "A later amendment." }],
     executionRecord: { status: "executed", details: "Execution record." },
+    executionHistory: { operations: [], results: [], ambiguities: [], stops: [] },
     completion: { status: "completed" },
     outcomePackage: {
       outcomes: [{ statement: "The result contradicts the target." }],
@@ -226,6 +227,7 @@ describe("Evaluation structural validation", () => {
       "plan",
       "planAmendments",
       "executionRecord",
+      "executionHistory",
       "completion",
       "outcomePackage",
     ]) {
