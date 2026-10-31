@@ -94,6 +94,39 @@ Adoption records: `POST-V05E-RESEARCH-WORKFLOW-ROADMAP-ADOPTION-DECISION.md`,
 `POST-V05E-PHASE-DEFINITION-ADOPTION-DECISION.md`, and
 `POST-V05E-INDEPENDENT-PHASE-DEFINITION-AUDIT-REPORT.md`.
 
+Post-Evidence Evaluation + Assessment Foundation implementation phase:
+COMPLETE / INDEPENDENTLY ACCEPTED / CLOSED.
+Units 1-8: IMPLEMENTED / INDEPENDENTLY ACCEPTED.
+Unit 9: PHASE-COMPLETION INDEPENDENT AUDIT / ACCEPT
+(`POST-V05E-UNIT9-PHASE-COMPLETION-INDEPENDENT-AUDIT-001`).
+Phase-completion audit target:
+5a9aa51f3db8c48e48cd97b423f200d1862679ef.
+Acceptance criteria: AC-P1-P15 PASS.
+Remaining foundation implementation Units: 0.
+Foundation blocking findings: 0; new NON-BLOCKING: 0; INFORMATIONAL: 3.
+This lightweight status reconciliation records closure only, not a
+Freeze or new Governance authority. It repeats no technical audit,
+performs no remediation, and changes no product semantics.
+
+Retained debt keeps its existing dispositions and is not closed here:
+Unit 1 shared-Evaluation-reference proof gap
+(POST-V05E-UNIT1-AUD-001 NON-BLOCKING / RETAINED);
+Unit 5 direct-Core hostile-accessor edge
+(POST-V05E-UNIT5-AUD-001 NON-BLOCKING / RETAINED);
+Unit 6 resultLocalIds expressiveness restriction
+(POST-V05E-UNIT6-AUD-001 NON-BLOCKING / DEFERRED);
+Unit 8 busy-reload/retry limitation and test-hardening gaps.
+Unit 9 POST-V05E-UNIT9-AUD-001 (read display lacks result-level detail),
+POST-V05E-UNIT9-AUD-002 (no production authoring route), and
+POST-V05E-UNIT9-AUD-003 (carry-forward debt) remain INFORMATIONAL;
+none is converted into required remediation by closure.
+
+NEXT PHASE: NOT YET DEFINED / NOT AUTHORIZED.
+No further foundation Unit is required or authorized; there is no
+automatic Unit 10. Future work must begin from a separately defined
+product/workflow phase based on product/workflow priorities.
+All deferred exclusions remain unchanged.
+
 Unit 1 is bounded to the Core semantic type boundary for Evaluation
 and Assessment: their identities and single ResearchRun ownership;
 Evaluation Purpose, TargetSet, Scope, typed InputSet, EvaluationPlan,
@@ -468,8 +501,9 @@ shared persistence and architecture regressions 10 files / 197 tests
 PASS; strict TypeScript, production build, default full suite
 (41 files / 706 tests) and diff hygiene PASS.
 
-Unit 8 — Focused integration / read exposure — is IMPLEMENTED / NOT
-YET INDEPENDENTLY ACCEPTED under POST-V05E-UNIT8-IMPLEMENTATION-001.
+Unit 8 — Focused integration / read exposure — is IMPLEMENTED /
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT8-IMPLEMENTATION-001,
+with acceptance confirmed by the Unit 9 phase-completion audit.
 The production seam is the existing browser composition root in
 `src/main.tsx`: it constructs `ResearchHistoryReadService` over the
 accepted `IndexedDbEvaluationAssessmentPersistence` and injects that
@@ -483,7 +517,8 @@ explicit reconsideration references. It does not close, complete,
 reconsider, rank, or select a current Assessment, and it adds no second
 store. Malformed, unsupported, unavailable, and read-failure loads
 remain distinct from empty success. Returned validated records stay
-frozen. Unit 9 and all deferred work remain UNAUTHORIZED.
+frozen. Unit 9 phase-completion independent audit is ACCEPT;
+all deferred work remains UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1539,9 +1574,11 @@ INDEPENDENTLY ACCEPTED, as bounded in Section 1.
 Unit 5 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
 Section 1. Unit 6 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as
 bounded in Section 1. Unit 7 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
-Section 1. Unit 8 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED,
-as bounded in Section 1. Unit 9 and all deferred work remain
-unauthorized.
+Section 1. Unit 8 is IMPLEMENTED / INDEPENDENTLY ACCEPTED,
+as bounded in Section 1. Unit 9 phase-completion independent audit
+is ACCEPT. The foundation phase is COMPLETE / INDEPENDENTLY ACCEPTED /
+CLOSED; the next phase is NOT YET DEFINED / NOT AUTHORIZED.
+All deferred work remains unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3411,6 +3448,7 @@ V05E-IMPL1-AUD-001 TEST-GAP / NON-BLOCKING.
 
 Post-V0.5-E phase:
 Post-Evidence Evaluation + Assessment Foundation
+COMPLETE / INDEPENDENTLY ACCEPTED / CLOSED
 PHASE DEFINITION ADOPTED WITH PC-1 / PC-2
 
 Unit 1 is INDEPENDENTLY ACCEPTED with audit disposition PASS WITH
@@ -3433,9 +3471,12 @@ POST-V05E-UNIT6-IMPLEMENTATION-001, as bounded in Section 1.
 Unit 7 — Assessment reconsideration — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001.
 Unit 8 — Focused integration / read exposure — is IMPLEMENTED /
-NOT YET INDEPENDENTLY ACCEPTED under
-POST-V05E-UNIT8-IMPLEMENTATION-001. Unit 9 remains unauthorized;
-all deferred exclusions are unchanged.
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT8-IMPLEMENTATION-001.
+Unit 9: PHASE-COMPLETION INDEPENDENT AUDIT / ACCEPT; AC-P1-P15 PASS.
+Remaining foundation implementation Units: 0; blocking findings: 0.
+Retained debt remains open with unchanged dispositions (Section 1).
+NEXT PHASE: NOT YET DEFINED / NOT AUTHORIZED; no automatic Unit 10.
+All deferred exclusions are unchanged.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3561,6 +3602,7 @@ only; contracts live in the sections above.
 | V0.5-C | FROZEN |
 | V0.5-D | ACCEPTED / FROZEN |
 | V0.5-E | COMPLETE / ACCEPTED / FROZEN |
+| Post-Evidence Evaluation + Assessment Foundation | COMPLETE / INDEPENDENTLY ACCEPTED / CLOSED |
 
 V0.5-C History Persistence is FROZEN under
 `docs/architecture/V0.5-C-HISTORY-PERSISTENCE-0.1.0.md` (version 0.1.0,
@@ -3587,7 +3629,17 @@ NON-BLOCKING) are preserved and not closed by the freeze.
 The Post-Evidence Evaluation + Assessment Foundation phase definition
 is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
 are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
-adopted. Unit 2 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, bounded to
+adopted. Its implementation phase is COMPLETE / INDEPENDENTLY ACCEPTED /
+CLOSED. Units 1-8 are IMPLEMENTED / INDEPENDENTLY ACCEPTED.
+Unit 9 phase-completion independent audit
+POST-V05E-UNIT9-PHASE-COMPLETION-INDEPENDENT-AUDIT-001 is ACCEPT at
+target 5a9aa51f3db8c48e48cd97b423f200d1862679ef; AC-P1-P15 PASS.
+Remaining foundation implementation Units: 0; blocking findings: 0.
+Retained non-blocking debt and the 3 Unit 9 INFORMATIONAL observations
+keep their existing dispositions and are not closed or remediated here.
+NEXT PHASE: NOT YET DEFINED / NOT AUTHORIZED; no automatic Unit 10.
+Future work requires a separate product/workflow phase definition.
+Unit 2 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, bounded to
 Validation and ownership invariants as defined in Section 1 above.
 Unit 3 — Retained Evaluation history model — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded as defined in Section 1, following
@@ -3610,9 +3662,10 @@ POST-V05E-UNIT6-AUD-001 remains NON-BLOCKING / DEFERRED.
 Unit 7 — Assessment reconsideration — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001,
 bounded as defined in Section 1. Unit 8 — Focused integration /
-read exposure — is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED
+read exposure — is IMPLEMENTED / INDEPENDENTLY ACCEPTED
 under POST-V05E-UNIT8-IMPLEMENTATION-001, bounded as defined in
-Section 1. Unit 9 and all deferred work remain UNAUTHORIZED.
+Section 1. Unit 9 phase-completion independent audit is ACCEPT;
+all deferred work remains UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 
