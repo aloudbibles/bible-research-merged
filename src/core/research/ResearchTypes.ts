@@ -207,6 +207,7 @@ export interface EvaluationFormalClosure {
 
 export interface EvaluationReference {
   readonly evaluationId: string;
+  readonly resultLocalIds?: readonly string[];
 }
 
 export interface Subject {
@@ -231,6 +232,10 @@ export interface MaterialUnresolvedSet {
   readonly items: readonly string[];
 }
 
+export interface AssessmentCompletion {
+  readonly status: "completed";
+}
+
 export interface Assessment {
   readonly id: string;
   readonly researchRunId: string;
@@ -239,6 +244,7 @@ export interface Assessment {
   readonly epistemicStatement: EpistemicStatement;
   readonly boundarySet: BoundarySet;
   readonly materialUnresolvedSet: MaterialUnresolvedSet;
+  readonly completion?: AssessmentCompletion;
 }
 
 export interface ResearchState {

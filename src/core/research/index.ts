@@ -1,7 +1,9 @@
 export {
   closeEvaluation,
+  completeAssessment,
   validateAssessment,
   validateAssessmentInResearchRunContext,
+  validateCompletedAssessmentBasis,
   validateEvaluation,
   validateEvaluationInResearchRunContext,
 } from "./evaluationAssessmentValidation.js";
@@ -15,6 +17,7 @@ export {
 } from "./researchValidation.js";
 export type {
   Assessment,
+  AssessmentCompletion,
   BoundarySet,
   CompositionApplication,
   DefinitionVersionReference,

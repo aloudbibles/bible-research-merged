@@ -1,6 +1,7 @@
 import {
   validateAssessment,
   validateAssessmentInResearchRunContext,
+  validateCompletedAssessmentBasis,
   validateEvaluation,
   validateEvaluationInResearchRunContext,
   validateResearchState,
@@ -131,11 +132,12 @@ function validateDataset(
   }
 
   const evaluations: Evaluation[] = [];
-  const evaluationIds = new Set<string>();
+  const evaluationsById = new Map<string, Evaluation>();
   for (const candidate of value.evaluations) {
     if (
       value.version === 1 &&
-      typeof candidate === "object" && candidate !== null &&
+      typeof candidate === "object" &&
+      candidate !== null &&
       Object.hasOwn(candidate, "formalClosure")
     ) {
       return { valid: false, error: "Version 1 cannot represent formal closure." };
@@ -144,22 +146,34 @@ function validateDataset(
       ? validateEvaluation(candidate)
       : validateEvaluationInResearchRunContext(candidate, researchState);
     if (!result.valid) return result;
-    if (evaluationIds.has(result.value.id)) {
+    if (evaluationsById.has(result.value.id)) {
       return { valid: false, error: `EvaluationAssessmentDataset contains duplicate Evaluation id "${result.value.id}".` };
     }
-    evaluationIds.add(result.value.id);
+    evaluationsById.set(result.value.id, result.value);
     evaluations.push(result.value);
   }
 
   const assessments: Assessment[] = [];
   const assessmentIds = new Set<string>();
   for (const candidate of value.assessments) {
+    if (
+      value.version === 1 &&
+      typeof candidate === "object" &&
+      candidate !== null &&
+      Object.hasOwn(candidate, "completion")
+    ) {
+      return { valid: false, error: "Version 1 cannot represent Assessment completion." };
+    }
     const result = researchState === undefined
       ? validateAssessment(candidate)
       : validateAssessmentInResearchRunContext(candidate, researchState);
     if (!result.valid) return result;
     if (assessmentIds.has(result.value.id)) {
       return { valid: false, error: `EvaluationAssessmentDataset contains duplicate Assessment id "${result.value.id}".` };
+    }
+    if (result.value.completion !== undefined) {
+      const basis = validateCompletedAssessmentBasis(result.value, evaluationsById);
+      if (!basis.valid) return basis;
     }
     assessmentIds.add(result.value.id);
     assessments.push(result.value);
@@ -202,8 +216,18 @@ export function validateEvaluationAssessmentDatasetEvolution(
   }
   const assessments = new Map(after.value.assessments.map((record) => [record.id, record]));
   for (const record of before.value.assessments) {
-    if (JSON.stringify(record) !== JSON.stringify(assessments.get(record.id))) {
-      return { valid: false, error: `Acknowledged Assessment "${record.id}" must be preserved unchanged.` };
+    const next = assessments.get(record.id);
+    if (next === undefined || next.researchRunId !== record.researchRunId) {
+      return { valid: false, error: `Acknowledged Assessment "${record.id}" or its owner is missing/changed.` };
+    }
+    const { completion: priorCompletion, ...priorContent } = record;
+    const { completion: nextCompletion, ...nextContent } = next;
+    if (
+      (priorCompletion !== undefined && JSON.stringify(record) !== JSON.stringify(next)) ||
+      (nextCompletion !== undefined && JSON.stringify(priorContent) !== JSON.stringify(nextContent)) ||
+      JSON.stringify(priorContent) !== JSON.stringify(nextContent)
+    ) {
+      return { valid: false, error: `Assessment "${record.id}" cannot complete with rewritten content or modify completed history; use a distinct identity.` };
     }
   }
   return after;

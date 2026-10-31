@@ -363,8 +363,12 @@ authoritative epistemic state. At that semantic-decision checkpoint,
 Unit 5 remained UNAUTHORIZED pending a separate implementation entry;
 Units 6-9 and all other deferred work remained UNAUTHORIZED.
 
-Unit 5 — Evaluation closure and reload — is IMPLEMENTED / NOT YET
-INDEPENDENTLY ACCEPTED under POST-V05E-UNIT5-IMPLEMENTATION-002.
+Unit 5 — Evaluation closure and reload — is IMPLEMENTED /
+INDEPENDENTLY ACCEPTED at checkpoint
+bba10cf4e45a467f98561d04827baeeecf832aeb (implemented under
+POST-V05E-UNIT5-IMPLEMENTATION-002; accepted by independent audit
+POST-V05E-UNIT5-INDEPENDENT-AUDIT-001: ACCEPT, 0 BLOCKING findings,
+POST-V05E-UNIT5-AUD-001 NON-BLOCKING / RETAINED).
 `Evaluation.formalClosure` is an optional intrinsic
 `EvaluationFormalClosure`: explicit `finished` / `definitively-ceased`
 execution disposition, `noFurtherExecution: true`, and an explicitly
@@ -414,8 +418,30 @@ Unit 5 validation: 20 new behavior tests; focused accepted Core,
 ownership, persistence and architecture regression 12 files / 269
 tests PASS; strict TypeScript PASS; production build PASS; default
 complete suite 39 files / 663 tests PASS; diff hygiene PASS.
-Independent Unit 5 acceptance remains a separate fresh audit gate.
-Units 6-9 and all deferred work remain UNAUTHORIZED.
+
+Unit 6 — Assessment completion, durable history, and reload — is
+IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED under
+POST-V05E-UNIT6-IMPLEMENTATION-001. `Assessment.completion` is an
+optional intrinsic `AssessmentCompletion` (`{ status: "completed" }`),
+and `EvaluationReference` supports optional subordinate result
+`resultLocalIds` scoped to its `evaluationId`. `completeAssessment` and
+dataset validation require a completed Assessment to retain a non-empty,
+non-duplicate `EvaluationBasis` whose referenced `Evaluation` records
+exist and are formally closed (`formalClosure` present), and require any
+explicitly declared `resultLocalIds` to resolve to and retain the
+referenced Evaluation's complete retained results in order without
+omitting contrary, negative, unresolved, or ambiguous results.
+`AssessmentCompletionService` coordinates serialized reload and explicit
+Assessment completion through the shared version-2
+`EvaluationAssessmentDataset` and `IndexedDbEvaluationAssessmentPersistence`
+boundary, preserving completed-Assessment immutability, caller-reference
+isolation, v1/v2 compatibility, and acknowledged / known-non-commit /
+uncertain outcome handling. Assessment reconsideration remains Unit 7 and
+is not implemented in Unit 6. Unit 6 validation: 17 new tests; focused
+suite 15 files / 277 tests PASS; strict TypeScript PASS; production build
+PASS; default complete suite 40 files / 680 tests PASS; diff hygiene
+PASS. Independent Unit 6 acceptance remains a separate fresh audit gate.
+Units 7–9 and all deferred work remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1468,8 +1494,9 @@ Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
 IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1.
-Unit 5 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED, as bounded in
-Section 1. Units 6-9 and all deferred work
+Unit 5 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
+Section 1. Unit 6 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED, as
+bounded in Section 1. Units 7–9 and all deferred work
 remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
@@ -3353,10 +3380,13 @@ model — is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
 Section 1. Unit 4 — Durability repository boundary — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED,
 as bounded in Section 1.
-Unit 5 — Evaluation closure and reload — is IMPLEMENTED / NOT YET
-INDEPENDENTLY ACCEPTED under POST-V05E-UNIT5-IMPLEMENTATION-002, as
-bounded in Section 1. Units 6-9 remain unauthorized; all deferred
-exclusions are unchanged.
+Unit 5 — Evaluation closure and reload — is IMPLEMENTED /
+INDEPENDENTLY ACCEPTED at checkpoint
+bba10cf4e45a467f98561d04827baeeecf832aeb, as bounded in Section 1.
+Unit 6 — Assessment completion, durable history, and reload — is
+IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED under
+POST-V05E-UNIT6-IMPLEMENTATION-001, as bounded in Section 1. Units 7–9
+remain unauthorized; all deferred exclusions are unchanged.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3521,10 +3551,14 @@ POST-V05E-UNIT4-ACCEPTANCE-GOVERNANCE-001 (implementation
 POST-V05E-UNIT4-IMPLEMENTATION-001 under the historical
 POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001 entry). AUD-001 is
 INFORMATIONAL / RETAINED. That Unit 4 closure did not authorize Unit 5.
-Unit 5 — Evaluation closure and reload — is IMPLEMENTED / NOT YET
-INDEPENDENTLY ACCEPTED under POST-V05E-UNIT5-IMPLEMENTATION-002,
-bounded as defined in Section 1; independent acceptance is not claimed.
-Units 6-9 and all deferred work remain UNAUTHORIZED.
+Unit 5 — Evaluation closure and reload — is IMPLEMENTED /
+INDEPENDENTLY ACCEPTED at checkpoint
+bba10cf4e45a467f98561d04827baeeecf832aeb, bounded as defined in
+Section 1. Unit 6 — Assessment completion, durable history, and reload —
+is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED under
+POST-V05E-UNIT6-IMPLEMENTATION-001, bounded as defined in Section 1;
+independent acceptance is not claimed. Units 7–9 and all deferred work
+remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 

@@ -1,5 +1,6 @@
 import type {
   Assessment,
+  AssessmentCompletion,
   BoundarySet,
   DefinitionVersionReference,
   Evaluation,
@@ -56,6 +57,10 @@ const PLAN_AMENDMENT_KEYS = ["content"];
 const EXECUTION_RECORD_KEYS = ["status", "details"];
 const COMPLETION_KEYS = ["status"];
 const EVALUATION_REFERENCE_KEYS = ["evaluationId"];
+const EVALUATION_REFERENCE_WITH_RESULTS_KEYS = [
+  "evaluationId",
+  "resultLocalIds",
+];
 const ITEM_SET_KEYS = ["kind", "items"];
 const EXECUTION_HISTORY_KEYS = ["operations", "results", "ambiguities", "stops"];
 const DEFINITION_REFERENCE_KEYS = ["id", "version"];
@@ -287,13 +292,58 @@ function validateEvaluationReference(
   value: unknown,
 ): ResearchValidationResult<EvaluationReference> {
   const error =
-    "EvaluationReference must contain exactly one non-whitespace evaluationId.";
-  if (!isRecord(value) || !hasExactKeys(value, EVALUATION_REFERENCE_KEYS)) {
+    "EvaluationReference must contain a non-whitespace evaluationId and optional non-whitespace, non-duplicate resultLocalIds.";
+  if (!isRecord(value)) return invalid(error);
+  const hasResultLocalIds = Object.hasOwn(value, "resultLocalIds");
+  if (
+    !hasExactKeys(
+      value,
+      hasResultLocalIds
+        ? EVALUATION_REFERENCE_WITH_RESULTS_KEYS
+        : EVALUATION_REFERENCE_KEYS,
+    )
+  ) {
     return invalid(error);
   }
   const { evaluationId } = value;
   if (!hasNonWhitespace(evaluationId)) return invalid(error);
-  return { valid: true, value: Object.freeze({ evaluationId }) };
+  if (!hasResultLocalIds) {
+    return { valid: true, value: Object.freeze({ evaluationId }) };
+  }
+  const resultLocalIds = validateList<string>(
+    value.resultLocalIds,
+    (item) => (hasNonWhitespace(item) ? { valid: true, value: item } : invalid(error)),
+    error,
+  );
+  if (!resultLocalIds.valid) return invalid(resultLocalIds.error);
+  const seen = new Set<string>();
+  for (const localId of resultLocalIds.value) {
+    if (seen.has(localId)) {
+      return invalid(
+        `EvaluationReference for "${evaluationId}" contains duplicate subordinate result localId "${localId}".`,
+      );
+    }
+    seen.add(localId);
+  }
+  return {
+    valid: true,
+    value: Object.freeze({
+      evaluationId,
+      resultLocalIds: resultLocalIds.value,
+    }),
+  };
+}
+
+function validateAssessmentCompletion(
+  value: unknown,
+): ResearchValidationResult<AssessmentCompletion> {
+  const error = 'AssessmentCompletion must contain exactly status "completed".';
+  if (!isRecord(value) || !hasExactKeys(value, COMPLETION_KEYS)) {
+    return invalid(error);
+  }
+  const { status } = value;
+  if (status !== "completed") return invalid(error);
+  return { valid: true, value: Object.freeze({ status: "completed" }) };
 }
 
 function validateItemSet<Kind extends BoundarySet["kind"] | MaterialUnresolvedSet["kind"]>(
@@ -746,12 +796,21 @@ export function validateEvaluation(
 /**
  * Individual-record structural validation only. It does not resolve the
  * owning ResearchRun, Subject references, or referenced Evaluations;
- * EvaluationBasis cardinality is unrestricted.
+ * EvaluationBasis cardinality is unrestricted for uncompleted records.
+ * When completion is present, it must explicitly declare status "completed"
+ * with a non-empty, non-duplicate EvaluationBasis.
  */
 export function validateAssessment(
   value: unknown,
 ): ResearchValidationResult<Assessment> {
-  if (!isRecord(value) || !hasExactKeys(value, ASSESSMENT_KEYS)) {
+  const hasCompletion = isRecord(value) && Object.hasOwn(value, "completion");
+  if (
+    !isRecord(value) ||
+    !hasExactKeys(
+      value,
+      hasCompletion ? [...ASSESSMENT_KEYS, "completion"] : ASSESSMENT_KEYS,
+    )
+  ) {
     return invalid("Assessment must contain exactly the Assessment fields.");
   }
   const { id, researchRunId } = value;
@@ -793,6 +852,26 @@ export function validateAssessment(
     "MaterialUnresolvedSet",
   );
   if (!materialUnresolvedSet.valid) return invalid(materialUnresolvedSet.error);
+  const completion = hasCompletion
+    ? validateAssessmentCompletion(value.completion)
+    : null;
+  if (completion !== null && !completion.valid) return invalid(completion.error);
+  if (completion !== null) {
+    if (evaluations.value.length === 0) {
+      return invalid(
+        `Completed Assessment "${id}" requires at least one Evaluation in its EvaluationBasis.`,
+      );
+    }
+    const seenEvaluationIds = new Set<string>();
+    for (const reference of evaluations.value) {
+      if (seenEvaluationIds.has(reference.evaluationId)) {
+        return invalid(
+          `Completed Assessment "${id}" EvaluationBasis contains duplicate Evaluation reference "${reference.evaluationId}".`,
+        );
+      }
+      seenEvaluationIds.add(reference.evaluationId);
+    }
+  }
 
   return {
     valid: true,
@@ -804,6 +883,9 @@ export function validateAssessment(
       epistemicStatement: epistemicStatement.value,
       boundarySet: boundarySet.value,
       materialUnresolvedSet: materialUnresolvedSet.value,
+      ...(completion !== null && completion.valid
+        ? { completion: completion.value }
+        : {}),
     }),
   };
 }
@@ -869,4 +951,112 @@ export function closeEvaluation(
     valid: true,
     value: Object.freeze({ ...evaluation.value, formalClosure: closure.value }),
   };
+}
+
+export function validateCompletedAssessmentBasis(
+  assessment: unknown,
+  evaluationsById: ReadonlyMap<string, Evaluation>,
+): ResearchValidationResult<Assessment> {
+  const validatedAssessment = validateAssessment(assessment);
+  if (!validatedAssessment.valid) return validatedAssessment;
+  const record = validatedAssessment.value;
+  if (record.completion === undefined) {
+    return invalid(`Assessment "${record.id}" is not completed.`);
+  }
+  if (!(evaluationsById instanceof Map)) {
+    return invalid("Completed Assessment basis validation requires a Map of Evaluations.");
+  }
+  const seenEvaluationIds = new Set<string>();
+  for (const reference of record.evaluationBasis.evaluations) {
+    if (seenEvaluationIds.has(reference.evaluationId)) {
+      return invalid(
+        `Completed Assessment "${record.id}" EvaluationBasis contains duplicate Evaluation reference "${reference.evaluationId}".`,
+      );
+    }
+    seenEvaluationIds.add(reference.evaluationId);
+    const rawTarget = evaluationsById.get(reference.evaluationId);
+    if (rawTarget === undefined) {
+      return invalid(
+        `Completed Assessment "${record.id}" EvaluationBasis references nonexistent Evaluation "${reference.evaluationId}".`,
+      );
+    }
+    const targetValidation = validateEvaluation(rawTarget);
+    if (!targetValidation.valid) return invalid(targetValidation.error);
+    const targetEvaluation = targetValidation.value;
+    if (targetEvaluation.id !== reference.evaluationId) {
+      return invalid(
+        `Completed Assessment "${record.id}" EvaluationBasis reference "${reference.evaluationId}" does not match Evaluation id "${targetEvaluation.id}".`,
+      );
+    }
+    if (targetEvaluation.formalClosure === undefined) {
+      return invalid(
+        `Completed Assessment "${record.id}" EvaluationBasis requires formally closed Evaluation "${reference.evaluationId}".`,
+      );
+    }
+    if (reference.resultLocalIds !== undefined) {
+      const retainedResultsById = new Map(
+        targetEvaluation.executionHistory.results.map((result) => [
+          result.localId,
+          result,
+        ]),
+      );
+      for (const localId of reference.resultLocalIds) {
+        if (!retainedResultsById.has(localId)) {
+          return invalid(
+            `Completed Assessment "${record.id}" EvaluationBasis references nonexistent or non-result subordinate localId "${localId}" in Evaluation "${reference.evaluationId}".`,
+          );
+        }
+      }
+      const retainedResultIds = targetEvaluation.executionHistory.results.map(
+        (result) => result.localId,
+      );
+      if (
+        reference.resultLocalIds.length !== retainedResultIds.length ||
+        !retainedResultIds.every(
+          (id, index) => reference.resultLocalIds![index] === id,
+        )
+      ) {
+        return invalid(
+          `Completed Assessment "${record.id}" EvaluationBasis for Evaluation "${reference.evaluationId}" cannot omit or reorder retained Evaluation results.`,
+        );
+      }
+    }
+  }
+  return { valid: true, value: record };
+}
+
+export function completeAssessment(
+  value: unknown,
+  evaluations: unknown,
+  researchState: ResearchState,
+): ResearchValidationResult<Assessment> {
+  if (isRecord(value) && Object.hasOwn(value, "completion")) {
+    return invalid(
+      "Assessment is already completed; its historical content cannot be rewritten.",
+    );
+  }
+  const assessment = validateAssessmentInResearchRunContext(value, researchState);
+  if (!assessment.valid) return assessment;
+  if (!Array.isArray(evaluations)) {
+    return invalid("Assessment completion requires an array of retained Evaluations.");
+  }
+  const evaluationsById = new Map<string, Evaluation>();
+  for (const candidate of evaluations) {
+    const validatedEvaluation = validateEvaluationInResearchRunContext(
+      candidate,
+      researchState,
+    );
+    if (!validatedEvaluation.valid) return invalid(validatedEvaluation.error);
+    if (evaluationsById.has(validatedEvaluation.value.id)) {
+      return invalid(
+        `Retained Evaluations contain duplicate Evaluation id "${validatedEvaluation.value.id}".`,
+      );
+    }
+    evaluationsById.set(validatedEvaluation.value.id, validatedEvaluation.value);
+  }
+  const completed: Assessment = Object.freeze({
+    ...assessment.value,
+    completion: Object.freeze({ status: "completed" as const }),
+  });
+  return validateCompletedAssessmentBasis(completed, evaluationsById);
 }
