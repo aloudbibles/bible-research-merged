@@ -1178,8 +1178,9 @@ Evidence Compiler implementation, ResearchClaim implementation, Keyword
 Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
-Unit 1 entry are recorded in Section 1 above; this does not authorize
-Units 2-9 or any deferred work.
+Unit 2 implementation entry are recorded in Section 1 above; Unit 2 is
+IMPLEMENTATION ENTRY AUTHORIZED only through a separate implementation
+prompt. Units 3-9 and all deferred work remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3208,9 +3209,10 @@ NON-BLOCKING) are preserved and not closed by the freeze.
 The Post-Evidence Evaluation + Assessment Foundation phase definition
 is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
 are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
-adopted. This reconciliation checkpoint permits only a separate Unit
-1 implementation entry; no implementation occurred here, and Units
-2-9 remain unauthorized. V0.6-A and Scripture Evidence Compiler
+adopted. Unit 2 is IMPLEMENTATION ENTRY AUTHORIZED only through a
+separate implementation prompt, bounded to Validation and ownership
+invariants as defined in Section 1 above. Units 3-9 remain UNAUTHORIZED.
+V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 
 The V0.5-E phase definition is FROZEN at version 0.1.0 in
