@@ -503,7 +503,6 @@ describe("Assessment structural validation", () => {
       "qualification",
       "epistemicState",
       "supersedes",
-      "reconsiders",
       "evaluation",
     ]) {
       expect(

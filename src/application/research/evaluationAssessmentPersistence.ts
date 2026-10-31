@@ -1,6 +1,7 @@
 import {
   validateAssessment,
   validateAssessmentInResearchRunContext,
+  validateAssessmentReconsiderationGraph,
   validateCompletedAssessmentBasis,
   validateEvaluation,
   validateEvaluationInResearchRunContext,
@@ -160,9 +161,9 @@ function validateDataset(
       value.version === 1 &&
       typeof candidate === "object" &&
       candidate !== null &&
-      Object.hasOwn(candidate, "completion")
+      (Object.hasOwn(candidate, "completion") || Object.hasOwn(candidate, "reconsiders"))
     ) {
-      return { valid: false, error: "Version 1 cannot represent Assessment completion." };
+      return { valid: false, error: "Version 1 cannot represent Assessment completion or reconsideration." };
     }
     const result = researchState === undefined
       ? validateAssessment(candidate)
@@ -178,6 +179,8 @@ function validateDataset(
     assessmentIds.add(result.value.id);
     assessments.push(result.value);
   }
+  const graph = validateAssessmentReconsiderationGraph(assessments);
+  if (!graph.valid) return graph;
 
   return {
     valid: true,
@@ -191,6 +194,35 @@ function validateDataset(
 }
 
 export function validateEvaluationAssessmentDatasetEvolution(
+  previous: unknown,
+  candidate: unknown,
+  researchState: ResearchState,
+): ResearchValidationResult<EvaluationAssessmentDataset> {
+  const preserved = validateEvaluationAssessmentDatasetPreservation(previous, candidate, researchState);
+  if (!preserved.valid) return preserved;
+  const before = validateEvaluationAssessmentDataset(previous, researchState);
+  if (!before.valid) return before;
+  const historical = new Map(before.value.assessments.map((record) => [record.id, record]));
+  for (const record of preserved.value.assessments) {
+    if (historical.has(record.id)) continue;
+    for (const targetId of record.reconsiders ?? []) {
+      if (historical.get(targetId)?.completion === undefined) {
+        return {
+          valid: false,
+          error: `New Assessment "${record.id}" must reconsider an already-existing completed historical Assessment "${targetId}" in the authoritative predecessor dataset.`,
+        };
+      }
+    }
+  }
+  return preserved;
+}
+
+/**
+ * Reload may observe multiple intervening acknowledged writes. Preserve known
+ * history and validate the graph, without treating all newly loaded records as
+ * one candidate write that must prove historical existence against a stale view.
+ */
+export function validateEvaluationAssessmentDatasetPreservation(
   previous: unknown,
   candidate: unknown,
   researchState: ResearchState,

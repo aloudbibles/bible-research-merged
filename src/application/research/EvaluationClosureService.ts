@@ -5,6 +5,7 @@ import {
   EVALUATION_ASSESSMENT_VERSION,
   validateEvaluationAssessmentDataset,
   validateEvaluationAssessmentDatasetEvolution,
+  validateEvaluationAssessmentDatasetPreservation,
 } from "./evaluationAssessmentPersistence.js";
 import type {
   EvaluationAssessmentDataset,
@@ -35,7 +36,7 @@ export class EvaluationClosureService {
 
   constructor(private readonly persistence: EvaluationAssessmentPersistencePort) {}
 
-  getSnapshot(): EvaluationClosureSnapshot { return this.#snapshot; }
+  getSnapshot(): EvaluationClosureSnapshot { return Object.freeze(this.#snapshot); }
 
   async reload(context: ResearchState): Promise<EvaluationClosureResult> {
     if (this.#busy) return { status: "busy", error: "A closure or reload operation is in flight." };
@@ -59,7 +60,7 @@ export class EvaluationClosureService {
       };
       const result = this.#acknowledged === undefined
         ? validateEvaluationAssessmentDataset(source, ownerContext.value)
-        : validateEvaluationAssessmentDatasetEvolution(this.#acknowledged, source, ownerContext.value);
+        : validateEvaluationAssessmentDatasetPreservation(this.#acknowledged, source, ownerContext.value);
       if (!result.valid) {
         this.#snapshot = { status: "failed", outcome: "malformed-or-invalid", error: result.error };
         return { status: "malformed-or-invalid", error: result.error };

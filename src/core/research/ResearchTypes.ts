@@ -245,6 +245,7 @@ export interface Assessment {
   readonly boundarySet: BoundarySet;
   readonly materialUnresolvedSet: MaterialUnresolvedSet;
   readonly completion?: AssessmentCompletion;
+  readonly reconsiders?: readonly string[];
 }
 
 export interface ResearchState {

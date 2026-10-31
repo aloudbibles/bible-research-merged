@@ -5,6 +5,7 @@ import {
   EVALUATION_ASSESSMENT_VERSION,
   validateEvaluationAssessmentDataset,
   validateEvaluationAssessmentDatasetEvolution,
+  validateEvaluationAssessmentDatasetPreservation,
 } from "./evaluationAssessmentPersistence.js";
 import type {
   EvaluationAssessmentDataset,
@@ -39,7 +40,7 @@ export class AssessmentCompletionService {
   constructor(private readonly persistence: EvaluationAssessmentPersistencePort) {}
 
   getSnapshot(): AssessmentCompletionSnapshot {
-    return this.#snapshot;
+    return Object.freeze(this.#snapshot);
   }
 
   async reload(context: ResearchState): Promise<AssessmentCompletionResult> {
@@ -75,7 +76,7 @@ export class AssessmentCompletionService {
       const result =
         this.#acknowledged === undefined
           ? validateEvaluationAssessmentDataset(source, ownerContext.value)
-          : validateEvaluationAssessmentDatasetEvolution(
+          : validateEvaluationAssessmentDatasetPreservation(
               this.#acknowledged,
               source,
               ownerContext.value,

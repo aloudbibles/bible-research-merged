@@ -804,11 +804,16 @@ export function validateAssessment(
   value: unknown,
 ): ResearchValidationResult<Assessment> {
   const hasCompletion = isRecord(value) && Object.hasOwn(value, "completion");
+  const hasReconsideration = isRecord(value) && Object.hasOwn(value, "reconsiders");
   if (
     !isRecord(value) ||
     !hasExactKeys(
       value,
-      hasCompletion ? [...ASSESSMENT_KEYS, "completion"] : ASSESSMENT_KEYS,
+      [
+        ...ASSESSMENT_KEYS,
+        ...(hasCompletion ? ["completion"] : []),
+        ...(hasReconsideration ? ["reconsiders"] : []),
+      ],
     )
   ) {
     return invalid("Assessment must contain exactly the Assessment fields.");
@@ -819,6 +824,24 @@ export function validateAssessment(
   }
   if (!hasNonWhitespace(researchRunId)) {
     return invalid("Assessment requires one non-whitespace owning researchRunId.");
+  }
+  const reconsiders = hasReconsideration
+    ? validateList(
+        value.reconsiders,
+        (target) => hasNonWhitespace(target)
+          ? { valid: true, value: target }
+          : invalid<string>("Reconsideration requires non-whitespace Assessment identities."),
+        "Assessment reconsiders must be an array of Assessment identities.",
+      )
+    : null;
+  if (reconsiders !== null) {
+    if (!reconsiders.valid) return invalid(reconsiders.error);
+    if (reconsiders.value.includes(id)) {
+      return invalid("Assessment reconsideration cannot reference itself.");
+    }
+    if (new Set(reconsiders.value).size !== reconsiders.value.length) {
+      return invalid("Assessment reconsideration contains duplicate references.");
+    }
   }
 
   const references = validateListRecord(
@@ -885,6 +908,9 @@ export function validateAssessment(
       materialUnresolvedSet: materialUnresolvedSet.value,
       ...(completion !== null && completion.valid
         ? { completion: completion.value }
+        : {}),
+      ...(reconsiders !== null && reconsiders.valid
+        ? { reconsiders: reconsiders.value }
         : {}),
     }),
   };

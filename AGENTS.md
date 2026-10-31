@@ -420,7 +420,7 @@ tests PASS; strict TypeScript PASS; production build PASS; default
 complete suite 39 files / 663 tests PASS; diff hygiene PASS.
 
 Unit 6 — Assessment completion, durable history, and reload — is
-IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED under
+IMPLEMENTED / INDEPENDENTLY ACCEPTED under
 POST-V05E-UNIT6-IMPLEMENTATION-001. `Assessment.completion` is an
 optional intrinsic `AssessmentCompletion` (`{ status: "completed" }`),
 and `EvaluationReference` supports optional subordinate result
@@ -440,8 +440,34 @@ uncertain outcome handling. Assessment reconsideration remains Unit 7 and
 is not implemented in Unit 6. Unit 6 validation: 17 new tests; focused
 suite 15 files / 277 tests PASS; strict TypeScript PASS; production build
 PASS; default complete suite 40 files / 680 tests PASS; diff hygiene
-PASS. Independent Unit 6 acceptance remains a separate fresh audit gate.
-Units 7–9 and all deferred work remain UNAUTHORIZED.
+PASS. Its completed independent audit returned ACCEPT with 0 BLOCKING
+findings; POST-V05E-UNIT6-AUD-001 remains NON-BLOCKING / DEFERRED.
+
+Unit 7 — Assessment reconsideration — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001.
+Optional ordered `Assessment.reconsiders` retains explicit later-to-prior
+Assessment identities; absence establishes no relation. References must
+be unique, non-self, resolve to completed Assessments, and form a DAG,
+validated iteratively without timestamp or dataset-order authority.
+New outgoing relations require targets already completed in the
+authoritative durable predecessor dataset, enforced by the shared
+IndexedDB write transaction's evolution validation. Completed history,
+including outgoing reference order, is immutable. Branching, merging,
+same-Run and cross-Run references preserve independent payloads and
+owners without supersession, current/effective status or Governance.
+The existing `AssessmentCompletionService.complete` accepts explicit
+new reconsidering payloads; no separate creation service or side store
+is added. Shared dataset version 2 is retained; version 1 remains readable
+without completion or reconsideration, and load never infers relations.
+Reload validates the DAG and preserves known records while permitting
+multiple intervening durable writes; it does not treat a stale caller's
+view as the durable predecessor for newly loaded history. Validated
+records, relation arrays and returned service snapshots are frozen.
+Unit 7 validation: 26 new tests; focused Core, completion, closure,
+shared persistence and architecture regressions 10 files / 197 tests
+PASS; strict TypeScript, production build, default full suite
+(41 files / 706 tests) and diff hygiene PASS.
+Units 8–9 and all deferred work remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1495,8 +1521,9 @@ IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1.
 Unit 5 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
-Section 1. Unit 6 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED, as
-bounded in Section 1. Units 7–9 and all deferred work
+Section 1. Unit 6 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as
+bounded in Section 1. Unit 7 is IMPLEMENTED / NOT YET INDEPENDENTLY
+ACCEPTED, as bounded in Section 1. Units 8–9 and all deferred work
 remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
@@ -3384,8 +3411,11 @@ Unit 5 — Evaluation closure and reload — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED at checkpoint
 bba10cf4e45a467f98561d04827baeeecf832aeb, as bounded in Section 1.
 Unit 6 — Assessment completion, durable history, and reload — is
-IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED under
-POST-V05E-UNIT6-IMPLEMENTATION-001, as bounded in Section 1. Units 7–9
+IMPLEMENTED / INDEPENDENTLY ACCEPTED under
+POST-V05E-UNIT6-IMPLEMENTATION-001, as bounded in Section 1.
+Unit 7 — Assessment reconsideration — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001.
+Units 8–9
 remain unauthorized; all deferred exclusions are unchanged.
 
 V0.5-E phase definition:
@@ -3555,9 +3585,12 @@ Unit 5 — Evaluation closure and reload — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED at checkpoint
 bba10cf4e45a467f98561d04827baeeecf832aeb, bounded as defined in
 Section 1. Unit 6 — Assessment completion, durable history, and reload —
-is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED under
+is IMPLEMENTED / INDEPENDENTLY ACCEPTED under
 POST-V05E-UNIT6-IMPLEMENTATION-001, bounded as defined in Section 1;
-independent acceptance is not claimed. Units 7–9 and all deferred work
+POST-V05E-UNIT6-AUD-001 remains NON-BLOCKING / DEFERRED.
+Unit 7 — Assessment reconsideration — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001,
+bounded as defined in Section 1. Units 8–9 and all deferred work
 remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
