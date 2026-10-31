@@ -505,6 +505,49 @@ describe("Retained Evaluation execution history", () => {
     );
   });
 
+  it("validates a wide derived child reached through another derived result without an argument-limit failure (AUD-001)", () => {
+    // Well above typical engine spread-argument limits; no exact threshold is assumed.
+    const width = 500_000;
+    const leaf: RelationResult = { ...positiveRelation, localId: "leaf" };
+    const wide: DerivedRelationResult = {
+      ...derivedRelation,
+      localId: "wide",
+      derivedFrom: new Array<string>(width).fill("leaf"),
+    };
+    const top: DerivedRelationResult = {
+      ...derivedRelation,
+      localId: "top",
+      derivedFrom: ["wide"],
+    };
+    const wideHistory = (results: readonly unknown[]) =>
+      evaluation({
+        executionHistory: {
+          operations: [relationApplication, compositionApplication],
+          results,
+          ambiguities: [],
+          stops: [],
+        },
+      });
+
+    const result = validateEvaluation(wideHistory([leaf, wide, top]));
+    expect(result.valid).toBe(true);
+    if (!result.valid) throw new Error(result.error);
+    const retained = result.value.executionHistory.results;
+    expect(retained.map((item) => item.localId)).toEqual(["leaf", "wide", "top"]);
+    const retainedWide = retained[1] as DerivedRelationResult;
+    expect(retainedWide.derivedFrom).not.toBe(wide.derivedFrom);
+    expect(Object.isFrozen(retainedWide.derivedFrom)).toBe(true);
+    expect(retainedWide.derivedFrom.length).toBe(width);
+    expect(retainedWide.derivedFrom.every((source) => source === "leaf")).toBe(true);
+    expect((retained[2] as DerivedRelationResult).derivedFrom).toEqual(["wide"]);
+
+    const cyclicWide = { ...wide, derivedFrom: [...wide.derivedFrom, "top"] };
+    expectInvalid(
+      wideHistory([leaf, top, cyclicWide]),
+      /DerivedRelationResult "top" derivedFrom must not form a derivation cycle/u,
+    );
+  });
+
   it("requires unique Evaluation-local ids and resolves references only within the same history", () => {
     expectInvalid(
       withHistory({ operations: [transformApplication, { ...relationApplication, localId: "op-t1" }] }),

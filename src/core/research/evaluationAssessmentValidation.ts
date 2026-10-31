@@ -542,7 +542,7 @@ function hasDerivationCycle(
     if (current === start) return true;
     if (visited.has(current)) continue;
     visited.add(current);
-    pending.push(...(derivedById.get(current) ?? []));
+    for (const source of derivedById.get(current) ?? []) pending.push(source);
   }
   return false;
 }
