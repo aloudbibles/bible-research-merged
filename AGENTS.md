@@ -193,11 +193,12 @@ implementation, repeats no technical audit, and grants no later-unit
 or deferred-work authorization. Unit 4 requires a separate
 authorization/entry decision.
 
-Unit 4 — Durability repository boundary — is AUTHORIZED FOR
+Unit 4 — Durability repository boundary — was AUTHORIZED FOR
 IMPLEMENTATION ENTRY by POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001,
 following Unit 3 acceptance/governance closure at
-18c6845b6e4d3519646368590d53361d8382fabf. Unit 4 is NOT IMPLEMENTED /
-NOT INDEPENDENTLY ACCEPTED. Its adopted boundary is to define the
+18c6845b6e4d3519646368590d53361d8382fabf. At that entry checkpoint,
+Unit 4 was NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. Its adopted
+boundary is to define the
 minimum persistence/reload contract required for formally closed
 Evaluation and completed Assessment, without prescribing technology
 beyond what the existing codebase requires. The contract covers the
@@ -227,6 +228,39 @@ history, provenance/lineage ontology, or Compiler/Claim semantics. If
 the Unit 4 contract cannot be defined without one of these decisions or
 without changing a frozen lower-layer contract, implementation must
 stop for separate authorization.
+Unit 4 is now IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED by
+POST-V05E-UNIT4-IMPLEMENTATION-001. The application-layer
+`src/application/research/evaluationAssessmentPersistence.ts` defines
+`EvaluationAssessmentDataset` with format
+`BibleResearchEvaluationAssessment`, version 1, and complete
+`evaluations` / `assessments` arrays using the accepted Core types.
+`validateEvaluationAssessmentDataset` rejects malformed/extra fields,
+unsupported format/version, invalid complete ResearchState context,
+invalid records, unresolved owners, and duplicate identities within
+each record type. It delegates record and ownership validation to the
+accepted Unit 1-3 validators, returns frozen copies, and preserves
+exact authored content, array order, original Plan/amendment separation,
+retained local history, historical definition/version references, and
+all material outcomes without filtering. Typed references and
+EvaluationBasis remain shape-validated, not target-resolved; persistence
+does not infer or transfer ownership or promote semantic types.
+`EvaluationAssessmentPersistencePort` exposes only `load()` and
+`save(dataset, researchState)`. Load distinguishes no-data, decoded,
+malformed-or-invalid, unsupported-format, storage-unavailable, and
+read-failure; decoded content does not establish owner resolution or
+application readiness. Write outcomes are acknowledged,
+known-non-commit (invalid-dataset, invalid-stored-state,
+storage-unavailable, write-failure), and uncertain-outcome. The contract
+requires whole-dataset validation/write, preservation of acknowledged
+data on known non-commit, and no success inference from uncertainty.
+No adapter, serialization/reload workflow, closure/completion
+eligibility, history-rewrite enforcement, service, UI, schema,
+composition wiring, or storage technology is implemented by Unit 4.
+Its 25 focused boundary tests passed; affected Core/application and
+frozen persistence/architecture regressions passed (10 files / 235
+tests), strict TypeScript and production build passed, and the default
+complete suite passed (38 files / 643 tests). Independent Unit 4 audit
+remains a separate gate; implementation does not establish acceptance.
 Units 5-9 remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
@@ -1278,9 +1312,9 @@ synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
 Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
 IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
-INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is AUTHORIZED
-FOR IMPLEMENTATION ENTRY / NOT IMPLEMENTED / NOT INDEPENDENTLY
-ACCEPTED, as bounded in Section 1. Units 5-9 and all deferred work
+INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is IMPLEMENTED /
+NOT YET INDEPENDENTLY ACCEPTED, as bounded in Section 1.
+Units 5-9 and all deferred work
 remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
@@ -3161,8 +3195,8 @@ and did not implement Unit 2. Unit 2 is now IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
 as defined in Section 1 above. Unit 3 — Retained Evaluation history
 model — is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
-Section 1. Unit 4 — Durability repository boundary — is AUTHORIZED FOR
-IMPLEMENTATION ENTRY / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED,
+Section 1. Unit 4 — Durability repository boundary — is IMPLEMENTED /
+NOT YET INDEPENDENTLY ACCEPTED,
 as bounded in Section 1.
 Units 5-9 remain unauthorized; all deferred exclusions are unchanged.
 
@@ -3322,10 +3356,11 @@ Unit 3 — Retained Evaluation history model — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded as defined in Section 1, following
 POST-V05E-UNIT3-ACCEPTANCE-GOVERNANCE-001. AUD-001 is REMEDIATED /
 INDEPENDENTLY ACCEPTED; AUD-002 is INFORMATIONAL / RETAINED.
-Unit 4 — Durability repository boundary — is AUTHORIZED FOR
-IMPLEMENTATION ENTRY / NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED,
+Unit 4 — Durability repository boundary — is IMPLEMENTED /
+NOT YET INDEPENDENTLY ACCEPTED,
 bounded as defined in Section 1, following
-POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001; this does not authorize
+POST-V05E-UNIT4-IMPLEMENTATION-001 under the historical
+POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001 entry; this does not authorize
 Unit 5.
 Units 5-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
