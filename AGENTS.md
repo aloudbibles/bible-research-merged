@@ -60,11 +60,68 @@ dispositions; not closed by the freeze):
 - V05E-UNIT5-AUD-004: OBSERVATION.
 - V05E-IMPL1-AUD-001: TEST-GAP / NON-BLOCKING.
 
-NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED. No repository
-authority selects or authorizes a next implementation phase; the next
-activity is a new-phase / roadmap authority decision, not automatic
-implementation. V0.6-A, ResearchClaim, Scripture Evidence Compiler,
-interpretation, and Blind Run Isolation remain NOT AUTHORIZED.
+Post-V0.5-E Roadmap authority: D1-D11 are ADOPTED with AC-1 and AC-2.
+Transform candidates remain non-disqualified until a concrete
+versioned contract passes D4 Q1-Q7. Assessment reconsideration is
+explicitly LaterAssessment RECONSIDERS PriorAssessment; it does not
+mean supersession, current/effective status, or Governance. Evaluation
+and Assessment are independent durable identities. Subordinate
+Evaluation records do not become globally first-class solely through
+stable addressability. Ownership, reference, and input use remain
+distinct; cross-Run Assessment reference/use does not transfer
+ownership or convert Assessment into Evidence.
+
+Frozen V0.5-E lower semantics remain unchanged: only an existing
+durable V0.5-D Observation is an eligible Evidence source;
+EvidenceAdmissionDecision and Evidence remain distinct; outcomes are
+ACCEPTED / REJECTED; one Observation has zero or one Evidence and each
+Evidence has exactly one source Observation; Evidence identity survives
+reacceptance; Decisions retain linear supersession and source
+ResearchRun scope; complete-dataset validation, persistence,
+atomicity, and known-non-commit behavior remain frozen.
+
+Adopted phase: Post-Evidence Evaluation + Assessment Foundation.
+Its phase definition is ADOPTED WITH PC-1 / PC-2. Units 1-9 are phase
+boundaries, not blanket implementation authorization. AC-P1-P15 are
+adopted. AC-P3 as corrected by PC-1 preserves planned, not planned,
+executed, planned-but-not-entered, blocked, legally stopped, not
+applicable, completed, and incomplete distinctions, and preserves the
+original Plan separately from append-only amendments after reload.
+Pressure Cases 1-18 are adopted; Cases 17-18 are Plan Amendment Reload
+Integrity and Researcher Judgment Type Separation, respectively, as
+added by PC-2.
+Adoption records: `POST-V05E-RESEARCH-WORKFLOW-ROADMAP-ADOPTION-DECISION.md`,
+`POST-V05E-PHASE-DEFINITION-ADOPTION-DECISION.md`, and
+`POST-V05E-INDEPENDENT-PHASE-DEFINITION-AUDIT-REPORT.md`.
+
+Unit 1 is bounded to the Core semantic type boundary for Evaluation
+and Assessment: their identities and single ResearchRun ownership;
+Evaluation Purpose, TargetSet, Scope, typed InputSet, EvaluationPlan,
+plan amendments, planned/executed distinction, ExecutionRecord,
+completion semantics, and OutcomePackage; and Assessment Subject,
+EvaluationBasis, EpistemicStatement, BoundarySet, and
+MaterialUnresolvedSet. Unit 1 does not authorize validation work
+assigned to Unit 2, persistence/schema/API/UI design, or broader
+Governance or Compiler types.
+
+No implementation has begun in this reconciliation. A separate Unit 1
+implementation prompt may proceed only after this reconciliation
+checkpoint is created and verified clean; Units 2-9 are not authorized
+by phase adoption alone.
+
+Deferred: full Transform/Relation/Composition engines and catalogs;
+SequenceReversal, RoleCorrespondence, PivotRelation, and
+PatternIsomorphism; automatic Evaluation planning or Assessment
+generation; authoritative Qualification/EpistemicState,
+current/effective Assessment, and linear Assessment supersession;
+Governance lifecycle, Freeze, consensus, and promotion; automatic
+Observation promotion; cross-Run Evidence authority, re-admission, and
+local reuse; provenance/lineage ontology; Scripture Evidence
+Compiler/IR; Claim/Interpretation; multi-user/actor authority and
+general concurrency; and general UI/graph visualization.
+
+V0.6-A, ResearchClaim, Scripture Evidence Compiler, interpretation,
+and Blind Run Isolation remain NOT AUTHORIZED.
 
 V0.5-E implementation progress (historical record of the unit
 checkpoints; status lines inside the unit narratives below describe
@@ -1098,8 +1155,9 @@ completed V0.5-E baseline. This does not authorize V0.6-A, Scripture
 Evidence Compiler implementation, ResearchClaim implementation, Keyword
 Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
-remain NOT AUTHORIZED. NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION
-REQUIRED.
+remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
+Unit 1 entry are recorded in Section 1 above; this does not authorize
+Units 2-9 or any deferred work.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -2967,8 +3025,13 @@ V05E-UNIT5-REAUD2-001 MINOR / NON-BLOCKING / OPEN;
 V05E-UNIT5-AUD-004 OBSERVATION;
 V05E-IMPL1-AUD-001 TEST-GAP / NON-BLOCKING.
 
-Next phase:
-NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED
+Post-V0.5-E phase:
+Post-Evidence Evaluation + Assessment Foundation
+PHASE DEFINITION ADOPTED WITH PC-1 / PC-2
+
+Implementation has not begun. The only next implementation entry is
+Unit 1, through a separate prompt after this reconciliation checkpoint
+is created and verified clean. Units 2-9 remain unauthorized.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3117,8 +3180,13 @@ The current implementation phase is NONE. The post-V0.5-E non-blocking
 backlog items V05E-UNIT5-REAUD2-001 (MINOR / NON-BLOCKING / OPEN),
 V05E-UNIT5-AUD-004 (OBSERVATION), and V05E-IMPL1-AUD-001 (TEST-GAP /
 NON-BLOCKING) are preserved and not closed by the freeze.
-NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED. V0.6-A and
-Scripture Evidence Compiler implementation remain NOT AUTHORIZED.
+The Post-Evidence Evaluation + Assessment Foundation phase definition
+is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
+are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
+adopted. This reconciliation checkpoint permits only a separate Unit
+1 implementation entry; no implementation occurred here, and Units
+2-9 remain unauthorized. V0.6-A and Scripture Evidence Compiler
+implementation remain NOT AUTHORIZED.
 
 The V0.5-E phase definition is FROZEN at version 0.1.0 in
 `docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`, following
