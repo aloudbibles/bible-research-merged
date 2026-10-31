@@ -104,9 +104,32 @@ MaterialUnresolvedSet. Unit 1 does not authorize validation work
 assigned to Unit 2, persistence/schema/API/UI design, or broader
 Governance or Compiler types.
 
-The separate Unit 1 implementation entry is complete and checkpointed,
-pending the independent read-only Unit 1 audit. Units 2-9 remain
-unauthorized.
+Unit 1 of the Post-Evidence Evaluation + Assessment Foundation phase is
+INDEPENDENTLY ACCEPTED. Its independent audit disposition is PASS WITH
+NON-BLOCKING FINDINGS. POST-V05E-UNIT1-AUD-001 remains
+NON-BLOCKING / RETAINED; its direct shared-Evaluation-reference proof
+gap is not an implementation blocker and is not Unit 2 scope.
+
+Unit 2 — Validation and ownership invariants — implementation entry is
+authorized only through a separate implementation prompt. Unit 2 is
+limited to structural validation of the accepted Evaluation and
+Assessment representations and ownership checks against a supplied
+complete ResearchRun context. Individual-record validation must remain
+distinct from context-level owner resolution; do not extend the frozen
+V0.5-D ResearchState or define a persistence dataset. Validate typed
+reference/InputUse shape without adding target lookup or cross-Run
+authority. Preserve open status strings and PC-1 distinctions; validate
+plan, execution, completion, and outcome as separate representations,
+without inferring Target support from completion or inventing lifecycle
+enums, closure transitions, or plan-amendment append enforcement.
+Preserve independent identities, variable EvaluationBasis
+cardinality, and the distinctions among Evaluation, Assessment,
+Observation, Evidence, TransformResult / RelationResult, and
+Governance. No persistence, repository, schema, API, service, UI,
+closure/reload, Assessment creation, reconsideration, Transform,
+Governance, or other Unit 3-9 behavior is authorized.
+
+Units 3-9 remain unauthorized.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -3028,9 +3051,12 @@ Post-V0.5-E phase:
 Post-Evidence Evaluation + Assessment Foundation
 PHASE DEFINITION ADOPTED WITH PC-1 / PC-2
 
-Implementation has not begun. The only next implementation entry is
-Unit 1, through a separate prompt after this reconciliation checkpoint
-is created and verified clean. Units 2-9 remain unauthorized.
+Unit 1 is INDEPENDENTLY ACCEPTED with audit disposition PASS WITH
+NON-BLOCKING FINDINGS; POST-V05E-UNIT1-AUD-001 remains
+NON-BLOCKING / RETAINED. This governance checkpoint authorizes only
+the separate Unit 2 implementation entry, bounded to Validation and
+ownership invariants as defined in Section 1 above. Unit 2 is not
+implemented here. Units 3-9 remain unauthorized.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
