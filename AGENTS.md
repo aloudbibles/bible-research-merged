@@ -104,10 +104,9 @@ MaterialUnresolvedSet. Unit 1 does not authorize validation work
 assigned to Unit 2, persistence/schema/API/UI design, or broader
 Governance or Compiler types.
 
-No implementation has begun in this reconciliation. A separate Unit 1
-implementation prompt may proceed only after this reconciliation
-checkpoint is created and verified clean; Units 2-9 are not authorized
-by phase adoption alone.
+The separate Unit 1 implementation entry is complete and checkpointed,
+pending the independent read-only Unit 1 audit. Units 2-9 remain
+unauthorized.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and

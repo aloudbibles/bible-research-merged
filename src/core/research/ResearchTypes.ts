@@ -20,6 +20,108 @@ export interface Observation {
   readonly anchors: readonly ResearchAnchor[];
 }
 
+export interface ResearchSemanticReference {
+  readonly kind: string;
+  readonly id: string;
+}
+
+export interface EvaluationPurpose {
+  readonly statement: string;
+}
+
+export interface EvaluationTargetSet {
+  readonly targets: readonly ResearchSemanticReference[];
+}
+
+export interface EvaluationScope {
+  readonly statement: string;
+}
+
+export interface EvaluationInputUse {
+  readonly reference: ResearchSemanticReference;
+  readonly use: string;
+}
+
+export interface EvaluationInputSet {
+  readonly inputs: readonly EvaluationInputUse[];
+}
+
+export interface EvaluationPlan {
+  readonly status: string;
+  readonly content: string;
+}
+
+export interface EvaluationPlanAmendment {
+  readonly content: string;
+}
+
+export interface EvaluationExecutionRecord {
+  readonly status: string;
+  readonly details: string;
+}
+
+export interface EvaluationCompletion {
+  readonly status: string;
+}
+
+export interface EvaluationOutcome {
+  readonly statement: string;
+}
+
+export interface OutcomePackage {
+  readonly outcomes: readonly EvaluationOutcome[];
+}
+
+export interface Evaluation {
+  readonly id: string;
+  readonly researchRunId: string;
+  readonly purpose: EvaluationPurpose;
+  readonly targetSet: EvaluationTargetSet;
+  readonly scope: EvaluationScope;
+  readonly inputSet: EvaluationInputSet;
+  readonly plan: EvaluationPlan | null;
+  readonly planAmendments: readonly EvaluationPlanAmendment[];
+  readonly executionRecord: EvaluationExecutionRecord | null;
+  readonly completion: EvaluationCompletion;
+  readonly outcomePackage: OutcomePackage | null;
+}
+
+export interface EvaluationReference {
+  readonly evaluationId: string;
+}
+
+export interface Subject {
+  readonly references: readonly ResearchSemanticReference[];
+}
+
+export interface EvaluationBasis {
+  readonly evaluations: readonly EvaluationReference[];
+}
+
+export interface EpistemicStatement {
+  readonly statement: string;
+}
+
+export interface BoundarySet {
+  readonly kind: "boundary-set";
+  readonly items: readonly string[];
+}
+
+export interface MaterialUnresolvedSet {
+  readonly kind: "material-unresolved-set";
+  readonly items: readonly string[];
+}
+
+export interface Assessment {
+  readonly id: string;
+  readonly researchRunId: string;
+  readonly subject: Subject;
+  readonly evaluationBasis: EvaluationBasis;
+  readonly epistemicStatement: EpistemicStatement;
+  readonly boundarySet: BoundarySet;
+  readonly materialUnresolvedSet: MaterialUnresolvedSet;
+}
+
 export interface ResearchState {
   readonly runs: readonly ResearchRun[];
   readonly observations: readonly Observation[];
