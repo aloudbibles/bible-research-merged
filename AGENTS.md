@@ -279,6 +279,90 @@ Unit 5 Evaluation closure and reload or any later-unit or deferred
 work. Unit 5 requires a separate authorization/entry decision.
 Units 5-9 remain UNAUTHORIZED.
 
+Evaluation formal-closure semantic decision:
+POST-V05E-EVALUATION-FORMAL-CLOSURE-SEMANTIC-DECISION-001 —
+ADOPT FC-A WITH PRECISION CORRECTIONS.
+
+POST-V05E-UNIT5-AUTHORIZATION-GOVERNANCE-001 returned NOT AUTHORIZED
+at predecessor 8e4572131d719159cce36989ca3491bc5d9b2617 because
+authoritative formal-closure eligibility and its establishing act were
+undefined. This decision supplies only those missing semantics; it
+does not rerun that consumed gate or reopen accepted Units 1-4.
+
+An Evaluation is eligible for formal closure when its accepted semantic
+payload and Evaluation-local history are structurally valid, its stable
+identity has exactly one resolved ResearchRun owner in a valid complete
+ResearchRun context, Completion is retained, a non-null OutcomePackage
+retains the Evaluation outcome, and all contract-required material
+history, results, limitations, and historical definition/version
+references are retained. Original Plan (including a represented absence)
+and ordered amendments remain distinct. Structural validity alone does
+not prove that material history has not been omitted.
+
+Execution must be explicitly finished or definitively ceased for this
+Evaluation identity. The closure act must expressly record that no
+further execution will occur under that identity; remaining incomplete,
+non-entered, blocked, legally stopped, or not-applicable work and its
+material reasons/outcomes remain represented, not relabeled completed
+or discarded. A merely paused execution intended to continue under the
+same identity is not closure-eligible. This is a closure-specific
+cessation rule, not a new general editing/execution lifecycle or a
+mapping of any existing open status string to a terminal enum.
+
+Formal closure is established only by an explicit closure act on that
+eligible Evaluation, recording an intrinsic, irreversible semantic
+closure fact associated with the same Evaluation identity and its
+complete historical content. The fact records the explicit cessation
+declaration separately from execution Completion; it is not an
+independent first-class closure decision/entity. Completion alone,
+serialization, load decoding, or a persistence acknowledgment alone
+does not establish closure. An Evaluation may be complete but not
+formally closed. Durable closure requires retaining the closure fact
+together with the complete closed semantic content so reload can
+identify closure without inferring it from status strings. Existing
+whole-write acknowledgment, known-non-commit, and uncertainty
+distinctions remain unchanged; an unacknowledged or uncertain write is
+not proof of durable closure. No representation or dataset change is
+implemented or authorized here.
+
+Once closed, the closure fact and the entire Evaluation semantic
+historical record are non-rewritable: identity, owner, Purpose,
+TargetSet, Scope, typed InputSet, original Plan, ordered amendments,
+ExecutionRecord, retained execution history and local references,
+Completion, OutcomePackage, material outcomes, ambiguity/stops,
+subordinate history, and applicable historical definition/version
+references. Neither replacement nor post-closure append may change that
+record. This concerns semantic content, not physical object/row
+identity, storage encoding, schema, or serialization bytes. Closure
+preserves the already-required original Plan and append-auditable
+amendment history; it adds no pre-closure mutation protocol or
+append-enforcement implementation to accepted Units 1-3.
+
+Closure is outcome-neutral. Contradictory, ambiguous, unresolved,
+negative, blocked, legally stopped, not-applicable, coverage-gap, and
+alternative outcomes may remain in a closed Evaluation. It does not
+assert Target support/rejection, Assessment completion, Evidence
+promotion, Claim, interpretation, or Governance acceptance. No
+Assessment is required. Researcher judgment remains distinct from
+deterministic Transform/Relation results; D4 qualification is unchanged.
+
+Later research needing changed inputs, scope, execution, reasoning, or
+outcomes uses a distinct Evaluation identity and leaves the closed
+Evaluation unchanged. Closure itself creates no new Evaluation identity,
+transfers no owner, creates no second owner, and converts neither
+reference nor InputUse into ownership. Identical payloads do not merge
+distinct Evaluations. Later reload must preserve the same semantic owner.
+
+Explicitly deferred: actor/attribution authority, timestamps, concrete
+closure field/schema/encoding, storage technology/adapters, UI,
+correction/reopening, supersession, replacement/deletion/archival
+lifecycle, current/effective or winner status, multi-user concurrency,
+distributed synchronization, Assessment workflows, and Governance.
+Closure establishes no Freeze, consensus, acceptance, promotion, or
+authoritative epistemic state. Unit 5 remains UNAUTHORIZED pending a
+new independently adjudicated authorization gate using this decision;
+Units 6-9 and all other deferred work remain UNAUTHORIZED.
+
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
 PatternIsomorphism; automatic Evaluation planning or Assessment
