@@ -276,8 +276,8 @@ blocker) is INFORMATIONAL / RETAINED and not remediated. No unresolved
 Unit 4 blocking finding remains. This governance closure changes no
 implementation, repeats no technical audit, and does not authorize
 Unit 5 Evaluation closure and reload or any later-unit or deferred
-work. Unit 5 requires a separate authorization/entry decision.
-Units 5-9 remain UNAUTHORIZED.
+work. Unit 5 required a separate authorization/entry decision.
+At that Unit 4 governance checkpoint, Units 5-9 remained UNAUTHORIZED.
 
 Evaluation formal-closure semantic decision:
 POST-V05E-EVALUATION-FORMAL-CLOSURE-SEMANTIC-DECISION-001 —
@@ -323,7 +323,7 @@ identify closure without inferring it from status strings. Existing
 whole-write acknowledgment, known-non-commit, and uncertainty
 distinctions remain unchanged; an unacknowledged or uncertain write is
 not proof of durable closure. No representation or dataset change is
-implemented or authorized here.
+implemented or authorized by that semantic-decision gate.
 
 Once closed, the closure fact and the entire Evaluation semantic
 historical record are non-rewritable: identity, owner, Purpose,
@@ -359,9 +359,63 @@ correction/reopening, supersession, replacement/deletion/archival
 lifecycle, current/effective or winner status, multi-user concurrency,
 distributed synchronization, Assessment workflows, and Governance.
 Closure establishes no Freeze, consensus, acceptance, promotion, or
-authoritative epistemic state. Unit 5 remains UNAUTHORIZED pending a
-new independently adjudicated authorization gate using this decision;
-Units 6-9 and all other deferred work remain UNAUTHORIZED.
+authoritative epistemic state. At that semantic-decision checkpoint,
+Unit 5 remained UNAUTHORIZED pending a separate implementation entry;
+Units 6-9 and all other deferred work remained UNAUTHORIZED.
+
+Unit 5 — Evaluation closure and reload — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT5-IMPLEMENTATION-002.
+`Evaluation.formalClosure` is an optional intrinsic
+`EvaluationFormalClosure`: explicit `finished` / `definitively-ceased`
+execution disposition, `noFurtherExecution: true`, and an explicitly
+confirmed complete material-history inventory of retained localIds and
+OutcomePackage statements. Absence remains unclosed; no open Completion
+or operation status establishes closure. `closeEvaluation` validates
+accepted content and owner context, requires non-null OutcomePackage,
+and checks every declared material item against the complete retained
+history/outcomes before returning a frozen closed copy under the same
+identity and owner. Missing/unconfirmed/mismatching inventories and
+repeated closure are rejected. This is an explicit researcher
+declaration with mechanical inventory checking, not proof that unknown
+external material was never omitted; that remains an independent
+auditable retention obligation. No favorable outcome, Assessment, or
+minimum result/outcome cardinality is required.
+
+Unit 5 extends the accepted application dataset to version 2. Version 1
+remains readable and unclosed and cannot carry formalClosure; load does
+not rewrite or fabricate closure. `EvaluationClosureService` exposes
+only complete reload and explicit closure of a loaded existing identity.
+`IndexedDbEvaluationAssessmentPersistence` stores the complete versioned
+dataset, closure facts and history together in a separate IndexedDB
+database. Current stored-state validation, preservation checks and
+whole-dataset replacement share one readwrite transaction. A closed
+same-ID record must remain semantically identical after canonical
+validation, including closure and all ordered content; overwrite,
+append, reopening, owner change, or omission is rejected. Closing an
+existing record also cannot rewrite its pre-closure history. Existing
+Evaluation identities and Assessment records cannot be silently omitted;
+existing Assessment content is preserved unchanged. These are
+whole-dataset preservation checks, not Assessment workflow behavior.
+
+Closure/reload operations are serialized without UI/listener authority.
+Only observed transaction completion acknowledges a complete write;
+abort is known non-commit and unobserved completion is uncertain.
+Known non-commit preserves the authoritative pre-closure dataset;
+uncertainty blocks closure until fresh complete reload/validation.
+Explicit load failures remain distinct. Frozen reconstructed values
+isolate caller references; fresh-adapter/service IndexedDB tests prove
+exact closed-history reload, including original Plan/amendment order,
+local history/version references, adverse/incomplete material and zero
+Assessments. No frozen lower-layer persistence contract, production
+composition root, UI, Assessment creation/reconsideration, reopening,
+supersession, or Governance behavior changed.
+
+Unit 5 validation: 20 new behavior tests; focused accepted Core,
+ownership, persistence and architecture regression 12 files / 269
+tests PASS; strict TypeScript PASS; production build PASS; default
+complete suite 39 files / 663 tests PASS; diff hygiene PASS.
+Independent Unit 5 acceptance remains a separate fresh audit gate.
+Units 6-9 and all deferred work remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1414,7 +1468,8 @@ Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
 IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1.
-Units 5-9 and all deferred work
+Unit 5 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED, as bounded in
+Section 1. Units 6-9 and all deferred work
 remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
@@ -3298,7 +3353,10 @@ model — is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
 Section 1. Unit 4 — Durability repository boundary — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED,
 as bounded in Section 1.
-Units 5-9 remain unauthorized; all deferred exclusions are unchanged.
+Unit 5 — Evaluation closure and reload — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT5-IMPLEMENTATION-002, as
+bounded in Section 1. Units 6-9 remain unauthorized; all deferred
+exclusions are unchanged.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3462,8 +3520,11 @@ bounded as defined in Section 1, following
 POST-V05E-UNIT4-ACCEPTANCE-GOVERNANCE-001 (implementation
 POST-V05E-UNIT4-IMPLEMENTATION-001 under the historical
 POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001 entry). AUD-001 is
-INFORMATIONAL / RETAINED. This does not authorize Unit 5.
-Units 5-9 and all deferred work remain UNAUTHORIZED.
+INFORMATIONAL / RETAINED. That Unit 4 closure did not authorize Unit 5.
+Unit 5 — Evaluation closure and reload — is IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED under POST-V05E-UNIT5-IMPLEMENTATION-002,
+bounded as defined in Section 1; independent acceptance is not claimed.
+Units 6-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 

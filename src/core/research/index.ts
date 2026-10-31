@@ -1,4 +1,5 @@
 export {
+  closeEvaluation,
   validateAssessment,
   validateAssessmentInResearchRunContext,
   validateEvaluation,
@@ -25,6 +26,7 @@ export type {
   EvaluationCompletion,
   EvaluationExecutionHistory,
   EvaluationExecutionRecord,
+  EvaluationFormalClosure,
   EvaluationInputSet,
   EvaluationInputUse,
   EvaluationOperation,

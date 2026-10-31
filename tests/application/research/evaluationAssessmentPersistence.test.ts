@@ -229,7 +229,7 @@ describe("Evaluation/Assessment durability repository boundary", () => {
     const source = dataset();
     for (const value of [
       null, undefined, [], "encoded", {}, { ...source, format: "Other" },
-      { ...source, version: 2 }, { ...source, version: "1" },
+      { ...source, version: 3 }, { ...source, version: "1" },
       { ...source, evaluations: null }, { ...source, assessments: {} },
       { ...source, observations: [] }, { ...source, [Symbol("hidden")]: true },
     ]) expectInvalid(value);

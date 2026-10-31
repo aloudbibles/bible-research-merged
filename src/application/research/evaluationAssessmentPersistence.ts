@@ -1,5 +1,7 @@
 import {
+  validateAssessment,
   validateAssessmentInResearchRunContext,
+  validateEvaluation,
   validateEvaluationInResearchRunContext,
   validateResearchState,
 } from "../../core/research/index.js";
@@ -11,11 +13,11 @@ import type {
 } from "../../core/research/index.js";
 
 export const EVALUATION_ASSESSMENT_FORMAT = "BibleResearchEvaluationAssessment";
-export const EVALUATION_ASSESSMENT_VERSION = 1;
+export const EVALUATION_ASSESSMENT_VERSION = 2;
 
 export interface EvaluationAssessmentDataset {
   readonly format: typeof EVALUATION_ASSESSMENT_FORMAT;
-  readonly version: typeof EVALUATION_ASSESSMENT_VERSION;
+  readonly version: 1 | typeof EVALUATION_ASSESSMENT_VERSION;
   readonly evaluations: readonly Evaluation[];
   readonly assessments: readonly Assessment[];
 }
@@ -67,7 +69,8 @@ export interface EvaluationAssessmentPersistencePort {
    * complete dataset without filtering or flattening retained semantics.
    * Acknowledgment covers the whole write; known non-commit leaves the
    * acknowledged dataset intact, and uncertainty asserts neither outcome.
-   * This boundary does not determine closure/completion eligibility.
+   * Existing closed records must remain semantically identical. Old version-1
+   * data is unclosed; decoding alone never establishes owner readiness.
    */
   save(
     dataset: unknown,
@@ -85,6 +88,19 @@ export function validateEvaluationAssessmentDataset(
   if (!research.valid) {
     return { valid: false, error: `ResearchRun context is invalid: ${research.error}` };
   }
+  return validateDataset(value, research.value);
+}
+
+export function decodeEvaluationAssessmentDataset(
+  value: unknown,
+): ResearchValidationResult<EvaluationAssessmentDataset> {
+  return validateDataset(value);
+}
+
+function validateDataset(
+  value: unknown,
+  researchState?: ResearchState,
+): ResearchValidationResult<EvaluationAssessmentDataset> {
   if (
     typeof value !== "object" ||
     value === null ||
@@ -101,7 +117,7 @@ export function validateEvaluationAssessmentDataset(
     !("format" in value) ||
     !("version" in value) ||
     value.format !== EVALUATION_ASSESSMENT_FORMAT ||
-    value.version !== EVALUATION_ASSESSMENT_VERSION
+    (value.version !== 1 && value.version !== EVALUATION_ASSESSMENT_VERSION)
   ) {
     return { valid: false, error: "Unsupported EvaluationAssessmentDataset format or version." };
   }
@@ -117,7 +133,16 @@ export function validateEvaluationAssessmentDataset(
   const evaluations: Evaluation[] = [];
   const evaluationIds = new Set<string>();
   for (const candidate of value.evaluations) {
-    const result = validateEvaluationInResearchRunContext(candidate, research.value);
+    if (
+      value.version === 1 &&
+      typeof candidate === "object" && candidate !== null &&
+      Object.hasOwn(candidate, "formalClosure")
+    ) {
+      return { valid: false, error: "Version 1 cannot represent formal closure." };
+    }
+    const result = researchState === undefined
+      ? validateEvaluation(candidate)
+      : validateEvaluationInResearchRunContext(candidate, researchState);
     if (!result.valid) return result;
     if (evaluationIds.has(result.value.id)) {
       return { valid: false, error: `EvaluationAssessmentDataset contains duplicate Evaluation id "${result.value.id}".` };
@@ -129,7 +154,9 @@ export function validateEvaluationAssessmentDataset(
   const assessments: Assessment[] = [];
   const assessmentIds = new Set<string>();
   for (const candidate of value.assessments) {
-    const result = validateAssessmentInResearchRunContext(candidate, research.value);
+    const result = researchState === undefined
+      ? validateAssessment(candidate)
+      : validateAssessmentInResearchRunContext(candidate, researchState);
     if (!result.valid) return result;
     if (assessmentIds.has(result.value.id)) {
       return { valid: false, error: `EvaluationAssessmentDataset contains duplicate Assessment id "${result.value.id}".` };
@@ -142,9 +169,42 @@ export function validateEvaluationAssessmentDataset(
     valid: true,
     value: Object.freeze({
       format: EVALUATION_ASSESSMENT_FORMAT,
-      version: EVALUATION_ASSESSMENT_VERSION,
+      version: value.version,
       evaluations: Object.freeze(evaluations),
       assessments: Object.freeze(assessments),
     }),
   };
+}
+
+export function validateEvaluationAssessmentDatasetEvolution(
+  previous: unknown,
+  candidate: unknown,
+  researchState: ResearchState,
+): ResearchValidationResult<EvaluationAssessmentDataset> {
+  const before = validateEvaluationAssessmentDataset(previous, researchState);
+  if (!before.valid) return before;
+  const after = validateEvaluationAssessmentDataset(candidate, researchState);
+  if (!after.valid) return after;
+  const evaluations = new Map(after.value.evaluations.map((record) => [record.id, record]));
+  for (const record of before.value.evaluations) {
+    const next = evaluations.get(record.id);
+    if (next === undefined || next.researchRunId !== record.researchRunId) {
+      return { valid: false, error: `Acknowledged Evaluation "${record.id}" or its owner is missing/changed.` };
+    }
+    const { formalClosure: priorClosure, ...priorContent } = record;
+    const { formalClosure: nextClosure, ...nextContent } = next;
+    if (
+      (priorClosure !== undefined && JSON.stringify(record) !== JSON.stringify(next)) ||
+      (nextClosure !== undefined && JSON.stringify(priorContent) !== JSON.stringify(nextContent))
+    ) {
+      return { valid: false, error: `Evaluation "${record.id}" cannot close with rewritten history or modify closed history; use a distinct identity.` };
+    }
+  }
+  const assessments = new Map(after.value.assessments.map((record) => [record.id, record]));
+  for (const record of before.value.assessments) {
+    if (JSON.stringify(record) !== JSON.stringify(assessments.get(record.id))) {
+      return { valid: false, error: `Acknowledged Assessment "${record.id}" must be preserved unchanged.` };
+    }
+  }
+  return after;
 }

@@ -187,6 +187,22 @@ export interface Evaluation {
   readonly executionHistory: EvaluationExecutionHistory;
   readonly completion: EvaluationCompletion;
   readonly outcomePackage: OutcomePackage | null;
+  readonly formalClosure?: EvaluationFormalClosure;
+}
+
+/**
+ * Explicit closure act, not a Completion status. The declared inventory is
+ * checked against retained material; completeness beyond recorded material
+ * remains an auditable researcher obligation, not a validator inference.
+ */
+export interface EvaluationFormalClosure {
+  readonly executionDisposition: "finished" | "definitively-ceased";
+  readonly noFurtherExecution: true;
+  readonly materialHistory: {
+    readonly complete: true;
+    readonly localIds: readonly string[];
+    readonly outcomeStatements: readonly string[];
+  };
 }
 
 export interface EvaluationReference {

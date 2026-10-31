@@ -23,6 +23,7 @@ import type {
   ResearchValidationResult,
 } from "./ResearchTypes.js";
 import { validateResearchState } from "./researchValidation.js";
+import { validateEvaluationFormalClosure } from "./evaluationFormalClosure.js";
 
 const EVALUATION_KEYS = [
   "id",
@@ -652,12 +653,18 @@ function validateExecutionHistory(
  * owning ResearchRun, TargetSet, or InputSet references, and keeps status
  * strings open without relating plan, execution, completion, and outcome.
  * Retained execution-history localIds and references are resolved only
- * within the same Evaluation.
+ * within the same Evaluation. If present, formalClosure must retain an
+ * explicit cessation declaration and matching material inventory; validation
+ * does not create closure or certify unrecorded material completeness.
  */
 export function validateEvaluation(
   value: unknown,
 ): ResearchValidationResult<Evaluation> {
-  if (!isRecord(value) || !hasExactKeys(value, EVALUATION_KEYS)) {
+  if (
+    !isRecord(value) ||
+    !hasExactKeys(value, Object.hasOwn(value, "formalClosure")
+      ? [...EVALUATION_KEYS, "formalClosure"] : EVALUATION_KEYS)
+  ) {
     return invalid("Evaluation must contain exactly the Evaluation fields.");
   }
   const { id, researchRunId } = value;
@@ -708,6 +715,13 @@ export function validateEvaluation(
     validateOutcomePackage,
   );
   if (!outcomePackage.valid) return invalid(outcomePackage.error);
+  const closure = Object.hasOwn(value, "formalClosure")
+    ? validateEvaluationFormalClosure(value.formalClosure, {
+        executionHistory: executionHistory.value,
+        outcomePackage: outcomePackage.value,
+      })
+    : null;
+  if (closure !== null && !closure.valid) return invalid(closure.error);
 
   return {
     valid: true,
@@ -724,6 +738,7 @@ export function validateEvaluation(
       executionHistory: executionHistory.value,
       completion: completion.value,
       outcomePackage: outcomePackage.value,
+      ...(closure !== null && closure.valid ? { formalClosure: closure.value } : {}),
     }),
   };
 }
@@ -836,4 +851,22 @@ export function validateAssessmentInResearchRunContext(
   const assessment = validateAssessment(value);
   if (!assessment.valid) return assessment;
   return resolveOwner(assessment.value, researchState, "Assessment");
+}
+
+export function closeEvaluation(
+  value: unknown,
+  declaration: unknown,
+  researchState: ResearchState,
+): ResearchValidationResult<Evaluation> {
+  const evaluation = validateEvaluationInResearchRunContext(value, researchState);
+  if (!evaluation.valid) return evaluation;
+  if (evaluation.value.formalClosure !== undefined) {
+    return invalid("Evaluation is already formally closed; its history cannot be rewritten.");
+  }
+  const closure = validateEvaluationFormalClosure(declaration, evaluation.value);
+  if (!closure.valid) return closure;
+  return {
+    valid: true,
+    value: Object.freeze({ ...evaluation.value, formalClosure: closure.value }),
+  };
 }
