@@ -1,4 +1,10 @@
 export {
+  validateAssessment,
+  validateAssessmentInResearchRunContext,
+  validateEvaluation,
+  validateEvaluationInResearchRunContext,
+} from "./evaluationAssessmentValidation.js";
+export {
   createEmptyResearchState,
   researchAnchorsEquivalent,
   validateObservation,
