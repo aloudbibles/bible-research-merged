@@ -228,7 +228,8 @@ history, provenance/lineage ontology, or Compiler/Claim semantics. If
 the Unit 4 contract cannot be defined without one of these decisions or
 without changing a frozen lower-layer contract, implementation must
 stop for separate authorization.
-Unit 4 is now IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED by
+At its implementation checkpoint, Unit 4 was IMPLEMENTED / NOT YET
+INDEPENDENTLY ACCEPTED by
 POST-V05E-UNIT4-IMPLEMENTATION-001. The application-layer
 `src/application/research/evaluationAssessmentPersistence.ts` defines
 `EvaluationAssessmentDataset` with format
@@ -260,7 +261,22 @@ Its 25 focused boundary tests passed; affected Core/application and
 frozen persistence/architecture regressions passed (10 files / 235
 tests), strict TypeScript and production build passed, and the default
 complete suite passed (38 files / 643 tests). Independent Unit 4 audit
-remains a separate gate; implementation does not establish acceptance.
+remained a separate gate; implementation did not establish acceptance.
+
+Unit 4 is IMPLEMENTED / INDEPENDENTLY ACCEPTED by governance closure
+POST-V05E-UNIT4-ACCEPTANCE-GOVERNANCE-001. Its implementation was sealed
+by POST-V05E-UNIT4-IMPLEMENTATION-001 at checkpoint
+c3f0423d248c5c75cbe79a8bbfa935e4be08180f, whose sole parent is the
+authorization checkpoint 0bc59083bc120de2376d1addf790af05425bedb3. The
+independent POST-V05E-UNIT4-INDEPENDENT-AUDIT-001 audited that exact
+checkpoint and returned ACCEPT with 0 BLOCKING / 0 NON-BLOCKING /
+1 INFORMATIONAL findings. POST-V05E-UNIT4-AUD-001 (evidence-package
+authority excerpt selection; not an implementation defect or acceptance
+blocker) is INFORMATIONAL / RETAINED and not remediated. No unresolved
+Unit 4 blocking finding remains. This governance closure changes no
+implementation, repeats no technical audit, and does not authorize
+Unit 5 Evaluation closure and reload or any later-unit or deferred
+work. Unit 5 requires a separate authorization/entry decision.
 Units 5-9 remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
@@ -1313,7 +1329,7 @@ remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
 Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
 IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is IMPLEMENTED /
-NOT YET INDEPENDENTLY ACCEPTED, as bounded in Section 1.
+INDEPENDENTLY ACCEPTED, as bounded in Section 1.
 Units 5-9 and all deferred work
 remain unauthorized.
 
@@ -3196,7 +3212,7 @@ INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
 as defined in Section 1 above. Unit 3 — Retained Evaluation history
 model — is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
 Section 1. Unit 4 — Durability repository boundary — is IMPLEMENTED /
-NOT YET INDEPENDENTLY ACCEPTED,
+INDEPENDENTLY ACCEPTED,
 as bounded in Section 1.
 Units 5-9 remain unauthorized; all deferred exclusions are unchanged.
 
@@ -3357,11 +3373,12 @@ INDEPENDENTLY ACCEPTED, bounded as defined in Section 1, following
 POST-V05E-UNIT3-ACCEPTANCE-GOVERNANCE-001. AUD-001 is REMEDIATED /
 INDEPENDENTLY ACCEPTED; AUD-002 is INFORMATIONAL / RETAINED.
 Unit 4 — Durability repository boundary — is IMPLEMENTED /
-NOT YET INDEPENDENTLY ACCEPTED,
+INDEPENDENTLY ACCEPTED,
 bounded as defined in Section 1, following
+POST-V05E-UNIT4-ACCEPTANCE-GOVERNANCE-001 (implementation
 POST-V05E-UNIT4-IMPLEMENTATION-001 under the historical
-POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001 entry; this does not authorize
-Unit 5.
+POST-V05E-UNIT4-AUTHORIZATION-GOVERNANCE-001 entry). AUD-001 is
+INFORMATIONAL / RETAINED. This does not authorize Unit 5.
 Units 5-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
