@@ -8,6 +8,7 @@ import {
 } from "react";
 import { ArrowLeftRight, Link2 } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
+import type { ResearchHistoryReadCapability } from "./application/research/ResearchHistoryReadService.js";
 import type { ResearchService } from "./application/research/ResearchService.js";
 import {
   createHistoryTimeline,
@@ -317,11 +318,13 @@ export default function App({
   repository,
   historyPersistence,
   researchService,
+  historyRead,
   evidenceCapability,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
   readonly researchService: ResearchService;
+  readonly historyRead?: ResearchHistoryReadCapability;
   readonly evidenceCapability?: EvidenceWorkbenchCapability;
 }) {
   const [startup, setStartup] = useState<StartupState>("loading");
@@ -903,6 +906,7 @@ export default function App({
     <>
       <ResearchWorkbench
         researchService={researchService}
+        historyRead={historyRead}
         leftPosition={{
           workCode:
             leftPane.validationError === null ? leftPane.workCode : null,

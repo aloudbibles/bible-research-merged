@@ -12,3 +12,11 @@ export type {
   ResearchPersistencePort,
   ResearchSaveResult,
 } from "./researchPersistence.js";
+export {
+  ResearchHistoryReadService,
+  type ResearchHistoryLoadFailure,
+  type ResearchHistoryReadCapability,
+  type ResearchHistoryReadResult,
+  type ResearchHistoryReadSnapshot,
+  type ResearchHistoryReadView,
+} from "./ResearchHistoryReadService.js";

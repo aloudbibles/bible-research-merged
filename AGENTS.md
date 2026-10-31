@@ -443,7 +443,7 @@ PASS; default complete suite 40 files / 680 tests PASS; diff hygiene
 PASS. Its completed independent audit returned ACCEPT with 0 BLOCKING
 findings; POST-V05E-UNIT6-AUD-001 remains NON-BLOCKING / DEFERRED.
 
-Unit 7 — Assessment reconsideration — is IMPLEMENTED / NOT YET
+Unit 7 — Assessment reconsideration — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001.
 Optional ordered `Assessment.reconsiders` retains explicit later-to-prior
 Assessment identities; absence establishes no relation. References must
@@ -467,7 +467,23 @@ Unit 7 validation: 26 new tests; focused Core, completion, closure,
 shared persistence and architecture regressions 10 files / 197 tests
 PASS; strict TypeScript, production build, default full suite
 (41 files / 706 tests) and diff hygiene PASS.
-Units 8–9 and all deferred work remain UNAUTHORIZED.
+
+Unit 8 — Focused integration / read exposure — is IMPLEMENTED / NOT
+YET INDEPENDENTLY ACCEPTED under POST-V05E-UNIT8-IMPLEMENTATION-001.
+The production seam is the existing browser composition root in
+`src/main.tsx`: it constructs `ResearchHistoryReadService` over the
+accepted `IndexedDbEvaluationAssessmentPersistence` and injects that
+read capability into `App` / `ResearchWorkbench`. The service reloads
+the shared complete Evaluation/Assessment dataset against the current
+ResearchRun context and exposes retained Evaluation identity, owner,
+formal-closure distinction, retained history, and OutcomePackage, plus
+Assessment identity, owner, Subject, EvaluationBasis,
+EpistemicStatement, BoundarySet, MaterialUnresolvedSet, completion, and
+explicit reconsideration references. It does not close, complete,
+reconsider, rank, or select a current Assessment, and it adds no second
+store. Malformed, unsupported, unavailable, and read-failure loads
+remain distinct from empty success. Returned validated records stay
+frozen. Unit 9 and all deferred work remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1522,9 +1538,10 @@ INDEPENDENTLY ACCEPTED, as bounded in Section 1. Unit 4 is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, as bounded in Section 1.
 Unit 5 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
 Section 1. Unit 6 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as
-bounded in Section 1. Unit 7 is IMPLEMENTED / NOT YET INDEPENDENTLY
-ACCEPTED, as bounded in Section 1. Units 8–9 and all deferred work
-remain unauthorized.
+bounded in Section 1. Unit 7 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, as bounded in
+Section 1. Unit 8 is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED,
+as bounded in Section 1. Unit 9 and all deferred work remain
+unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3413,10 +3430,12 @@ bba10cf4e45a467f98561d04827baeeecf832aeb, as bounded in Section 1.
 Unit 6 — Assessment completion, durable history, and reload — is
 IMPLEMENTED / INDEPENDENTLY ACCEPTED under
 POST-V05E-UNIT6-IMPLEMENTATION-001, as bounded in Section 1.
-Unit 7 — Assessment reconsideration — is IMPLEMENTED / NOT YET
+Unit 7 — Assessment reconsideration — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001.
-Units 8–9
-remain unauthorized; all deferred exclusions are unchanged.
+Unit 8 — Focused integration / read exposure — is IMPLEMENTED /
+NOT YET INDEPENDENTLY ACCEPTED under
+POST-V05E-UNIT8-IMPLEMENTATION-001. Unit 9 remains unauthorized;
+all deferred exclusions are unchanged.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3588,10 +3607,12 @@ Section 1. Unit 6 — Assessment completion, durable history, and reload —
 is IMPLEMENTED / INDEPENDENTLY ACCEPTED under
 POST-V05E-UNIT6-IMPLEMENTATION-001, bounded as defined in Section 1;
 POST-V05E-UNIT6-AUD-001 remains NON-BLOCKING / DEFERRED.
-Unit 7 — Assessment reconsideration — is IMPLEMENTED / NOT YET
+Unit 7 — Assessment reconsideration — is IMPLEMENTED /
 INDEPENDENTLY ACCEPTED under POST-V05E-UNIT7-IMPLEMENTATION-001,
-bounded as defined in Section 1. Units 8–9 and all deferred work
-remain UNAUTHORIZED.
+bounded as defined in Section 1. Unit 8 — Focused integration /
+read exposure — is IMPLEMENTED / NOT YET INDEPENDENTLY ACCEPTED
+under POST-V05E-UNIT8-IMPLEMENTATION-001, bounded as defined in
+Section 1. Unit 9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 

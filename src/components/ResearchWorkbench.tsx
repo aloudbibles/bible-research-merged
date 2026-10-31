@@ -1,4 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import type {
+  ResearchHistoryReadCapability,
+  ResearchHistoryReadView,
+} from "../application/research/ResearchHistoryReadService.js";
 import type { ResearchService } from "../application/research/ResearchService.js";
 import type { ResearchAnchor } from "../core/research/ResearchTypes.js";
 import type { ResearchServiceSnapshot } from "../application/research/ResearchService.js";
@@ -13,6 +17,7 @@ interface ResearchWorkbenchProps {
   readonly researchService: ResearchService;
   readonly leftPosition: ScripturePosition;
   readonly rightPosition: ScripturePosition;
+  readonly historyRead?: ResearchHistoryReadCapability;
 }
 
 const LOAD_OUTCOME_LABELS = {
@@ -25,11 +30,17 @@ export function ResearchWorkbench({
   researchService,
   leftPosition,
   rightPosition,
+  historyRead,
 }: ResearchWorkbenchProps) {
   const snapshot = useSyncExternalStore(
     researchService.subscribe,
     researchService.getSnapshot,
     researchService.getSnapshot,
+  );
+  const history = useSyncExternalStore(
+    historyRead?.subscribe ?? subscribeNothing,
+    historyRead?.getSnapshot ?? emptyHistoryView,
+    historyRead?.getSnapshot ?? emptyHistoryView,
   );
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -43,6 +54,11 @@ export function ResearchWorkbench({
   useEffect(() => {
     void researchService.hydrate();
   }, [researchService]);
+
+  useEffect(() => {
+    if (!historyRead || snapshot.status !== "ready") return;
+    void historyRead.reload(snapshot.state);
+  }, [historyRead, snapshot]);
 
   if (snapshot.status === "loading") {
     return (
@@ -178,6 +194,7 @@ export function ResearchWorkbench({
         </div>
       )}
       {notice && <p role="status">{notice}</p>}
+      {historyRead && <ResearchHistoryReadPanel history={history} />}
 
       <div aria-label="ResearchRuns">
         <h4>ResearchRuns</h4>
@@ -302,4 +319,107 @@ function formatAnchor(anchor: ResearchAnchor): string {
 
 function anchorKey(anchor: ResearchAnchor): string {
   return `${anchor.workCode}:${anchor.bookNumber}:${anchor.chapterNumber}:${anchor.verseNumber ?? ""}:${anchor.endVerseNumber ?? ""}`;
+}
+
+function subscribeNothing(): () => void {
+  return () => undefined;
+}
+
+const EMPTY_HISTORY_VIEW: ResearchHistoryReadView = Object.freeze({
+  status: "not-ready",
+  error: null,
+  evaluations: Object.freeze([]),
+  assessments: Object.freeze([]),
+});
+
+function emptyHistoryView(): ResearchHistoryReadView {
+  return EMPTY_HISTORY_VIEW;
+}
+
+function ResearchHistoryReadPanel({
+  history,
+}: {
+  readonly history: ResearchHistoryReadView;
+}) {
+  return (
+    <section aria-label="Retained Evaluation and Assessment history">
+      <h4>Retained Evaluation and Assessment history</h4>
+      {history.status === "not-ready" && (
+        <p role="status">Research history is not ready.</p>
+      )}
+      {history.status === "failed" && (
+        <p role="alert">
+          Research history is not ready ({history.outcome}): {history.error}
+        </p>
+      )}
+      {history.status === "ready" && (
+        <>
+          <div aria-label="Retained Evaluations">
+            {history.evaluations.length === 0 && (
+              <p>No retained Evaluations.</p>
+            )}
+            {history.evaluations.map((evaluation) => (
+              <article key={evaluation.id} aria-label={`Evaluation ${evaluation.id}`}>
+                <p>Evaluation {evaluation.id}</p>
+                <p>Owner {evaluation.researchRunId}</p>
+                <p>
+                  {evaluation.formalClosure === undefined
+                    ? "Not formally closed"
+                    : `Formally closed: ${evaluation.formalClosure.executionDisposition}`}
+                </p>
+                <p>
+                  OutcomePackage{" "}
+                  {evaluation.outcomePackage === null
+                    ? "absent"
+                    : evaluation.outcomePackage.outcomes
+                        .map((outcome) => outcome.statement)
+                        .join(" | ")}
+                </p>
+                <p>Retained operations {evaluation.executionHistory.operations.length}</p>
+              </article>
+            ))}
+          </div>
+          <div aria-label="Retained Assessments">
+            {history.assessments.length === 0 && (
+              <p>No retained Assessments.</p>
+            )}
+            {history.assessments.map((assessment) => (
+              <article key={assessment.id} aria-label={`Assessment ${assessment.id}`}>
+                <p>Assessment {assessment.id}</p>
+                <p>Owner {assessment.researchRunId}</p>
+                <p>
+                  {assessment.completion === undefined
+                    ? "Not completed"
+                    : "Completed"}
+                </p>
+                <p>
+                  Subject{" "}
+                  {assessment.subject.references
+                    .map((reference) => `${reference.kind}:${reference.id}`)
+                    .join(", ") || "none"}
+                </p>
+                <p>
+                  EvaluationBasis{" "}
+                  {assessment.evaluationBasis.evaluations
+                    .map((reference) => reference.evaluationId)
+                    .join(", ")}
+                </p>
+                <p>EpistemicStatement {assessment.epistemicStatement.statement}</p>
+                <p>BoundarySet {assessment.boundarySet.items.join(" | ")}</p>
+                <p>
+                  MaterialUnresolvedSet{" "}
+                  {assessment.materialUnresolvedSet.items.join(" | ")}
+                </p>
+                <p>
+                  {assessment.reconsiders === undefined
+                    ? "No reconsideration relation"
+                    : `Reconsiders ${assessment.reconsiders.join(", ") || "none"}`}
+                </p>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
 }

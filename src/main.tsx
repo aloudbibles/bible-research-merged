@@ -22,7 +22,9 @@ import {
 import { IndexedDbHistoryPersistence } from "./platform/browser/IndexedDbHistoryPersistence.js";
 import type { HistoryPersistencePort } from "./application/comparison-history/historyPersistence.js";
 import { ResearchService } from "./application/research/ResearchService.js";
+import { ResearchHistoryReadService } from "./application/research/ResearchHistoryReadService.js";
 import { IndexedDbResearchPersistence } from "./platform/browser/IndexedDbResearchPersistence.js";
+import { IndexedDbEvaluationAssessmentPersistence } from "./platform/browser/IndexedDbEvaluationAssessmentPersistence.js";
 import { IndexedDbEvidencePersistence } from "./platform/browser/IndexedDbEvidencePersistence.js";
 import { EvidenceWorkbenchService } from "./application/evidence/EvidenceWorkbenchService.js";
 import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
@@ -42,6 +44,7 @@ function BrowserApplication() {
   const storeRef = useRef<BibleDirectoryStore | null>(null);
   const historyPersistenceRef = useRef<HistoryPersistencePort | null>(null);
   const researchServiceRef = useRef<ResearchService | null>(null);
+  const historyReadRef = useRef<ResearchHistoryReadService | null>(null);
   const evidenceServiceRef = useRef<EvidenceWorkbenchService | null>(null);
   const restoreStartedRef = useRef(false);
   if (!storeRef.current) {
@@ -59,6 +62,12 @@ function BrowserApplication() {
     );
   }
   const researchService = researchServiceRef.current;
+  if (!historyReadRef.current) {
+    historyReadRef.current = new ResearchHistoryReadService(
+      new IndexedDbEvaluationAssessmentPersistence(),
+    );
+  }
+  const historyRead = historyReadRef.current;
   if (!evidenceServiceRef.current) {
     evidenceServiceRef.current = new EvidenceWorkbenchService(
       researchService,
@@ -201,6 +210,7 @@ function BrowserApplication() {
         repository={runtime.repository}
         historyPersistence={historyPersistence}
         researchService={researchService}
+        historyRead={historyRead}
         evidenceCapability={evidenceService}
       />
     );
@@ -222,6 +232,7 @@ function BrowserApplication() {
       <aside>
         <ResearchWorkbench
           researchService={researchService}
+          historyRead={historyRead}
           leftPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
           rightPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
         />

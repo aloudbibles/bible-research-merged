@@ -12,11 +12,20 @@ import {
   ResearchService,
 } from "../../src/application/research/ResearchService.js";
 import type {
+  ResearchHistoryReadCapability,
+  ResearchHistoryReadResult,
+  ResearchHistoryReadView,
+} from "../../src/application/research/ResearchHistoryReadService.js";
+import type {
   ResearchLoadResult,
   ResearchPersistencePort,
   ResearchSaveResult,
 } from "../../src/application/research/researchPersistence.js";
-import type { ResearchState } from "../../src/core/research/index.js";
+import type {
+  Assessment,
+  Evaluation,
+  ResearchState,
+} from "../../src/core/research/index.js";
 import { ResearchWorkbench } from "../../src/components/ResearchWorkbench.js";
 
 class UiResearchPersistence implements ResearchPersistencePort {
@@ -48,11 +57,13 @@ function renderWorkbench(
     let counter = 0;
     return () => `generated-${++counter}`;
   })(),
+  historyRead?: ResearchHistoryReadCapability,
 ) {
   const service = new ResearchService(persistence, createId);
   render(
     <ResearchWorkbench
       researchService={service}
+      historyRead={historyRead}
       leftPosition={{
         workCode: "LEFT-WORK",
         bookNumber: 43,
@@ -66,6 +77,36 @@ function renderWorkbench(
     />,
   );
   return { persistence, service };
+}
+
+class FixedHistoryRead implements ResearchHistoryReadCapability {
+  readonly reloads: ResearchState[] = [];
+  readonly view: ResearchHistoryReadView;
+
+  constructor(view: ResearchHistoryReadView) {
+    this.view = view;
+  }
+
+  subscribe = (): (() => void) => {
+    return () => undefined;
+  };
+
+  getSnapshot = (): ResearchHistoryReadView => this.view;
+
+  async reload(context: ResearchState): Promise<ResearchHistoryReadResult> {
+    this.reloads.push(context);
+    return this.view.status === "failed"
+      ? { status: this.view.outcome ?? "read-failure", error: this.view.error ?? "" }
+      : {
+          status: "loaded",
+          dataset: {
+            format: "BibleResearchEvaluationAssessment",
+            version: 2,
+            evaluations: this.view.evaluations,
+            assessments: this.view.assessments,
+          },
+        };
+  }
 }
 
 describe("ResearchWorkbench", () => {
@@ -144,6 +185,110 @@ describe("ResearchWorkbench", () => {
     expect(persistence.saves).toHaveLength(1);
     expect(persistence.durable?.observations).toHaveLength(0);
     expect(screen.getByLabelText("Observation content")).toHaveValue(" \t\n");
+  });
+
+  it("exposes retained Evaluation and Assessment distinctions without inferring a current Assessment", async () => {
+    const evaluation: Evaluation = {
+      id: "evaluation-closed",
+      researchRunId: "run-a",
+      purpose: { statement: "Purpose." },
+      targetSet: { targets: [] },
+      scope: { statement: "Scope." },
+      inputSet: { inputs: [] },
+      plan: null,
+      planAmendments: [],
+      executionRecord: null,
+      executionHistory: {
+        operations: [
+          {
+            kind: "researcher-operation",
+            localId: "operation",
+            description: "Retained operation.",
+            planning: { status: "planned" },
+            execution: { status: "executed", details: "Retained." },
+          },
+        ],
+        results: [],
+        ambiguities: [],
+        stops: [],
+      },
+      completion: { status: "incomplete" },
+      outcomePackage: { outcomes: [{ statement: "Retained outcome." }] },
+      formalClosure: {
+        executionDisposition: "finished",
+        noFurtherExecution: true,
+        materialHistory: {
+          complete: true,
+          localIds: ["operation"],
+          outcomeStatements: ["Retained outcome."],
+        },
+      },
+    };
+    const { formalClosure: _closed, ...openEvaluation } = {
+      ...evaluation,
+      id: "evaluation-open",
+    };
+    const prior: Assessment = {
+      id: "assessment-prior",
+      researchRunId: "run-b",
+      subject: { references: [{ kind: "subject", id: "shared" }] },
+      evaluationBasis: { evaluations: [{ evaluationId: evaluation.id }] },
+      epistemicStatement: { statement: "Prior statement." },
+      boundarySet: { kind: "boundary-set", items: ["Boundary retained."] },
+      materialUnresolvedSet: {
+        kind: "material-unresolved-set",
+        items: ["Unresolved retained."],
+      },
+      completion: { status: "completed" },
+    };
+    const later: Assessment = {
+      ...prior,
+      id: "assessment-later",
+      epistemicStatement: { statement: "Later statement." },
+      reconsiders: ["assessment-prior"],
+    };
+    const history = new FixedHistoryRead({
+      status: "ready",
+      error: null,
+      evaluations: [evaluation, openEvaluation],
+      assessments: [prior, later],
+    });
+    renderWorkbench(new UiResearchPersistence(), () => "generated-1", history);
+    await screen.findByText("No persisted Research dataset was found.");
+    expect(history.reloads).toHaveLength(1);
+    expect(screen.getByText("Formally closed: finished")).toBeInTheDocument();
+    expect(screen.getByText("Not formally closed")).toBeInTheDocument();
+    expect(screen.getAllByText("OutcomePackage Retained outcome.")).toHaveLength(2);
+    expect(screen.getAllByText("Retained operations 1")).toHaveLength(2);
+    expect(screen.getAllByText("Completed")).toHaveLength(2);
+    expect(screen.getAllByText("EvaluationBasis evaluation-closed")).toHaveLength(2);
+    expect(screen.getAllByText("BoundarySet Boundary retained.")).toHaveLength(2);
+    expect(
+      screen.getAllByText("MaterialUnresolvedSet Unresolved retained."),
+    ).toHaveLength(2);
+    expect(screen.getByText("Reconsiders assessment-prior")).toBeInTheDocument();
+    expect(screen.getByText("No reconsideration relation")).toBeInTheDocument();
+    expect(screen.queryByText(/current Assessment/i)).not.toBeInTheDocument();
+  });
+
+  it("reports a failed research-history load instead of empty success", async () => {
+    renderWorkbench(
+      new UiResearchPersistence(),
+      () => "generated-1",
+      new FixedHistoryRead({
+        status: "failed",
+        outcome: "malformed-or-invalid",
+        error: "dataset is malformed",
+        evaluations: [],
+        assessments: [],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "Research history is not ready (malformed-or-invalid): dataset is malformed",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No retained Evaluations.")).not.toBeInTheDocument();
   });
 
   it("reports known write failure and retries the same proposal explicitly", async () => {
