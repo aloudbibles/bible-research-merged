@@ -110,8 +110,13 @@ NON-BLOCKING FINDINGS. POST-V05E-UNIT1-AUD-001 remains
 NON-BLOCKING / RETAINED; its direct shared-Evaluation-reference proof
 gap is not an implementation blocker and is not Unit 2 scope.
 
-Unit 2 — Validation and ownership invariants — implementation entry is
-authorized only through a separate implementation prompt. Unit 2 is
+Unit 2 — Validation and ownership invariants — is IMPLEMENTED /
+INDEPENDENTLY ACCEPTED at implementation checkpoint
+089e3efe83c5ee7723d55959651156cb5d9c333f, by independent audit
+POST-V05E-UNIT2-INDEPENDENT-AUDIT-001: ACCEPT, with 0 blocking findings
+and 2 retained non-blocking observations (unchanged SQLite test timeout
+on the first full-suite attempt; audit sequencing deviation). These
+observations do not authorize remediation here. Unit 2 remains
 limited to structural validation of the accepted Evaluation and
 Assessment representations and ownership checks against a supplied
 complete ResearchRun context. Individual-record validation must remain
@@ -1178,9 +1183,9 @@ Evidence Compiler implementation, ResearchClaim implementation, Keyword
 Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
-Unit 2 implementation entry are recorded in Section 1 above; Unit 2 is
-IMPLEMENTATION ENTRY AUTHORIZED only through a separate implementation
-prompt. Units 3-9 and all deferred work remain unauthorized.
+Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
+IMPLEMENTED / INDEPENDENTLY ACCEPTED. Units 3-9 and all deferred work
+remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3054,10 +3059,11 @@ PHASE DEFINITION ADOPTED WITH PC-1 / PC-2
 
 Unit 1 is INDEPENDENTLY ACCEPTED with audit disposition PASS WITH
 NON-BLOCKING FINDINGS; POST-V05E-UNIT1-AUD-001 remains
-NON-BLOCKING / RETAINED. This governance checkpoint authorizes only
-the separate Unit 2 implementation entry, bounded to Validation and
-ownership invariants as defined in Section 1 above. Unit 2 is not
-implemented here. Units 3-9 remain unauthorized.
+NON-BLOCKING / RETAINED. The earlier implementation-entry governance
+checkpoint authorized only the separate Unit 2 implementation entry
+and did not implement Unit 2. Unit 2 is now IMPLEMENTED /
+INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
+as defined in Section 1 above. Units 3-9 remain unauthorized.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3209,9 +3215,9 @@ NON-BLOCKING) are preserved and not closed by the freeze.
 The Post-Evidence Evaluation + Assessment Foundation phase definition
 is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
 are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
-adopted. Unit 2 is IMPLEMENTATION ENTRY AUTHORIZED only through a
-separate implementation prompt, bounded to Validation and ownership
-invariants as defined in Section 1 above. Units 3-9 remain UNAUTHORIZED.
+adopted. Unit 2 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, bounded to
+Validation and ownership invariants as defined in Section 1 above.
+Units 3-9 remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 
