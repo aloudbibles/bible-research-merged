@@ -130,11 +130,31 @@ enums, closure transitions, or plan-amendment append enforcement.
 Preserve independent identities, variable EvaluationBasis
 cardinality, and the distinctions among Evaluation, Assessment,
 Observation, Evidence, TransformResult / RelationResult, and
-Governance. No persistence, repository, schema, API, service, UI,
-closure/reload, Assessment creation, reconsideration, Transform,
-Governance, or other Unit 3-9 behavior is authorized.
+Governance. Unit 2 authorizes no persistence, repository, schema, API,
+service, UI, closure/reload, Assessment creation, reconsideration,
+Transform, Governance, or other Unit 3-9 behavior.
 
-Units 3-9 remain unauthorized.
+Unit 3 — Retained Evaluation history model — is AUTHORIZED FOR
+IMPLEMENTATION ENTRY by POST-V05E-UNIT3-AUTHORIZATION-GOVERNANCE-001,
+following Unit 2 acceptance/governance closure at
+06a8a423cd643253cb194f4a2a3ba9610506cc46. Its adopted boundary is to
+represent Plan, amendments, execution records, material results,
+ambiguity/stops, and definition/version references as durable
+subordinate Evaluation history. Preserve D9-C: Evaluation-local stable
+addressability does not itself promote subordinate records into global
+top-level entities. Preserve PC-1 original Plan/amendment and
+execution/completion distinctions and PC-2 researcher judgment versus
+qualified deterministic result separation. This is a retained-history
+representation boundary, not authorization of Unit 4 durability
+repository contracts, persistence technology/schema, Unit 5
+closure/reload behavior, or Unit 6-9 behavior. Frozen lower semantics,
+D4 qualification requirements, and all deferred exclusions remain
+unchanged.
+
+Unit 3 is NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. This governance
+gate performs no implementation; execution requires a new implementation
+prompt chained to its governance checkpoint.
+Units 4-9 remain UNAUTHORIZED.
 
 Deferred: full Transform/Relation/Composition engines and catalogs;
 SequenceReversal, RoleCorrespondence, PivotRelation, and
@@ -1184,8 +1204,10 @@ Concordance, Hebrew/L1/L2 persistence, or cloud/multi-device
 synchronization. V0.6-A and Scripture Evidence Compiler implementation
 remain NOT AUTHORIZED. The adopted post-V0.5-E phase and its bounded
 Unit 2 acceptance are recorded in Section 1 above; Unit 2 is
-IMPLEMENTED / INDEPENDENTLY ACCEPTED. Units 3-9 and all deferred work
-remain unauthorized.
+IMPLEMENTED / INDEPENDENTLY ACCEPTED. Unit 3 is AUTHORIZED FOR
+IMPLEMENTATION ENTRY only, as bounded in Section 1; it is NOT
+IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. Units 4-9 and all deferred
+work remain unauthorized.
 
 The workbench is an offline-first application for Scripture reading,
 parallel comparison, canonical chapter navigation, candidate
@@ -3063,7 +3085,10 @@ NON-BLOCKING / RETAINED. The earlier implementation-entry governance
 checkpoint authorized only the separate Unit 2 implementation entry
 and did not implement Unit 2. Unit 2 is now IMPLEMENTED /
 INDEPENDENTLY ACCEPTED, bounded to Validation and ownership invariants
-as defined in Section 1 above. Units 3-9 remain unauthorized.
+as defined in Section 1 above. Unit 3 — Retained Evaluation history
+model — is AUTHORIZED FOR IMPLEMENTATION ENTRY only, as bounded in
+Section 1; it is NOT IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED.
+Units 4-9 remain unauthorized; all deferred exclusions are unchanged.
 
 V0.5-E phase definition:
 0.1.0 FROZEN
@@ -3217,7 +3242,11 @@ is ADOPTED WITH PC-1 / PC-2: Units 1-9 are phase boundaries, AC-P1-P15
 are adopted (AC-P3 as corrected by PC-1), and Pressure Cases 1-18 are
 adopted. Unit 2 is IMPLEMENTED / INDEPENDENTLY ACCEPTED, bounded to
 Validation and ownership invariants as defined in Section 1 above.
-Units 3-9 remain UNAUTHORIZED.
+Unit 3 — Retained Evaluation history model — is AUTHORIZED FOR
+IMPLEMENTATION ENTRY only, bounded as defined in Section 1; it is NOT
+IMPLEMENTED / NOT INDEPENDENTLY ACCEPTED. Execution requires a new
+implementation prompt chained to the Unit 3 governance checkpoint.
+Units 4-9 and all deferred work remain UNAUTHORIZED.
 V0.6-A and Scripture Evidence Compiler
 implementation remain NOT AUTHORIZED.
 
