@@ -15,3 +15,42 @@ VS Code-ready Vite + React + TypeScript prototype for scripture comparison.
 The reusable comparator lives in `src/core/deep-delta/`. Bible-domain modules may depend on DeepDelta, but DeepDelta must not import Scripture, Mapping, Evidence, or other Bible-domain modules.
 
 Run `npm test` for comparator tests and `npm run check` for build + tests.
+
+## FP-MVP-01: Fingerprint comparison
+`src/core/fingerprint/fingerprintCompare.ts` is a pure TypeScript core API.
+Fingerprint Schema V0.1 is a derived product representation, not MICRO,
+FUNCTIONAL, MACRO, Blind Paragraph Analysis V2.1, or theological interpretation.
+`compareFingerprintRepresentations(left, right)` accepts two Raw Representations
+and returns `{ valid: true, value: report }` or `{ valid: false, error }`.
+Validation requires primary Representations, 3-10 Steps, all schema/provenance
+fields as non-empty strings, unique Step ids, and START on the first Step.
+
+Normalization uses the unchanged reference Map V0.1 at runtime. Raw terminology
+and provenance remain unchanged in separate immutable report snapshots:
+- `MAPPED`: a known map entry, including canonical self-mappings.
+- `IDENTITY_FALLBACK`: an unmapped value compares as its exact Raw string.
+- `UNRESOLVED`: an explicitly documented conflict endpoint, retaining its Raw value and reason.
+- `MISSING`: absent, null, empty or whitespace-only input; never a field match.
+
+Profiles compare actorRole, action, target, stateChange and relationToPrevious
+independently as MATCH, DIFFERENT, UNRESOLVED or MISSING. Distinct endpoints of
+the two frozen conflicts remain UNRESOLVED; identical endpoints can MATCH,
+as in the reference, without changing their normalization state.
+Only MATCH counts: 5/5 VERY_STRONG_CANDIDATE, 4/5 STRONG_CANDIDATE,
+3/5 CANDIDATE, otherwise NO_AUTOMATIC_STEP_CANDIDATE. These are temporary
+calibration labels, not confidence, ranking, or a correct interpretation.
+
+Reports include both Raw Representations, normalized values/states, per-field
+profiles, unresolved fields, positional Step pairs, unpaired Step ids, and the
+shared ordered normalized stateChange prefix. No missing values match in a prefix.
+There is no inversion determination, semantic alignment, persistence, UI,
+AI/API, embeddings, global score, multi-resolution, or MACULA/SVO dependency.
+Human review against Scripture is still required.
+
+Run `npm test -- tests/core/fingerprint/fingerprintCompare.test.ts`.
+The six fixtures are byte-exact copies from `fp_mvp01_reference_package.zip`,
+whose provenance is TRANSCRIBED_FROM_CONVERSATION_RAW, not a Grok sandbox export.
+Fixture/map SHA256 checks and the six pairwise profiles lock the reference behavior.
+Scoped Git attributes prevent line-ending conversion of those seven frozen JSON files.
+The package's report runner has an incorrect root/import path and supplied no
+generated reports; parity was checked by invoking its comparator directly.

@@ -1,0 +1,72 @@
+{
+  "experiment": "FP-01",
+  "schemaVersion": "Fingerprint V0.1",
+  "analyst": "JK",
+  "submissionType": "RAW",
+  "normalizationApplied": false,
+  "representations": [
+    {
+      "representationId": "JK_Leviticus19_9_18_R1",
+      "passage": "Leviticus 19:9-18",
+      "isPrimary": true,
+      "summary": "连续规范限制群体在资源获取、人际行为、对弱势者的行为、审判和邻舍关系中的有害或不公行为，并多次给出正向行为要求。",
+      "steps": [
+        {
+          "stepId": "S01",
+          "sourceRange": "Leviticus 19:9-10",
+          "sourceSummary": "收割和采摘时不可取尽，也不可拾尽遗落或掉落的，要留下给穷人和寄居者。",
+          "actorRole": "LANDHOLDER_COMMUNITY",
+          "action": "LEAVE_RESOURCES_FOR_OTHERS",
+          "target": "POOR_AND_RESIDENT_FOREIGNER",
+          "stateChange": "RESOURCE_ACCESS_PRESERVED",
+          "relationToPrevious": "START",
+          "normalizationRationale": "将田地和葡萄园中的多个限制及留下要求压缩为保留部分资源给指定他人的单一规范运动。"
+        },
+        {
+          "stepId": "S02",
+          "sourceRange": "Leviticus 19:11-12",
+          "sourceSummary": "不可偷盗、欺骗、彼此说谎，也不可指神的名起假誓。",
+          "actorRole": "COMMUNITY_MEMBER",
+          "action": "REFRAIN_FROM_DECEPTION",
+          "target": "OTHERS_AND_DIVINE_NAME",
+          "stateChange": "TRUST_VIOLATION_RESTRICTED",
+          "relationToPrevious": "THEN",
+          "normalizationRationale": "将偷盗、欺骗、说谎和假誓相关禁止合并为限制欺诈性行为的一组规范。"
+        },
+        {
+          "stepId": "S03",
+          "sourceRange": "Leviticus 19:13-14",
+          "sourceSummary": "不可欺压、抢夺或扣留工价，也不可伤害聋子和瞎子，只要敬畏神。",
+          "actorRole": "COMMUNITY_MEMBER",
+          "action": "REFRAIN_FROM_EXPLOITATION",
+          "target": "NEIGHBOR_AND_VULNERABLE_PERSON",
+          "stateChange": "VULNERABLE_PERSON_PROTECTED",
+          "relationToPrevious": "THEN",
+          "normalizationRationale": "将针对邻舍、雇工、聋子和瞎子的多个禁止压缩为限制利用他人弱势处境的规范组。"
+        },
+        {
+          "stepId": "S04",
+          "sourceRange": "Leviticus 19:15-16",
+          "sourceSummary": "审判不可不义或偏袒，要按公义审判邻舍，也不可搬弄是非或危害邻舍。",
+          "actorRole": "COMMUNITY_MEMBER",
+          "action": "ACT_JUSTLY_TOWARD_NEIGHBOR",
+          "target": "NEIGHBOR_AND_COMMUNITY",
+          "stateChange": "JUST_TREATMENT_REQUIRED",
+          "relationToPrevious": "THEN",
+          "normalizationRationale": "将公义审判及禁止搬弄是非和危害邻舍压缩为要求公平处理社区成员的一组规范。"
+        },
+        {
+          "stepId": "S05",
+          "sourceRange": "Leviticus 19:17-18",
+          "sourceSummary": "不可心里恨弟兄，要指摘邻舍，不可报仇或埋怨，却要爱人如己。",
+          "actorRole": "COMMUNITY_MEMBER",
+          "action": "REPLACE_HOSTILITY_WITH_LOVE",
+          "target": "NEIGHBOR_AND_KIN",
+          "stateChange": "RELATIONAL_HOSTILITY_RESTRAINED",
+          "relationToPrevious": "THEN",
+          "normalizationRationale": "将恨、指摘、报仇、埋怨和爱人如己压缩为从限制敌意到要求正向对待他人的末端规范运动。"
+        }
+      ]
+    }
+  ]
+}

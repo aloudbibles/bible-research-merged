@@ -1,5 +1,19 @@
 # Bible Research Workbench
 
+## Separately authorized FP-MVP-01 slice
+
+FP-MVP-01 adds only the UI/platform-independent TypeScript fingerprint API in
+`src/core/fingerprint/fingerprintCompare.ts`, its unchanged Map V0.1, six
+byte-preserved conversation Raw fixtures, scoped no-conversion Git attributes,
+focused Vitest tests and the README
+API/limitation note. It is not a new Blind Paragraph Analysis protocol or a
+revision of any frozen research phase below. Raw evidence and provenance stay
+separate from runtime normalization; profiles use five unweighted field outcomes,
+temporary candidate labels and a minimal ordered stateChange prefix.
+This implementation does not confer independent acceptance. No database, UI,
+AI/API, semantic alignment, global score, multi-resolution, MACULA/SVO dependency
+or later Fingerprint phase is authorized by this slice.
+
 ## 1. Project Status
 
 Latest frozen implementation phase:
