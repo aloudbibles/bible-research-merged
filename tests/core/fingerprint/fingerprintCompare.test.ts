@@ -89,7 +89,7 @@ describe("Fingerprint Schema V0.1 validation", () => {
     },
   );
 
-  it("rejects S01 without START and duplicate Step identities", () => {
+  it("rejects the first Step without START and duplicate Step identities", () => {
     expect(validateFingerprintRepresentation({
       ...representation(),
       steps: [step({ relationToPrevious: "THEN" }), ...representation().steps.slice(1)],
@@ -97,6 +97,107 @@ describe("Fingerprint Schema V0.1 validation", () => {
     expect(validateFingerprintRepresentation({
       ...representation(), steps: [step(), step(), step()],
     })).toMatchObject({ valid: false, error: expect.stringContaining("Duplicate") });
+  });
+
+  it("describes the first array Step regardless of its id, without requiring sequential ids", () => {
+    const raw = {
+      ...representation(),
+      steps: [
+        step({ stepId: "opening" }),
+        step({ stepId: "S99", relationToPrevious: "THEN" }),
+        step({ stepId: "closing", relationToPrevious: "RESPONSE" }),
+      ],
+    };
+    expect(validateFingerprintRepresentation(raw)).toEqual({ valid: true, value: raw });
+    expect(validateFingerprintRepresentation({
+      ...raw,
+      steps: [{ ...raw.steps[0], relationToPrevious: "THEN" }, ...raw.steps.slice(1)],
+    })).toEqual({
+      valid: false, error: "The first Step's relationToPrevious must be START.",
+    });
+  });
+
+  it("projects only schema fields into validation and comparison Raw snapshots", () => {
+    const extra = { nested: { value: "caller-owned" } };
+    const raw = {
+      ...representation(), extra,
+      steps: [{ ...step(), extra }, ...representation().steps.slice(1)],
+    };
+    Object.defineProperty(raw, "unknownAccessor", {
+      enumerable: true, get() { throw new Error("Unknown Representation field was read."); },
+    });
+    Object.defineProperty(raw.steps[0], "unknownAccessor", {
+      enumerable: true, get() { throw new Error("Unknown Step field was read."); },
+    });
+    const validated = validateFingerprintRepresentation(raw);
+    if (!validated.valid) throw new Error(validated.error);
+    const result = compareFingerprintRepresentations(raw, raw);
+    if (!result.valid) throw new Error(result.error);
+    extra.nested.value = "later edit";
+    for (const snapshot of [validated.value, result.value.left.raw, result.value.right.raw]) {
+      expect(snapshot).toEqual(representation());
+      expect(Object.keys(snapshot)).toEqual([
+        "representationId", "passage", "isPrimary", "summary", "steps",
+      ]);
+      expect(Object.keys(snapshot.steps[0])).toEqual(Object.keys(step()));
+      expect(Object.isFrozen(snapshot)).toBe(true);
+      expect(Object.isFrozen(snapshot.steps)).toBe(true);
+      expect(Object.isFrozen(snapshot.steps[0])).toBe(true);
+    }
+    expect(result.value.left.steps[0].raw).toEqual(step());
+    expect(result.value.right.steps[0].raw).toEqual(step());
+    expect(Object.isFrozen(extra)).toBe(false);
+    expect(Object.isFrozen(extra.nested)).toBe(false);
+  });
+
+  it("captures each authorized Representation and Step accessor once before validation", () => {
+    const expected = representation();
+    const stepReads = new Map<keyof RawFingerprintStep, number>();
+    const accessorStep = { ...expected.steps[0] };
+    for (const field of Object.keys(accessorStep) as (keyof RawFingerprintStep)[]) {
+      Object.defineProperty(accessorStep, field, {
+        enumerable: true,
+        get() {
+          const count = (stepReads.get(field) ?? 0) + 1;
+          stepReads.set(field, count);
+          return count === 1 ? expected.steps[0][field] : "later value";
+        },
+      });
+    }
+    const accessorRepresentation = { ...expected,
+      steps: [accessorStep, ...expected.steps.slice(1)] };
+    const representationReads = new Map<keyof RawFingerprintRepresentation, number>();
+    for (const field of Object.keys(expected) as (keyof RawFingerprintRepresentation)[]) {
+      const captured = accessorRepresentation[field];
+      Object.defineProperty(accessorRepresentation, field, {
+        enumerable: true,
+        get() {
+          const count = (representationReads.get(field) ?? 0) + 1;
+          representationReads.set(field, count);
+          return count === 1 ? captured : null;
+        },
+      });
+    }
+    const result = validateFingerprintRepresentation(accessorRepresentation);
+    expect(result).toEqual({ valid: true, value: expected });
+    expect([...stepReads.values()]).toEqual(Array(9).fill(1));
+    expect([...representationReads.values()]).toEqual(Array(5).fill(1));
+    accessorStep.target;
+    accessorRepresentation.summary;
+    expect(result).toEqual({ valid: true, value: expected });
+  });
+
+  it("rejects captured invalid getter values without accepting later valid values", () => {
+    let reads = 0;
+    const raw = { ...step() };
+    Object.defineProperty(raw, "target", {
+      enumerable: true,
+      get() { return ++reads === 1 ? "" : "FATHER"; },
+    });
+    expect(validateFingerprintRepresentation({
+      ...representation(), steps: [raw, ...representation().steps.slice(1)],
+    })).toMatchObject({ valid: false, error: expect.stringContaining("target") });
+    expect(reads).toBe(1);
   });
 
   it.each(["representationId", "passage", "summary", "isPrimary", "steps"])(
@@ -124,6 +225,23 @@ describe("Fingerprint Schema V0.1 validation", () => {
 });
 
 describe("Runtime normalization and field comparison", () => {
+  it.each(FINGERPRINT_FIELDS)("accepts the supported runtime field %s", (field) => {
+    expect(normalizeFingerprintValue(field, "UNMAPPED_VALUE")).toEqual({
+      raw: "UNMAPPED_VALUE", normalized: "UNMAPPED_VALUE",
+      state: "IDENTITY_FALLBACK", reason: null,
+    });
+  });
+
+  it.each(["version", "derivedFrom", "unresolved", "nope", "constructor", "toString", "__proto__"])(
+    "rejects the unsupported runtime field %s before consulting the map", (field) => {
+      for (const raw of ["VALUE", null, undefined, ""]) {
+        const normalize = () => normalizeFingerprintValue(field as FingerprintField, raw);
+        expect(normalize).toThrow(TypeError);
+        expect(normalize).toThrow(/unsupported.*field/i);
+      }
+    },
+  );
+
   it("preserves and snapshots Raw Steps including provenance", () => {
     const raw = { ...step(), action: "RETURN_TO_FATHER" };
     const before = structuredClone(raw);
@@ -136,6 +254,41 @@ describe("Runtime normalization and field comparison", () => {
     raw.action = "later edit";
     expect(normalized.raw).toEqual(before);
     expect(Object.isFrozen(normalized.raw)).toBe(true);
+  });
+
+  it("ignores unknown Step properties during direct normalization", () => {
+    const extra = { nested: { value: "caller-owned" } };
+    const raw = { ...step(), extra };
+    Object.defineProperty(raw, "unknownAccessor", {
+      enumerable: true, get() { throw new Error("Unknown Step field was read."); },
+    });
+    const normalized = normalizeFingerprintStep(raw);
+    extra.nested.value = "later edit";
+    expect(normalized.raw).toEqual(step());
+    expect(Object.keys(normalized.raw)).toEqual(Object.keys(step()));
+    expect(Object.isFrozen(extra)).toBe(false);
+  });
+
+  it("uses one captured value for each Step accessor in Raw and normalized fields", () => {
+    const expected = step();
+    const raw = { ...expected };
+    const reads = new Map<keyof RawFingerprintStep, number>();
+    for (const field of Object.keys(expected) as (keyof RawFingerprintStep)[]) {
+      Object.defineProperty(raw, field, {
+        enumerable: true,
+        get() {
+          const count = (reads.get(field) ?? 0) + 1;
+          reads.set(field, count);
+          return count === 1 ? expected[field] : "later value";
+        },
+      });
+    }
+    const normalized = normalizeFingerprintStep(raw);
+    expect(normalized).toEqual(normalizeFingerprintStep(expected));
+    expect([...reads.values()]).toEqual(Array(9).fill(1));
+    raw.target;
+    expect(normalized.raw).toEqual(expected);
+    expect(normalized.fields.target.raw).toBe(expected.target);
   });
 
   for (const field of FINGERPRINT_FIELDS) {
@@ -270,6 +423,48 @@ describe("Minimal ordered stateChange comparison", () => {
     expect(result.value.right.raw).toEqual(right);
     expect(JSON.parse(JSON.stringify(result.value)).left.steps[0].fields.target)
       .toEqual({ raw: "FATHER", normalized: "FATHER", state: "IDENTITY_FALLBACK", reason: null });
+  });
+
+  function positionalRepresentation(ids: readonly string[]): RawFingerprintRepresentation {
+    return {
+      ...representation(),
+      steps: ids.map((stepId, index) => step({
+        stepId, action: stepId, stateChange: stepId,
+        relationToPrevious: index === 0 ? "START" : "THEN",
+      })),
+    };
+  }
+
+  it("keeps a middle insertion positional instead of recovering semantic correspondences", () => {
+    const result = compareFingerprintRepresentations(
+      positionalRepresentation(["A", "B", "C"]),
+      positionalRepresentation(["A", "X", "B", "C"]),
+    );
+    if (!result.valid) throw new Error(result.error);
+    expect(result.value.stepCorrespondences.map((pair) => [pair.leftStepId, pair.rightStepId]))
+      .toEqual([["A", "A"], ["B", "X"], ["C", "B"]]);
+    expect(result.value.stepCorrespondences.map((pair) => pair.profile.fields.action))
+      .toEqual(["MATCH", "DIFFERENT", "DIFFERENT"]);
+    expect(result.value.unpairedLeftStepIds).toEqual([]);
+    expect(result.value.unpairedRightStepIds).toEqual(["C"]);
+    expect(result.value.sequence.sharedOrderedPrefix).toEqual(["A"]);
+    expect(result.value.sequence.inversionDetermination).toBe("NOT_DETERMINED");
+  });
+
+  it("keeps reordering positional and stops the stateChange prefix at the first difference", () => {
+    const result = compareFingerprintRepresentations(
+      positionalRepresentation(["A", "B", "C"]),
+      positionalRepresentation(["B", "A", "C"]),
+    );
+    if (!result.valid) throw new Error(result.error);
+    expect(result.value.stepCorrespondences.map((pair) => [pair.leftStepId, pair.rightStepId]))
+      .toEqual([["A", "B"], ["B", "A"], ["C", "C"]]);
+    expect(result.value.stepCorrespondences.map((pair) => pair.profile.fields.action))
+      .toEqual(["DIFFERENT", "DIFFERENT", "MATCH"]);
+    expect(result.value.unpairedLeftStepIds).toEqual([]);
+    expect(result.value.unpairedRightStepIds).toEqual([]);
+    expect(result.value.sequence.sharedOrderedPrefix).toEqual([]);
+    expect(result.value.sequence.inversionDetermination).toBe("NOT_DETERMINED");
   });
 });
 

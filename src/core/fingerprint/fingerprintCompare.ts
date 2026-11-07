@@ -143,20 +143,35 @@ export function validateFingerprintRepresentation(
   const rawSteps: RawFingerprintStep[] = [];
   const stepIds = new Set<string>();
   for (const [index, step] of steps.entries()) {
-    if (!isRawStep(step)) {
+    const error = `steps[${index}] requires non-empty strings for ${STEP_FIELDS.join(", ")}.`;
+    if (!isRecord(step)) {
+      return { valid: false, error };
+    }
+    const {
+      stepId, sourceRange, sourceSummary, actorRole, action, target,
+      stateChange, relationToPrevious, normalizationRationale,
+    } = step;
+    const rawStep = {
+      stepId, sourceRange, sourceSummary, actorRole, action, target,
+      stateChange, relationToPrevious, normalizationRationale,
+    };
+    if (
+      !STEP_FIELDS.every((field) => Object.hasOwn(step, field)) ||
+      !isRawStep(rawStep)
+    ) {
       return {
         valid: false,
-        error: `steps[${index}] requires non-empty strings for ${STEP_FIELDS.join(", ")}.`,
+        error,
       };
     }
-    if (index === 0 && step.relationToPrevious !== "START") {
-      return { valid: false, error: "S01 relationToPrevious must be START." };
+    if (index === 0 && rawStep.relationToPrevious !== "START") {
+      return { valid: false, error: "The first Step's relationToPrevious must be START." };
     }
-    if (stepIds.has(step.stepId)) {
-      return { valid: false, error: `Duplicate stepId: ${step.stepId}.` };
+    if (stepIds.has(rawStep.stepId)) {
+      return { valid: false, error: `Duplicate stepId: ${rawStep.stepId}.` };
     }
-    stepIds.add(step.stepId);
-    rawSteps.push(Object.freeze({ ...step }));
+    stepIds.add(rawStep.stepId);
+    rawSteps.push(Object.freeze(rawStep));
   }
   return {
     valid: true,
@@ -174,6 +189,9 @@ export function normalizeFingerprintValue(
   field: FingerprintField,
   raw: string | null | undefined,
 ): NormalizedFingerprintValue {
+  if (!FINGERPRINT_FIELDS.includes(field)) {
+    throw new TypeError("Unsupported FingerprintField.");
+  }
   if (raw !== null && raw !== undefined && typeof raw !== "string") {
     throw new TypeError(`${field} must be a string, null or undefined.`);
   }
@@ -198,14 +216,22 @@ export function normalizeFingerprintValue(
 export function normalizeFingerprintStep(
   step: RawFingerprintStep,
 ): NormalizedFingerprintStep {
+  const {
+    stepId, sourceRange, sourceSummary, actorRole, action, target,
+    stateChange, relationToPrevious, normalizationRationale,
+  } = step;
+  const raw = Object.freeze({
+    stepId, sourceRange, sourceSummary, actorRole, action, target,
+    stateChange, relationToPrevious, normalizationRationale,
+  });
   return Object.freeze({
-    raw: Object.freeze({ ...step }),
+    raw,
     fields: Object.freeze({
-      actorRole: normalizeFingerprintValue("actorRole", step.actorRole),
-      action: normalizeFingerprintValue("action", step.action),
-      target: normalizeFingerprintValue("target", step.target),
-      stateChange: normalizeFingerprintValue("stateChange", step.stateChange),
-      relationToPrevious: normalizeFingerprintValue("relationToPrevious", step.relationToPrevious),
+      actorRole: normalizeFingerprintValue("actorRole", actorRole),
+      action: normalizeFingerprintValue("action", action),
+      target: normalizeFingerprintValue("target", target),
+      stateChange: normalizeFingerprintValue("stateChange", stateChange),
+      relationToPrevious: normalizeFingerprintValue("relationToPrevious", relationToPrevious),
     }),
   });
 }
@@ -283,6 +309,7 @@ export function compareStateChangeSequences(
   });
 }
 
+// FP-MVP-01 pairs Steps positionally by array index, not by semantic Step alignment.
 export function compareFingerprintRepresentations(
   left: unknown,
   right: unknown,
