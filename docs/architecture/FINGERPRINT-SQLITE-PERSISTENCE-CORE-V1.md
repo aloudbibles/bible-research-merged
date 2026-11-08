@@ -99,7 +99,8 @@ assessments. Multi-input assessment persistence remains deferred.
 
 ## Historical ambiguity compatibility
 
-Status: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT PENDING / NOT YET ACCEPTED.
+Status at the Slice 3 implementation checkpoint:
+IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT PENDING / NOT YET ACCEPTED.
 Slice 1 (`f9e52f2a3314b0db35e58b11bf637b31428e7d20`) implements the bounded Core
 contract; Slice 2 (`da255a2e7ef13ad5254915378ba731627e4e73c8`) implements SQLite
 write/read support. The [Decision record](FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md)
@@ -140,13 +141,13 @@ original raw-paste bytes, historical chats, analyst personal identity or
 cryptographic historical provenance. No comparison integration or Concept
 adoption is added.
 
-Passage A preparation remains HOLD pending independent implementation acceptance
-and a separate preparation-resumption authorization. Historical import execution
-and historical production persistence/import remain NOT AUTHORIZED; neither
-complete MY nor complete GROK is declared import-ready. The next gate is the
-INDEPENDENT HISTORICAL AMBIGUITY COMPATIBILITY IMPLEMENTATION AUDIT over the
-consolidated range ending at the Slice 3 documentation checkpoint, not an
-automatic audit or import execution.
+Later Passage A status: preparation COMPLETE / INDEPENDENTLY REVIEWED;
+bounded Persistence Acceptance Execution PASS. GROK/MY historical Artifacts,
+including MY S06 compatibility, are ACCEPTED IN ISOLATED ACCEPTANCE through
+export/dispose/new-instance reopen. The [current authority/status record](../../AGENTS.md)
+records the completed acceptance without changing this capability or schema
+version 2. Production historical import and automatic provisioning remain
+NOT AUTHORIZED.
 
 ## Schema and corruption boundary
 

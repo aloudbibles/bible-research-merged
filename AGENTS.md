@@ -58,8 +58,8 @@ generated, not historical import, and does not define the database schema.
 Historical Calibration Artifact Import Preparation: governing definition
 `docs/architecture/HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md`
 (record `FP-HISTORICAL-IMPORT-PREP-ACCEPTANCE-001`; DEFINED / AUTHORIZED FOR
-PREPARATION; starting baseline `4287fecdbabe8793e92adbb09159399cb0c32fad`).
-Historical Calibration Persistence Acceptance Execution: NOT YET AUTHORIZED.
+PREPARATION at adoption; starting baseline
+`4287fecdbabe8793e92adbb09159399cb0c32fad`).
 Document adoption itself executes no preparation, writes no Passage A/B/C/D data
 to any Fingerprint database, and freezes no artifactKey values. Multi-input
 calibration-assessment persistence remains deferred.
@@ -71,16 +71,32 @@ The explicit historical compatibility representation and prepared write contract
 are distinct from ordinary ConceptResolution; normal modern AMBIGUOUS requires
 at least two alternatives, UNCHANGED. SQLite write/read and controlled
 export/dispose/reopen support are implemented; schema version 2 is UNCHANGED
-by this capability. Independent implementation audit: PENDING / NOT YET ACCEPTED.
-Passage A preparation: HOLD pending independent implementation acceptance and
-a separately authorized preparation-resumption gate. Historical import execution
-and historical production persistence/import: NOT AUTHORIZED. This field-scoped
-capability establishes neither complete MY/GROK import readiness nor historical
-source authentication or comparison integration.
-Next gate: INDEPENDENT HISTORICAL AMBIGUITY COMPATIBILITY IMPLEMENTATION AUDIT
-over the consolidated range ending at the Slice 3 documentation checkpoint;
-do not begin it automatically. The preserved Decision is
+by this capability. The preserved Decision is
 `docs/architecture/FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md`.
+Passage A historical field-level preparation: COMPLETE / INDEPENDENTLY REVIEWED;
+independent preparation review: ACCEPT_WITH_NONBLOCKING_FINDINGS.
+Passage A bounded Persistence Acceptance Execution: PASS
+(`PASSAGE_A_PERSISTENCE_ACCEPTANCE_PASS`); committed acceptance assertions
+A1-A18 and P19-P25: ALL PASS in the final corrected fresh run.
+Historical GROK/MY Artifacts: ACCEPTED IN ISOLATED ACCEPTANCE. That run proved
+GROK ordinary persistence/load, MY bounded compatibility persistence/load,
+independent Artifact histories (each Revision 1, null parent/supersedes lineage),
+historical SOURCE fidelity, MY S06 fidelity, proposal preservation, shared
+Passage/witness/vocabulary behavior, export, dispose, new-instance reopen and
+exact equality of the complete reopened resolved representations.
+MY S06 historical ambiguity compatibility: accepted through that round trip;
+normal modern AMBIGUOUS invariant and its regression controls: UNCHANGED.
+SQLite schema: UNCHANGED / version 2. ACT_RESOLVE_TO_ACT remains an unadopted
+PROPOSED NEW_CONCEPT_PROPOSAL; no Concept adoption occurred.
+FP02A-PREP-AUD-001: VALIDATED DURING PERSISTENCE ACCEPTANCE EXECUTION.
+Candidate-specific caller input was checked in `suppliedArtifact`; resolved
+shared Passage/witness/vocabulary were checked by shared semantic identity;
+reopen equality compared complete loaded resolved representations. The original
+preparation finding remains historical evidence, not erased or rewritten.
+Production historical import: NOT AUTHORIZED. Automatic provisioning:
+NOT AUTHORIZED. This isolated acceptance establishes neither production import
+authority, historical source authentication nor comparison integration, and
+does not authorize another Passage.
 F-1 validation: focused 2 files / 254 tests PASS (74 persistence, 180 unchanged
 FP-MVP-01); production and strict test type-checks and build PASS; default full
 suite 44 files / 964 tests PASS, including existing architecture/Platform

@@ -42,6 +42,18 @@ This gate defines:
 This gate does NOT yet authorize writing historical calibration records
 into a production Fingerprint SQLite database.
 
+Current bounded Passage A status (later reconciliation):
+Field-level preparation: COMPLETE / INDEPENDENTLY REVIEWED.
+Independent preparation review: ACCEPT_WITH_NONBLOCKING_FINDINGS.
+Bounded Persistence Acceptance Execution: PASS
+(PASSAGE_A_PERSISTENCE_ACCEPTANCE_PASS); committed A1-A18 and P19-P25: ALL PASS.
+GROK/MY historical Artifact round-trip: ACCEPTED IN ISOLATED ACCEPTANCE.
+Production historical import and automatic provisioning: NOT AUTHORIZED.
+The [current authority/status record](../../AGENTS.md) records MY S06 fidelity,
+proposal preservation and FP02A-PREP-AUD-001's validated comparison rule.
+The definition/authorization statements below retain the adoption-gate history;
+they do not supersede this later result or authorize production import.
+
 ============================================================
 1. PURPOSE
 ============================================================
