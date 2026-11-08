@@ -146,6 +146,56 @@ export interface FingerprintRevisionDraft {
   readonly steps: readonly PersistedFingerprintStep[];
 }
 
+export interface HistoricalAmbiguityCompatibilityResolution {
+  readonly kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION";
+  readonly compatibilityClassification: "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY";
+  readonly resolutionId: string;
+  readonly fieldCode: "TARGET_ROLE";
+  readonly historicalOutcome: "AMBIGUOUS";
+  readonly historicalSelectedConcept: "NONE";
+  readonly historicalAlternatives: readonly [string];
+  readonly reason: string;
+  readonly textualAnchor: string | null;
+  readonly informationLost: string;
+  readonly addedPremise: string;
+  readonly forcedFitWarning: string;
+  readonly proposal: null;
+}
+
+export interface HistoricalAmbiguityCompatibilityCommand {
+  readonly source: {
+    readonly experimentId: "FP-MVP-02A";
+    // An internal context identifier, not an original protocol version or byte identity.
+    readonly historicalContractId: "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT";
+    readonly sourceEvidenceId: "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE";
+    readonly analyst: "MY";
+    readonly methodCode: "METHOD_B";
+    readonly passage: Pick<
+      PassageInput, "bookCode" | "startChapter" | "startVerse" | "endChapter" | "endVerse"
+    >;
+  };
+  readonly binding: {
+    readonly artifactKey: string;
+    readonly revisionNumber: 1;
+    readonly parentRevisionId: null;
+    readonly supersedesRevisionId: null;
+    readonly stepId: string;
+    readonly stepLabel: "S06";
+    readonly stepOrder: 6;
+    readonly sourceRange: "Luke 15:28";
+  };
+  readonly resolution: HistoricalAmbiguityCompatibilityResolution;
+}
+
+declare const preparedHistoricalAmbiguityWriteBrand: unique symbol;
+
+// A field-scoped preparation receipt, not whole-Artifact readiness or import authorization.
+export interface PreparedHistoricalAmbiguityCompatibilityWrite {
+  readonly [preparedHistoricalAmbiguityWriteBrand]: true;
+  readonly scope: "MY_S06_TARGET_ROLE_ONLY";
+  readonly command: HistoricalAmbiguityCompatibilityCommand;
+}
+
 export interface FingerprintRevision extends Omit<
   FingerprintRevisionDraft, "artifactKey" | "passage" | "witness" | "vocabulary"
 > {

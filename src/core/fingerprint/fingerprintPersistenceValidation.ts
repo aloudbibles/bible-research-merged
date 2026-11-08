@@ -6,7 +6,9 @@ import {
 } from "./FingerprintPersistence.js";
 import type {
   ConceptProposal, ConceptResolution, FingerprintJson, FingerprintRevisionDraft,
+  HistoricalAmbiguityCompatibilityCommand, HistoricalAmbiguityCompatibilityResolution,
   PassageInput, PersistedFingerprintStep, ReviewDecisionInput,
+  PreparedHistoricalAmbiguityCompatibilityWrite,
   TextualWitnessInput, VocabularySnapshotInput,
 } from "./FingerprintPersistence.js";
 
@@ -297,6 +299,147 @@ export function validateFingerprintRevisionDraft(value: unknown): FingerprintRev
     usabilityJudgment: nullableText(r.usabilityJudgment, "usabilityJudgment"),
     createdAt: fingerprintText(r.createdAt, "createdAt"), steps: Object.freeze(steps),
   });
+}
+
+const MY_S06_TARGET_ROLE_SOURCE = Object.freeze({
+  experimentId: "FP-MVP-02A",
+  historicalContractId: "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT",
+  sourceEvidenceId: "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE",
+  analyst: "MY",
+  methodCode: "METHOD_B",
+  passage: Object.freeze({
+    bookCode: "Luke", startChapter: 15, startVerse: 11, endChapter: 15, endVerse: 32,
+  }),
+  stepLabel: "S06",
+  stepOrder: 6,
+  sourceRange: "Luke 15:28",
+  alternative: "ROLE_CHILD",
+  reason: "The father's urging targets the older son, while the older son's refusal principally concerns entering/participating rather than acting upon a participant.",
+  // No Resolution-level textualAnchor is recorded; the Step's sourceRange is retained separately.
+  textualAnchor: null,
+  informationLost: "The difference between refusing participation and being the recipient of the father's appeal.",
+  addedPremise: "NONE",
+  forcedFitWarning: "NO",
+} as const);
+
+export function validateHistoricalAmbiguityCompatibilityResolution(
+  value: unknown,
+): HistoricalAmbiguityCompatibilityResolution {
+  const r = object(value, [
+    "kind", "compatibilityClassification", "resolutionId", "fieldCode",
+    "historicalOutcome", "historicalSelectedConcept", "historicalAlternatives",
+    "reason", "textualAnchor", "informationLost", "addedPremise", "forcedFitWarning", "proposal",
+  ]);
+  const alternatives = strings(r.historicalAlternatives, "historicalAlternatives");
+  if (alternatives.length !== 1) invalid("Historical compatibility requires exactly one alternative.");
+  if (r.proposal !== null) invalid("Historical ambiguity compatibility cannot carry a proposal.");
+  const historicalAlternatives: readonly [string] = Object.freeze([alternatives[0]]);
+  return Object.freeze({
+    kind: choice(r.kind, ["HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION"], "kind"),
+    compatibilityClassification: choice(
+      r.compatibilityClassification, ["HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY"],
+      "compatibilityClassification",
+    ),
+    resolutionId: durableId(r.resolutionId, "resolution"),
+    fieldCode: choice(r.fieldCode, ["TARGET_ROLE"], "fieldCode"),
+    historicalOutcome: choice(r.historicalOutcome, ["AMBIGUOUS"], "historicalOutcome"),
+    historicalSelectedConcept: choice(r.historicalSelectedConcept, ["NONE"], "historicalSelectedConcept"),
+    historicalAlternatives,
+    reason: fingerprintText(r.reason, "reason"),
+    textualAnchor: nullableText(r.textualAnchor, "textualAnchor"),
+    informationLost: fingerprintText(r.informationLost, "informationLost"),
+    addedPremise: fingerprintText(r.addedPremise, "addedPremise"),
+    forcedFitWarning: fingerprintText(r.forcedFitWarning, "forcedFitWarning"),
+    proposal: null,
+  });
+}
+
+function sourceEquivalent<T extends string | number | null>(
+  value: unknown, expected: T, field: string,
+): T {
+  if (value !== expected) invalid(`Historical source mismatch: ${field}.`);
+  return expected;
+}
+
+function validateHistoricalAmbiguitySource(
+  value: unknown, resolved: HistoricalAmbiguityCompatibilityResolution,
+): HistoricalAmbiguityCompatibilityCommand["source"] {
+  const r = object(value, [
+    "experimentId", "historicalContractId", "sourceEvidenceId", "analyst", "methodCode", "passage",
+  ]);
+  const p = object(r.passage, ["bookCode", "startChapter", "startVerse", "endChapter", "endVerse"]);
+  const expected = MY_S06_TARGET_ROLE_SOURCE;
+  sourceEquivalent(resolved.historicalAlternatives[0], expected.alternative, "historicalAlternatives");
+  for (const field of [
+    "reason", "textualAnchor", "informationLost", "addedPremise", "forcedFitWarning",
+  ] as const) {
+    sourceEquivalent(resolved[field], expected[field], field);
+  }
+  return Object.freeze({
+    experimentId: sourceEquivalent(r.experimentId, expected.experimentId, "experimentId"),
+    historicalContractId: sourceEquivalent(r.historicalContractId, expected.historicalContractId, "historicalContractId"),
+    sourceEvidenceId: sourceEquivalent(r.sourceEvidenceId, expected.sourceEvidenceId, "sourceEvidenceId"),
+    analyst: sourceEquivalent(r.analyst, expected.analyst, "analyst"),
+    methodCode: sourceEquivalent(r.methodCode, expected.methodCode, "methodCode"),
+    passage: Object.freeze({
+      bookCode: sourceEquivalent(p.bookCode, expected.passage.bookCode, "passage.bookCode"),
+      startChapter: sourceEquivalent(p.startChapter, expected.passage.startChapter, "passage.startChapter"),
+      startVerse: sourceEquivalent(p.startVerse, expected.passage.startVerse, "passage.startVerse"),
+      endChapter: sourceEquivalent(p.endChapter, expected.passage.endChapter, "passage.endChapter"),
+      endVerse: sourceEquivalent(p.endVerse, expected.passage.endVerse, "passage.endVerse"),
+    }),
+  });
+}
+
+export function validateHistoricalAmbiguityCompatibilityCommand(
+  value: unknown,
+): HistoricalAmbiguityCompatibilityCommand {
+  const r = object(value, ["source", "binding", "resolution"]);
+  const resolved = validateHistoricalAmbiguityCompatibilityResolution(r.resolution);
+  const source = validateHistoricalAmbiguitySource(r.source, resolved);
+  const b = object(r.binding, [
+    "artifactKey", "revisionNumber", "parentRevisionId", "supersedesRevisionId",
+    "stepId", "stepLabel", "stepOrder", "sourceRange",
+  ]);
+  const expected = MY_S06_TARGET_ROLE_SOURCE;
+  return Object.freeze({
+    source,
+    binding: Object.freeze({
+      artifactKey: fingerprintText(b.artifactKey, "artifactKey"),
+      revisionNumber: sourceEquivalent(b.revisionNumber, 1, "initial revisionNumber"),
+      parentRevisionId: sourceEquivalent(b.parentRevisionId, null, "initial parentRevisionId"),
+      supersedesRevisionId: sourceEquivalent(b.supersedesRevisionId, null, "initial supersedesRevisionId"),
+      stepId: durableId(b.stepId, "step"),
+      stepLabel: sourceEquivalent(b.stepLabel, expected.stepLabel, "stepLabel"),
+      stepOrder: sourceEquivalent(b.stepOrder, expected.stepOrder, "stepOrder"),
+      sourceRange: sourceEquivalent(b.sourceRange, expected.sourceRange, "sourceRange"),
+    }),
+    resolution: resolved,
+  });
+}
+
+const preparedHistoricalAmbiguityWrites = new WeakSet<object>();
+
+function isPreparedHistoricalAmbiguityWrite(
+  value: unknown,
+): value is PreparedHistoricalAmbiguityCompatibilityWrite {
+  return typeof value === "object" && value !== null && preparedHistoricalAmbiguityWrites.has(value);
+}
+
+export function verifyPreparedHistoricalAmbiguityCompatibilityWrite(
+  value: unknown,
+): PreparedHistoricalAmbiguityCompatibilityWrite {
+  if (!isPreparedHistoricalAmbiguityWrite(value)) invalid("Unauthorized prepared historical compatibility write object.");
+  return value;
+}
+
+export function prepareHistoricalAmbiguityCompatibilityWrite(
+  value: unknown,
+): PreparedHistoricalAmbiguityCompatibilityWrite {
+  const command = validateHistoricalAmbiguityCompatibilityCommand(value);
+  const prepared = Object.freeze({ scope: "MY_S06_TARGET_ROLE_ONLY", command });
+  preparedHistoricalAmbiguityWrites.add(prepared);
+  return verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared);
 }
 
 export function validateReviewDecision(value: unknown): ReviewDecisionInput {
