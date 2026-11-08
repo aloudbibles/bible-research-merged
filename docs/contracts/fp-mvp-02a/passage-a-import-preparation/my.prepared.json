@@ -1,0 +1,1732 @@
+{
+  "representation": "PREPARED",
+  "analyst": "MY",
+  "intendedRevisionNumber": 1,
+  "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+  "compatibilityCommand": {
+    "source": {
+      "experimentId": "FP-MVP-02A",
+      "historicalContractId": "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT",
+      "sourceEvidenceId": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE",
+      "analyst": "MY",
+      "methodCode": "METHOD_B",
+      "passage": {
+        "bookCode": "Luke",
+        "startChapter": 15,
+        "startVerse": 11,
+        "endChapter": 15,
+        "endVerse": 32
+      }
+    },
+    "binding": {
+      "artifactKey": "historical:fp-mvp-02a:passage-a:method-b:my",
+      "revisionNumber": 1,
+      "parentRevisionId": null,
+      "supersedesRevisionId": null,
+      "stepId": "step:fp02a-a-method-b-my-r1-s06",
+      "stepLabel": "S06",
+      "stepOrder": 6,
+      "sourceRange": "Luke 15:28"
+    },
+    "resolution": {
+      "kind": "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION",
+      "compatibilityClassification": "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY",
+      "resolutionId": "resolution:fp02a-a-method-b-my-r1-s06-target_role",
+      "fieldCode": "TARGET_ROLE",
+      "historicalOutcome": "AMBIGUOUS",
+      "historicalSelectedConcept": "NONE",
+      "historicalAlternatives": [
+        "ROLE_CHILD"
+      ],
+      "reason": "The father's urging targets the older son, while the older son's refusal principally concerns entering/participating rather than acting upon a participant.",
+      "textualAnchor": null,
+      "informationLost": "The difference between refusing participation and being the recipient of the father's appeal.",
+      "addedPremise": "NONE",
+      "forcedFitWarning": "NO",
+      "proposal": null
+    }
+  },
+  "draft": {
+    "artifactKey": "historical:fp-mvp-02a:passage-a:method-b:my",
+    "passage": {
+      "bookCode": "Luke",
+      "startChapter": 15,
+      "startVerse": 11,
+      "endChapter": 15,
+      "endVerse": 32,
+      "canonicalLabel": "Luke 15:11–32",
+      "createdAt": "2026-11-08T08:10:35.656Z"
+    },
+    "witness": {
+      "workCode": "CUVS",
+      "languageCode": "zh-Hans",
+      "sourceVersion": null,
+      "contentHash": null,
+      "createdAt": "2026-11-08T08:10:35.656Z"
+    },
+    "vocabulary": {
+      "snapshotCode": "FP02A-A-LUKE15-SEED",
+      "snapshotVersion": "V0.1B",
+      "status": "FROZEN",
+      "definition": {
+        "recoveredSnapshotMarkdown": "# FP02A-A-LUKE15-SEED-V0.1B — Recovered Historical Snapshot\n\n## 1. Identity\n\nSnapshot ID: FP02A-A-LUKE15-SEED-V0.1B\nExperiment: FP-MVP-02A\nPassage: Luke 15:11–32\nMethod use: Method B — Controlled Single-Pass\nStatus: RECOVERED FROM HISTORICAL METHOD-B PROMPT\n\n## 2. Provenance\n\nRecovery source: Historical Passage A Method-B Controlled Single-Pass prompt supplied in the preserved conversation.\nStandalone original snapshot file: NOT ESTABLISHED\nOriginal byte-identical snapshot artifact: NOT ESTABLISHED\nSemantic reconstruction: NONE\nExtraction method: Mechanical extraction of the embedded Active Seed Vocabulary and Concept Definition Packet.\n\nThis recovered file does not claim that an independent V0.1B file originally existed. The historical evidence indicates that V0.1B was embedded directly in the Method-B prompt used by the independent analysts.\n\n## 3. Historical Change from V0.1\n\nV0.1B was a boundary-tightened experimental snapshot.\n\nNo Method-A proposal was adopted into V0.1B.\nThe following proposals remained excluded:\n\n- STATE_ALLOCATED\n- ACT_DECIDE\n- STATE_INTENTION_FORMED\n\nThe principal evidence-driven clarification was:\n\n- neutral fallback Concepts remain domain-specific;\n- ACT_MOVE must not be used as a generic unknown Action bucket;\n- ACT_SPEAK is only a neutral speech fallback;\n- ROLE_AGENT is only a neutral actor/role fallback;\n- REL_NONE represents absence of a justified stronger semantic relation, not unknown meaning.\n\n## 4. Global Neutral-Fallback Rule\n\nNeutral fallback Concepts are domain-specific. They are not generic UNKNOWN values.\n\nROLE_AGENT may be used only as a neutral actor/role fallback where an actor is observed but a more specific supplied Role is not justified.\n\nACT_SPEAK may be used only when the observed principal action is genuinely speech but a more specific supplied speech Concept is not justified.\n\nACT_MOVE may be used only when the observed principal action is genuinely physical or spatial movement but a more specific supplied movement Concept is not justified.\n\nREL_NONE may be used only when no stronger semantic relation than textual ordering is justified.\n\nIf no supplied Action Concept faithfully represents an observed action, do not select ACT_MOVE merely because no better Action Concept exists. Use AMBIGUOUS, NEW_CONCEPT_PROPOSAL, or UNRESOLVED_OBSERVATION as appropriate.\n\n## 5. Role Concepts\n\n### ROLE_AGENT\nA neutral acting participant where a more specific supplied structural role is not justified.\nIncludes: a participant clearly performing an action.\nExcludes: use as a generic unknown Role when a specific supplied Role is explicit.\n\n### ROLE_PARENT\nA participant acting in the structurally explicit position of parent relative to another participant.\nIncludes: father or mother where the parent relationship is structurally relevant.\nExcludes: generic authority merely because a parent possesses authority.\n\n### ROLE_CHILD\nA participant acting in the structurally explicit position of child relative to a parent.\nIncludes: son or daughter where the parent-child relationship is structurally relevant.\nExcludes: generic subordinate or recipient where the parent-child relation is not structurally relevant.\n\n### ROLE_SERVANT\nA participant explicitly occupying or performing a servant/subordinate service position.\nExcludes: every participant who merely obeys another person.\n\n### ROLE_SPEAKER\nA neutral participant whose relevant structural role is speaking.\nUse only when a more specific supplied Role would add unsupported meaning.\n\n### ROLE_AUDIENCE\nA neutral participant or group receiving speech.\nUse only when a more specific supplied Role is not justified.\n\n### ROLE_RECIPIENT\nA participant principally receiving an action, transfer, or treatment.\nExcludes: merely being mentioned by another actor.\n\n## 6. Action Concepts\n\n### ACT_SPEAK\nA neutral speech action where speech is genuinely the observed action and no more specific supplied speech Concept is justified.\nMust not be used as a generic unknown Action fallback.\n\n### ACT_MOVE\nA neutral physical or spatial movement action where movement is explicitly observed but a more specific supplied movement Concept is not justified.\nMust not be used as a generic fallback for an Action observation that is not principally movement.\nResource loss, deprivation, emotional change, disagreement, receipt, decision, or other non-movement observations must not be relabelled ACT_MOVE merely because the supplied vocabulary lacks another Action.\n\n### ACT_DEPART\nMove away from a prior location, person, group, or established setting.\nDoes not automatically imply rejection, abandonment, rebellion, or permanent separation.\n\n### ACT_RETURN\nMove back toward a previously occupied location, person, group, or structural setting.\nDoes not automatically imply repentance, reconciliation, restoration, or forgiveness.\n\n### ACT_GIVE\nTransfer possession, provision, or control from actor to recipient.\n\n### ACT_RECEIVE\nReceive possession, provision, treatment, or another transferred item.\nUse only when receiving is the structurally useful viewpoint.\n\n### ACT_REQUEST\nAsk another participant to provide, permit, or perform something.\n\n### ACT_REFUSE\nDecline a requested, expected, offered, or available action or participation.\nDoes not automatically imply hostility, rebellion, or moral fault.\n\n### ACT_RESTORE\nAct to return a person, object, standing, condition, possession, or relationship toward a prior or recognized condition.\nUse cautiously. The text-based observation must support restoration rather than mere welcome, provision, clothing, celebration, presence, or physical affection.\n\n### ACT_RECONCILE\nAct toward resolving a disrupted relationship between parties.\nDoes not automatically equal forgiveness, welcome, conversation, celebration, or restored status.\nUse only when relational reconciliation itself is observed.\n\n### ACT_FORGIVE\nRelease or cancel a claim, accusation, debt, or intended penalty against an offender.\nDoes not automatically imply reconciliation, restored trust, restored status, or celebration.\nUse only where the Scripture-based observation supports forgiveness rather than where a reader may infer it theologically.\n\n### ACT_QUESTION\nAsk for information or explanation.\n\n### ACT_ANSWER\nProvide a response to a question, objection, or relevant prior speech.\n\n### ACT_COMMAND\nDirect another participant to perform an action.\n\n### ACT_CELEBRATE\nInitiate or participate in an explicit act of rejoicing, feasting, or celebration.\nDoes not automatically equal restoration, forgiveness, or reconciliation.\n\n## 7. State Concepts\n\n### STATE_PRESENT\nA participant is structurally present in the relevant location or setting.\n\n### STATE_ABSENT\nA participant is structurally away from the relevant location or setting.\n\n### STATE_SEPARATION\nParticipants, groups, or a participant and prior setting are materially separated.\nDoes not automatically mean alienation, conflict, or rejection.\n\n### STATE_DEPRIVATION\nA participant lacks materially important provision or resources.\n\n### STATE_LOSS\nPreviously held possessions, resources, position, or another relevant condition have been lost.\nUse only when loss itself is the useful structural state.\n\n### STATE_RESTORED\nA participant, object, standing, possession, or relationship is shown as returned to a prior or recognized condition.\nUse cautiously. Welcome, clothing, ring, shoes, celebration, presence, provision, or physical affection do not individually prove every possible form of restoration.\n\n### STATE_REJECTED\nA participant is explicitly refused, excluded, or not accepted in a relevant interaction.\nDo not infer from mere conflict.\n\n### STATE_CONFLICT\nTwo or more participants are in explicit disagreement, opposition, or dispute.\n\n### STATE_ACCEPTED\nA participant is explicitly received or accepted in the relevant interaction.\nDoes not automatically mean full restoration, reconciliation, forgiveness, or restored trust.\n\n### STATE_CELEBRATION\nThe represented group or setting is explicitly engaged in rejoicing or celebration.\n\n## 8. Ordering and Relation Options\n\n### START\nThe first Step.\n\n### THEN\nThe Step is textually ordered after the preceding Step without asserting a stronger semantic relationship.\n\n### REL_NONE\nNo stronger semantic relation than sequence is responsibly justified.\nREL_NONE is not an unknown bucket.\n\n### REL_CONTINUATION\nThe Step continues substantially the same structural movement.\n\n### REL_RESPONSE\nThe Step responds to the preceding event, action, speech, or condition.\n\n### REL_CONTRAST\nThe Step presents a materially contrasting response or movement relative to the preceding Step.\n\nThe Method-B prompt explicitly prohibited output of:\n\n- REL_CAUSE\n- REL_RESULT\n- REL_REVERSAL\n- REL_RESOLUTION\n- REL_PARALLEL\n- REL_ESCALATION\n\n## 9. Resolution Outcomes\n\nThe prompt permitted exactly:\n\n- EXISTING_CONCEPT\n- AMBIGUOUS\n- NEW_CONCEPT_PROPOSAL\n- NOT_APPLICABLE\n- UNRESOLVED_OBSERVATION\n\n## 10. Recovery Assessment\n\nSnapshot identity: RECOVERED\nParent calibration protocol: RECOVERED\nParent candidate pool: RECOVERED\nBoundary-tightening rationale: RECOVERED\nActive Concept list: RECOVERED\nConcept definitions and exclusions: RECOVERED\nStandalone original snapshot file: NOT ESTABLISHED\nOriginal byte identity: NOT ESTABLISHED\n\n## 11. Integrity Statement\n\nNew Concept added during recovery: NO\nLater vocabulary substituted: NO\nMethod-B analyst output used to infer omitted Concepts: NO\nPassage reanalysis performed: NO\nACT_RESOLVE_TO_ACT adopted: NO\nACT_DECIDE adopted: NO\nSTATE_INTENTION_FORMED adopted: NO\nSTATE_ALLOCATED adopted: NO\n"
+      },
+      "createdAt": "2026-11-08T08:10:35.656Z"
+    },
+    "parentRevisionId": null,
+    "supersedesRevisionId": null,
+    "methodCode": "METHOD_B",
+    "contractVersion": "FP-MVP-02A-MINIMAL-SEED-VOCABULARY-CALIBRATION-PROTOCOL-DRAFT-V0.1",
+    "generatorType": "AI",
+    "generatorIdentity": "MY",
+    "generationStatus": "PASSAGE A METHOD B ANALYSIS COMPLETE.",
+    "usabilityJudgment": null,
+    "createdAt": "2026-11-08T08:10:35.656Z",
+    "steps": [
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s01",
+        "stepLabel": "S01",
+        "stepOrder": 1,
+        "sourceRange": "Luke 15:11–12",
+        "sourceSummary": "The younger son asks his father for his share of the property, and the father distributes the property.",
+        "actorObservation": "The younger son acts by requesting; the father acts by distributing.",
+        "actionObservation": "A request for property is followed within the same exchange by the father's transfer of property.",
+        "targetObservation": "The request is directed to the father; the transfer concerns the property and its recipients.",
+        "resultingStateObservation": "The requested distribution has occurred.",
+        "relationOrderObservation": "START; the transfer responds to the request.",
+        "uncertainty": "The text clearly distinguishes request and transfer, but at this coarse level they form one tightly connected initiating exchange.",
+        "multiActionPressure": true,
+        "multiParticipantPressure": true,
+        "granularityPressure": true,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:11–12",
+            "sourceSummary": "The younger son asks his father for his share of the property, and the father distributes the property.",
+            "actorObservation": "The younger son acts by requesting; the father acts by distributing.",
+            "actionObservation": "A request for property is followed within the same exchange by the father's transfer of property.",
+            "targetObservation": "The request is directed to the father; the transfer concerns the property and its recipients.",
+            "resultingStateObservation": "The requested distribution has occurred.",
+            "relationOrOrderingObservation": "START; the transfer responds to the request.",
+            "uncertainty": "The text clearly distinguishes request and transfer, but at this coarse level they form one tightly connected initiating exchange."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "YES",
+            "GRANULARITY_PRESSURE": "YES",
+            "RESOLUTION_NOTE": "The initiating exchange compresses two actions by two participants. Splitting them would be defensible, but the request-transfer sequence also forms one coarse initiating movement."
+          },
+          "artifactEvidence": {
+            "recoveredHeaderMarkdown": "# Recovered Historical Source\n\n- **Source file:** `MY-RAW-PASTE.txt`\n- **Transformation:** mechanical readability repair only\n- **Semantic rewriting:** none intended\n- **Raw SHA-256:** `53e1d4713ce7398a63b056c56c8ad6a89489b19d3a45dc1b9fbbb92ad30efebd`\n\n---\n\n## BEGIN MECHANICALLY REPAIRED HISTORICAL ARTIFACT\n\n# FP-MVP-02A Passage A — Method B Controlled Single-Pass\n",
+            "sections": [
+              {
+                "title": "Analysis Identity",
+                "sourceStartLine": 14,
+                "sourceEndLine": 16,
+                "markdown": "## 1. Analysis Identity\n **Passage:** Luke 15:11–32 **Method:** B — Controlled Single-Pass **Seed Vocabulary Snapshot:** FP02A-A-LUKE15-SEED-V0.1B **Method A Output Used:** NO **Prior FP-01 Fingerprint Used:** NO **Other Analyst Output Used:** NO\n"
+              },
+              {
+                "title": "Coarse Structural Summary",
+                "sourceStartLine": 17,
+                "sourceEndLine": 23,
+                "markdown": "## 2. Coarse Structural Summary\n\nThe younger son requests and receives property, departs, exhausts his resources, and enters deprivation away from the father.\nHe forms an intention to go back and then physically returns; the father receives him, directs provision for him, and initiates celebration.\nThe older son encounters the celebration, refuses participation, and voices an objection contrasting his own service with the treatment of his brother.\nThe father answers by affirming the older son's continuing place with him and explaining the necessity of celebration, while the older son's final response remains unstated.\n"
+              },
+              {
+                "title": "New Concept Proposals",
+                "sourceStartLine": 594,
+                "sourceEndLine": 606,
+                "markdown": "## 4. New Concept Proposals\n\n**proposedConceptCode:** ACT_RESOLVE_TO_ACT\n**conceptDomain:** ACTION\n**proposedDefinition:** Form or express a definite intention to undertake a subsequent action, without representing that subsequent action as already executed.\n**textualAnchor:** Luke 15:17–19\n**observedMeaning:** The younger son moves from describing his deprived condition to expressing a definite intended course: rise, go to his father, speak, acknowledge wrongdoing, and request treatment as a hired worker.\n**nearestExistingConcepts:** ACT_SPEAK; ACT_RETURN\n**whyExistingConceptsAreInsufficient:** ACT_SPEAK captures the verbal expression but loses the structurally important formation of intended action. ACT_RETURN incorrectly collapses intention into execution because the actual return occurs afterward.\n**informationLostIfForcedIntoNearest:** The distinction between forming/expressing an intention and carrying that intention out.\n**possibleBoundaryExample:** A participant saying that they will return would qualify only when the expressed intention itself is structurally relevant; physically returning without an observed preceding intention would remain ACT_RETURN rather than ACT_RESOLVE_TO_ACT.\n**secondIndependentPassageEvidence:** NOT_CHECKED\n"
+              },
+              {
+                "title": "Ambiguous Resolutions",
+                "sourceStartLine": 607,
+                "sourceEndLine": 619,
+                "markdown": "## 5. Ambiguous Resolutions\n\n- S01 Actor Role Resolution: ROLE_CHILD / ROLE_PARENT.\n- S01 Action Resolution: ACT_REQUEST / ACT_GIVE.\n- S01 Target Role Resolution: participant-directed request versus property/recipient-directed transfer.\n- S02 Resulting State Resolution: STATE_LOSS / STATE_DEPRIVATION.\n- S04 Actor Role Resolution: ROLE_CHILD / ROLE_PARENT / ROLE_SERVANT.\n- S04 Target Role Resolution: ROLE_PARENT / ROLE_CHILD / ROLE_SERVANT.\n- S05 Actor Role Resolution: ROLE_CHILD / ROLE_SERVANT.\n- S05 Target Role Resolution: ROLE_SERVANT / ROLE_CHILD.\n- S06 Actor Role Resolution: ROLE_CHILD / ROLE_PARENT.\n- S06 Target Role Resolution: participant-directed paternal appeal versus non-participant target of refusal.\n"
+              },
+              {
+                "title": "Unresolved Observations",
+                "sourceStartLine": 620,
+                "sourceEndLine": 623,
+                "markdown": "## 6. Unresolved Observations\n\n- S08 Resulting State Resolution: the older son's final response is absent, so the final relational/interpersonal state cannot responsibly be resolved.\n"
+              },
+              {
+                "title": "Forced-Fit Findings",
+                "sourceStartLine": 624,
+                "sourceEndLine": 626,
+                "markdown": "## 7. Forced-Fit Findings\n NONE\n"
+              },
+              {
+                "title": "Abstraction Information Loss",
+                "sourceStartLine": 627,
+                "sourceEndLine": 629,
+                "markdown": "## 8. Abstraction Information Loss\n The greatest information loss occurs where one coarse Step contains reciprocal or sequential actions by different participants. S01 compresses request and transfer; S02 compresses departure, resource depletion, external scarcity, work, and deprivation; S04 compresses physical return, paternal reception, commands, provision, identification, and celebration. The supplied Action vocabulary also lacks a faithful representation of the S03 distinction between forming/expressing an intention and executing that intention. Treating S03 directly as ACT_RETURN would erase a significant temporal and structural distinction. STATE_ACCEPTED in S04 preserves the explicit reception without requiring the stronger claim that every possible dimension of status or relationship is restored. Conversely, the final father's answer cannot be abstracted into a resolved state because the older son's final response is not supplied.\n"
+              },
+              {
+                "title": "Added Premises",
+                "sourceStartLine": 630,
+                "sourceEndLine": 632,
+                "markdown": "## 9. Added Premises\n NONE\n"
+              },
+              {
+                "title": "Structural Pressure",
+                "sourceStartLine": 633,
+                "sourceEndLine": 638,
+                "markdown": "## 10. Structural Pressure\n multi-participant pressure:\nHigh in S01, S04, S05, and S06 because different participants perform materially important reciprocal actions. Attempting to assign one Actor Role to these Steps would discard structure. multi-action pressure:\nMost prominent in S01, S02, S03, S04, S05, and S06. The passage repeatedly moves through compact sequences in which coarse structural unity does not imply one-action purity. granularity pressure:\nHighest in S01, S02, S03, and S04. Splitting these more finely could improve Concept purity, but doing so merely to align each Step with one supplied Concept would risk vocabulary-driven segmentation.\n"
+              },
+              {
+                "title": "Seed Vocabulary Pressure",
+                "sourceStartLine": 639,
+                "sourceEndLine": 655,
+                "markdown": "## 11. Seed Vocabulary Pressure\n Concepts that were genuinely useful:\n- ACT_REQUEST and ACT_GIVE accurately represented the opening exchange.\n- ACT_DEPART and ACT_RETURN provided a useful distinction between outward and returning spatial movements without importing motives.\n- ACT_REFUSE accurately represented the older son's refusal to enter.\n- ACT_QUESTION and ACT_ANSWER represented the later speech exchanges cleanly.\n- ACT_COMMAND and ACT_CELEBRATE captured explicit actions without requiring stronger relational conclusions.\n- STATE_DEPRIVATION, STATE_LOSS, STATE_ACCEPTED, STATE_CONFLICT, and STATE_CELEBRATION were useful when their boundaries were maintained.\n- REL_RESPONSE was particularly useful for the passage's repeated action-response structure.\n\nConcepts that appeared too broad:\n- ACT_SPEAK is necessarily broad and loses the distinction between objection, planned speech, explanation, and other speech functions.\n- ACT_MOVE would be too broad wherever ACT_DEPART or ACT_RETURN is already justified.\n- ROLE_AGENT would discard relevant family-role structure in many Steps.\n\nConcepts that appeared too narrow: No supplied Concept was clearly unusably narrow, but ACT_RESTORE, ACT_RECONCILE, and ACT_FORGIVE require evidence more specific than several superficially related observations in this passage provide. Their narrowness served as a useful guard against over-resolution. Observations for which no faithful Concept existed: The principal case is S03's transition from reflection to a definite intended future course of action. Neither ACT_SPEAK nor ACT_RETURN preserves the intention-versus-execution boundary. The father's urging in S06 also lacks a precise Action Concept, though it can remain visible in observation without requiring a new proposal for the coarse Step. Neutral fallbacks used: ACT_SPEAK was used in S07 because speech is genuinely the principal observed action and no more specific supplied Concept faithfully captures an objection. Neutral fallback dumping-ground risk: ACT_SPEAK presents some risk because several distinct discourse functions could be collapsed into it. ACT_MOVE would present an even greater risk if applied to resource change, decision, deprivation, or relational events; it was not used in that manner.\n"
+              },
+              {
+                "title": "Self-Assessment of Vocabulary Influence",
+                "sourceStartLine": 656,
+                "sourceEndLine": 658,
+                "markdown": "## 12. Self-Assessment of Vocabulary Influence\n A. Did the supplied vocabulary appear to influence where you placed Step boundaries? Some pressure was perceptible, especially around request/giving and intention/return. I retained combined Steps where the textual movement appeared structurally coherent rather than splitting solely to obtain one Concept per Step. B. Did you identify any Step that you suspect you split or grouped partly because of the available Concepts? Yes. S01 and S04 presented the strongest pressure. The vocabulary could encourage separating request from giving, or return from reception/celebration. I kept them grouped because each formed a coherent coarse movement while explicitly recording multi-action and granularity pressure. C. Did the vocabulary make any structural observation easier to express? Yes. ACT_DEPART versus ACT_RETURN, STATE_LOSS versus STATE_DEPRIVATION, STATE_ACCEPTED versus STATE_RESTORED, and REL_RESPONSE were particularly useful distinctions. D. Did the vocabulary tempt you toward any stronger interpretation that you rejected? Yes. ACT_RETURN could have been applied prematurely to the intention in S03; ACT_RESTORE could have been applied broadly to S04; ACT_RECONCILE or ACT_FORGIVE could have been inferred from the father's reception; and the father's final answer could have been treated as resolving STATE_CONFLICT. Those stronger resolutions were rejected because the supplied textual observations did not require them.\n"
+              },
+              {
+                "title": "Freeze Declaration",
+                "sourceStartLine": 659,
+                "sourceEndLine": 661,
+                "markdown": "## 13. Freeze Declaration\n PASSAGE A METHOD B ANALYSIS COMPLETE. This output was produced without access to Method A calibration outputs, prior FP-01 Fingerprints, or another analyst's current result. The result should be frozen before cross-analyst or cross-method comparison.\n"
+              }
+            ],
+            "recoveredHeaderFields": {
+              "Source file": "`MY-RAW-PASTE.txt`",
+              "Transformation": "mechanical readability repair only",
+              "Semantic rewriting": "none intended",
+              "Raw SHA-256": "`53e1d4713ce7398a63b056c56c8ad6a89489b19d3a45dc1b9fbbb92ad30efebd`"
+            },
+            "analysisIdentityFields": {
+              "Passage": "Luke 15:11–32",
+              "Method": "B — Controlled Single-Pass",
+              "Seed Vocabulary Snapshot": "FP02A-A-LUKE15-SEED-V0.1B",
+              "Method A Output Used": "NO",
+              "Prior FP-01 Fingerprint Used": "NO",
+              "Other Analyst Output Used": "NO"
+            }
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s01-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_CHILD",
+              "ROLE_PARENT"
+            ],
+            "reason": "Two structurally active participants perform materially important actions, so a single Role would suppress one side of the exchange.",
+            "textualAnchor": null,
+            "informationLost": "Which participant performs the request and which performs the transfer.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_CHILD; ROLE_PARENT",
+                "reason": "Two structurally active participants perform materially important actions, so a single Role would suppress one side of the exchange.",
+                "informationLostByAbstraction": "Which participant performs the request and which performs the transfer.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_CHILD",
+                "ROLE_PARENT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s01-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ACT_REQUEST",
+              "ACT_GIVE"
+            ],
+            "reason": "Both requesting and giving are explicit and structurally significant; selecting either alone as the Step's action overstates its completeness.",
+            "textualAnchor": null,
+            "informationLost": "The distinction between the son's request and the father's responsive transfer.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "secondaryConcepts": "ACT_REQUEST; ACT_GIVE",
+                "alternativeConcepts": "ACT_REQUEST; ACT_GIVE",
+                "reason": "Both requesting and giving are explicit and structurally significant; selecting either alone as the Step's action overstates its completeness.",
+                "informationLostByAbstraction": "The distinction between the son's request and the father's responsive transfer.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "YES"
+              },
+              "alternativeSourceTokens": [
+                "ACT_REQUEST",
+                "ACT_GIVE"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s01-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_PARENT",
+              "ROLE_RECIPIENT"
+            ],
+            "reason": "The request targets the father as participant, while the subsequent transfer concerns property and recipients. No single participant Role represents the combined target structure.",
+            "textualAnchor": null,
+            "informationLost": "The difference between the addressee of the request and the object/recipients of the transfer.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_PARENT; ROLE_RECIPIENT",
+                "reason": "The request targets the father as participant, while the subsequent transfer concerns property and recipients. No single participant Role represents the combined target structure.",
+                "informationLostByAbstraction": "The difference between the addressee of the request and the object/recipients of the transfer.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_PARENT",
+                "ROLE_RECIPIENT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s01-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "NOT_APPLICABLE",
+            "selectedConceptCode": null,
+            "alternatives": [],
+            "reason": "The supplied State vocabulary lacks a neutral state specifically representing completed property distribution, and no stronger listed state is required.",
+            "textualAnchor": null,
+            "informationLost": "The fact that the property distribution is completed is retained only in the observation.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "NOT_APPLICABLE",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "NONE",
+                "reason": "The supplied State vocabulary lacks a neutral state specifically representing completed property distribution, and no stronger listed state is required.",
+                "informationLostByAbstraction": "The fact that the property distribution is completed is retained only in the observation.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s01-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "REL_NONE"
+            ],
+            "reason": "The father's transfer responds directly to the son's request within the Step.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_RESPONSE",
+                "alternativeConcepts": "REL_NONE",
+                "reason": "The father's transfer responds directly to the son's request within the Step.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_NONE"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s02",
+        "stepLabel": "S02",
+        "stepOrder": 2,
+        "sourceRange": "Luke 15:13–16",
+        "sourceSummary": "The younger son gathers what he has, travels far away, dissipates his resources, encounters scarcity, becomes deprived, and receives no food from others.",
+        "actorObservation": "The younger son is the principal moving participant; surrounding circumstances and another local person also affect his condition.",
+        "actionObservation": "He departs to a distant place and consumes his resources; he subsequently seeks livelihood and food under conditions of deprivation.",
+        "targetObservation": "His movement is toward a distant place; later actions concern livelihood and food.",
+        "resultingStateObservation": "His resources are exhausted and he is materially deprived away from his prior setting.",
+        "relationOrderObservation": "THEN; this develops from the property distribution into spatial separation and resource depletion.",
+        "uncertainty": "Resource loss results from several described circumstances and actions, so not every element can be represented by one Action Concept.",
+        "multiActionPressure": true,
+        "multiParticipantPressure": true,
+        "granularityPressure": true,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:13–16",
+            "sourceSummary": "The younger son gathers what he has, travels far away, dissipates his resources, encounters scarcity, becomes deprived, and receives no food from others.",
+            "actorObservation": "The younger son is the principal moving participant; surrounding circumstances and another local person also affect his condition.",
+            "actionObservation": "He departs to a distant place and consumes his resources; he subsequently seeks livelihood and food under conditions of deprivation.",
+            "targetObservation": "His movement is toward a distant place; later actions concern livelihood and food.",
+            "resultingStateObservation": "His resources are exhausted and he is materially deprived away from his prior setting.",
+            "relationOrOrderingObservation": "THEN; this develops from the property distribution into spatial separation and resource depletion.",
+            "uncertainty": "Resource loss results from several described circumstances and actions, so not every element can be represented by one Action Concept."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "YES",
+            "GRANULARITY_PRESSURE": "YES",
+            "RESOLUTION_NOTE": "Departure, resource exhaustion, adverse circumstances, work, and deprivation are compressed because together they constitute the coarse movement from departure into material want."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s02-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_CHILD",
+            "alternatives": [
+              "ROLE_AGENT"
+            ],
+            "reason": "The younger son's position as the son remains structurally relevant to departure from the father's setting and to the later return movement.",
+            "textualAnchor": null,
+            "informationLost": "Other participants and external circumstances contributing to his deprivation.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_CHILD",
+                "alternativeConcepts": "ROLE_AGENT",
+                "reason": "The younger son's position as the son remains structurally relevant to departure from the father's setting and to the later return movement.",
+                "informationLostByAbstraction": "Other participants and external circumstances contributing to his deprivation.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_AGENT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s02-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_DEPART",
+            "alternatives": [
+              "ACT_MOVE"
+            ],
+            "reason": "Departure from the prior familial setting toward a distant location is explicit and is the clearest coarse movement action.",
+            "textualAnchor": null,
+            "informationLost": "Resource dissipation, seeking attachment to a local person, labor involving pigs, desire for food, and absence of provision from others.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ACT_DEPART",
+                "secondaryConcepts": "NONE",
+                "alternativeConcepts": "ACT_MOVE",
+                "reason": "Departure from the prior familial setting toward a distant location is explicit and is the clearest coarse movement action.",
+                "informationLostByAbstraction": "Resource dissipation, seeking attachment to a local person, labor involving pigs, desire for food, and absence of provision from others.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "YES"
+              },
+              "alternativeSourceTokens": [
+                "ACT_MOVE"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s02-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "NOT_APPLICABLE",
+            "selectedConceptCode": null,
+            "alternatives": [],
+            "reason": "The principal movement target is a distant location, not a participant requiring Role resolution.",
+            "textualAnchor": null,
+            "informationLost": "Later interaction with the local person is not represented by the target resolution.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "NOT_APPLICABLE",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "NONE",
+                "reason": "The principal movement target is a distant location, not a participant requiring Role resolution.",
+                "informationLostByAbstraction": "Later interaction with the local person is not represented by the target resolution.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s02-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "STATE_LOSS",
+              "STATE_DEPRIVATION"
+            ],
+            "reason": "The text explicitly supports both exhaustion of previously held resources and present lack of material provision. Selecting only one would suppress the other.",
+            "textualAnchor": null,
+            "informationLost": "The distinction between losing what was previously possessed and subsequently lacking what is needed.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "STATE_LOSS; STATE_DEPRIVATION",
+                "reason": "The text explicitly supports both exhaustion of previously held resources and present lack of material provision. Selecting only one would suppress the other.",
+                "informationLostByAbstraction": "The distinction between losing what was previously possessed and subsequently lacking what is needed.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "STATE_LOSS",
+                "STATE_DEPRIVATION"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s02-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_CONTINUATION",
+            "alternatives": [
+              "REL_NONE"
+            ],
+            "reason": "This Step continues the younger son's movement after acquiring the distributed property.",
+            "textualAnchor": null,
+            "informationLost": "The supplied relation does not encode the multiple intermediate developments inside the Step.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_CONTINUATION",
+                "alternativeConcepts": "REL_NONE",
+                "reason": "This Step continues the younger son's movement after acquiring the distributed property.",
+                "informationLostByAbstraction": "The supplied relation does not encode the multiple intermediate developments inside the Step.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_NONE"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s03",
+        "stepLabel": "S03",
+        "stepOrder": 3,
+        "sourceRange": "Luke 15:17–19",
+        "sourceSummary": "The younger son reflects on his deprivation compared with his father's hired workers and forms an intention to return to his father and speak to him.",
+        "actorObservation": "The younger son.",
+        "actionObservation": "He considers his condition and commits himself to getting up, going to his father, acknowledging wrongdoing, and asking to be treated as a hired worker.",
+        "targetObservation": "His intended movement and intended speech are directed toward his father.",
+        "resultingStateObservation": "An expressed intention to return now exists, but the physical return has not yet occurred within this Step.",
+        "relationOrderObservation": "THEN; the expressed intention responds to his deprived condition.",
+        "uncertainty": "The text supports reflection and declared intention. Treating these automatically as repentance, reconciliation, or completed return would exceed the observation.",
+        "multiActionPressure": true,
+        "multiParticipantPressure": false,
+        "granularityPressure": true,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:17–19",
+            "sourceSummary": "The younger son reflects on his deprivation compared with his father's hired workers and forms an intention to return to his father and speak to him.",
+            "actorObservation": "The younger son.",
+            "actionObservation": "He considers his condition and commits himself to getting up, going to his father, acknowledging wrongdoing, and asking to be treated as a hired worker.",
+            "targetObservation": "His intended movement and intended speech are directed toward his father.",
+            "resultingStateObservation": "An expressed intention to return now exists, but the physical return has not yet occurred within this Step.",
+            "relationOrOrderingObservation": "THEN; the expressed intention responds to his deprived condition.",
+            "uncertainty": "The text supports reflection and declared intention. Treating these automatically as repentance, reconciliation, or completed return would exceed the observation."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "NO",
+            "GRANULARITY_PRESSURE": "YES",
+            "RESOLUTION_NOTE": "Reflection, intention, anticipated confession, and anticipated request are grouped as one pre-return deliberative movement."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s03-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_CHILD",
+            "alternatives": [
+              "ROLE_AGENT"
+            ],
+            "reason": "His relation to the father is explicit and central to the intended return and speech.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_CHILD",
+                "alternativeConcepts": "ROLE_AGENT",
+                "reason": "His relation to the father is explicit and central to the intended return and speech.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_AGENT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s03-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "NEW_CONCEPT_PROPOSAL",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ACT_SPEAK",
+              "ACT_RETURN"
+            ],
+            "reason": "ACT_SPEAK captures his expressed words, while ACT_RETURN would incorrectly collapse intended future movement into accomplished return. No supplied Action Concept faithfully denotes forming or declaring a course of intended action.",
+            "textualAnchor": null,
+            "informationLost": "Forcing ACT_SPEAK loses the decision/intention represented by the speech; forcing ACT_RETURN loses the distinction between intention and execution.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "NEW_CONCEPT_PROPOSAL",
+                "selectedConcept": "NONE",
+                "secondaryConcepts": "ACT_SPEAK",
+                "alternativeConcepts": "ACT_SPEAK; ACT_RETURN",
+                "reason": "ACT_SPEAK captures his expressed words, while ACT_RETURN would incorrectly collapse intended future movement into accomplished return. No supplied Action Concept faithfully denotes forming or declaring a course of intended action.",
+                "informationLostByAbstraction": "Forcing ACT_SPEAK loses the decision/intention represented by the speech; forcing ACT_RETURN loses the distinction between intention and execution.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "YES"
+              },
+              "alternativeSourceTokens": [
+                "ACT_SPEAK",
+                "ACT_RETURN"
+              ],
+              "historicalProposalFields": {
+                "proposedConceptCode": "ACT_RESOLVE_TO_ACT",
+                "conceptDomain": "ACTION",
+                "proposedDefinition": "Form or express a definite intention to undertake a subsequent action, without representing that subsequent action as already executed.",
+                "textualAnchor": "Luke 15:17–19",
+                "observedMeaning": "The younger son moves from describing his deprived condition to expressing a definite intended course: rise, go to his father, speak, acknowledge wrongdoing, and request treatment as a hired worker.",
+                "nearestExistingConcepts": "ACT_SPEAK; ACT_RETURN",
+                "whyExistingConceptsAreInsufficient": "ACT_SPEAK captures the verbal expression but loses the structurally important formation of intended action. ACT_RETURN incorrectly collapses intention into execution because the actual return occurs afterward.",
+                "informationLostIfForcedIntoNearest": "The distinction between forming/expressing an intention and carrying that intention out.",
+                "possibleBoundaryExample": "A participant saying that they will return would qualify only when the expressed intention itself is structurally relevant; physically returning without an observed preceding intention would remain ACT_RETURN rather than ACT_RESOLVE_TO_ACT.",
+                "secondIndependentPassageEvidence": "NOT_CHECKED"
+              }
+            },
+            "proposal": {
+              "proposalId": "proposal:fp02a-a-method-b-my-r1-s03-action",
+              "fieldDomain": "ACTION",
+              "proposedCanonicalCode": "ACT_RESOLVE_TO_ACT",
+              "proposedDefinition": "Form or express a definite intention to undertake a subsequent action, without representing that subsequent action as already executed.",
+              "textualAnchor": "Luke 15:17–19",
+              "observedExample": "The younger son moves from describing his deprived condition to expressing a definite intended course: rise, go to his father, speak, acknowledge wrongdoing, and request treatment as a hired worker.",
+              "nearestExistingConcepts": [
+                "ACT_SPEAK",
+                "ACT_RETURN"
+              ],
+              "whyExistingInsufficient": "ACT_SPEAK captures the verbal expression but loses the structurally important formation of intended action. ACT_RETURN incorrectly collapses intention into execution because the actual return occurs afterward.",
+              "informationLostIfForced": "The distinction between forming/expressing an intention and carrying that intention out.",
+              "possibleBoundaryExample": "A participant saying that they will return would qualify only when the expressed intention itself is structurally relevant; physically returning without an observed preceding intention would remain ACT_RETURN rather than ACT_RESOLVE_TO_ACT.",
+              "proposerIdentity": "MY",
+              "generationMethod": "METHOD_B",
+              "secondPassageEvidenceStatus": "NOT_CHECKED",
+              "proposalStatus": "PROPOSED",
+              "createdAt": "2026-11-08T08:10:35.656Z"
+            }
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s03-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_PARENT",
+            "alternatives": [
+              "ROLE_AUDIENCE"
+            ],
+            "reason": "The father is explicitly the person toward whom both the intended return and intended speech are directed.",
+            "textualAnchor": null,
+            "informationLost": "ROLE_PARENT does not distinguish the father as destination of movement from intended recipient of speech.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_PARENT",
+                "alternativeConcepts": "ROLE_AUDIENCE",
+                "reason": "The father is explicitly the person toward whom both the intended return and intended speech are directed.",
+                "informationLostByAbstraction": "ROLE_PARENT does not distinguish the father as destination of movement from intended recipient of speech.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_AUDIENCE"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s03-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "NOT_APPLICABLE",
+            "selectedConceptCode": null,
+            "alternatives": [],
+            "reason": "No supplied State Concept specifically represents formed intention while preserving its non-executed character.",
+            "textualAnchor": null,
+            "informationLost": "The transition from deprivation to an expressed plan of action remains only in the observation.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "NOT_APPLICABLE",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "NONE",
+                "reason": "No supplied State Concept specifically represents formed intention while preserving its non-executed character.",
+                "informationLostByAbstraction": "The transition from deprivation to an expressed plan of action remains only in the observation.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s03-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "REL_NONE"
+            ],
+            "reason": "His reflection and intended course of action are presented in response to his existing deprivation.",
+            "textualAnchor": null,
+            "informationLost": "REL_RESPONSE does not encode the precise nature of the internal deliberation.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_RESPONSE",
+                "alternativeConcepts": "REL_NONE",
+                "reason": "His reflection and intended course of action are presented in response to his existing deprivation.",
+                "informationLostByAbstraction": "REL_RESPONSE does not encode the precise nature of the internal deliberation.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_NONE"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s04",
+        "stepLabel": "S04",
+        "stepOrder": 4,
+        "sourceRange": "Luke 15:20–24",
+        "sourceSummary": "The younger son physically returns; the father goes toward him and receives him affectionately. After the son's statement, the father commands servants to clothe and adorn him and prepare a feast, identifies him as his son who was lost and is found, and celebration begins.",
+        "actorObservation": "The younger son, father, and servants all act materially within the Step.",
+        "actionObservation": "The son returns; the father moves toward and receives him, commands provision and preparation, and initiates celebration.",
+        "targetObservation": "The return is toward the father; the father's reception and provision are directed toward the son; commands are directed to servants.",
+        "resultingStateObservation": "The younger son is explicitly received into the immediate interaction and the household setting enters celebration.",
+        "relationOrderObservation": "THEN; the intended return is now executed, followed by the father's responsive actions.",
+        "uncertainty": "The text strongly supports reception and celebration. It does not require treating every possible legal, relational, moral, or trust dimension as fully restored.",
+        "multiActionPressure": true,
+        "multiParticipantPressure": true,
+        "granularityPressure": true,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:20–24",
+            "sourceSummary": "The younger son physically returns; the father goes toward him and receives him affectionately. After the son's statement, the father commands servants to clothe and adorn him and prepare a feast, identifies him as his son who was lost and is found, and celebration begins.",
+            "actorObservation": "The younger son, father, and servants all act materially within the Step.",
+            "actionObservation": "The son returns; the father moves toward and receives him, commands provision and preparation, and initiates celebration.",
+            "targetObservation": "The return is toward the father; the father's reception and provision are directed toward the son; commands are directed to servants.",
+            "resultingStateObservation": "The younger son is explicitly received into the immediate interaction and the household setting enters celebration.",
+            "relationOrOrderingObservation": "THEN; the intended return is now executed, followed by the father's responsive actions.",
+            "uncertainty": "The text strongly supports reception and celebration. It does not require treating every possible legal, relational, moral, or trust dimension as fully restored."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "YES",
+            "GRANULARITY_PRESSURE": "YES",
+            "RESOLUTION_NOTE": "Return, reception, speech, commands, provision, identification, and celebration are compressed into one major return-and-reception movement. STATE_RESTORED is deliberately not selected because its potentially broader scope is unnecessary."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s04-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_CHILD",
+              "ROLE_PARENT",
+              "ROLE_SERVANT"
+            ],
+            "reason": "Multiple participants perform independent material actions and no single Role represents the Step.",
+            "textualAnchor": null,
+            "informationLost": "The distinction among returning son, receiving father, and commanded servants.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_CHILD; ROLE_PARENT; ROLE_SERVANT",
+                "reason": "Multiple participants perform independent material actions and no single Role represents the Step.",
+                "informationLostByAbstraction": "The distinction among returning son, receiving father, and commanded servants.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_CHILD",
+                "ROLE_PARENT",
+                "ROLE_SERVANT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s04-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_RETURN",
+            "alternatives": [
+              "ACT_MOVE",
+              "ACT_GIVE"
+            ],
+            "reason": "The physical return is the principal transition into this Step; the father's commands and resulting celebration are also explicit and structurally important secondary actions.",
+            "textualAnchor": null,
+            "informationLost": "The father's running, embracing, kissing, clothing/provision instructions, the son's speech, and the distinction between physical return and subsequent reception.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ACT_RETURN",
+                "secondaryConcepts": "ACT_COMMAND; ACT_CELEBRATE",
+                "alternativeConcepts": "ACT_MOVE; ACT_GIVE",
+                "reason": "The physical return is the principal transition into this Step; the father's commands and resulting celebration are also explicit and structurally important secondary actions.",
+                "informationLostByAbstraction": "The father's running, embracing, kissing, clothing/provision instructions, the son's speech, and the distinction between physical return and subsequent reception.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "YES"
+              },
+              "alternativeSourceTokens": [
+                "ACT_MOVE",
+                "ACT_GIVE"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s04-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_PARENT",
+              "ROLE_CHILD",
+              "ROLE_SERVANT"
+            ],
+            "reason": "Different actions point toward different participants: the son returns toward the father, the father acts toward the son, and commands are addressed to servants.",
+            "textualAnchor": null,
+            "informationLost": "Action-specific target direction.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_PARENT; ROLE_CHILD; ROLE_SERVANT",
+                "reason": "Different actions point toward different participants: the son returns toward the father, the father acts toward the son, and commands are addressed to servants.",
+                "informationLostByAbstraction": "Action-specific target direction.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_PARENT",
+                "ROLE_CHILD",
+                "ROLE_SERVANT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s04-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "STATE_ACCEPTED",
+            "alternatives": [
+              "STATE_RESTORED",
+              "STATE_CELEBRATION"
+            ],
+            "reason": "The father's direct reception of the returning son supports acceptance. STATE_RESTORED would risk asserting a broader form of restoration than the observation requires, while celebration is also explicit but describes the larger setting rather than principally the son's reception.",
+            "textualAnchor": null,
+            "informationLost": "The concrete forms of reception and the simultaneously emerging celebration setting.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "STATE_ACCEPTED",
+                "alternativeConcepts": "STATE_RESTORED; STATE_CELEBRATION",
+                "reason": "The father's direct reception of the returning son supports acceptance. STATE_RESTORED would risk asserting a broader form of restoration than the observation requires, while celebration is also explicit but describes the larger setting rather than principally the son's reception.",
+                "informationLostByAbstraction": "The concrete forms of reception and the simultaneously emerging celebration setting.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "STATE_RESTORED",
+                "STATE_CELEBRATION"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s04-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_CONTINUATION",
+            "alternatives": [
+              "REL_RESPONSE"
+            ],
+            "reason": "The son's actual return continues the intended movement of the preceding Step, although the father's reception also operates responsively within this Step.",
+            "textualAnchor": null,
+            "informationLost": "The internal shift from return to paternal response and celebration.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_CONTINUATION",
+                "alternativeConcepts": "REL_RESPONSE",
+                "reason": "The son's actual return continues the intended movement of the preceding Step, although the father's reception also operates responsively within this Step.",
+                "informationLostByAbstraction": "The internal shift from return to paternal response and celebration.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_RESPONSE"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s05",
+        "stepLabel": "S05",
+        "stepOrder": 5,
+        "sourceRange": "Luke 15:25–27",
+        "sourceSummary": "The older son approaches home from the field, encounters the sound of celebration, asks a servant what is happening, and receives an explanation.",
+        "actorObservation": "The older son and a servant both perform structurally relevant actions.",
+        "actionObservation": "The older son approaches, inquires about the celebration, and the servant answers.",
+        "targetObservation": "The inquiry is directed to the servant; the answer is directed to the older son.",
+        "resultingStateObservation": "The older son has been informed that his brother returned and that his father initiated a feast.",
+        "relationOrderObservation": "THEN; attention shifts from the celebration itself to the older son's encounter with it.",
+        "uncertainty": "No reaction by the older son is yet contained in this Step beyond inquiry.",
+        "multiActionPressure": true,
+        "multiParticipantPressure": true,
+        "granularityPressure": false,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:25–27",
+            "sourceSummary": "The older son approaches home from the field, encounters the sound of celebration, asks a servant what is happening, and receives an explanation.",
+            "actorObservation": "The older son and a servant both perform structurally relevant actions.",
+            "actionObservation": "The older son approaches, inquires about the celebration, and the servant answers.",
+            "targetObservation": "The inquiry is directed to the servant; the answer is directed to the older son.",
+            "resultingStateObservation": "The older son has been informed that his brother returned and that his father initiated a feast.",
+            "relationOrOrderingObservation": "THEN; attention shifts from the celebration itself to the older son's encounter with it.",
+            "uncertainty": "No reaction by the older son is yet contained in this Step beyond inquiry."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "YES",
+            "GRANULARITY_PRESSURE": "NO",
+            "RESOLUTION_NOTE": "The question-answer exchange forms a coherent coarse information-gathering Step."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s05-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_CHILD",
+              "ROLE_SERVANT"
+            ],
+            "reason": "Both the older son and servant actively participate in the question-answer exchange.",
+            "textualAnchor": null,
+            "informationLost": "The distinct questioner and respondent roles.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_CHILD; ROLE_SERVANT",
+                "reason": "Both the older son and servant actively participate in the question-answer exchange.",
+                "informationLostByAbstraction": "The distinct questioner and respondent roles.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_CHILD",
+                "ROLE_SERVANT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s05-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_QUESTION",
+            "alternatives": [
+              "ACT_SPEAK"
+            ],
+            "reason": "The inquiry is the principal initiating action in this local exchange; the servant explicitly answers, while the older son's approach is also movement.",
+            "textualAnchor": null,
+            "informationLost": "The servant's answer and the older son's spatial approach if only ACT_QUESTION is retained.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ACT_QUESTION",
+                "secondaryConcepts": "ACT_ANSWER; ACT_MOVE",
+                "alternativeConcepts": "ACT_SPEAK",
+                "reason": "The inquiry is the principal initiating action in this local exchange; the servant explicitly answers, while the older son's approach is also movement.",
+                "informationLostByAbstraction": "The servant's answer and the older son's spatial approach if only ACT_QUESTION is retained.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "YES"
+              },
+              "alternativeSourceTokens": [
+                "ACT_SPEAK"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s05-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_SERVANT",
+              "ROLE_CHILD"
+            ],
+            "reason": "The question targets the servant and the answer targets the older son.",
+            "textualAnchor": null,
+            "informationLost": "Directionality of the reciprocal speech exchange.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_SERVANT; ROLE_CHILD",
+                "reason": "The question targets the servant and the answer targets the older son.",
+                "informationLostByAbstraction": "Directionality of the reciprocal speech exchange.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_SERVANT",
+                "ROLE_CHILD"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s05-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "NOT_APPLICABLE",
+            "selectedConceptCode": null,
+            "alternatives": [],
+            "reason": "Being informed of the reason for the celebration does not require one of the supplied State Concepts.",
+            "textualAnchor": null,
+            "informationLost": "The older son's newly acquired information remains only in the natural-language observation.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "NOT_APPLICABLE",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "NONE",
+                "reason": "Being informed of the reason for the celebration does not require one of the supplied State Concepts.",
+                "informationLostByAbstraction": "The older son's newly acquired information remains only in the natural-language observation.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s05-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_NONE",
+            "alternatives": [
+              "REL_CONTINUATION"
+            ],
+            "reason": "The Step follows the celebration textually, but the supplied relations do not need to assert more than sequence at this point.",
+            "textualAnchor": null,
+            "informationLost": "The narrative shift from the younger son's reception to the older son's perspective.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_NONE",
+                "alternativeConcepts": "REL_CONTINUATION",
+                "reason": "The Step follows the celebration textually, but the supplied relations do not need to assert more than sequence at this point.",
+                "informationLostByAbstraction": "The narrative shift from the younger son's reception to the older son's perspective.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_CONTINUATION"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s06",
+        "stepLabel": "S06",
+        "stepOrder": 6,
+        "sourceRange": "Luke 15:28",
+        "sourceSummary": "The older son becomes angry and refuses to enter; the father comes out and urges him.",
+        "actorObservation": "The older son refuses participation while the father comes toward him and urges him.",
+        "actionObservation": "The older son refuses to go in; the father responds by coming out and appealing to him.",
+        "targetObservation": "The refusal concerns participation in the household celebration; the father's appeal is directed toward the older son.",
+        "resultingStateObservation": "Explicit disagreement exists between the older son's refusal and his father's attempt to bring him in.",
+        "relationOrderObservation": "THEN; the refusal responds to what the older son has learned.",
+        "uncertainty": "The father's appeal is explicit, but the supplied Action vocabulary has no precise Concept for urging or entreating.",
+        "multiActionPressure": true,
+        "multiParticipantPressure": true,
+        "granularityPressure": false,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:28",
+            "sourceSummary": "The older son becomes angry and refuses to enter; the father comes out and urges him.",
+            "actorObservation": "The older son refuses participation while the father comes toward him and urges him.",
+            "actionObservation": "The older son refuses to go in; the father responds by coming out and appealing to him.",
+            "targetObservation": "The refusal concerns participation in the household celebration; the father's appeal is directed toward the older son.",
+            "resultingStateObservation": "Explicit disagreement exists between the older son's refusal and his father's attempt to bring him in.",
+            "relationOrOrderingObservation": "THEN; the refusal responds to what the older son has learned.",
+            "uncertainty": "The father's appeal is explicit, but the supplied Action vocabulary has no precise Concept for urging or entreating."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "YES",
+            "GRANULARITY_PRESSURE": "NO",
+            "RESOLUTION_NOTE": "The refusal and paternal appeal naturally belong together as an explicit conflict interaction."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s06-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "AMBIGUOUS",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "ROLE_CHILD",
+              "ROLE_PARENT"
+            ],
+            "reason": "Both father and older son perform structurally important actions.",
+            "textualAnchor": null,
+            "informationLost": "Which participant refuses and which participant comes out to urge.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_CHILD; ROLE_PARENT",
+                "reason": "Both father and older son perform structurally important actions.",
+                "informationLostByAbstraction": "Which participant refuses and which participant comes out to urge.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_CHILD",
+                "ROLE_PARENT"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s06-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_REFUSE",
+            "alternatives": [],
+            "reason": "The older son's refusal to enter is explicit and is the principal structural action initiating this conflict movement. The father's coming out is physical movement, but his urging has no precise supplied Action Concept.",
+            "textualAnchor": null,
+            "informationLost": "The father's attempt to persuade or urge the older son is not captured by ACT_REFUSE or ACT_MOVE.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ACT_REFUSE",
+                "secondaryConcepts": "ACT_MOVE",
+                "alternativeConcepts": "NONE",
+                "reason": "The older son's refusal to enter is explicit and is the principal structural action initiating this conflict movement. The father's coming out is physical movement, but his urging has no precise supplied Action Concept.",
+                "informationLostByAbstraction": "The father's attempt to persuade or urge the older son is not captured by ACT_REFUSE or ACT_MOVE.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "YES"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "kind": "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION",
+            "compatibilityClassification": "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY",
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s06-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "historicalOutcome": "AMBIGUOUS",
+            "historicalSelectedConcept": "NONE",
+            "historicalAlternatives": [
+              "ROLE_CHILD"
+            ],
+            "reason": "The father's urging targets the older son, while the older son's refusal principally concerns entering/participating rather than acting upon a participant.",
+            "textualAnchor": null,
+            "informationLost": "The difference between refusing participation and being the recipient of the father's appeal.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "proposal": null,
+            "source": {
+              "experimentId": "FP-MVP-02A",
+              "historicalContractId": "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT",
+              "sourceEvidenceId": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE",
+              "analyst": "MY",
+              "methodCode": "METHOD_B",
+              "passage": {
+                "bookCode": "Luke",
+                "startChapter": 15,
+                "startVerse": 11,
+                "endChapter": 15,
+                "endVerse": 32
+              }
+            },
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "AMBIGUOUS",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "ROLE_CHILD",
+                "reason": "The father's urging targets the older son, while the older son's refusal principally concerns entering/participating rather than acting upon a participant.",
+                "informationLostByAbstraction": "The difference between refusing participation and being the recipient of the father's appeal.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_CHILD"
+              ]
+            }
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s06-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "STATE_CONFLICT",
+            "alternatives": [],
+            "reason": "The older son's refusal and the father's contrary appeal establish explicit disagreement.",
+            "textualAnchor": null,
+            "informationLost": "The precise form of the disagreement, especially refusal to enter.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "STATE_CONFLICT",
+                "alternativeConcepts": "NONE",
+                "reason": "The older son's refusal and the father's contrary appeal establish explicit disagreement.",
+                "informationLostByAbstraction": "The precise form of the disagreement, especially refusal to enter.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s06-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "REL_CONTRAST"
+            ],
+            "reason": "The older son's refusal follows his learning what has happened and constitutes his response to that situation.",
+            "textualAnchor": null,
+            "informationLost": "The contrasting relation between ongoing celebration and refusal to participate.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_RESPONSE",
+                "alternativeConcepts": "REL_CONTRAST",
+                "reason": "The older son's refusal follows his learning what has happened and constitutes his response to that situation.",
+                "informationLostByAbstraction": "The contrasting relation between ongoing celebration and refusal to participate.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_CONTRAST"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s07",
+        "stepLabel": "S07",
+        "stepOrder": 7,
+        "sourceRange": "Luke 15:29–30",
+        "sourceSummary": "The older son answers his father by describing his long service, contrasting the absence of comparable celebration for himself with the feast given upon his brother's return, and objecting to the father's treatment.",
+        "actorObservation": "The older son speaks to his father.",
+        "actionObservation": "He presents an extended objection and contrast.",
+        "targetObservation": "His speech is directed to his father and concerns the father's differing treatment of himself and his brother.",
+        "resultingStateObservation": "The explicit disagreement remains active and is now articulated.",
+        "relationOrderObservation": "THEN; his speech responds to the father's appeal.",
+        "uncertainty": "The older son's assertions are preserved as his speech; the Step does not independently establish every claim within that speech as narrator-confirmed fact.",
+        "multiActionPressure": false,
+        "multiParticipantPressure": false,
+        "granularityPressure": false,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:29–30",
+            "sourceSummary": "The older son answers his father by describing his long service, contrasting the absence of comparable celebration for himself with the feast given upon his brother's return, and objecting to the father's treatment.",
+            "actorObservation": "The older son speaks to his father.",
+            "actionObservation": "He presents an extended objection and contrast.",
+            "targetObservation": "His speech is directed to his father and concerns the father's differing treatment of himself and his brother.",
+            "resultingStateObservation": "The explicit disagreement remains active and is now articulated.",
+            "relationOrOrderingObservation": "THEN; his speech responds to the father's appeal.",
+            "uncertainty": "The older son's assertions are preserved as his speech; the Step does not independently establish every claim within that speech as narrator-confirmed fact."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "NO",
+            "GRANULARITY_PRESSURE": "NO",
+            "RESOLUTION_NOTE": "The older son's objection functions as one coherent speech movement."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s07-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_CHILD",
+            "alternatives": [
+              "ROLE_SPEAKER"
+            ],
+            "reason": "His position as the father's son is structurally important to the comparison he makes.",
+            "textualAnchor": null,
+            "informationLost": "His immediate conversational function as objecting speaker.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_CHILD",
+                "alternativeConcepts": "ROLE_SPEAKER",
+                "reason": "His position as the father's son is structurally important to the comparison he makes.",
+                "informationLostByAbstraction": "His immediate conversational function as objecting speaker.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_SPEAKER"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s07-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_SPEAK",
+            "alternatives": [
+              "ACT_ANSWER"
+            ],
+            "reason": "The action is extended speech expressing an objection. ACT_ANSWER is plausible because it responds to the father's urging, but ACT_SPEAK is more neutral because no explicit question precedes it.",
+            "textualAnchor": null,
+            "informationLost": "The speech's specific function as objection and comparison.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ACT_SPEAK",
+                "secondaryConcepts": "NONE",
+                "alternativeConcepts": "ACT_ANSWER",
+                "reason": "The action is extended speech expressing an objection. ACT_ANSWER is plausible because it responds to the father's urging, but ACT_SPEAK is more neutral because no explicit question precedes it.",
+                "informationLostByAbstraction": "The speech's specific function as objection and comparison.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ACT_ANSWER"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s07-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_PARENT",
+            "alternatives": [
+              "ROLE_AUDIENCE"
+            ],
+            "reason": "The older son directly addresses his father, and the parent-child relation is structurally relevant.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_PARENT",
+                "alternativeConcepts": "ROLE_AUDIENCE",
+                "reason": "The older son directly addresses his father, and the parent-child relation is structurally relevant.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_AUDIENCE"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s07-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "STATE_CONFLICT",
+            "alternatives": [],
+            "reason": "The older son's speech explicitly articulates his disagreement with the father's action.",
+            "textualAnchor": null,
+            "informationLost": "The specific basis of his objection and comparison.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "STATE_CONFLICT",
+                "alternativeConcepts": "NONE",
+                "reason": "The older son's speech explicitly articulates his disagreement with the father's action.",
+                "informationLostByAbstraction": "The specific basis of his objection and comparison.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": []
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s07-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "REL_CONTINUATION"
+            ],
+            "reason": "The speech responds directly to the father's effort to bring him in.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_RESPONSE",
+                "alternativeConcepts": "REL_CONTINUATION",
+                "reason": "The speech responds directly to the father's effort to bring him in.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_CONTINUATION"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      },
+      {
+        "stepId": "step:fp02a-a-method-b-my-r1-s08",
+        "stepLabel": "S08",
+        "stepOrder": 8,
+        "sourceRange": "Luke 15:31–32",
+        "sourceSummary": "The father answers the older son by affirming that he is continually with him and that all the father's possessions are his, while explaining that celebration is fitting because his brother was described as dead and alive again, lost and found.",
+        "actorObservation": "The father speaks to the older son.",
+        "actionObservation": "The father answers the objection and explains why celebration is appropriate.",
+        "targetObservation": "The speech is directed toward the older son and addresses the situation concerning his brother and the celebration.",
+        "resultingStateObservation": "The father's position is clearly stated, but the text supplies no subsequent reaction from the older son, so the final interpersonal outcome is not established.",
+        "relationOrderObservation": "THEN; the father's answer directly responds to the older son's objection.",
+        "uncertainty": "No final response from the older son is supplied. Acceptance, rejection, entry, continued refusal, reconciliation, or resolution therefore must not be invented.",
+        "multiActionPressure": false,
+        "multiParticipantPressure": false,
+        "granularityPressure": false,
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+          "observationFields": {
+            "sourceRange": "Luke 15:31–32",
+            "sourceSummary": "The father answers the older son by affirming that he is continually with him and that all the father's possessions are his, while explaining that celebration is fitting because his brother was described as dead and alive again, lost and found.",
+            "actorObservation": "The father speaks to the older son.",
+            "actionObservation": "The father answers the objection and explains why celebration is appropriate.",
+            "targetObservation": "The speech is directed toward the older son and addresses the situation concerning his brother and the celebration.",
+            "resultingStateObservation": "The father's position is clearly stated, but the text supplies no subsequent reaction from the older son, so the final interpersonal outcome is not established.",
+            "relationOrOrderingObservation": "THEN; the father's answer directly responds to the older son's objection.",
+            "uncertainty": "No final response from the older son is supplied. Acceptance, rejection, entry, continued refusal, reconciliation, or resolution therefore must not be invented."
+          },
+          "pressureFields": {
+            "MULTI_PARTICIPANT_PRESSURE": "NO",
+            "GRANULARITY_PRESSURE": "NO",
+            "RESOLUTION_NOTE": "The father's answer is structurally clear, while the passage ending intentionally provides no observed subsequent action from the older son; no resolution is supplied by the textual witness."
+          }
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s08-actor_role",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_PARENT",
+            "alternatives": [
+              "ROLE_SPEAKER"
+            ],
+            "reason": "The father's parental relationship to both sons is directly relevant to his answer.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Actor Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_PARENT",
+                "alternativeConcepts": "ROLE_SPEAKER",
+                "reason": "The father's parental relationship to both sons is directly relevant to his answer.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_SPEAKER"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s08-action",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_ANSWER",
+            "alternatives": [
+              "ACT_SPEAK"
+            ],
+            "reason": "The father's speech directly answers the preceding objection.",
+            "textualAnchor": null,
+            "informationLost": "The explanatory and justificatory content of the answer.",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Action Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ACT_ANSWER",
+                "secondaryConcepts": "ACT_SPEAK",
+                "alternativeConcepts": "ACT_SPEAK",
+                "reason": "The father's speech directly answers the preceding objection.",
+                "informationLostByAbstraction": "The explanatory and justificatory content of the answer.",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO",
+                "MULTI_ACTION_PRESSURE": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ACT_SPEAK"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s08-target_role",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_CHILD",
+            "alternatives": [
+              "ROLE_AUDIENCE"
+            ],
+            "reason": "The father's answer is directly addressed to his older son, and the child relationship is structurally relevant.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Target Role Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "ROLE_CHILD",
+                "alternativeConcepts": "ROLE_AUDIENCE",
+                "reason": "The father's answer is directly addressed to his older son, and the child relationship is structurally relevant.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "ROLE_AUDIENCE"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s08-resulting_state",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "UNRESOLVED_OBSERVATION",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "STATE_CONFLICT",
+              "STATE_ACCEPTED"
+            ],
+            "reason": "The father's answer is observed, but the older son's subsequent response is absent. The text therefore does not show whether the interaction ends in continuing conflict, acceptance, or another outcome.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Resulting State Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "UNRESOLVED_OBSERVATION",
+                "selectedConcept": "NONE",
+                "alternativeConcepts": "STATE_CONFLICT; STATE_ACCEPTED",
+                "reason": "The father's answer is observed, but the older son's subsequent response is absent. The text therefore does not show whether the interaction ends in continuing conflict, acceptance, or another outcome.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "STATE_CONFLICT",
+                "STATE_ACCEPTED"
+              ]
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-a-method-b-my-r1-s08-semantic_relation",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "REL_NONE"
+            ],
+            "reason": "The father's speech directly answers the older son's preceding objection.",
+            "textualAnchor": null,
+            "informationLost": "NONE",
+            "addedPremise": "NONE",
+            "forcedFitWarning": "NO",
+            "extension": {
+              "historicalField": "Relation / Ordering Resolution",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConcept": "REL_RESPONSE",
+                "alternativeConcepts": "REL_NONE",
+                "reason": "The father's speech directly answers the older son's preceding objection.",
+                "informationLostByAbstraction": "NONE",
+                "addedPremise": "NONE",
+                "forcedFitWarning": "NO"
+              },
+              "alternativeSourceTokens": [
+                "REL_NONE"
+              ]
+            },
+            "proposal": null
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "packageId": "FP-MVP-02A-PASSAGE-A-METHOD-B-IMPORT-PREPARATION-001",
+  "status": "DEFINED_NOT_EXECUTED",
+  "executionAuthorized": false,
+  "pipeline": [
+    "SOURCE",
+    "PREPARED",
+    "validate",
+    "save-fresh-acceptance-database",
+    "load-compare",
+    "export",
+    "dispose",
+    "open-new-instance",
+    "reload-compare",
+    "SOURCE-equivalence",
+    "identity-lineage-check"
+  ],
+  "assertions": [
+    {
+      "id": "A1",
+      "assertion": "Exactly one canonical Passage identity is Luke 15:11-32.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A2",
+      "assertion": "GROK and MY are two distinct Artifacts under that Passage.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A3",
+      "assertion": "Artifact keys equal the two frozen distinct manifest keys.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A4",
+      "assertion": "Repository-generated artifactIds differ and remain stable after reopen.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A5",
+      "assertion": "Both initial revisions have revisionNumber 1.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A6",
+      "assertion": "GROK retains 7 Steps, labels S01-S07 and source order.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A7",
+      "assertion": "MY retains 8 Steps, labels S01-S08 and source order.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A8",
+      "assertion": "Both parentRevisionIds are null; no cross-Artifact parent exists.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A9",
+      "assertion": "Both supersedesRevisionIds are null; no cross-Artifact supersession exists.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A10",
+      "assertion": "Shared Passage does not merge Artifacts.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A11",
+      "assertion": "Shared METHOD_B does not merge Artifacts.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A12",
+      "assertion": "Shared frozen vocabulary definition does not merge Artifacts.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A13",
+      "assertion": "Shared prepared witness does not merge Artifacts.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A14",
+      "assertion": "Save/export/dispose/reopen/load preserves both complete distinct histories.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A15",
+      "assertion": "listRevisions on each Artifact returns only its own initial revision.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A16",
+      "assertion": "MY S03 ACT_RESOLVE_TO_ACT remains PROPOSED; selectedConceptCode stays null; vocabulary unchanged.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A17",
+      "assertion": "GROK S03 ACTION remains UNRESOLVED_OBSERVATION with intended/planned alternative qualifiers retained.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "A18",
+      "assertion": "Different 7-Step/8-Step segmentation stays intact without alignment or harmonization.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P19",
+      "assertion": "Compare every supported draft field with loaded revision: exact strings/nulls/Booleans, ordered alternatives and resolutions, proposals, extensions, supplied rawArtifact snapshot.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P20",
+      "assertion": "Apply every SOURCE-backed matrix row to reloaded data or its retained extension; row metadata alone is not round-trip proof.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P21",
+      "assertion": "MY S06 TARGET_ROLE retains the explicit compatibility kind/classification, AMBIGUOUS/NONE/[ROLE_CHILD], exact reason/informationLost/NONE/NO, null textualAnchor, source context and actual binding.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P22",
+      "assertion": "Reconstruct the bounded receipt using prepareHistoricalAmbiguityCompatibilityWrite(command); validate it against actual MY draft. Never deserialize a branded receipt or activate compatibility from extension.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P23",
+      "assertion": "Ordinary modern AMBIGUOUS with one alternative is rejected; >=2 alternatives remain valid. No second S06 alternative invented.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P24",
+      "assertion": "No multi-input assessment/review record is fabricated; no full Scripture witness text or external database write occurs.",
+      "executedAgainstSQLite": false
+    },
+    {
+      "id": "P25",
+      "assertion": "Record actual database schema/version, byte size/hash and entity counts only during separately authorized execution; no predicted count is an execution result.",
+      "executedAgainstSQLite": false
+    }
+  ]
+}

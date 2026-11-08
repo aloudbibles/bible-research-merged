@@ -1,0 +1,260 @@
+{
+  "packageId": "FP-MVP-02A-PASSAGE-A-METHOD-B-IMPORT-PREPARATION-001",
+  "representation": "PREPARATION_MANIFEST",
+  "startingHead": "0e190c8dd6253e2836c18be1d32827863109a132",
+  "preparedAt": "2026-11-08T08:14:56.135Z",
+  "status": "PASSAGE_A_PREPARATION_COMPLETE",
+  "independentPreparationReview": "PENDING",
+  "persistenceExecutionAuthorized": false,
+  "productionImportAuthorized": false,
+  "witnessProvenance": {
+    "historicalEvidence": {
+      "value": "Chinese Scripture text supplied by the user",
+      "reference": "../FP-MVP-THREAD-HANDOFF-FREEZE-V1.0.md",
+      "historicalWorkCode": null,
+      "historicalLanguageCode": null
+    },
+    "workCode": {
+      "value": "CUVS",
+      "authorityClassification": "COORDINATOR_ATTESTED",
+      "recoveredFromAnalystSource": false
+    },
+    "languageCode": {
+      "value": "zh-Hans",
+      "authorityClassification": "PREPARATION_MAPPING_DECISION",
+      "historicalAnalystMetadata": false
+    },
+    "sourceVersion": null,
+    "contentHash": null,
+    "disposition": "PARTIALLY_CLOSED_NONBLOCKING",
+    "originalSourceBytesEstablished": false,
+    "historicalTranslationFileIdentityEstablished": false,
+    "sourceAuthenticationClaim": false
+  },
+  "sources": [
+    {
+      "representation": "SOURCE",
+      "path": "../FP-MVP-02A-PASSAGE-A-METHOD-B-GROK-RECOVERED-SOURCE.md",
+      "sha256": "81532224f708e0fbf4d5c28bb3716e2fa746247c8e751dfe9da93e974d60ba96",
+      "byteSize": 26432
+    },
+    {
+      "representation": "SOURCE",
+      "path": "../FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+      "sha256": "cba2ac2de8f75465a79ff577148f3d61ea914a5ca72a3405add3f3ca3e802e26",
+      "byteSize": 36827
+    }
+  ],
+  "supportingEvidence": [
+    {
+      "representation": "SUPPORT",
+      "path": "../FP02A-A-LUKE15-SEED-V0.1B-RECOVERED-SNAPSHOT.md",
+      "sha256": "e68c287a36d070f3bb5ccf089d05445ed45c99e5325591569a0e8172df07709a",
+      "byteSize": 9585
+    },
+    {
+      "representation": "SUPPORT",
+      "path": "../README.md",
+      "sha256": "37cc487abdacb96499a9f111e45d5232409517f42e98a22803399ffd42dc0bb8",
+      "byteSize": 2349
+    },
+    {
+      "representation": "SUPPORT",
+      "path": "../MANIFEST.json",
+      "sha256": "5fc377b32f3cdeb1cf543ad791aa353d1786bfdee2ea7c5e4a1470382be0d48d",
+      "byteSize": 621
+    },
+    {
+      "representation": "SUPPORT",
+      "path": "../HISTORICAL-CALIBRATION-ARTIFACT-PRESERVATION-CHECKLIST.md",
+      "sha256": "61d144d5417e380f4b5cac50f460a84637875d216711eb8e94611b67f75b7682",
+      "byteSize": 1548
+    },
+    {
+      "representation": "SUPPORT",
+      "path": "../FP-MVP-THREAD-HANDOFF-FREEZE-V1.0.md",
+      "sha256": "0a35b437f74f8f6c9d8865b027eb5a1ac579487558b9f88442d32d3401e059eb",
+      "byteSize": 22246
+    },
+    {
+      "representation": "SUPPORT",
+      "path": "../FP-MVP-02A-MINIMAL-SEED-VOCABULARY-CALIBRATION-PROTOCOL-DRAFT-V0.1.md",
+      "sha256": "a6f71052daaa730d5b047b65a696e9afb889c0584dde89cc72630db35bc84301",
+      "byteSize": 23880
+    },
+    {
+      "representation": "SUPPORT",
+      "path": "../FP-MVP-02-CANONICAL-FINGERPRINT-KNOWLEDGE-MODEL-DRAFT-V0.2.md",
+      "sha256": "10b35e452b4fa4486adff1ff89c4b57ee934c38ab27eed529725d1ca00f9cfa8",
+      "byteSize": 32571
+    }
+  ],
+  "preparedAndReviewFiles": [
+    {
+      "representation": "PREPARED",
+      "path": "grok.prepared.json",
+      "sha256": "337b1a078ee24ead5a8e7b20c4538193d617d6521ded9483c4bb9c353a5e3412",
+      "byteSize": 85391
+    },
+    {
+      "representation": "PREPARED",
+      "path": "my.prepared.json",
+      "sha256": "30997bd90aace0dd72d821286f8efe3fdbf8b6b3ac0b29428d0ea506594b98ee",
+      "byteSize": 111565
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "grok.source-preservation.json",
+      "sha256": "9d5a5207b203b471c56286d6e97e9810e76ca03b1dbe0c2d94c924c0557f8b37",
+      "byteSize": 2787
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "my.source-preservation.json",
+      "sha256": "2210947bcf81cb81859d453a569b3cf8df130514ed20622133a32720481a9e60",
+      "byteSize": 2778
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "source-to-persistence-mapping.json",
+      "sha256": "757866930e678c0ef544acdd8a6901d0d1cbc065d59daa122c343c7b485a74d9",
+      "byteSize": 1081002
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "source-to-persistence-mapping.md",
+      "sha256": "ce2cd93f528ef00467f5023e494d6c929f7ebedddcc7777bee94698fa36109cf",
+      "byteSize": 4648
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "excluded-evidence.md",
+      "sha256": "dd107d48f65fa7e86ad59589e5ab986c3c04ae9a1dd7ee0591ec1a33184da42a",
+      "byteSize": 1341
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "unresolved-preparation.md",
+      "sha256": "a444bcfb57b73f3273dc1d03036cc2934b1025f14f085f71a7b6eb7dc9ee55e8",
+      "byteSize": 1525
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "expected-acceptance-assertions.json",
+      "sha256": "04c6a0bd5ace994f54b2b93a2815780871d312edb707d69971cee01e2a1db17b",
+      "byteSize": 4974
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "README.md",
+      "sha256": "93d0a6ad70cdb1ac072ae02bf3bf066ab9520e4c68163e660e0f78d04d4cd8a6",
+      "byteSize": 4651
+    }
+  ],
+  "entries": [
+    {
+      "manifestEntryId": "FP02A-A-METHOD-B-GROK-PREPARED-001",
+      "sourceArtifactId": "FP-MVP-02A-PASSAGE-A-METHOD-B-GROK-RECOVERED-SOURCE",
+      "sourceEvidenceReference": "../FP-MVP-02A-PASSAGE-A-METHOD-B-GROK-RECOVERED-SOURCE.md",
+      "experimentId": "FP-MVP-02A",
+      "passage": {
+        "bookCode": "Luke",
+        "startChapter": 15,
+        "startVerse": 11,
+        "endChapter": 15,
+        "endVerse": 32
+      },
+      "historicalMethod": "B — Controlled Single-Pass",
+      "methodCode": "METHOD_B",
+      "historicalAnalystAttribution": "GROK",
+      "historicalStatus": "FROZEN independent analyst output",
+      "historicalStatusAuthority": "Preparation Definition section 6; SOURCE completion/freeze wording retained verbatim.",
+      "artifactKey": "historical:fp-mvp-02a:passage-a:method-b:grok",
+      "intendedRevisionNumber": 1,
+      "parentRevisionId": null,
+      "supersedesRevisionId": null,
+      "vocabularySnapshotIdentity": "FP02A-A-LUKE15-SEED-V0.1B",
+      "textualWitnessIdentity": {
+        "workCode": "CUVS",
+        "languageCode": "zh-Hans",
+        "sourceVersion": null,
+        "contentHash": null,
+        "createdAt": "2026-11-08T08:09:22.140Z"
+      },
+      "stepCount": 7,
+      "conceptProposalCount": 0,
+      "sourceCompletenessClassification": "COMPLETE",
+      "importEligibilityClassification": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
+      "knownMissingOptionalFields": [
+        "Historical witness sourceVersion and contentHash are unknown: null.",
+        "Resolution-level textualAnchor absent: null; Step sourceRange remains independent.",
+        "Modern usabilityJudgment absent: null.",
+        "Historical generation timestamps absent; createdAt is actual preparation timestamp, not historical attribution."
+      ],
+      "knownExcludedEvidence": "excluded-evidence.md",
+      "sourceProvenanceNote": "grok.source-preservation.json",
+      "preparedFixture": "grok.prepared.json",
+      "mappingMatrix": "source-to-persistence-mapping.json",
+      "canonicalFixtureSha256": "acd7ee44d7e4a7a66fe030098a24a8ef4b08201e7a21a3dd12b1fe25557d504a",
+      "compatibilityClassification": null,
+      "sourceToPreparedMappingRows": 573
+    },
+    {
+      "manifestEntryId": "FP02A-A-METHOD-B-MY-PREPARED-001",
+      "sourceArtifactId": "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE",
+      "sourceEvidenceReference": "../FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+      "experimentId": "FP-MVP-02A",
+      "passage": {
+        "bookCode": "Luke",
+        "startChapter": 15,
+        "startVerse": 11,
+        "endChapter": 15,
+        "endVerse": 32
+      },
+      "historicalMethod": "B — Controlled Single-Pass",
+      "methodCode": "METHOD_B",
+      "historicalAnalystAttribution": "MY / M365 Copilot",
+      "historicalStatus": "FROZEN independent analyst output",
+      "historicalStatusAuthority": "Preparation Definition section 6; SOURCE completion/freeze wording retained verbatim.",
+      "artifactKey": "historical:fp-mvp-02a:passage-a:method-b:my",
+      "intendedRevisionNumber": 1,
+      "parentRevisionId": null,
+      "supersedesRevisionId": null,
+      "vocabularySnapshotIdentity": "FP02A-A-LUKE15-SEED-V0.1B",
+      "textualWitnessIdentity": {
+        "workCode": "CUVS",
+        "languageCode": "zh-Hans",
+        "sourceVersion": null,
+        "contentHash": null,
+        "createdAt": "2026-11-08T08:10:35.656Z"
+      },
+      "stepCount": 8,
+      "conceptProposalCount": 1,
+      "sourceCompletenessClassification": "COMPLETE",
+      "importEligibilityClassification": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
+      "knownMissingOptionalFields": [
+        "Historical witness sourceVersion and contentHash are unknown: null.",
+        "Resolution-level textualAnchor absent: null; Step sourceRange remains independent.",
+        "Modern usabilityJudgment absent: null.",
+        "Historical generation timestamps absent; createdAt is actual preparation timestamp, not historical attribution."
+      ],
+      "knownExcludedEvidence": "excluded-evidence.md",
+      "sourceProvenanceNote": "my.source-preservation.json",
+      "preparedFixture": "my.prepared.json",
+      "mappingMatrix": "source-to-persistence-mapping.json",
+      "canonicalFixtureSha256": "58f855070518fd155032914061bfe48e3850ac9b33331ba404b2e546c1e06e9f",
+      "compatibilityClassification": "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY",
+      "sourceToPreparedMappingRows": 664
+    }
+  ],
+  "exclusions": "excluded-evidence.md",
+  "unresolvedWork": "unresolved-preparation.md",
+  "expectedAssertions": "expected-acceptance-assertions.json",
+  "classificationCounts": {
+    "EXACT_COPY": 677,
+    "MECHANICAL_FORMAT_CONVERSION": 400,
+    "EXPLICITLY_ABSENT_IN_SOURCE": 81,
+    "OPTIONAL_NOT_APPLICABLE": 79,
+    "UNMAPPABLE": 0
+  }
+}
