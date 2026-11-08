@@ -67,5 +67,16 @@ verified after SQLite export/disposal/reopen. Callers own durable storage of
 exported bytes; this slice adds no browser storage wiring, AI, UI or comparison
 persistence and leaves FP-MVP-01 comparison/normalization unchanged.
 
+F-1 remediation adds explicit opaque `artifactKey` identity: one Passage may
+own multiple independent Fingerprint Artifacts, each with its own revision
+sequence. Parallel analyst outputs are not automatically revisions of one
+another. Same Passage/type/key resolves the original Artifact; a different key
+resolves a different Artifact. Revision lineage cannot cross Artifacts.
+SQLite schema version 2 rejects V1 databases without migration.
+`review_decision` reviews one revision only, including arbitration/escalation
+review types; complete multi-input calibration assessments remain deferred.
+
 Run `npm test -- tests/platform/sqlite/SqliteFingerprintRepository.test.ts tests/core/fingerprint/fingerprintCompare.test.ts`.
-Implementation is pending independent review, not independently accepted.
+F-1 remediation is implemented / pending independent re-audit, not independently
+accepted. The original verdict remains `REJECT_PENDING_REMEDIATION`; historical
+calibration import is not authorized until independent F-1 acceptance.

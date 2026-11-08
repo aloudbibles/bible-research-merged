@@ -16,7 +16,7 @@ import {
 } from "../../core/fingerprint/fingerprintPersistenceValidation.js";
 
 const APPLICATION_ID = 0x42524650;
-export const FINGERPRINT_SCHEMA_VERSION = 1;
+export const FINGERPRINT_SCHEMA_VERSION = 2;
 const JSON_FIELDS = new Set(["definition", "extension", "findings", "nearestExistingConcepts"]);
 const FLAG_FIELDS = new Set(["multiActionPressure", "multiParticipantPressure", "granularityPressure"]);
 
@@ -260,10 +260,11 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
 
   #artifact(row: Record<string, SqlValue>): FingerprintArtifact {
     const r = decoded(row);
-    if (Object.keys(r).length !== 4 || r.artifactType !== "PASSAGE_FINGERPRINT") corrupt("Invalid Fingerprint artifact.");
+    if (Object.keys(r).length !== 5 || r.artifactType !== "PASSAGE_FINGERPRINT") corrupt("Invalid Fingerprint artifact.");
     return Object.freeze({
       artifactId: string(r.artifactId, "artifactId"), passageId: string(r.passageId, "passageId"),
-      artifactType: "PASSAGE_FINGERPRINT", createdAt: string(r.createdAt, "createdAt"),
+      artifactType: "PASSAGE_FINGERPRINT", artifactKey: string(r.artifactKey, "artifactKey"),
+      createdAt: string(r.createdAt, "createdAt"),
     });
   }
 
@@ -306,12 +307,13 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     return value;
   }
 
-  #resolveArtifactInTransaction(passageId: string, createdAt: string): FingerprintArtifact {
+  #resolveArtifactInTransaction(passageId: string, artifactKey: string, createdAt: string): FingerprintArtifact {
     this.#passage(this.#required("passage", "passage_id", passageId));
-    const found = rows(this.#database, "SELECT * FROM fingerprint_artifact WHERE passage_id = ? AND artifact_type = 'PASSAGE_FINGERPRINT'", [passageId]);
+    const found = rows(this.#database, `SELECT * FROM fingerprint_artifact WHERE
+      passage_id = ? AND artifact_type = 'PASSAGE_FINGERPRINT' AND artifact_key = ?`, [passageId, artifactKey]);
     if (found.length) return this.#artifact(found[0]);
     const value: FingerprintArtifact = Object.freeze({
-      artifactId: newId("artifact"), passageId, artifactType: "PASSAGE_FINGERPRINT", createdAt,
+      artifactId: newId("artifact"), passageId, artifactType: "PASSAGE_FINGERPRINT", artifactKey, createdAt,
     });
     this.#insert("fingerprint_artifact", { ...value });
     return value;
@@ -333,10 +335,11 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     return this.#execute(() => this.#transaction(() => this.#resolveVocabularyInTransaction(value)));
   }
 
-  async resolveArtifact(passageId: string, createdAt: string): Promise<FingerprintArtifact> {
+  async resolveArtifact(passageId: string, artifactKey: string, createdAt: string): Promise<FingerprintArtifact> {
     fingerprintText(passageId, "passageId");
+    fingerprintText(artifactKey, "artifactKey");
     fingerprintText(createdAt, "createdAt");
-    return this.#execute(() => this.#transaction(() => this.#resolveArtifactInTransaction(passageId, createdAt)));
+    return this.#execute(() => this.#transaction(() => this.#resolveArtifactInTransaction(passageId, artifactKey, createdAt)));
   }
 
   #revisionNumbers(artifactId: string): readonly number[] {
@@ -364,16 +367,19 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
       const passage = this.#resolvePassageInTransaction(draft.passage);
       const witness = this.#resolveWitnessInTransaction(passage.passageId, draft.witness);
       const vocabulary = await this.#resolveVocabularyInTransaction(draft.vocabulary);
-      const artifact = this.#resolveArtifactInTransaction(passage.passageId, draft.createdAt);
+      const artifact = this.#resolveArtifactInTransaction(passage.passageId, draft.artifactKey, draft.createdAt);
       const revisionNumber = this.#revisionNumbers(artifact.artifactId).length + 1;
       this.#checkLineage(draft, artifact.artifactId, revisionNumber);
+      const {
+        artifactKey: unusedArtifactKey, passage: unusedPassage, witness: unusedWitness,
+        vocabulary: unusedVocabulary, steps, ...metadata
+      } = draft;
       const revision: FingerprintRevision = Object.freeze({
-        ...draft, passage, witness, vocabulary, artifact,
+        ...metadata, steps, passage, witness, vocabulary, artifact,
         revisionId: newId("revision"), revisionNumber,
       });
       const rawArtifactJson = canonicalFingerprintJson({ suppliedArtifact, revision });
       const contentHash = await this.#sha256.digest(new TextEncoder().encode(rawArtifactJson));
-      const { passage: unusedPassage, witness: unusedWitness, vocabulary: unusedVocabulary, steps, ...metadata } = draft;
       this.#insert("fingerprint_revision", {
         ...metadata, revisionId: revision.revisionId, artifactId: artifact.artifactId, revisionNumber,
         witnessRefId: witness.witnessRefId, vocabularySnapshotId: vocabulary.snapshotId,
@@ -452,12 +458,14 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     const { witnessRefId: unusedWitnessId, passageId: unusedWitnessPassage, ...witnessInput } = witness;
     const { snapshotId: unusedSnapshotId, contentHash: unusedSnapshotHash, ...vocabularyInput } = vocabulary;
     const draft = validateFingerprintRevisionDraft({
-      ...metadata, passage: passageInput, witness: witnessInput, vocabulary: vocabularyInput,
+      ...metadata, artifactKey: artifact.artifactKey,
+      passage: passageInput, witness: witnessInput, vocabulary: vocabularyInput,
       steps: this.#stepRecords(revisionId),
     });
     this.#checkLineage(draft, artifact.artifactId, number);
+    const { artifactKey: unusedArtifactKey, ...revisionContent } = draft;
     const revision: FingerprintRevision = Object.freeze({
-      ...draft, revisionId, revisionNumber: number, artifact, passage, witness, vocabulary,
+      ...revisionContent, revisionId, revisionNumber: number, artifact, passage, witness, vocabulary,
     });
     const rawArtifactJson = string(raw, "rawArtifactJson");
     const contentHash = string(hash, "contentHash");

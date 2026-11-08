@@ -2,15 +2,18 @@
 
 ## Separately authorized Fingerprint SQLite persistence core V1
 
-The bounded product persistence slice is IMPLEMENTED / PENDING INDEPENDENT
-REVIEW, separately from FP-MVP-01 and the frozen research phases below.
+The bounded product persistence slice has F-1 REMEDIATION IMPLEMENTED /
+PENDING INDEPENDENT RE-AUDIT, separately from FP-MVP-01 and the frozen research
+phases below. The original independent review at
+`10d9ba82985c1c863d2957dc8a1eefdac63cd533` remains
+REJECT_PENDING_REMEDIATION; this implementation does not independently close F-1.
 Its active boundary is
 `docs/architecture/FINGERPRINT-SQLITE-PERSISTENCE-CORE-V1.md`.
 Core types/validation live in `src/core/fingerprint/FingerprintPersistence.ts`
 and `fingerprintPersistenceValidation.ts`; the Platform-owned
 `src/platform/sqlite/SqliteFingerprintRepository.ts` reuses existing sql.js
 initialization and SHA-256, with its separate `fingerprintSchema.sql`.
-The version boundary is SQLite application_id/user_version, not the old
+The version boundary is SQLite application_id/user_version (schema version 2), not the old
 unwired schema or any frozen IndexedDB dataset. Passage uses exact canonical
 OSIS ranges; witnesses reference Scripture rather than copying text.
 Revisions and independent reviews are append-only through the product API;
@@ -18,6 +21,28 @@ raw observations, controlled resolutions, unadopted proposals and frozen
 vocabulary snapshots stay distinct. Export/reopen durability, complete
 relational/snapshot equality and transaction rollback are tested with synthetic
 fixtures under `tests/platform/sqlite/`.
+Under the separately supplied/adopted `FP-SQLITE-F1-REMEDIATION-DECISION-001`
+and explicit F-1 implementation authorization, Artifacts use opaque, non-empty,
+caller-supplied `artifactKey` alongside repository-generated `artifactId`.
+One canonical Passage may own multiple independent PASSAGE_FINGERPRINT
+Artifacts, uniquely resolved by Passage/type/key without metadata rewriting
+or identity inference from generator, method, witness, vocabulary or content.
+Revision drafts explicitly supply the key; numbering and earlier-revision
+parent/supersedes lineage are local to one Artifact. Parallel analyst outputs
+are not automatically revisions of one another. Complete relational/snapshot
+checks retain the key. Version 1 databases are rejected without migration.
+`review_decision` remains a single-revision review, including arbitration and
+method-escalation types; multi-input calibration assessments remain deferred.
+F1-01 through F1-14 use synthetic representatives only. F-2 documentation is
+reconciled as a direct consequence, pending independent adjudication. F-7's
+single-revision limitation is clarified only. F-3/F-4/F-5/F-6 remain
+NON-BLOCKING / RETAINED, unchanged and outside this remediation.
+Historical calibration import remains unauthorized until independent F-1
+acceptance; the next gate is the separate F-1 independent re-audit.
+F-1 validation: focused 2 files / 254 tests PASS (74 persistence, 180 unchanged
+FP-MVP-01); production and strict test type-checks and build PASS; default full
+suite 44 files / 964 tests PASS, including existing architecture/Platform
+dependency checks. No dependency, configuration or runner changes were made.
 No UI/composition wiring, AI integration, comparison persistence/normalization
 change, Concept adoption, MACULA/SVO dependency or external database write is
 authorized. This implementation does not confer independent acceptance or

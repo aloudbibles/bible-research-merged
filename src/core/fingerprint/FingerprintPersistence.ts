@@ -73,6 +73,7 @@ export interface FingerprintArtifact {
   readonly artifactId: string;
   readonly passageId: string;
   readonly artifactType: "PASSAGE_FINGERPRINT";
+  readonly artifactKey: string;
   readonly createdAt: string;
 }
 
@@ -129,6 +130,7 @@ export interface PersistedFingerprintStep {
 }
 
 export interface FingerprintRevisionDraft {
+  readonly artifactKey: string;
   readonly passage: PassageInput;
   readonly witness: TextualWitnessInput;
   readonly vocabulary: VocabularySnapshotInput;
@@ -145,7 +147,7 @@ export interface FingerprintRevisionDraft {
 }
 
 export interface FingerprintRevision extends Omit<
-  FingerprintRevisionDraft, "passage" | "witness" | "vocabulary"
+  FingerprintRevisionDraft, "artifactKey" | "passage" | "witness" | "vocabulary"
 > {
   readonly revisionId: string;
   readonly revisionNumber: number;
@@ -178,7 +180,7 @@ export interface FingerprintPersistence {
   resolvePassage(input: PassageInput): Promise<Passage>;
   resolveWitness(passageId: string, input: TextualWitnessInput): Promise<TextualWitnessReference>;
   resolveVocabularySnapshot(input: VocabularySnapshotInput): Promise<VocabularySnapshot>;
-  resolveArtifact(passageId: string, createdAt: string): Promise<FingerprintArtifact>;
+  resolveArtifact(passageId: string, artifactKey: string, createdAt: string): Promise<FingerprintArtifact>;
   appendRevision(input: FingerprintRevisionDraft): Promise<StoredFingerprintRevision>;
   loadRevision(revisionId: string): Promise<StoredFingerprintRevision | null>;
   listRevisions(artifactId: string): Promise<readonly FingerprintRevision[]>;

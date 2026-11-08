@@ -41,8 +41,9 @@ CREATE TABLE fingerprint_artifact (
   artifact_id TEXT PRIMARY KEY NOT NULL,
   passage_id TEXT NOT NULL REFERENCES passage(passage_id),
   artifact_type TEXT NOT NULL CHECK(artifact_type = 'PASSAGE_FINGERPRINT'),
+  artifact_key TEXT NOT NULL CHECK(length(trim(artifact_key)) > 0),
   created_at TEXT NOT NULL,
-  UNIQUE(passage_id, artifact_type)
+  UNIQUE(passage_id, artifact_type, artifact_key)
 );
 
 CREATE TABLE fingerprint_revision (

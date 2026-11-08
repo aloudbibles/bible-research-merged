@@ -262,7 +262,7 @@ function step(value: unknown): PersistedFingerprintStep {
 
 export function validateFingerprintRevisionDraft(value: unknown): FingerprintRevisionDraft {
   const r = object(value, [
-    "passage", "witness", "vocabulary", "parentRevisionId", "supersedesRevisionId",
+    "artifactKey", "passage", "witness", "vocabulary", "parentRevisionId", "supersedesRevisionId",
     "methodCode", "contractVersion", "generatorType", "generatorIdentity",
     "generationStatus", "usabilityJudgment", "createdAt", "steps",
   ]);
@@ -284,6 +284,7 @@ export function validateFingerprintRevisionDraft(value: unknown): FingerprintRev
     }
   }
   return Object.freeze({
+    artifactKey: fingerprintText(r.artifactKey, "artifactKey"),
     passage: validatePassage(r.passage), witness: validateWitness(r.witness),
     vocabulary: validateVocabulary(r.vocabulary),
     parentRevisionId: r.parentRevisionId === null ? null : fingerprintText(r.parentRevisionId, "parentRevisionId"),

@@ -1,11 +1,16 @@
 # Fingerprint SQLite Persistence Core V1
 
-Status: IMPLEMENTED / PENDING INDEPENDENT REVIEW. This separately authorized
-product persistence slice does not revise the frozen research phases or FP-MVP-01.
-The implementation checkpoint is the commit introducing this document; resolve
-its exact hash with `git log -1 --format=%H -- docs/architecture/FINGERPRINT-SQLITE-PERSISTENCE-CORE-V1.md`.
-The final execution report records that hash after commit, avoiding a circular
-self-referential commit hash inside the committed document.
+Status: F-1 REMEDIATION IMPLEMENTED / PENDING INDEPENDENT RE-AUDIT.
+The original implementation checkpoint
+`10d9ba82985c1c863d2957dc8a1eefdac63cd533` received
+`REJECT_PENDING_REMEDIATION`; implementation does not independently close F-1.
+The governing decision is `FP-SQLITE-F1-REMEDIATION-DECISION-001`, supplied by
+the researcher, with explicit authorization for this bounded implementation gate.
+This separately authorized product persistence slice does not revise the frozen
+research phases or FP-MVP-01. The remediation checkpoint is the commit updating
+this document for F-1; its hash is reported after commit without a circular
+self-reference. Historical calibration import remains unauthorized until
+independent acceptance of F-1.
 
 ## Boundary and API
 
@@ -22,6 +27,10 @@ self-referential commit hash inside the committed document.
 - The public operations resolve Passage, witness, frozen vocabulary and artifact;
   append/load/list revisions; and append/list independent review decisions.
   There is no content-update, deletion, SQL-access or generation API.
+- `resolveArtifact(passageId, artifactKey, createdAt)` requires an explicit,
+  non-empty caller-supplied key. `FingerprintRevisionDraft.artifactKey` selects
+  the Artifact before `appendRevision` allocates its local revision number.
+  Loaded revisions retain that key in `revision.artifact.artifactKey`.
 - Calls on one repository are serialized, including hashing, export and reads.
   A complete revision (including newly resolved entities) is one transaction.
   Failure rolls back; a review is a separate bounded transaction.
@@ -36,9 +45,21 @@ resolving an existing entity returns its original metadata without rewriting it.
 
 The witness references Work/language/source version and an optional hash, not
 Scripture text. NULL and present-empty source identity remain distinct. One
-Passage may reference multiple witnesses. V1 deliberately has one
-`PASSAGE_FINGERPRINT` artifact per Passage, independent of Work and method;
-any future artifact category/discriminator needs a separately authorized change.
+Passage may reference multiple witnesses and multiple independent
+`PASSAGE_FINGERPRINT` Artifacts. Artifact identity is exactly
+`(passageId, artifactType, artifactKey)`. The repository generates `artifactId`;
+the caller supplies the durable product/idempotent resolution key `artifactKey`.
+Same tuple resolves the original Artifact without rewriting incidental metadata;
+a different key resolves a different Artifact. Keys are opaque and retained
+exactly: persistence neither parses nor trims, normalizes or interprets them.
+Generator/analyst, method, witness, vocabulary, content/hash, timestamp, Step
+structure and insertion order do not determine Artifact identity.
+
+Parallel analyst outputs are not automatically revisions of one another. Two
+independent Artifacts on Luke 15:11-32 may both own revision 1; a correction of
+only one appends its revision 2 while the other remains revision 1. Insertion
+order does not change this meaning. Parent/supersedes relationships are explicit
+and may not cross Artifact boundaries, including within the same Passage.
 
 Repository-generated IDs are kind-prefixed UUID text. Step/resolution/proposal
 IDs are application-supplied durable text, not local Step labels; callers must
@@ -71,15 +92,24 @@ Reviews remain separate append-only records; they never rewrite generation
 metadata or infer human confirmation from successful persistence. Review order
 is stored `createdAt` text followed by `reviewId` as a deterministic tie-breaker.
 Timestamps/actor labels are supplied metadata, not actor authentication.
+`review_decision` attaches to exactly one Fingerprint revision. Even
+`CROSS_ANALYST_ARBITRATION` and `METHOD_ESCALATION_REVIEW` rows are single-revision
+reviews, not complete multi-input cross-analyst/cross-method calibration
+assessments. Multi-input assessment persistence remains deferred.
 
 ## Schema and corruption boundary
 
 [fingerprintSchema.sql](../../src/platform/sqlite/fingerprintSchema.sql) defines
 ten domain tables. The eleventh logical requirement, migration/version metadata,
-uses SQLite `application_id` (`BRFP`) plus `user_version = 1`, rather than a
+uses SQLite `application_id` (`BRFP`) plus `user_version = 2`, rather than a
 duplicate migration table/framework. Only an empty unversioned database is
 bootstrapped; reopening verifies all required tables/indexes/trigger definitions,
 SQLite integrity and foreign keys. Unknown/foreign/altered schemas fail closed.
+F-1 adds the required `artifact_key` column and changes Artifact uniqueness to
+`UNIQUE(passage_id, artifact_type, artifact_key)`, changing both physical and
+semantic schema identity. Version 1 databases, including empty initialized V1
+databases, are rejected, not migrated, rewritten or relabeled. No historical
+calibration import was authorized under V1, and no migration engine is introduced.
 The old unwired `schema.sql`, Scripture databases and all IndexedDB stores are
 unchanged. No WAL assumption is made.
 
@@ -95,6 +125,8 @@ metadata even when canonical identity resolution returns earlier metadata.
 SHA-256 is computed from those exact persisted bytes. Load reconstructs the
 supported object from relational rows, then validates ordering, vocabulary hash,
 snapshot hash, complete projection equality and supplied-artifact consistency.
+The supplied draft's key, resolved Artifact's key and relational `artifact_key`
+must agree; each participates in complete round-trip/corruption checks.
 The snapshot is a cross-check, never a replacement for relational persistence.
 Unknown extensions are lossless JSON; unknown top-level/domain fields and
 non-JSON values are rejected. There are no silently dropped supported fields.
@@ -114,7 +146,13 @@ findings, extensions and an independent review. It contains no copied Bible text
 Tests export bytes, dispose the original connection, open a new `sql.js`
 database, and deep-compare every supported field, snapshot/hash and review.
 They also cover identity, history, schema preservation, constraints, ordering,
-late SQL rollback, concurrent calls and fail-closed corruption.
+late SQL rollback, concurrent calls and fail-closed corruption. F1-01 through
+F1-14 explicitly cover idempotency, parallel synthetic GROK/MY outputs (7/8
+Steps), both insertion orders, Artifact-local numbering and corrections,
+cross-Artifact lineage rejection at API/SQL boundaries, isolated revision lists,
+complete export/dispose/reopen equality, multi-Artifact rollback and existing
+single-Artifact history. Additional tests cover opaque exact keys, required
+typed/structural key input, relational uniqueness, V1 rejection and key corruption.
 
 Validation commands:
 
@@ -130,7 +168,7 @@ git diff --check
 There is no configured lint script. The complete suite includes existing
 dependency-direction checks. No dependencies/configuration are added.
 
-Final implementation validation: focused tests 2 files / 232 PASS (52 persistence,
+Original implementation validation: focused tests 2 files / 232 PASS (52 persistence,
 180 unchanged FP-MVP-01); default full suite 44 files / 942 PASS, including 15
 architecture and 5 Platform dependency-direction checks; production type-check,
 strict test type-check and build PASS. The first explicit test type-check command
@@ -140,6 +178,20 @@ dependency or configuration change. No implementation test failed.
 The first staged `git diff --cached --check` flagged CRLF as trailing whitespace
 in newly authored files. Those files were normalized to the existing Git index's
 LF convention; no Git configuration, frozen fixture or attributes were changed.
+
+F-1 remediation validation: focused persistence/comparison tests 2 files /
+254 PASS (74 persistence, including all F1-01 through F1-14; 180 unchanged
+FP-MVP-01). Production and explicit strict test type-checks PASS; production
+build PASS; repository-default full suite 44 files / 964 PASS, including
+15 architecture and 5 Platform dependency-direction checks. Diff whitespace
+checks PASS. No dependency, runner, timeout or configuration changes were made.
+
+F-2's one-Artifact documentation is reconciled as a direct F-1 consequence,
+pending independent adjudication. F-7's single-revision review limitation is
+clarified only; multi-input assessments remain deferred. F-3 architecture-test
+coverage, F-4 verse upper-bound/Work validation, F-5 non-AMBIGUOUS alternatives
+and F-6 extra-schema-object handling remain NON-BLOCKING / RETAINED and unchanged.
+No independent acceptance or finding closure is established by this gate.
 
 Out of scope: comparison persistence/algorithms, AI/provider/generation
 integration, UI, Concept adoption/graph, Scripture text duplication, external

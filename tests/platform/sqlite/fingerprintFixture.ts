@@ -28,6 +28,7 @@ export function fingerprintFixture(suffix = "one"): FingerprintRevisionDraft {
     };
   }
   return {
+    artifactKey: "synthetic-independent-artifact",
     passage: {
       bookCode: "Luke", startChapter: 15, startVerse: 11, endChapter: 15, endVerse: 32,
       canonicalLabel: "Luke 15:11-32", createdAt: FIXTURE_TIME,

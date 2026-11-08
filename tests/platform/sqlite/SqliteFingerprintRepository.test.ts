@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { Database, SqlJsStatic } from "sql.js";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { FingerprintPersistenceError } from "../../../src/core/fingerprint/FingerprintPersistence.js";
-import type { FingerprintRevisionDraft } from "../../../src/core/fingerprint/FingerprintPersistence.js";
+import type { FingerprintPersistence, FingerprintRevisionDraft } from "../../../src/core/fingerprint/FingerprintPersistence.js";
 import {
   canonicalFingerprintJson, validateFingerprintRevisionDraft,
 } from "../../../src/core/fingerprint/fingerprintPersistenceValidation.js";
@@ -279,8 +279,8 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
     const fixture = fingerprintFixture();
     await expect(repository.resolveWitness("missing", fixture.witness)).rejects.toMatchObject({ kind: "missing-reference" });
     const bytes = await altered(repository, `CREATE TRIGGER enforce_fk BEFORE INSERT ON passage BEGIN
-      INSERT INTO fingerprint_artifact(artifact_id, passage_id, artifact_type, created_at)
-      VALUES ('invalid', 'missing', 'PASSAGE_FINGERPRINT', 'synthetic'); END`);
+      INSERT INTO fingerprint_artifact(artifact_id, passage_id, artifact_type, artifact_key, created_at)
+      VALUES ('invalid', 'missing', 'PASSAGE_FINGERPRINT', 'synthetic-key', 'synthetic'); END`);
     const triggered = await open(bytes);
     await triggered.exportDatabase();
     await expect(triggered.resolvePassage(fixture.passage)).rejects.toMatchObject({ kind: "missing-reference" });
@@ -315,6 +315,324 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
       "exportDatabase", "dispose",
     ].sort());
     expect(Object.keys(repository)).toEqual([]);
+  });
+});
+
+describe("F-1 explicit independent Artifact identity", () => {
+  function independentFixture(analyst: "GROK" | "MY", suffix: string = analyst): FingerprintRevisionDraft {
+    const fixture = fingerprintFixture(suffix);
+    const stepCount = analyst === "GROK" ? 7 : 8;
+    return {
+      ...fixture, artifactKey: analyst === "GROK" ? "opaque-key-A" : "opaque-key-B",
+      generatorType: "HUMAN", generatorIdentity: `synthetic-${analyst}`,
+      steps: [
+        ...fixture.steps,
+        ...Array.from({ length: stepCount - fixture.steps.length }, (_, index) => {
+          const order = fixture.steps.length + index + 1;
+          return {
+            ...fixture.steps[2], stepId: `step:synthetic:${suffix}:${order}`,
+            stepLabel: `S0${order}`, stepOrder: order, sourceRange: `Luke 15:${10 + order}`,
+            sourceSummary: `Synthetic structural summary ${order}; not Scripture text`, resolutions: [],
+          };
+        }),
+      ],
+    };
+  }
+
+  async function parallelHistory(repository: SqliteFingerprintRepository) {
+    const grok = await repository.appendRevision(independentFixture("GROK"));
+    const my = await repository.appendRevision(independentFixture("MY"));
+    const correction = await repository.appendRevision({
+      ...independentFixture("GROK", "GROK-correction"),
+      parentRevisionId: grok.revision.revisionId, supersedesRevisionId: grok.revision.revisionId,
+    });
+    return { grok, my, correction };
+  }
+
+  it("F1-01: same Passage and key resolves the same Artifact without rewriting metadata", async () => {
+    const repository = await open();
+    const passage = await repository.resolvePassage(fingerprintFixture().passage);
+    const first = await repository.resolveArtifact(passage.passageId, "opaque-key-A", FIXTURE_TIME);
+    const again = await repository.resolveArtifact(passage.passageId, "opaque-key-A", "different incidental timestamp");
+    expect(again).toEqual(first);
+    expect(first.artifactId).toMatch(/^artifact:/);
+    expect(first.artifactKey).toBe("opaque-key-A");
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(await inspect(repository, counts)).toMatchObject({ passage: 1, fingerprint_artifact: 1 });
+  });
+
+  it("F1-02: different opaque keys resolve different Artifacts of the same Passage and type", async () => {
+    const repository = await open();
+    const passage = await repository.resolvePassage(fingerprintFixture().passage);
+    const keys = ["opaque-key-A", "opaque-key-B", " opaque-key-A ", "OPAQUE-KEY-A", "key:'?;:[]"];
+    const artifacts = await Promise.all(keys.map((key) =>
+      repository.resolveArtifact(passage.passageId, key, FIXTURE_TIME),
+    ));
+    expect(new Set(artifacts.map((artifact) => artifact.artifactId)).size).toBe(keys.length);
+    expect(artifacts.map((artifact) => artifact.artifactKey)).toEqual(keys);
+    expect(artifacts.every((artifact) =>
+      artifact.passageId === passage.passageId && artifact.artifactType === "PASSAGE_FINGERPRINT",
+    )).toBe(true);
+  });
+
+  it("F1-03: independent 7-Step and 8-Step outputs can both be revision 1", async () => {
+    const repository = await open();
+    const [grok, my] = await Promise.all([
+      repository.appendRevision(independentFixture("GROK")),
+      repository.appendRevision(independentFixture("MY")),
+    ]);
+    expect([grok.revision.revisionNumber, my.revision.revisionNumber]).toEqual([1, 1]);
+    expect(grok.revision.passage).toEqual(my.revision.passage);
+    expect(grok.revision.passage.canonicalLabel).toBe("Luke 15:11-32");
+    expect(grok.revision.artifact.artifactId).not.toBe(my.revision.artifact.artifactId);
+    expect(grok.revision.witness).toEqual(my.revision.witness);
+    expect(grok.revision.vocabulary).toEqual(my.revision.vocabulary);
+    expect(grok.revision.methodCode).toBe(my.revision.methodCode);
+    expect([grok.revision.steps.length, my.revision.steps.length]).toEqual([7, 8]);
+    for (const { revision } of [grok, my]) {
+      expect(revision.parentRevisionId).toBeNull();
+      expect(revision.supersedesRevisionId).toBeNull();
+    }
+  });
+
+  it.each([
+    { id: "F1-04", order: ["GROK", "MY"] as const },
+    { id: "F1-05", order: ["MY", "GROK"] as const },
+  ])("$id: insertion order $order does not join independent histories", async ({ order }) => {
+    const repository = await open();
+    for (const analyst of order) await repository.appendRevision(independentFixture(analyst));
+    const passage = await repository.resolvePassage(fingerprintFixture().passage);
+    for (const analyst of order) {
+      const fixture = independentFixture(analyst);
+      const artifact = await repository.resolveArtifact(passage.passageId, fixture.artifactKey, FIXTURE_TIME);
+      const revisions = await repository.listRevisions(artifact.artifactId);
+      expect(revisions).toHaveLength(1);
+      expect(revisions[0]).toMatchObject({
+        revisionNumber: 1, generatorIdentity: fixture.generatorIdentity,
+        parentRevisionId: null, supersedesRevisionId: null,
+      });
+    }
+    expect(await inspect(repository, counts)).toMatchObject({ passage: 1, fingerprint_artifact: 2, fingerprint_revision: 2 });
+  });
+
+  it("F1-06: a GROK correction appends revision 2 to only its explicit Artifact", async () => {
+    const repository = await open();
+    const { grok, correction } = await parallelHistory(repository);
+    expect(correction.revision).toMatchObject({
+      revisionNumber: 2, artifact: grok.revision.artifact,
+      parentRevisionId: grok.revision.revisionId, supersedesRevisionId: grok.revision.revisionId,
+    });
+    expect(await repository.loadRevision(grok.revision.revisionId)).toEqual(grok);
+  });
+
+  it("F1-07: MY stays revision 1 after a GROK correction", async () => {
+    const repository = await open();
+    const { my } = await parallelHistory(repository);
+    expect(await repository.loadRevision(my.revision.revisionId)).toEqual(my);
+    expect((await repository.listRevisions(my.revision.artifact.artifactId)).map((r) => r.revisionNumber)).toEqual([1]);
+  });
+
+  it.each([
+    { id: "F1-08", relationship: "parentRevisionId" as const },
+    { id: "F1-09", relationship: "supersedesRevisionId" as const },
+  ])("$id: rejects same-Passage cross-Artifact $relationship at API and SQL boundaries", async ({ relationship }) => {
+    const repository = await open();
+    const { grok, my, correction } = await parallelHistory(repository);
+    const before = await inspect(repository, counts);
+    await expect(repository.appendRevision({
+      ...independentFixture("MY", "MY-invalid"), [relationship]: grok.revision.revisionId,
+    })).rejects.toMatchObject({ kind: "conflict" });
+    await inspect(repository, (database) => {
+      database.run("PRAGMA foreign_keys = ON");
+      const column = relationship === "parentRevisionId" ? "parent_revision_id" : "supersedes_revision_id";
+      expect(() => database.run(`UPDATE fingerprint_revision SET ${column} = ? WHERE revision_id = ?`,
+        [grok.revision.revisionId, my.revision.revisionId])).toThrow("FOREIGN KEY constraint failed");
+    });
+    expect(await inspect(repository, counts)).toEqual(before);
+    for (const saved of [grok, my, correction]) expect(await repository.loadRevision(saved.revision.revisionId)).toEqual(saved);
+  });
+
+  it("F1-10: lists only GROK revisions for the GROK Artifact", async () => {
+    const repository = await open();
+    const { grok, correction } = await parallelHistory(repository);
+    expect(await repository.listRevisions(grok.revision.artifact.artifactId)).toEqual([grok.revision, correction.revision]);
+  });
+
+  it("F1-11: lists only MY revisions for the MY Artifact", async () => {
+    const repository = await open();
+    const { my } = await parallelHistory(repository);
+    expect(await repository.listRevisions(my.revision.artifact.artifactId)).toEqual([my.revision]);
+  });
+
+  it("F1-12: export, dispose and reopen preserves independent identity, snapshots, histories and reviews", async () => {
+    const repository = await open();
+    const { grok, my, correction } = await parallelHistory(repository);
+    const review = await repository.appendReviewDecision(my.revision.revisionId, REVIEW_FIXTURE);
+    const bytes = await repository.exportDatabase();
+    await repository.dispose();
+    const reopened = await open(bytes);
+    for (const saved of [grok, my, correction]) {
+      expect(await reopened.loadRevision(saved.revision.revisionId)).toEqual(saved);
+      const snapshot = JSON.parse(saved.rawArtifactJson);
+      expect(snapshot.suppliedArtifact.artifactKey).toBe(saved.revision.artifact.artifactKey);
+      expect(snapshot.revision.artifact).toEqual(saved.revision.artifact);
+      expect(saved.contentHash).toBe(createHash("sha256").update(saved.rawArtifactJson).digest("hex"));
+      expect(await reopened.resolveArtifact(saved.revision.passage.passageId, saved.revision.artifact.artifactKey, "later"))
+        .toEqual(saved.revision.artifact);
+    }
+    expect(await reopened.listRevisions(grok.revision.artifact.artifactId)).toEqual([grok.revision, correction.revision]);
+    expect(await reopened.listRevisions(my.revision.artifact.artifactId)).toEqual([my.revision]);
+    expect(await reopened.listReviewDecisions(my.revision.revisionId)).toEqual([review]);
+    expect(await reopened.listReviewDecisions(grok.revision.revisionId)).toEqual([]);
+    await inspect(reopened, (database) => {
+      expect(database.exec("SELECT artifact_key FROM fingerprint_artifact ORDER BY artifact_key")[0].values)
+        .toEqual([["opaque-key-A"], ["opaque-key-B"]]);
+    });
+  });
+
+  it("F1-13: late rollback with parallel Artifacts preserves all histories and the next local number", async () => {
+    const repository = await open();
+    const { grok, my, correction } = await parallelHistory(repository);
+    const before = await inspect(repository, counts);
+    const failing = await open(await altered(repository, `CREATE TRIGGER controlled_failure BEFORE INSERT ON concept_proposal
+      BEGIN SELECT RAISE(ABORT, 'Synthetic late insertion failure'); END`));
+    for (const artifactKey of [grok.revision.artifact.artifactKey, "new-independent-key"]) {
+      const fixture = fingerprintFixture(`failure-${artifactKey}`);
+      await expect(failing.appendRevision({
+        ...fixture, artifactKey, witness: { ...fixture.witness, workCode: "SYNTHETIC_FAILURE" },
+        vocabulary: { ...fixture.vocabulary, definition: { synthetic: "failure" } },
+      })).rejects.toMatchObject({ kind: "transaction" });
+      expect(await inspect(failing, counts)).toEqual(before);
+    }
+    const bytes = await altered(failing, "DROP TRIGGER controlled_failure");
+    await failing.dispose();
+    const reopened = await open(bytes);
+    for (const saved of [grok, my, correction]) expect(await reopened.loadRevision(saved.revision.revisionId)).toEqual(saved);
+    const next = await reopened.appendRevision({
+      ...independentFixture("GROK", "GROK-after-rollback"), parentRevisionId: correction.revision.revisionId,
+    });
+    expect(next.revision.revisionNumber).toBe(3);
+    expect(await reopened.listRevisions(my.revision.artifact.artifactId)).toEqual([my.revision]);
+  });
+
+  it("F1-14: an explicit single Artifact retains existing revision behavior across changed metadata", async () => {
+    const repository = await open();
+    const first = await repository.appendRevision(fingerprintFixture());
+    const next = fingerprintFixture("single-correction");
+    const second = await repository.appendRevision({
+      ...next, parentRevisionId: first.revision.revisionId, supersedesRevisionId: first.revision.revisionId,
+      methodCode: "DIFFERENT_METHOD", generatorIdentity: "different-generator", createdAt: "later",
+      witness: { ...next.witness, workCode: "SYNTHETIC_OTHER" },
+      vocabulary: { ...next.vocabulary, definition: { synthetic: "changed" } },
+    });
+    expect(second.revision.artifact).toEqual(first.revision.artifact);
+    expect(second.revision.revisionNumber).toBe(2);
+    const reopened = await open(await repository.exportDatabase());
+    expect(await reopened.listRevisions(first.revision.artifact.artifactId)).toEqual([first.revision, second.revision]);
+    expect(await reopened.loadRevision(first.revision.revisionId)).toEqual(first);
+  });
+
+  it("does not infer Artifact identity from identical generator, method, vocabulary, witness or content", async () => {
+    const repository = await open();
+    const firstFixture = fingerprintFixture("identical-A");
+    const secondFixture = fingerprintFixture("identical-B");
+    const first = await repository.appendRevision({ ...firstFixture, artifactKey: "independent-A" });
+    const second = await repository.appendRevision({ ...secondFixture, artifactKey: "independent-B" });
+    expect(second.revision.artifact.artifactId).not.toBe(first.revision.artifact.artifactId);
+    expect([first.revision.revisionNumber, second.revision.revisionNumber]).toEqual([1, 1]);
+    expect(second.revision.generatorIdentity).toBe(first.revision.generatorIdentity);
+    expect(second.revision.methodCode).toBe(first.revision.methodCode);
+    expect(second.revision.witness).toEqual(first.revision.witness);
+    expect(second.revision.vocabulary).toEqual(first.revision.vocabulary);
+    expect(second.revision.steps.map((s) => s.sourceSummary)).toEqual(first.revision.steps.map((s) => s.sourceSummary));
+  });
+
+  it.each(["", " ", "\t\n"])("rejects empty artifactKey %j without writes or implicit Artifact selection", async (artifactKey) => {
+    const repository = await open();
+    const fixture = fingerprintFixture();
+    expect(() => validateFingerprintRevisionDraft({ ...fixture, artifactKey })).toThrow("artifactKey");
+    await expect(repository.appendRevision({ ...fixture, artifactKey })).rejects.toMatchObject({ kind: "validation" });
+    expect(Object.values(await inspect(repository, counts))).toEqual(Array(10).fill(0));
+    const passage = await repository.resolvePassage(fixture.passage);
+    await expect(repository.resolveArtifact(passage.passageId, artifactKey, FIXTURE_TIME)).rejects.toMatchObject({ kind: "validation" });
+    expect(await inspect(repository, counts)).toMatchObject({ passage: 1, fingerprint_artifact: 0 });
+  });
+
+  it("requires an explicit text artifactKey in the typed port and structural draft", () => {
+    const fixture = fingerprintFixture();
+    const { artifactKey: unusedKey, ...missingKey } = fixture;
+    for (const invalid of [missingKey, { ...fixture, artifactKey: null }, { ...fixture, artifactKey: 1 }]) {
+      expect(() => validateFingerprintRevisionDraft(invalid)).toThrow();
+    }
+    // @ts-expect-error Artifact identity is required on a revision draft.
+    const missing: FingerprintRevisionDraft = missingKey;
+    void missing;
+    function explicitPort(repository: FingerprintPersistence) {
+      // @ts-expect-error Passage and timestamp alone cannot select an Artifact.
+      void repository.resolveArtifact("passage:synthetic", FIXTURE_TIME);
+    }
+    void explicitPort;
+  });
+
+  it("enforces Artifact key constraints and scoped uniqueness in SQLite", async () => {
+    const repository = await open();
+    const fixture = fingerprintFixture();
+    const passage = await repository.resolvePassage(fixture.passage);
+    const other = await repository.resolvePassage({ ...fixture.passage, startVerse: 17, endVerse: 24 });
+    const a = await repository.resolveArtifact(passage.passageId, "shared-key", FIXTURE_TIME);
+    const b = await repository.resolveArtifact(other.passageId, "shared-key", FIXTURE_TIME);
+    expect(a.artifactId).not.toBe(b.artifactId);
+    await inspect(repository, (database) => {
+      const insert = `INSERT INTO fingerprint_artifact
+        (artifact_id, passage_id, artifact_type, artifact_key, created_at)
+        VALUES ('artifact:invalid', ?, 'PASSAGE_FINGERPRINT', ?, ?)`;
+      expect(() => database.run(insert, [passage.passageId, "shared-key", FIXTURE_TIME])).toThrow("UNIQUE constraint failed");
+      expect(() => database.run(insert, [passage.passageId, null, FIXTURE_TIME])).toThrow("NOT NULL constraint failed");
+      expect(() => database.run(insert, [passage.passageId, "", FIXTURE_TIME])).toThrow("CHECK constraint failed");
+    });
+  });
+
+  it("rejects the previous schema/version instead of migrating or silently relabeling it", async () => {
+    const repository = await open();
+    expect(FINGERPRINT_SCHEMA_VERSION).toBe(2);
+    const previous = await altered(repository, `PRAGMA user_version = 1;
+      DROP TABLE fingerprint_artifact;
+      CREATE TABLE fingerprint_artifact (
+        artifact_id TEXT PRIMARY KEY NOT NULL,
+        passage_id TEXT NOT NULL REFERENCES passage(passage_id),
+        artifact_type TEXT NOT NULL CHECK(artifact_type = 'PASSAGE_FINGERPRINT'),
+        created_at TEXT NOT NULL, UNIQUE(passage_id, artifact_type)
+      );`);
+    const original = new Uint8Array(previous);
+    await expect(open(previous)).rejects.toMatchObject({ kind: "schema-initialization" });
+    expect(previous).toEqual(original);
+    const falselyRelabeled = new runtime.Database(previous);
+    try {
+      falselyRelabeled.run("PRAGMA user_version = 2");
+      await expect(open(falselyRelabeled.export())).rejects.toMatchObject({ kind: "schema-initialization" });
+    } finally {
+      falselyRelabeled.close();
+    }
+  });
+
+  it("detects relational key corruption and supplied-key mismatch even with a recomputed snapshot hash", async () => {
+    const repository = await open();
+    const saved = await repository.appendRevision(fingerprintFixture());
+    const damaged = await open(await altered(repository, "UPDATE fingerprint_artifact SET artifact_key = 'changed-key'"));
+    await expect(damaged.loadRevision(saved.revision.revisionId)).rejects.toMatchObject({ kind: "corrupt-data" });
+    const mismatched = await inspect(repository, (database) => {
+      const snapshot = JSON.parse(saved.rawArtifactJson);
+      snapshot.suppliedArtifact.artifactKey = "different-supplied-key";
+      const raw = canonicalFingerprintJson(snapshot);
+      database.run("UPDATE fingerprint_revision SET raw_artifact_json = ?, content_hash = ? WHERE revision_id = ?",
+        [raw, createHash("sha256").update(raw).digest("hex"), saved.revision.revisionId]);
+      return database.export();
+    });
+    const inconsistent = await open(mismatched);
+    await expect(inconsistent.loadRevision(saved.revision.revisionId)).rejects.toMatchObject({ kind: "corrupt-data" });
+    await expect(open(await altered(repository,
+      "PRAGMA ignore_check_constraints = ON; UPDATE fingerprint_artifact SET artifact_key = ''",
+    ))).rejects.toMatchObject({ kind: "corrupt-data" });
   });
 });
 
