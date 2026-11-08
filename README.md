@@ -54,3 +54,18 @@ Fixture/map SHA256 checks and the six pairwise profiles lock the reference behav
 Scoped Git attributes prevent line-ending conversion of those seven frozen JSON files.
 The package's report runner has an incorrect root/import path and supplied no
 generated reports; parity was checked by invoking its comparator directly.
+
+## Fingerprint SQLite persistence core V1
+
+The separately authorized [persistence slice](docs/architecture/FINGERPRINT-SQLITE-PERSISTENCE-CORE-V1.md)
+adds typed product-domain records and a Platform `SqliteFingerprintRepository`
+over the existing sql.js runtime. It uses canonical Passage ranges and witness
+references without copying Scripture text. Revisions are append-only; raw
+observations, controlled resolutions, unadopted proposals, frozen vocabulary
+and independent reviews remain distinct. Complete relational reconstruction is
+verified after SQLite export/disposal/reopen. Callers own durable storage of
+exported bytes; this slice adds no browser storage wiring, AI, UI or comparison
+persistence and leaves FP-MVP-01 comparison/normalization unchanged.
+
+Run `npm test -- tests/platform/sqlite/SqliteFingerprintRepository.test.ts tests/core/fingerprint/fingerprintCompare.test.ts`.
+Implementation is pending independent review, not independently accepted.

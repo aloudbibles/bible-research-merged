@@ -1,0 +1,187 @@
+export type FingerprintJson =
+  | null | boolean | number | string
+  | readonly FingerprintJson[]
+  | { readonly [key: string]: FingerprintJson };
+
+export const RESOLUTION_FIELDS = [
+  "ACTOR_ROLE", "ACTION", "TARGET_ROLE", "RESULTING_STATE", "ORDERING",
+  "SEMANTIC_RELATION",
+] as const;
+export const RESOLUTION_OUTCOMES = [
+  "EXISTING_CONCEPT", "AMBIGUOUS", "NEW_CONCEPT_PROPOSAL",
+  "NOT_APPLICABLE", "UNRESOLVED_OBSERVATION",
+] as const;
+export const GENERATOR_TYPES = ["AI", "HUMAN", "SYSTEM", "ARBITRATION"] as const;
+export const REVIEW_TYPES = [
+  "USER_REVIEW", "CROSS_ANALYST_ARBITRATION", "METHOD_ESCALATION_REVIEW",
+] as const;
+export const REVIEW_DECISIONS = ["ACCEPTED", "ACCEPTED_WITH_FINDINGS", "REJECTED", "HOLD"] as const;
+export const PROPOSAL_STATUSES = ["PROPOSED", "RETAINED_UNADOPTED", "REJECTED"] as const;
+export const SECOND_PASSAGE_STATUSES = ["AVAILABLE", "NOT_AVAILABLE", "NOT_CHECKED"] as const;
+
+export type FingerprintPersistenceErrorKind =
+  | "schema-initialization" | "validation" | "conflict" | "missing-reference"
+  | "corrupt-data" | "transaction" | "disposed";
+
+export class FingerprintPersistenceError extends Error {
+  constructor(
+    readonly kind: FingerprintPersistenceErrorKind,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = "FingerprintPersistenceError";
+  }
+}
+
+export interface PassageInput {
+  readonly bookCode: string;
+  readonly startChapter: number;
+  readonly startVerse: number;
+  readonly endChapter: number;
+  readonly endVerse: number;
+  readonly canonicalLabel: string;
+  readonly createdAt: string;
+}
+export interface Passage extends PassageInput { readonly passageId: string }
+
+export interface TextualWitnessInput {
+  readonly workCode: string;
+  readonly languageCode: string;
+  readonly sourceVersion: string | null;
+  readonly contentHash: string | null;
+  readonly createdAt: string;
+}
+export interface TextualWitnessReference extends TextualWitnessInput {
+  readonly witnessRefId: string;
+  readonly passageId: string;
+}
+
+export interface VocabularySnapshotInput {
+  readonly snapshotCode: string;
+  readonly snapshotVersion: string;
+  readonly status: "FROZEN";
+  readonly definition: FingerprintJson;
+  readonly createdAt: string;
+}
+export interface VocabularySnapshot extends VocabularySnapshotInput {
+  readonly snapshotId: string;
+  readonly contentHash: string;
+}
+
+export interface FingerprintArtifact {
+  readonly artifactId: string;
+  readonly passageId: string;
+  readonly artifactType: "PASSAGE_FINGERPRINT";
+  readonly createdAt: string;
+}
+
+export interface ConceptProposal {
+  readonly proposalId: string;
+  readonly fieldDomain: string;
+  readonly proposedCanonicalCode: string;
+  readonly proposedDefinition: string;
+  readonly textualAnchor: string | null;
+  readonly observedExample: string | null;
+  readonly nearestExistingConcepts: readonly string[];
+  readonly whyExistingInsufficient: string | null;
+  readonly informationLostIfForced: string | null;
+  readonly possibleBoundaryExample: string | null;
+  readonly proposerIdentity: string;
+  readonly generationMethod: string;
+  readonly secondPassageEvidenceStatus: (typeof SECOND_PASSAGE_STATUSES)[number];
+  readonly proposalStatus: (typeof PROPOSAL_STATUSES)[number];
+  readonly createdAt: string;
+}
+
+export interface ConceptResolution {
+  readonly resolutionId: string;
+  readonly fieldCode: (typeof RESOLUTION_FIELDS)[number];
+  readonly resolutionOutcome: (typeof RESOLUTION_OUTCOMES)[number];
+  readonly selectedConceptCode: string | null;
+  readonly alternatives: readonly string[];
+  readonly reason: string | null;
+  readonly textualAnchor: string | null;
+  readonly informationLost: string | null;
+  readonly addedPremise: string | null;
+  readonly forcedFitWarning: string | null;
+  readonly extension: FingerprintJson;
+  readonly proposal: ConceptProposal | null;
+}
+
+export interface PersistedFingerprintStep {
+  readonly stepId: string;
+  readonly stepLabel: string;
+  readonly stepOrder: number;
+  readonly sourceRange: string;
+  readonly sourceSummary: string;
+  readonly actorObservation: string;
+  readonly actionObservation: string;
+  readonly targetObservation: string;
+  readonly resultingStateObservation: string;
+  readonly relationOrderObservation: string;
+  readonly uncertainty: string | null;
+  readonly multiActionPressure: boolean;
+  readonly multiParticipantPressure: boolean;
+  readonly granularityPressure: boolean;
+  readonly extension: FingerprintJson;
+  readonly resolutions: readonly ConceptResolution[];
+}
+
+export interface FingerprintRevisionDraft {
+  readonly passage: PassageInput;
+  readonly witness: TextualWitnessInput;
+  readonly vocabulary: VocabularySnapshotInput;
+  readonly parentRevisionId: string | null;
+  readonly supersedesRevisionId: string | null;
+  readonly methodCode: string;
+  readonly contractVersion: string;
+  readonly generatorType: (typeof GENERATOR_TYPES)[number];
+  readonly generatorIdentity: string;
+  readonly generationStatus: string;
+  readonly usabilityJudgment: string | null;
+  readonly createdAt: string;
+  readonly steps: readonly PersistedFingerprintStep[];
+}
+
+export interface FingerprintRevision extends Omit<
+  FingerprintRevisionDraft, "passage" | "witness" | "vocabulary"
+> {
+  readonly revisionId: string;
+  readonly revisionNumber: number;
+  readonly artifact: FingerprintArtifact;
+  readonly passage: Passage;
+  readonly witness: TextualWitnessReference;
+  readonly vocabulary: VocabularySnapshot;
+}
+
+export interface StoredFingerprintRevision {
+  readonly revision: FingerprintRevision;
+  readonly rawArtifactJson: string;
+  readonly contentHash: string;
+}
+
+export interface ReviewDecisionInput {
+  readonly reviewerIdentity: string;
+  readonly reviewType: (typeof REVIEW_TYPES)[number];
+  readonly decision: (typeof REVIEW_DECISIONS)[number];
+  readonly findings: FingerprintJson;
+  readonly rationale: string | null;
+  readonly createdAt: string;
+}
+export interface ReviewDecision extends ReviewDecisionInput {
+  readonly reviewId: string;
+  readonly revisionId: string;
+}
+
+export interface FingerprintPersistence {
+  resolvePassage(input: PassageInput): Promise<Passage>;
+  resolveWitness(passageId: string, input: TextualWitnessInput): Promise<TextualWitnessReference>;
+  resolveVocabularySnapshot(input: VocabularySnapshotInput): Promise<VocabularySnapshot>;
+  resolveArtifact(passageId: string, createdAt: string): Promise<FingerprintArtifact>;
+  appendRevision(input: FingerprintRevisionDraft): Promise<StoredFingerprintRevision>;
+  loadRevision(revisionId: string): Promise<StoredFingerprintRevision | null>;
+  listRevisions(artifactId: string): Promise<readonly FingerprintRevision[]>;
+  appendReviewDecision(revisionId: string, input: ReviewDecisionInput): Promise<ReviewDecision>;
+  listReviewDecisions(revisionId: string): Promise<readonly ReviewDecision[]>;
+}

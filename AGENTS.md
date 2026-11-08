@@ -1,5 +1,28 @@
 # Bible Research Workbench
 
+## Separately authorized Fingerprint SQLite persistence core V1
+
+The bounded product persistence slice is IMPLEMENTED / PENDING INDEPENDENT
+REVIEW, separately from FP-MVP-01 and the frozen research phases below.
+Its active boundary is
+`docs/architecture/FINGERPRINT-SQLITE-PERSISTENCE-CORE-V1.md`.
+Core types/validation live in `src/core/fingerprint/FingerprintPersistence.ts`
+and `fingerprintPersistenceValidation.ts`; the Platform-owned
+`src/platform/sqlite/SqliteFingerprintRepository.ts` reuses existing sql.js
+initialization and SHA-256, with its separate `fingerprintSchema.sql`.
+The version boundary is SQLite application_id/user_version, not the old
+unwired schema or any frozen IndexedDB dataset. Passage uses exact canonical
+OSIS ranges; witnesses reference Scripture rather than copying text.
+Revisions and independent reviews are append-only through the product API;
+raw observations, controlled resolutions, unadopted proposals and frozen
+vocabulary snapshots stay distinct. Export/reopen durability, complete
+relational/snapshot equality and transaction rollback are tested with synthetic
+fixtures under `tests/platform/sqlite/`.
+No UI/composition wiring, AI integration, comparison persistence/normalization
+change, Concept adoption, MACULA/SVO dependency or external database write is
+authorized. This implementation does not confer independent acceptance or
+authorize the next product unit. Historical phase statuses/findings are unchanged.
+
 ## Separately authorized FP-MVP-01 slice
 
 FP-MVP-01 adds only the UI/platform-independent TypeScript fingerprint API in
