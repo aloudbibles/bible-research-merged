@@ -60,11 +60,27 @@ Historical Calibration Artifact Import Preparation: governing definition
 (record `FP-HISTORICAL-IMPORT-PREP-ACCEPTANCE-001`; DEFINED / AUTHORIZED FOR
 PREPARATION; starting baseline `4287fecdbabe8793e92adbb09159399cb0c32fad`).
 Historical Calibration Persistence Acceptance Execution: NOT YET AUTHORIZED.
-Historical production import: NOT AUTHORIZED. Document adoption itself executes
-no preparation, writes no Passage A/B/C/D data to any Fingerprint database, and
-freezes no artifactKey values; Passage A preparation is authorized by the
-definition but not started. Multi-input calibration-assessment persistence
-remains deferred.
+Document adoption itself executes no preparation, writes no Passage A/B/C/D data
+to any Fingerprint database, and freezes no artifactKey values. Multi-input
+calibration-assessment persistence remains deferred.
+Historical ambiguity compatibility: IMPLEMENTED, bounded to MY S06 Target Role.
+Implementation commits: Slice 1 =
+`f9e52f2a3314b0db35e58b11bf637b31428e7d20`; Slice 2 =
+`da255a2e7ef13ad5254915378ba731627e4e73c8`.
+The explicit historical compatibility representation and prepared write contract
+are distinct from ordinary ConceptResolution; normal modern AMBIGUOUS requires
+at least two alternatives, UNCHANGED. SQLite write/read and controlled
+export/dispose/reopen support are implemented; schema version 2 is UNCHANGED
+by this capability. Independent implementation audit: PENDING / NOT YET ACCEPTED.
+Passage A preparation: HOLD pending independent implementation acceptance and
+a separately authorized preparation-resumption gate. Historical import execution
+and historical production persistence/import: NOT AUTHORIZED. This field-scoped
+capability establishes neither complete MY/GROK import readiness nor historical
+source authentication or comparison integration.
+Next gate: INDEPENDENT HISTORICAL AMBIGUITY COMPATIBILITY IMPLEMENTATION AUDIT
+over the consolidated range ending at the Slice 3 documentation checkpoint;
+do not begin it automatically. The preserved Decision is
+`docs/architecture/FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md`.
 F-1 validation: focused 2 files / 254 tests PASS (74 persistence, 180 unchanged
 FP-MVP-01); production and strict test type-checks and build PASS; default full
 suite 44 files / 964 tests PASS, including existing architecture/Platform

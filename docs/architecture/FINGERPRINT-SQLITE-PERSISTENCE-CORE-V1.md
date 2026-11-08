@@ -80,8 +80,8 @@ rejected, not repaired. Optional evidence preserves empty text versus NULL.
 
 Each proposal belongs to its revision/Step/resolution, remains unadopted, and
 cannot change a vocabulary snapshot. V1 supports exactly one proposal on a
-`NEW_CONCEPT_PROPOSAL` resolution. Ambiguous resolutions have no selected
-Concept and at least two alternatives. Resolution codes are retained references,
+`NEW_CONCEPT_PROPOSAL` resolution. Ordinary modern `AMBIGUOUS` resolutions have
+no selected Concept and at least two alternatives. Resolution codes are retained references,
 not proof of semantic adequacy or Concept lifecycle adoption.
 
 Vocabulary definition JSON is frozen and SHA-256 identified together with its
@@ -96,6 +96,57 @@ Timestamps/actor labels are supplied metadata, not actor authentication.
 `CROSS_ANALYST_ARBITRATION` and `METHOD_ESCALATION_REVIEW` rows are single-revision
 reviews, not complete multi-input cross-analyst/cross-method calibration
 assessments. Multi-input assessment persistence remains deferred.
+
+## Historical ambiguity compatibility
+
+Status: IMPLEMENTED / INDEPENDENT IMPLEMENTATION AUDIT PENDING / NOT YET ACCEPTED.
+Slice 1 (`f9e52f2a3314b0db35e58b11bf637b31428e7d20`) implements the bounded Core
+contract; Slice 2 (`da255a2e7ef13ad5254915378ba731627e4e73c8`) implements SQLite
+write/read support. The [Decision record](FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md)
+is preserved separately; these implementation facts do not rewrite its status.
+
+Normal ConceptResolution semantics remain unchanged: ordinary modern `AMBIGUOUS`
+with fewer than two alternatives is invalid. The explicit historical
+compatibility representation is distinct from ordinary ConceptResolution.
+The implemented classification, `HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY`,
+is limited to FP-MVP-02A Passage A / Method B / MY / S06 Target Role: the recovered
+historical `AMBIGUOUS`, selected `NONE`, and single `ROLE_CHILD` alternative with
+its retained diagnostics. It is historically valid under its historical
+contract, not valid as ordinary modern-generation `AMBIGUOUS`.
+
+Write admission requires the bounded prepared compatibility contract, validated
+against the recovered source mapping and bound to the actual Artifact key,
+Step and Resolution. Neither a caller-controlled historical boolean nor ordinary
+extension JSON activates compatibility. Preparation is field-scoped, not
+whole-Artifact readiness or import authority. The compatible Revision must be
+the Artifact's initial `revisionNumber = 1`, with `parentRevisionId = null` and
+`supersedesRevisionId = null`; prior history causes rejection, not Revision 2.
+
+Persisted canonical data explicitly retains the historical variant and source
+context, cross-checked against its explicit relational storage envelope.
+Canonical snapshot/hash includes compatibility semantics. Load reconstructs the
+distinct variant only from that explicit representation, validating source,
+ordering, relational/snapshot equality and supplied-artifact consistency.
+Malformed or unmarked one-alternative `AMBIGUOUS` states fail closed as corruption;
+ordinary extension keys never select the compatibility contract. The current
+bounded capability required no SQLite schema change; `user_version = 2` remains
+unchanged. This does not promise schema-free support for future compatibility cases.
+
+Controlled tests demonstrate exact export/dispose/reopen/load round trips and
+reviews attached to the compatible loaded Revision without rewriting it.
+A review decision, including `ACCEPTED`, does not convert compatibility into
+modern-generation validity. Source-equivalence validation does not authenticate
+original raw-paste bytes, historical chats, analyst personal identity or
+cryptographic historical provenance. No comparison integration or Concept
+adoption is added.
+
+Passage A preparation remains HOLD pending independent implementation acceptance
+and a separate preparation-resumption authorization. Historical import execution
+and historical production persistence/import remain NOT AUTHORIZED; neither
+complete MY nor complete GROK is declared import-ready. The next gate is the
+INDEPENDENT HISTORICAL AMBIGUITY COMPATIBILITY IMPLEMENTATION AUDIT over the
+consolidated range ending at the Slice 3 documentation checkpoint, not an
+automatic audit or import execution.
 
 ## Schema and corruption boundary
 
