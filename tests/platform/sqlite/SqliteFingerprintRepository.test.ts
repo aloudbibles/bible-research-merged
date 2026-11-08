@@ -3,15 +3,19 @@ import { readFile } from "node:fs/promises";
 import type { Database, SqlJsStatic } from "sql.js";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { FingerprintPersistenceError } from "../../../src/core/fingerprint/FingerprintPersistence.js";
-import type { FingerprintPersistence, FingerprintRevisionDraft } from "../../../src/core/fingerprint/FingerprintPersistence.js";
+import type {
+  FingerprintPersistence, FingerprintRevisionDraft,
+  PreparedHistoricalAmbiguityCompatibilityWrite,
+} from "../../../src/core/fingerprint/FingerprintPersistence.js";
 import {
-  canonicalFingerprintJson, validateFingerprintRevisionDraft,
+  canonicalFingerprintJson, fingerprintJson, isHistoricalAmbiguityCompatibilityResolution, validateFingerprintRevisionDraft,
+  verifyPreparedHistoricalAmbiguityCompatibilityWrite,
 } from "../../../src/core/fingerprint/fingerprintPersistenceValidation.js";
 import { initializeSqlJs } from "../../../src/platform/sqlite/initializeSqlJs.js";
 import {
   FINGERPRINT_SCHEMA_VERSION, SqliteFingerprintRepository,
 } from "../../../src/platform/sqlite/SqliteFingerprintRepository.js";
-import { fingerprintFixture, FIXTURE_TIME, REVIEW_FIXTURE } from "./fingerprintFixture.js";
+import { fingerprintFixture, historicalAmbiguityFixture, FIXTURE_TIME, REVIEW_FIXTURE } from "./fingerprintFixture.js";
 
 let runtime: SqlJsStatic;
 const repositories: SqliteFingerprintRepository[] = [];
@@ -312,9 +316,285 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
     expect(Object.getOwnPropertyNames(Object.getPrototypeOf(repository)).sort()).toEqual([
       "constructor", "resolvePassage", "resolveWitness", "resolveVocabularySnapshot", "resolveArtifact",
       "appendRevision", "loadRevision", "listRevisions", "appendReviewDecision", "listReviewDecisions",
-      "exportDatabase", "dispose",
+      "appendHistoricalAmbiguityCompatibilityRevision", "exportDatabase", "dispose",
     ].sort());
     expect(Object.keys(repository)).toEqual([]);
+  });
+
+  describe("Slice 2 bounded historical ambiguity SQLite symmetry", () => {
+    it("persists, loads, exports, disposes and reopens the explicit S06 variant with an independent review", async () => {
+      const { prepared, draft, command } = historicalAmbiguityFixture();
+      expect(verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared)).toBe(prepared);
+      expect(() => validateFingerprintRevisionDraft(draft)).toThrow(FingerprintPersistenceError);
+      const repository = await open();
+      await repository.resolvePassage({ ...draft.passage, canonicalLabel: "Earlier metadata", createdAt: "earlier" });
+      const artifact = await repository.resolveArtifact(
+        (await repository.resolvePassage(draft.passage)).passageId, draft.artifactKey, "earlier",
+      );
+      const saved = await repository.appendHistoricalAmbiguityCompatibilityRevision(
+        prepared, { ...draft, steps: [...draft.steps].reverse() },
+      );
+      expect(saved.revision.artifact).toEqual(artifact);
+      expect(saved.revision).toMatchObject({ revisionNumber: 1, parentRevisionId: null, supersedesRevisionId: null });
+      const resolved = saved.revision.steps[5].resolutions[0];
+      expect(isHistoricalAmbiguityCompatibilityResolution(resolved)).toBe(true);
+      expect(resolved).toEqual(draft.steps[5].resolutions[0]);
+      expect(resolved).toMatchObject(command.resolution);
+      expect(resolved).not.toHaveProperty("resolutionOutcome");
+      expect(resolved).not.toHaveProperty("selectedConceptCode");
+      const snapshot = JSON.parse(saved.rawArtifactJson);
+      expect(snapshot.suppliedArtifact).toEqual({ ...draft, steps: [...draft.steps].reverse() });
+      expect(snapshot.revision.steps[5].resolutions[0]).toEqual(resolved);
+      expect(snapshot.suppliedArtifact.passage.canonicalLabel).not.toBe(saved.revision.passage.canonicalLabel);
+      expect(saved.rawArtifactJson).toBe(canonicalFingerprintJson(snapshot));
+      expect(saved.contentHash).toBe(createHash("sha256").update(saved.rawArtifactJson).digest("hex"));
+      expect(saved.rawArtifactJson).not.toContain("MY_S06_TARGET_ROLE_ONLY");
+      await inspect(repository, (database) => {
+        const row = database.exec(`SELECT resolution_outcome, selected_concept_code, reason, textual_anchor,
+          information_lost, added_premise, forced_fit_warning, extension_json
+          FROM concept_resolution WHERE resolution_id = '${command.resolution.resolutionId}'`)[0].values[0];
+        expect(row.slice(0, 7)).toEqual([
+          "AMBIGUOUS", null, command.resolution.reason, null,
+          command.resolution.informationLost, "NONE", "NO",
+        ]);
+        expect(JSON.parse(String(row[7]))).toEqual({
+          kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE", resolution: resolved,
+        });
+        expect(database.exec(`SELECT concept_code, alternative_order FROM concept_resolution_alternative
+          WHERE resolution_id = '${command.resolution.resolutionId}'`)[0].values).toEqual([["ROLE_CHILD", 1]]);
+      });
+      expect(await repository.loadRevision(saved.revision.revisionId)).toEqual(saved);
+      const review = await repository.appendReviewDecision(saved.revision.revisionId, {
+        ...REVIEW_FIXTURE, reviewType: "METHOD_ESCALATION_REVIEW", decision: "HOLD",
+      });
+      const bytes = await repository.exportDatabase();
+      await repository.dispose();
+      const reopened = await open(bytes);
+      const loaded = await reopened.loadRevision(saved.revision.revisionId);
+      expect(loaded).toEqual(saved);
+      expect(await reopened.listRevisions(artifact.artifactId)).toEqual([saved.revision]);
+      expect(await reopened.listReviewDecisions(saved.revision.revisionId)).toEqual([review]);
+      for (const value of [
+        loaded?.revision, loaded?.revision.steps, loaded?.revision.steps[5].resolutions,
+        loaded?.revision.steps[5].resolutions[0],
+      ]) expect(Object.isFrozen(value)).toBe(true);
+      if (!loaded) throw new Error("Expected reopened revision.");
+      const historical = loaded.revision.steps[5].resolutions[0];
+      if (!isHistoricalAmbiguityCompatibilityResolution(historical)) throw new Error("Expected explicit historical variant.");
+      for (const value of [historical.source, historical.source.passage, historical.historicalAlternatives, historical.extension]) {
+        expect(Object.isFrozen(value)).toBe(true);
+      }
+      expect(await inspect(reopened, counts)).toMatchObject({
+        fingerprint_artifact: 1, fingerprint_revision: 1, fingerprint_step: 6,
+        concept_resolution: 7, concept_resolution_alternative: 3, review_decision: 1,
+      });
+    });
+
+    it("rejects forged receipts and plain commands before any write", async () => {
+      const repository = await open();
+      const { prepared, command, draft } = historicalAmbiguityFixture();
+      // @ts-expect-error Copying visible fields does not copy prepared authority.
+      const copied: PreparedHistoricalAmbiguityCompatibilityWrite = { scope: prepared.scope, command };
+      await expect(repository.appendHistoricalAmbiguityCompatibilityRevision(copied, draft))
+        .rejects.toMatchObject({ kind: "validation" });
+      // @ts-expect-error The ordinary command is not a prepared receipt.
+      await expect(repository.appendHistoricalAmbiguityCompatibilityRevision(command, draft))
+        .rejects.toMatchObject({ kind: "validation" });
+      expect(Object.values(await inspect(repository, counts))).toEqual(Array(10).fill(0));
+    });
+
+    it.each([
+      "artifactKey", "passage", "methodCode", "stepId", "stepLabel", "stepOrder", "sourceRange",
+      "resolutionId", "fieldCode", "historicalOutcome", "historicalSelectedConcept", "historicalAlternatives",
+      "reason", "textualAnchor", "informationLost", "addedPremise", "forcedFitWarning", "source",
+      "parentRevisionId", "supersedesRevisionId", "missing-historical", "extra-historical",
+    ])("rejects receipt/actual-draft mismatch: %s without persistence", async (field) => {
+      const repository = await open();
+      const { prepared, draft } = historicalAmbiguityFixture();
+      const step = draft.steps[5];
+      const resolution = step.resolutions[0];
+      if (field === "passage") Reflect.set(draft.passage, "startVerse", 12);
+      else if (field === "missing-historical") Reflect.set(step, "resolutions", []);
+      else if (field === "extra-historical") Reflect.set(draft.steps[4], "resolutions", [resolution]);
+      else if (field === "stepOrder") {
+        Reflect.set(step, "stepOrder", 5);
+        Reflect.set(draft.steps[4], "stepOrder", 6);
+      } else if (["stepId", "stepLabel", "sourceRange"].includes(field)) {
+        Reflect.set(step, field, field === "stepId" ? "step:different-valid-identity" : "changed");
+      }
+      else if (["artifactKey", "methodCode", "parentRevisionId", "supersedesRevisionId"].includes(field)) {
+        Reflect.set(draft, field, "changed");
+      } else {
+        Reflect.set(resolution, field, field === "historicalAlternatives" ? ["ROLE_PARENT"]
+          : field === "resolutionId" ? "resolution:different-valid-identity" : "changed");
+      }
+      await expect(repository.appendHistoricalAmbiguityCompatibilityRevision(prepared, draft))
+        .rejects.toMatchObject({ kind: "validation" });
+      expect(Object.values(await inspect(repository, counts))).toEqual(Array(10).fill(0));
+    });
+
+    it("keeps ordinary AMBIGUOUS strict and a complete envelope-looking extension opaque", async () => {
+      const repository = await open();
+      const historical = historicalAmbiguityFixture();
+      const fixture = fingerprintFixture("ordinary-envelope");
+      const extension = {
+        kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE",
+        resolution: historical.draft.steps[5].resolutions[0],
+      };
+      const makeDraft = (alternatives: readonly string[]): FingerprintRevisionDraft => ({
+        ...fixture, steps: [{
+          ...fixture.steps[0], resolutions: [{
+            ...fixture.steps[0].resolutions[1], alternatives, extension: fingerprintJson(extension),
+          }],
+        }, ...fixture.steps.slice(1)],
+      });
+      await expect(repository.appendRevision(makeDraft(["ROLE_CHILD"]))).rejects.toMatchObject({ kind: "validation" });
+      expect(Object.values(await inspect(repository, counts))).toEqual(Array(10).fill(0));
+      const saved = await repository.appendRevision(makeDraft(["ROLE_CHILD", "ROLE_PARENT"]));
+      const reopened = await open(await repository.exportDatabase());
+      expect(await reopened.loadRevision(saved.revision.revisionId)).toEqual(saved);
+      const normal = saved.revision.steps[0].resolutions[0];
+      expect(isHistoricalAmbiguityCompatibilityResolution(normal)).toBe(false);
+      expect(normal.extension).toEqual(extension);
+      expect(normal).toMatchObject({ resolutionOutcome: "AMBIGUOUS", alternatives: ["ROLE_CHILD", "ROLE_PARENT"] });
+      const unmarked = await open(await altered(repository, "DELETE FROM concept_resolution_alternative WHERE alternative_order = 2"));
+      await expect(unmarked.loadRevision(saved.revision.revisionId)).rejects.toMatchObject({ kind: "corrupt-data" });
+    });
+
+    it.each(["ordinary-history", "historical-history", "concurrent-initial"])(
+      "cannot silently create compatibility Revision 2: %s", async (history) => {
+        const repository = await open();
+        const { prepared, draft } = historicalAmbiguityFixture();
+        if (history === "ordinary-history") {
+          await repository.appendRevision({ ...fingerprintFixture("prior"), artifactKey: draft.artifactKey });
+        } else if (history === "historical-history") {
+          await repository.appendHistoricalAmbiguityCompatibilityRevision(prepared, draft);
+        } else {
+          const results = await Promise.allSettled([
+            repository.appendHistoricalAmbiguityCompatibilityRevision(prepared, draft),
+            repository.appendHistoricalAmbiguityCompatibilityRevision(prepared, draft),
+          ]);
+          expect(results[0].status).toBe("fulfilled");
+          expect(results[1]).toMatchObject({ status: "rejected", reason: { kind: "conflict" } });
+        }
+        const before = await inspect(repository, counts);
+        await expect(repository.appendHistoricalAmbiguityCompatibilityRevision(prepared, draft))
+          .rejects.toMatchObject({ kind: "conflict" });
+        expect(await inspect(repository, counts)).toEqual(before);
+        const artifact = await repository.resolveArtifact(
+          (await repository.resolvePassage(draft.passage)).passageId, draft.artifactKey, FIXTURE_TIME,
+        );
+        expect((await repository.listRevisions(artifact.artifactId)).map((revision) => revision.revisionNumber)).toEqual([1]);
+      },
+    );
+
+    it("rolls back a late compatibility alternative failure with no partial rows or snapshots", async () => {
+      const repository = await open();
+      const prior = await repository.appendRevision(fingerprintFixture("unrelated"));
+      const before = await inspect(repository, counts);
+      const failing = await open(await altered(repository, `CREATE TRIGGER controlled_compatibility_failure
+        AFTER INSERT ON concept_resolution_alternative WHEN NEW.concept_code = 'ROLE_CHILD'
+        BEGIN SELECT RAISE(ABORT, 'Synthetic late compatibility failure'); END`));
+      const { prepared, draft } = historicalAmbiguityFixture("rollback");
+      const input = {
+        ...draft, witness: { ...draft.witness, workCode: "SYNTHETIC_ROLLBACK" },
+        vocabulary: { ...draft.vocabulary, definition: { syntheticRollback: true } },
+      };
+      await expect(failing.appendHistoricalAmbiguityCompatibilityRevision(prepared, input))
+        .rejects.toMatchObject({ kind: "transaction" });
+      expect(await inspect(failing, counts)).toEqual(before);
+      expect(await failing.loadRevision(prior.revision.revisionId)).toEqual(prior);
+      const reopened = await open(await altered(failing, "DROP TRIGGER controlled_compatibility_failure"));
+      expect(await reopened.loadRevision(prior.revision.revisionId)).toEqual(prior);
+      expect((await reopened.appendHistoricalAmbiguityCompatibilityRevision(prepared, input)).revision.revisionNumber).toBe(1);
+    });
+
+    it.each([
+      ["CORRUPT-01", "unmarked-single"],
+      ["CORRUPT-02", "envelope-removed"],
+      ["CORRUPT-03", "classification"],
+      ["CORRUPT-04", "envelope-outcome"],
+      ["CORRUPT-05", "envelope-alternative"],
+      ["CORRUPT-06", "selected-concept"],
+      ["CORRUPT-07", "diagnostics"],
+      ["CORRUPT-08", "source-contract"],
+      ["CORRUPT-09", "snapshot-projection"],
+      ["CORRUPT-10", "snapshot-hash"],
+      ["supplied-only", "supplied-only"],
+      ["source-even-with-matching-hash", "coherent-source-change"],
+      ["later-revision", "later-revision"],
+    ])("%s: fails closed after reopen for %s", async (_, corruption) => {
+      const repository = await open();
+      const { prepared, draft, command } = historicalAmbiguityFixture();
+      const saved = await repository.appendHistoricalAmbiguityCompatibilityRevision(prepared, draft);
+      const bytes = await inspect(repository, (database) => {
+        const snapshot = JSON.parse(saved.rawArtifactJson);
+        const resolved = snapshot.revision.steps[5].resolutions[0];
+        const supplied = snapshot.suppliedArtifact.steps[5].resolutions[0];
+        const envelope = { kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE", resolution: { ...resolved } };
+        const id = command.resolution.resolutionId;
+        if (corruption === "unmarked-single") {
+          for (const step of [snapshot.revision.steps[5], snapshot.suppliedArtifact.steps[5]]) {
+            step.resolutions = [{
+              resolutionId: id, fieldCode: "TARGET_ROLE", resolutionOutcome: "AMBIGUOUS",
+              selectedConceptCode: null, alternatives: ["ROLE_CHILD"],
+              reason: resolved.reason, textualAnchor: null, informationLost: resolved.informationLost,
+              addedPremise: "NONE", forcedFitWarning: "NO", proposal: null, extension: {},
+            }];
+          }
+          database.run("UPDATE concept_resolution SET extension_json = '{}' WHERE resolution_id = ?", [id]);
+        } else if (corruption === "envelope-removed") {
+          database.run("UPDATE concept_resolution SET extension_json = '{}' WHERE resolution_id = ?", [id]);
+        } else if (corruption === "selected-concept") {
+          database.run("PRAGMA ignore_check_constraints = ON");
+          database.run("UPDATE concept_resolution SET selected_concept_code = 'ROLE_CHILD' WHERE resolution_id = ?", [id]);
+        } else if (corruption === "diagnostics") {
+          database.run("UPDATE concept_resolution SET reason = 'changed', added_premise = NULL WHERE resolution_id = ?", [id]);
+        } else if (corruption === "snapshot-projection" || corruption === "snapshot-hash") {
+          resolved.extension = { changed: true };
+        } else if (corruption === "supplied-only") {
+          supplied.compatibilityClassification = "OTHER";
+        } else if (corruption === "later-revision") {
+          database.run(`INSERT INTO fingerprint_revision SELECT 'revision:unmarked-initial', artifact_id, 2,
+            NULL, NULL, witness_ref_id, vocabulary_snapshot_id, method_code, contract_version,
+            generator_type, generator_identity, generation_status, usability_judgment,
+            raw_artifact_json, content_hash, created_at FROM fingerprint_revision`);
+          database.run("UPDATE fingerprint_revision SET revision_number = 3 WHERE revision_id = ?", [saved.revision.revisionId]);
+          database.run("UPDATE fingerprint_revision SET revision_number = 1 WHERE revision_id = 'revision:unmarked-initial'");
+          database.run("UPDATE fingerprint_revision SET revision_number = 2 WHERE revision_id = ?", [saved.revision.revisionId]);
+          snapshot.revision.revisionNumber = 2;
+        } else {
+          if (corruption === "classification") envelope.resolution.compatibilityClassification = "OTHER";
+          if (corruption === "envelope-outcome") envelope.resolution.historicalOutcome = "NOT_APPLICABLE";
+          if (corruption === "envelope-alternative") envelope.resolution.historicalAlternatives = ["ROLE_PARENT"];
+          if (corruption === "source-contract" || corruption === "coherent-source-change") {
+            envelope.resolution.source = { ...resolved.source, historicalContractId: "OTHER", sourceEvidenceId: "OTHER" };
+          }
+          if (corruption === "coherent-source-change") {
+            resolved.source = envelope.resolution.source;
+            supplied.source = envelope.resolution.source;
+          }
+          database.run("UPDATE concept_resolution SET extension_json = ? WHERE resolution_id = ?",
+            [canonicalFingerprintJson(envelope), id]);
+        }
+        const raw = canonicalFingerprintJson(snapshot);
+        database.run("UPDATE fingerprint_revision SET raw_artifact_json = ?, content_hash = ? WHERE revision_id = ?", [
+          raw, corruption === "snapshot-hash" ? saved.contentHash : createHash("sha256").update(raw).digest("hex"),
+          saved.revision.revisionId,
+        ]);
+        return database.export();
+      });
+      if (corruption === "selected-concept") {
+        await expect(open(bytes)).rejects.toMatchObject({ kind: "corrupt-data" });
+      } else {
+        const damaged = await open(bytes);
+        await expect(damaged.loadRevision(saved.revision.revisionId)).rejects.toMatchObject({ kind: "corrupt-data" });
+        await expect(damaged.listRevisions(saved.revision.artifact.artifactId)).rejects.toMatchObject({ kind: "corrupt-data" });
+        await expect(damaged.appendReviewDecision(saved.revision.revisionId, REVIEW_FIXTURE))
+          .rejects.toMatchObject({ kind: "corrupt-data" });
+      }
+      expect(await repository.loadRevision(saved.revision.revisionId)).toEqual(saved);
+    });
   });
 });
 

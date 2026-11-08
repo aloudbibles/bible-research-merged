@@ -1,6 +1,8 @@
 import type {
-  ConceptResolution, FingerprintRevisionDraft, PersistedFingerprintStep, ReviewDecisionInput,
+  ConceptResolution, FingerprintPersistenceDraft, FingerprintRevisionDraft,
+  HistoricalAmbiguityCompatibilityCommand, PersistedFingerprintStep, ReviewDecisionInput,
 } from "../../../src/core/fingerprint/FingerprintPersistence.js";
+import { prepareHistoricalAmbiguityCompatibilityWrite } from "../../../src/core/fingerprint/fingerprintPersistenceValidation.js";
 
 export const FIXTURE_TIME = "2026-11-08T00:00:00.000Z";
 
@@ -98,3 +100,49 @@ export const REVIEW_FIXTURE: ReviewDecisionInput = {
   findings: { synthetic: true, informationLoss: ["Direction remains uncertain"], pressure: ["granularity"] },
   rationale: "Fixture review only; no Concept adoption", createdAt: FIXTURE_TIME,
 };
+
+// Controlled persistence scaffolding plus the exact S06 field; not a complete MY Artifact.
+export function historicalAmbiguityFixture(suffix = "historical") {
+  const ordinary = fingerprintFixture(suffix);
+  const command: HistoricalAmbiguityCompatibilityCommand = {
+    source: {
+      experimentId: "FP-MVP-02A",
+      historicalContractId: "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT",
+      sourceEvidenceId: "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE",
+      analyst: "MY", methodCode: "METHOD_B",
+      passage: { bookCode: "Luke", startChapter: 15, startVerse: 11, endChapter: 15, endVerse: 32 },
+    },
+    binding: {
+      artifactKey: "controlled-s06-compatibility-test", revisionNumber: 1,
+      parentRevisionId: null, supersedesRevisionId: null,
+      stepId: `step:controlled:${suffix}:6`, stepLabel: "S06", stepOrder: 6, sourceRange: "Luke 15:28",
+    },
+    resolution: {
+      kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION",
+      compatibilityClassification: "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY",
+      resolutionId: `resolution:controlled:${suffix}:target`, fieldCode: "TARGET_ROLE",
+      historicalOutcome: "AMBIGUOUS", historicalSelectedConcept: "NONE", historicalAlternatives: ["ROLE_CHILD"],
+      reason: "The father's urging targets the older son, while the older son's refusal principally concerns entering/participating rather than acting upon a participant.",
+      textualAnchor: null,
+      informationLost: "The difference between refusing participation and being the recipient of the father's appeal.",
+      addedPremise: "NONE", forcedFitWarning: "NO", proposal: null,
+    },
+  };
+  const draft: FingerprintPersistenceDraft = {
+    ...ordinary, artifactKey: command.binding.artifactKey,
+    steps: [
+      ...ordinary.steps,
+      ...[4, 5, 6].map((order) => ({
+        ...ordinary.steps[2], stepId: `step:controlled:${suffix}:${order}`,
+        stepLabel: `S0${order}`, stepOrder: order,
+        sourceRange: order === 6 ? command.binding.sourceRange : "Synthetic scaffolding only",
+        sourceSummary: "Controlled persistence scaffolding; not recovered MY Step content",
+        resolutions: order === 6 ? [{
+          ...command.resolution, source: command.source,
+          extension: { preservedSourceData: [null, "", false, { future: "opaque" }] },
+        }] : [],
+      })),
+    ],
+  };
+  return { command, prepared: prepareHistoricalAmbiguityCompatibilityWrite(command), draft };
+}

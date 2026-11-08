@@ -196,8 +196,26 @@ export interface PreparedHistoricalAmbiguityCompatibilityWrite {
   readonly command: HistoricalAmbiguityCompatibilityCommand;
 }
 
+export interface PersistedHistoricalAmbiguityCompatibilityResolution
+  extends HistoricalAmbiguityCompatibilityResolution {
+  readonly source: HistoricalAmbiguityCompatibilityCommand["source"];
+  readonly extension: FingerprintJson;
+}
+
+export type FingerprintPersistenceResolution =
+  | ConceptResolution | PersistedHistoricalAmbiguityCompatibilityResolution;
+
+export interface FingerprintPersistenceStep extends Omit<PersistedFingerprintStep, "resolutions"> {
+  readonly resolutions: readonly FingerprintPersistenceResolution[];
+}
+
+// A persistence representation, not authority to write historical content.
+export interface FingerprintPersistenceDraft extends Omit<FingerprintRevisionDraft, "steps"> {
+  readonly steps: readonly FingerprintPersistenceStep[];
+}
+
 export interface FingerprintRevision extends Omit<
-  FingerprintRevisionDraft, "artifactKey" | "passage" | "witness" | "vocabulary"
+  FingerprintPersistenceDraft, "artifactKey" | "passage" | "witness" | "vocabulary"
 > {
   readonly revisionId: string;
   readonly revisionNumber: number;

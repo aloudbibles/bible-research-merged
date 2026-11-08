@@ -6,8 +6,9 @@ import {
 } from "./FingerprintPersistence.js";
 import type {
   ConceptProposal, ConceptResolution, FingerprintJson, FingerprintRevisionDraft,
+  FingerprintPersistenceDraft, FingerprintPersistenceResolution,
   HistoricalAmbiguityCompatibilityCommand, HistoricalAmbiguityCompatibilityResolution,
-  PassageInput, PersistedFingerprintStep, ReviewDecisionInput,
+  PassageInput, PersistedFingerprintStep, PersistedHistoricalAmbiguityCompatibilityResolution, ReviewDecisionInput,
   PreparedHistoricalAmbiguityCompatibilityWrite,
   TextualWitnessInput, VocabularySnapshotInput,
 } from "./FingerprintPersistence.js";
@@ -233,13 +234,15 @@ function resolution(value: unknown): ConceptResolution {
   });
 }
 
-function step(value: unknown): PersistedFingerprintStep {
+function step<T extends FingerprintPersistenceResolution>(
+  value: unknown, validateResolution: (value: unknown) => T,
+): Omit<PersistedFingerprintStep, "resolutions"> & { readonly resolutions: readonly T[] } {
   const r = object(value, [
     "stepId", "stepLabel", "stepOrder", "sourceRange", "sourceSummary", "actorObservation",
     "actionObservation", "targetObservation", "resultingStateObservation", "relationOrderObservation",
     "uncertainty", "multiActionPressure", "multiParticipantPressure", "granularityPressure", "extension", "resolutions",
   ]);
-  const resolutions = Object.freeze(array(r.resolutions, "resolutions").map(resolution));
+  const resolutions = Object.freeze(array(r.resolutions, "resolutions").map(validateResolution));
   if (new Set(resolutions.map((entry) => entry.fieldCode)).size !== resolutions.length) {
     invalid("Duplicate fieldCode within a Step.");
   }
@@ -263,6 +266,14 @@ function step(value: unknown): PersistedFingerprintStep {
 }
 
 export function validateFingerprintRevisionDraft(value: unknown): FingerprintRevisionDraft {
+  return revisionDraft(value, resolution);
+}
+
+function revisionDraft<T extends FingerprintPersistenceResolution>(
+  value: unknown, validateResolution: (value: unknown) => T,
+): Omit<FingerprintRevisionDraft, "steps"> & {
+  readonly steps: readonly (Omit<PersistedFingerprintStep, "resolutions"> & { readonly resolutions: readonly T[] })[];
+} {
   const r = object(value, [
     "artifactKey", "passage", "witness", "vocabulary", "parentRevisionId", "supersedesRevisionId",
     "methodCode", "contractVersion", "generatorType", "generatorIdentity",
@@ -270,7 +281,7 @@ export function validateFingerprintRevisionDraft(value: unknown): FingerprintRev
   ]);
   const suppliedSteps = array(r.steps, "steps");
   if (suppliedSteps.length === 0) invalid("A revision requires ordered Steps.");
-  const steps = suppliedSteps.map(step).sort((a, b) => a.stepOrder - b.stepOrder);
+  const steps = suppliedSteps.map((value) => step(value, validateResolution)).sort((a, b) => a.stepOrder - b.stepOrder);
   if (
     steps.some((entry, index) => entry.stepOrder !== index + 1) ||
     new Set(steps.map((entry) => entry.stepLabel)).size !== steps.length
@@ -440,6 +451,76 @@ export function prepareHistoricalAmbiguityCompatibilityWrite(
   const prepared = Object.freeze({ scope: "MY_S06_TARGET_ROLE_ONLY", command });
   preparedHistoricalAmbiguityWrites.add(prepared);
   return verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared);
+}
+
+export function isHistoricalAmbiguityCompatibilityResolution(
+  value: FingerprintPersistenceResolution,
+): value is PersistedHistoricalAmbiguityCompatibilityResolution {
+  return "kind" in value && value.kind === "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION";
+}
+
+function persistedResolution(value: unknown): FingerprintPersistenceResolution {
+  if (typeof value !== "object" || value === null || !Object.hasOwn(value, "kind")) {
+    return resolution(value);
+  }
+  const r = object(value, [
+    "kind", "compatibilityClassification", "resolutionId", "fieldCode",
+    "historicalOutcome", "historicalSelectedConcept", "historicalAlternatives",
+    "reason", "textualAnchor", "informationLost", "addedPremise", "forcedFitWarning", "proposal",
+    "source", "extension",
+  ]);
+  const { source, extension, ...payload } = r;
+  const resolved = validateHistoricalAmbiguityCompatibilityResolution(payload);
+  return Object.freeze({
+    ...resolved, source: validateHistoricalAmbiguitySource(source, resolved),
+    extension: fingerprintJson(extension),
+  });
+}
+
+function historicalCommandForDraft(
+  draft: FingerprintPersistenceDraft,
+): HistoricalAmbiguityCompatibilityCommand | null {
+  let command: HistoricalAmbiguityCompatibilityCommand | null = null;
+  for (const step of draft.steps) {
+    for (const resolved of step.resolutions) {
+      if (!isHistoricalAmbiguityCompatibilityResolution(resolved)) continue;
+      if (command) invalid("Only the single MY S06 Target Role compatibility case is supported.");
+      const { source, extension: unusedExtension, ...payload } = resolved;
+      command = validateHistoricalAmbiguityCompatibilityCommand({
+        source,
+        binding: {
+          artifactKey: draft.artifactKey, revisionNumber: 1,
+          parentRevisionId: draft.parentRevisionId, supersedesRevisionId: draft.supersedesRevisionId,
+          stepId: step.stepId, stepLabel: step.stepLabel, stepOrder: step.stepOrder, sourceRange: step.sourceRange,
+        },
+        resolution: payload,
+      });
+      sourceEquivalent(draft.methodCode, source.methodCode, "draft.methodCode");
+      for (const field of ["bookCode", "startChapter", "startVerse", "endChapter", "endVerse"] as const) {
+        sourceEquivalent(draft.passage[field], source.passage[field], `draft.passage.${field}`);
+      }
+    }
+  }
+  return command;
+}
+
+// Disk validation establishes representation validity, never prepared-receipt authority.
+export function validateFingerprintPersistenceDraft(value: unknown): FingerprintPersistenceDraft {
+  const draft = revisionDraft(value, persistedResolution);
+  historicalCommandForDraft(draft);
+  return draft;
+}
+
+export function validateHistoricalAmbiguityCompatibilityWriteDraft(
+  prepared: PreparedHistoricalAmbiguityCompatibilityWrite, value: unknown,
+): FingerprintPersistenceDraft {
+  const receipt = verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared);
+  const draft = validateFingerprintPersistenceDraft(value);
+  const command = historicalCommandForDraft(draft);
+  if (!command || canonicalFingerprintJson(command) !== canonicalFingerprintJson(receipt.command)) {
+    invalid("Prepared historical compatibility receipt does not match the actual draft.");
+  }
+  return draft;
 }
 
 export function validateReviewDecision(value: unknown): ReviewDecisionInput {

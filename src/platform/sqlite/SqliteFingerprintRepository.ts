@@ -4,14 +4,16 @@ import { initializeSqlJs } from "./initializeSqlJs.js";
 import schema from "./fingerprintSchema.sql?raw";
 import { FingerprintPersistenceError } from "../../core/fingerprint/FingerprintPersistence.js";
 import type {
-  FingerprintArtifact, FingerprintPersistence, FingerprintRevision,
+  ConceptResolution, FingerprintArtifact, FingerprintPersistence, FingerprintPersistenceDraft, FingerprintRevision,
   FingerprintRevisionDraft, Passage, PassageInput, ReviewDecision,
+  PersistedHistoricalAmbiguityCompatibilityResolution, PreparedHistoricalAmbiguityCompatibilityWrite,
   ReviewDecisionInput, StoredFingerprintRevision, TextualWitnessInput,
   TextualWitnessReference, VocabularySnapshot, VocabularySnapshotInput,
 } from "../../core/fingerprint/FingerprintPersistence.js";
 import {
-  canonicalFingerprintJson, fingerprintJson, fingerprintText,
-  validateFingerprintRevisionDraft, validatePassage, validateReviewDecision,
+  canonicalFingerprintJson, fingerprintJson, fingerprintText, isHistoricalAmbiguityCompatibilityResolution,
+  validateFingerprintPersistenceDraft, validateFingerprintRevisionDraft,
+  validateHistoricalAmbiguityCompatibilityWriteDraft, validatePassage, validateReviewDecision,
   validateVocabulary, validateWitness,
 } from "../../core/fingerprint/fingerprintPersistenceValidation.js";
 
@@ -34,6 +36,23 @@ function rows(database: Database, sql: string, parameters: readonly SqlValue[] =
 
 function corrupt(message: string): never {
   throw new FingerprintPersistenceError("corrupt-data", message);
+}
+
+function historicalRelationalResolution(
+  resolution: PersistedHistoricalAmbiguityCompatibilityResolution,
+): ConceptResolution {
+  return {
+    resolutionId: resolution.resolutionId, fieldCode: resolution.fieldCode,
+    resolutionOutcome: resolution.historicalOutcome, selectedConceptCode: null,
+    alternatives: resolution.historicalAlternatives,
+    reason: resolution.reason, textualAnchor: resolution.textualAnchor,
+    informationLost: resolution.informationLost, addedPremise: resolution.addedPremise,
+    forcedFitWarning: resolution.forcedFitWarning, proposal: null,
+    extension: fingerprintJson({
+      kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE",
+      resolution,
+    }),
+  };
 }
 
 function persisted<T>(decode: () => T): T {
@@ -350,7 +369,7 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     return numbers;
   }
 
-  #checkLineage(draft: FingerprintRevisionDraft, artifactId: string, number: number): void {
+  #checkLineage(draft: FingerprintPersistenceDraft, artifactId: string, number: number): void {
     for (const id of [draft.parentRevisionId, draft.supersedesRevisionId]) {
       if (id === null) continue;
       const prior = this.#required("fingerprint_revision", "revision_id", id);
@@ -363,12 +382,30 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
   async appendRevision(input: FingerprintRevisionDraft): Promise<StoredFingerprintRevision> {
     const draft = validateFingerprintRevisionDraft(input);
     const suppliedArtifact = fingerprintJson(input);
+    return this.#appendRevision(draft, suppliedArtifact, false);
+  }
+
+  async appendHistoricalAmbiguityCompatibilityRevision(
+    prepared: PreparedHistoricalAmbiguityCompatibilityWrite, input: FingerprintPersistenceDraft,
+  ): Promise<StoredFingerprintRevision> {
+    const draft = validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, input);
+    const suppliedArtifact = fingerprintJson(input);
+    return this.#appendRevision(draft, suppliedArtifact, true);
+  }
+
+  #appendRevision(
+    draft: FingerprintPersistenceDraft, suppliedArtifact: ReturnType<typeof fingerprintJson>,
+    historicalInitial: boolean,
+  ): Promise<StoredFingerprintRevision> {
     return this.#execute(() => this.#transaction(async () => {
       const passage = this.#resolvePassageInTransaction(draft.passage);
       const witness = this.#resolveWitnessInTransaction(passage.passageId, draft.witness);
       const vocabulary = await this.#resolveVocabularyInTransaction(draft.vocabulary);
       const artifact = this.#resolveArtifactInTransaction(passage.passageId, draft.artifactKey, draft.createdAt);
       const revisionNumber = this.#revisionNumbers(artifact.artifactId).length + 1;
+      if (historicalInitial && revisionNumber !== 1) {
+        throw new FingerprintPersistenceError("conflict", "Historical compatibility requires an Artifact with no prior revisions.");
+      }
       this.#checkLineage(draft, artifact.artifactId, revisionNumber);
       const {
         artifactKey: unusedArtifactKey, passage: unusedPassage, witness: unusedWitness,
@@ -388,7 +425,9 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
       for (const step of steps) {
         const { resolutions, ...observations } = step;
         this.#insert("fingerprint_step", { ...observations, revisionId: revision.revisionId });
-        for (const [index, resolution] of resolutions.entries()) {
+        for (const [index, value] of resolutions.entries()) {
+          const resolution = isHistoricalAmbiguityCompatibilityResolution(value)
+            ? historicalRelationalResolution(value) : value;
           const { alternatives, proposal, ...resolved } = resolution;
           this.#insert("concept_resolution", { ...resolved, stepId: step.stepId, resolutionOrder: index + 1 });
           for (const [order, conceptCode] of alternatives.entries()) {
@@ -405,7 +444,13 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     }));
   }
 
-  #stepRecords(revisionId: string): readonly Record<string, unknown>[] {
+  #stepRecords(
+    revisionId: string, snapshotDraft: FingerprintPersistenceDraft,
+  ): readonly Record<string, unknown>[] {
+    const historical = new Map(snapshotDraft.steps.flatMap((step) =>
+      step.resolutions.filter(isHistoricalAmbiguityCompatibilityResolution)
+        .map((resolution) => [resolution.resolutionId, resolution] as const),
+    ));
     return rows(this.#database, "SELECT * FROM fingerprint_step WHERE revision_id = ? ORDER BY step_order", [revisionId])
       .map((row) => {
         const { revisionId: storedRevisionId, ...step } = decoded(row);
@@ -433,7 +478,18 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
             }
             proposal = content;
           }
-          return { ...resolution, alternatives, proposal };
+          const relational = { ...resolution, alternatives, proposal };
+          const expected = historical.get(resolutionId);
+          if (!expected) return relational;
+          // The explicit snapshot variant selects the contract, never ordinary extension keys.
+          if (canonicalFingerprintJson(relational) !== canonicalFingerprintJson(historicalRelationalResolution(expected))) {
+            corrupt("Historical compatibility envelope, relational projection and snapshot disagree.");
+          }
+          const envelope = resolution.extension;
+          if (typeof envelope !== "object" || envelope === null || !("resolution" in envelope)) {
+            corrupt("Missing historical compatibility storage envelope.");
+          }
+          return envelope.resolution;
         });
         return { ...step, resolutions };
       });
@@ -457,16 +513,6 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     const { passageId: unusedPassageId, ...passageInput } = passage;
     const { witnessRefId: unusedWitnessId, passageId: unusedWitnessPassage, ...witnessInput } = witness;
     const { snapshotId: unusedSnapshotId, contentHash: unusedSnapshotHash, ...vocabularyInput } = vocabulary;
-    const draft = validateFingerprintRevisionDraft({
-      ...metadata, artifactKey: artifact.artifactKey,
-      passage: passageInput, witness: witnessInput, vocabulary: vocabularyInput,
-      steps: this.#stepRecords(revisionId),
-    });
-    this.#checkLineage(draft, artifact.artifactId, number);
-    const { artifactKey: unusedArtifactKey, ...revisionContent } = draft;
-    const revision: FingerprintRevision = Object.freeze({
-      ...revisionContent, revisionId, revisionNumber: number, artifact, passage, witness, vocabulary,
-    });
     const rawArtifactJson = string(raw, "rawArtifactJson");
     const contentHash = string(hash, "contentHash");
     const actualHash = await this.#sha256.digest(new TextEncoder().encode(rawArtifactJson));
@@ -476,9 +522,28 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
       typeof snapshot !== "object" || snapshot === null || Array.isArray(snapshot) ||
       Object.keys(snapshot).length !== 2 || !("revision" in snapshot) || !("suppliedArtifact" in snapshot) ||
       canonicalFingerprintJson(snapshot) !== rawArtifactJson ||
-      canonicalFingerprintJson(snapshot.revision) !== canonicalFingerprintJson(revision)
-    ) corrupt("Relational Fingerprint does not match its complete canonical snapshot.");
-    const supplied = validateFingerprintRevisionDraft(snapshot.suppliedArtifact);
+      typeof snapshot.revision !== "object" || snapshot.revision === null || !("steps" in snapshot.revision)
+    ) corrupt("Invalid complete canonical Fingerprint snapshot.");
+    const draftInput = {
+      ...metadata, artifactKey: artifact.artifactKey,
+      passage: passageInput, witness: witnessInput, vocabulary: vocabularyInput,
+    };
+    const snapshotDraft = validateFingerprintPersistenceDraft({ ...draftInput, steps: snapshot.revision.steps });
+    if (number !== 1 && snapshotDraft.steps.some((step) =>
+      step.resolutions.some(isHistoricalAmbiguityCompatibilityResolution),
+    )) corrupt("Historical compatibility cannot be a later revision.");
+    const draft = validateFingerprintPersistenceDraft({
+      ...draftInput, steps: this.#stepRecords(revisionId, snapshotDraft),
+    });
+    this.#checkLineage(draft, artifact.artifactId, number);
+    const { artifactKey: unusedArtifactKey, ...revisionContent } = draft;
+    const revision: FingerprintRevision = Object.freeze({
+      ...revisionContent, revisionId, revisionNumber: number, artifact, passage, witness, vocabulary,
+    });
+    if (canonicalFingerprintJson(snapshot.revision) !== canonicalFingerprintJson(revision)) {
+      corrupt("Relational Fingerprint does not match its complete canonical snapshot.");
+    }
+    const supplied = validateFingerprintPersistenceDraft(snapshot.suppliedArtifact);
     const suppliedPassage = supplied.passage;
     if (
       suppliedPassage.bookCode !== passage.bookCode ||
