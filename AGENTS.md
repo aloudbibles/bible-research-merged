@@ -2,11 +2,17 @@
 
 ## Separately authorized Fingerprint SQLite persistence core V1
 
-The bounded product persistence slice has F-1 REMEDIATION IMPLEMENTED /
-PENDING INDEPENDENT RE-AUDIT, separately from FP-MVP-01 and the frozen research
-phases below. The original independent review at
-`10d9ba82985c1c863d2957dc8a1eefdac63cd533` remains
-REJECT_PENDING_REMEDIATION; this implementation does not independently close F-1.
+The bounded product persistence slice is IMPLEMENTED / INDEPENDENTLY ACCEPTED
+(ACCEPT_WITH_NONBLOCKING_FINDINGS; record
+`FP-SQLITE-F1-ACCEPTANCE-RECONCILIATION-001`), separately from FP-MVP-01 and
+the frozen research phases below. The accepted baseline is
+`7bf3b1851a7cf8a54313878d912671f967e68b1c`; future persistence-core work begins
+from it or a later explicitly accepted descendant. The original implementation
+checkpoint `10d9ba82985c1c863d2957dc8a1eefdac63cd533` (original review verdict
+REJECT_PENDING_REMEDIATION) remains historical evidence of the F-1 defect, not
+the current baseline. F-1 is CLOSED / REMEDIATED / INDEPENDENTLY ACCEPTED, with
+predecessor-failure proof at `10d9ba8`; F-2 is CLOSED; the F-7 documentation
+portion is CLOSED. Acceptance blockers: 0.
 Its active boundary is
 `docs/architecture/FINGERPRINT-SQLITE-PERSISTENCE-CORE-V1.md`.
 Core types/validation live in `src/core/fingerprint/FingerprintPersistence.ts`
@@ -33,20 +39,32 @@ are not automatically revisions of one another. Complete relational/snapshot
 checks retain the key. Version 1 databases are rejected without migration.
 `review_decision` remains a single-revision review, including arbitration and
 method-escalation types; multi-input calibration assessments remain deferred.
-F1-01 through F1-14 use synthetic representatives only. F-2 documentation is
-reconciled as a direct consequence, pending independent adjudication. F-7's
-single-revision limitation is clarified only. F-3/F-4/F-5/F-6 remain
-NON-BLOCKING / RETAINED, unchanged and outside this remediation.
-Historical calibration import remains unauthorized until independent F-1
-acceptance; the next gate is the separate F-1 independent re-audit.
+F1-01 through F1-14 use synthetic representatives only. F-7's multi-input
+calibration assessment persistence remains DEFERRED-SCOPE / NOT IMPLEMENTED;
+historical cross-analyst/cross-method assessments are not forced into
+`review_decision`. Retained, unremediated findings: F-3 (architecture-test
+coverage gap), F-4 (Verse upper-bound / Bible Work validation boundary), F-5
+(alternatives on non-ambiguous resolutions) and F-6 (schema verification does
+not reject all extra SQLite objects) are NON-BLOCKING / RETAINED; N-1 (SQLite
+`trim()` vs application whitespace for tab-only artifact keys) is
+INFORMATIONAL / RETAINED; N-2 (committed tests do not cover every re-audit
+adversarial path) is a NON-BLOCKING TEST-GAP / RETAINED. None is authorized for
+remediation by acceptance.
+Historical calibration import (Passages A-D) remains NOT YET AUTHORIZED and no
+final artifactKey values are defined. Next gate (requires separate
+authorization, beginning from `7bf3b18`): HISTORICAL CALIBRATION ARTIFACT
+IMPORT PREPARATION / PERSISTENCE ACCEPTANCE DEFINITION.
 F-1 validation: focused 2 files / 254 tests PASS (74 persistence, 180 unchanged
 FP-MVP-01); production and strict test type-checks and build PASS; default full
 suite 44 files / 964 tests PASS, including existing architecture/Platform
 dependency checks. No dependency, configuration or runner changes were made.
 No UI/composition wiring, AI integration, comparison persistence/normalization
-change, Concept adoption, MACULA/SVO dependency or external database write is
-authorized. This implementation does not confer independent acceptance or
-authorize the next product unit. Historical phase statuses/findings are unchanged.
+change, Concept adoption, MACULA/SVO dependency, external database write,
+general SQLite migration, multi-input assessment persistence,
+browser persistence wiring, cloud synchronization or new dependency adoption
+is authorized.
+Acceptance rests on the independent F-1 re-audit and authorizes no later
+product unit. Historical phase statuses/findings are unchanged.
 
 ## Separately authorized FP-MVP-01 slice
 
