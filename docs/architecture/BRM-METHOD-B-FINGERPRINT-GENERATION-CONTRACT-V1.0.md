@@ -1,11 +1,11 @@
 # BRM Method B Fingerprint Generation Contract V1.0
 
-**Document ID:** `BRM-METHOD-B-FINGERPRINT-GENERATION-CONTRACT-V1.0`  
-**Status:** `FROZEN PRODUCT GENERATION CONTRACT`  
-**Owner / Coordinator / Arbitrator:** JK  
-**Product:** BRM  
-**Generation Default:** Method B  
-**Escalation Method:** Method A  
+**Document ID:** `BRM-METHOD-B-FINGERPRINT-GENERATION-CONTRACT-V1.0`
+**Status:** `FROZEN PRODUCT GENERATION CONTRACT`
+**Owner / Coordinator / Arbitrator:** JK
+**Product:** BRM
+**Generation Default:** Method B
+**Escalation Method:** Method A
 **Effective Gate:** FP-MVP-02A Calibration Closure → BRM Product Entry
 
 ## 1. Purpose
