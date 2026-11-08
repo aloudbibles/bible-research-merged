@@ -50,10 +50,21 @@ not reject all extra SQLite objects) are NON-BLOCKING / RETAINED; N-1 (SQLite
 INFORMATIONAL / RETAINED; N-2 (committed tests do not cover every re-audit
 adversarial path) is a NON-BLOCKING TEST-GAP / RETAINED. None is authorized for
 remediation by acceptance.
-Historical calibration import (Passages A-D) remains NOT YET AUTHORIZED and no
-final artifactKey values are defined. Next gate (requires separate
-authorization, beginning from `7bf3b18`): HISTORICAL CALIBRATION ARTIFACT
-IMPORT PREPARATION / PERSISTENCE ACCEPTANCE DEFINITION.
+BRM Method B Fingerprint Generation: governing contract
+`docs/architecture/BRM-METHOD-B-FINGERPRINT-GENERATION-CONTRACT-V1.0.md`
+(FROZEN PRODUCT GENERATION CONTRACT; default generation method METHOD_B;
+METHOD_A ESCALATION ONLY). It governs how new Method B Fingerprints are
+generated, not historical import, and does not define the database schema.
+Historical Calibration Artifact Import Preparation: governing definition
+`docs/architecture/HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md`
+(record `FP-HISTORICAL-IMPORT-PREP-ACCEPTANCE-001`; DEFINED / AUTHORIZED FOR
+PREPARATION; starting baseline `4287fecdbabe8793e92adbb09159399cb0c32fad`).
+Historical Calibration Persistence Acceptance Execution: NOT YET AUTHORIZED.
+Historical production import: NOT AUTHORIZED. Document adoption itself executes
+no preparation, writes no Passage A/B/C/D data to any Fingerprint database, and
+freezes no artifactKey values; Passage A preparation is authorized by the
+definition but not started. Multi-input calibration-assessment persistence
+remains deferred.
 F-1 validation: focused 2 files / 254 tests PASS (74 persistence, 180 unchanged
 FP-MVP-01); production and strict test type-checks and build PASS; default full
 suite 44 files / 964 tests PASS, including existing architecture/Platform
