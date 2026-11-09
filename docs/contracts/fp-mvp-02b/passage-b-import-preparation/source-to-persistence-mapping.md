@@ -9,15 +9,15 @@ Identity/provenance/compatibility attributes are separate, not extra categories.
 
 | Analyst | Matrix rows | Steps | Historical Resolutions | Typed Resolutions | Extension Resolutions | Proposals |
 |---|---:|---:|---:|---:|---:|---:|
-| GROK | 778 | 5 | 25 | 25 | 0 | 0 |
-| MY | 914 | 5 | 28 | 25 | 3 | 2 |
-| Total | 1692 | 10 | 53 | 50 | 3 | 2 |
+| GROK | 791 | 5 | 25 | 25 | 0 | 0 |
+| MY | 927 | 5 | 28 | 25 | 3 | 2 |
+| Total | 1718 | 10 | 53 | 50 | 3 | 2 |
 
 | Classification | Rows |
 |---|---:|
 | EXACT_COPY | 1157 |
-| MECHANICAL_FORMAT_CONVERSION | 475 |
-| EXPLICITLY_ABSENT_IN_SOURCE | 8 |
+| MECHANICAL_FORMAT_CONVERSION | 489 |
+| EXPLICITLY_ABSENT_IN_SOURCE | 20 |
 | OPTIONAL_NOT_APPLICABLE | 52 |
 | UNMAPPABLE | 0 |
 
@@ -92,6 +92,16 @@ mapping decision. Neither is attributed to GROK/MY SOURCE. Version/hash are
 explicitly unknown. The [witness record](README.md#witness-attestation-and-mapping)
 claims no original bytes or historical witness authentication.
 
+The AUD-001 remediation adds 13 leaf mappings per analyst (26 total) for
+`/draft/steps/0/extension/witnessProvenance`, increasing the original 1692 rows to
+1718 without changing any earlier row or historical named-field inventory.
+Work/language values, authority, basis and false analyst-metadata flags use
+MECHANICAL_FORMAT_CONVERSION with separate COORDINATOR_ATTESTED or
+PREPARATION_MAPPING_DECISION authority, never EXACT_COPY from analyst SOURCE.
+Null version/hash and explicit NOT_ESTABLISHED historical/byte/authentication
+statuses use EXPLICITLY_ABSENT_IN_SOURCE with EXPLICIT_UNKNOWN authority.
+Every new leaf has its exact target value and non-SOURCE provenance disposition.
+
 ACT_REQUEST and ACT_PROMISE remain complete PROPOSED, unadopted proposals with
 their original analyst association and evidence. No arbitration output replaces
 either analyst or supplies a third Artifact.
@@ -106,6 +116,8 @@ Future isolated acceptance compares canonical Core-validated drafts with the
 complete `suppliedArtifact`; compares resolved shared entities by semantic
 identity and all supported content/extensions; and compares the complete loaded
 resolved representation before export against its fresh-instance reopened value.
-The [38 assertions](expected-acceptance-assertions.json) include exact B2/B3/B4
-ACTION multiplicity and source order across both load and reopen.
+The [46 assertions](expected-acceptance-assertions.json) retain exact B2/B3/B4
+ACTION multiplicity and source order across both load and reopen, and add
+WITNESS-PROV-01 through 08 with literal authority/absence payloads and precise
+per-analyst prepared/supplied/resolved/fresh-instance comparison procedures.
 Those assertions have NOT been executed.

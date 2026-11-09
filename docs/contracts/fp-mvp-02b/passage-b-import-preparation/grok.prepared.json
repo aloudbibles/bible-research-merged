@@ -68,6 +68,29 @@
             "multiParticipantPressure": "YES",
             "granularityPressure": "NO"
           },
+          "witnessProvenance": {
+            "workCode": {
+              "value": "CUVS",
+              "authorityClassification": "COORDINATOR_ATTESTED",
+              "historicalAnalystMetadata": false
+            },
+            "languageCode": {
+              "value": "zh-Hans",
+              "authorityClassification": "PREPARATION_MAPPING_DECISION",
+              "basis": "coordinator-attested simplified-Chinese CUVS witness",
+              "historicalAnalystMetadata": false
+            },
+            "sourceVersion": {
+              "value": null,
+              "historicalStatus": "NOT_ESTABLISHED"
+            },
+            "contentHash": {
+              "value": null,
+              "historicalStatus": "NOT_ESTABLISHED"
+            },
+            "originalWitnessByteIdentity": "NOT_ESTABLISHED",
+            "historicalWitnessByteAuthentication": "NOT_ESTABLISHED"
+          },
           "artifactEvidence": {
             "identity": {
               "ArtifactType": "PASSAGE_FINGERPRINT_METHOD_B",

@@ -4,12 +4,32 @@
   "executed": false,
   "executionAuthorizedByThisPackage": false,
   "requiredSeparateGate": "INDEPENDENT PASSAGE B HISTORICAL IMPORT PREPARATION REVIEW, followed by separately authorized isolated Persistence Acceptance.",
-  "assertionCount": 38,
+  "assertionCount": 46,
   "comparisonProcedure": {
     "suppliedArtifact": "Parse rawArtifactJson and compare suppliedArtifact to canonical Core-validated draft; then apply complete source mapping.",
     "resolved": "Map artifactKey to artifact.artifactKey; compare semantic payload and all extensions. Resolve shared Passage/witness/vocabulary by identity, not later caller metadata.",
     "reopened": "Compare the complete loaded resolved representation with the same representation captured before export/dispose; preserve all IDs/content hashes.",
     "historicalMultiplicity": "Follow each Step's extension.historicalResolutionOrder in ascending sourceOrder. Resolve CORE_TYPED entries from step.resolutions and EXTENSION_PRESERVED entries from extension.additionalHistoricalResolutions by resolutionId. Compare each complete payload to the prepared sequence."
+  },
+  "witnessProvenanceComparisonProcedure": {
+    "candidateBindings": [
+      {
+        "analyst": "GROK",
+        "fixtureFile": "grok.prepared.json",
+        "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:grok"
+      },
+      {
+        "analyst": "MY",
+        "fixtureFile": "my.prepared.json",
+        "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:my"
+      }
+    ],
+    "preparedDraftPointer": "/draft",
+    "suppliedDraftPointerInParsedRawArtifactJson": "/suppliedArtifact",
+    "resolvedDraftPointerInLoadedStoredRevision": "/revision",
+    "provenancePointerWithinDraft": "/steps/0/extension/witnessProvenance",
+    "fieldAssertionProcedure": "For WITNESS-PROV-01 through 06, apply selectorProcedure independently to EACH candidate binding. BEFORE_PERSISTENCE checks its prepared draft. AFTER_SAVE_AND_LOAD checks BOTH the parsed suppliedArtifact and loaded revision selected by that Artifact key. AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN checks BOTH of those representations from a NEW repository instance opened from the exported SQLite bytes. EVERY selected value must DEEP_EQUAL the assertion's literal expected value; missing values, candidates, fields or representations FAIL. Do not resolve authority from shared witness metadata or the other analyst.",
+    "roundTripProcedure": "Capture complete witnessProvenance from EACH prepared candidate and EACH immediate-load suppliedArtifact and resolved revision before export. After export, dispose the original instance, open a NEW repository instance from the exported bytes and reload EACH Artifact's Revision 1 by its separately bound key. Compare EACH reopened suppliedArtifact and resolved revision provenance with its prepared and both immediate-load provenance payloads AND WITNESS-PROV-07.expected. All five payloads per analyst must be deeply equal, including key sets, nulls and false values. Missing or extra provenance fields FAIL. Export itself supplies bytes, not a substitute JSON provenance value."
   },
   "expectedHistoricalActionSequences": [
     {
@@ -837,6 +857,144 @@
       "operator": "DEEP_EQUAL",
       "selector": "myMultiplicityMetadata",
       "expected": "EXACT_PREPARED_MULTIPLICITY_METADATA"
+    },
+    {
+      "id": "WITNESS-PROV-01",
+      "name": "WORK_CODE_AUTHORITY",
+      "description": "Both independent candidates retain CUVS with coordinator authority, never analyst-supplied Work metadata.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessWorkCodeProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.workCode, provenance: steps[0].extension.witnessProvenance.workCode}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": "CUVS",
+        "provenance": {
+          "value": "CUVS",
+          "authorityClassification": "COORDINATOR_ATTESTED",
+          "historicalAnalystMetadata": false
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-02",
+      "name": "LANGUAGE_CODE_AUTHORITY",
+      "description": "Both candidates retain the explicit preparation language mapping and its basis, never analyst-supplied language metadata.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessLanguageCodeProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.languageCode, provenance: steps[0].extension.witnessProvenance.languageCode}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": "zh-Hans",
+        "provenance": {
+          "value": "zh-Hans",
+          "authorityClassification": "PREPARATION_MAPPING_DECISION",
+          "basis": "coordinator-attested simplified-Chinese CUVS witness",
+          "historicalAnalystMetadata": false
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-03",
+      "name": "SOURCE_VERSION_NOT_ESTABLISHED",
+      "description": "Both candidates retain a null sourceVersion with explicitly unestablished historical status.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessSourceVersionProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.sourceVersion, provenance: steps[0].extension.witnessProvenance.sourceVersion}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": null,
+        "provenance": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-04",
+      "name": "CONTENT_HASH_NOT_ESTABLISHED",
+      "description": "Both candidates retain a null contentHash with explicitly unestablished historical status.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessContentHashProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.contentHash, provenance: steps[0].extension.witnessProvenance.contentHash}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": null,
+        "provenance": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-05",
+      "name": "ORIGINAL_WITNESS_BYTES_NOT_ESTABLISHED",
+      "description": "Neither analyst candidate claims established original witness-byte identity.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "originalWitnessByteIdentity",
+      "selectorProcedure": "From each draft representation select steps[0].extension.witnessProvenance.originalWitnessByteIdentity. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "WITNESS-PROV-06",
+      "name": "HISTORICAL_WITNESS_AUTHENTICATION_NOT_ESTABLISHED",
+      "description": "Neither analyst candidate claims historical witness-byte authentication.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "historicalWitnessByteAuthentication",
+      "selectorProcedure": "From each draft representation select steps[0].extension.witnessProvenance.historicalWitnessByteAuthentication. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "WITNESS-PROV-07",
+      "name": "COMPLETE_WITNESS_PROVENANCE_ROUND_TRIP",
+      "description": "Each candidate's complete literal provenance survives supplied/resolved immediate load and supplied/resolved fresh-instance reopen without change.",
+      "phases": ["AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "completeWitnessProvenanceAtEveryStage",
+      "selectorProcedure": "Apply witnessProvenanceComparisonProcedure.roundTripProcedure independently to GROK and MY. Each of the five actual provenance payloads per analyst must DEEP_EQUAL this complete expected payload.",
+      "expected": {
+        "workCode": {
+          "value": "CUVS",
+          "authorityClassification": "COORDINATOR_ATTESTED",
+          "historicalAnalystMetadata": false
+        },
+        "languageCode": {
+          "value": "zh-Hans",
+          "authorityClassification": "PREPARATION_MAPPING_DECISION",
+          "basis": "coordinator-attested simplified-Chinese CUVS witness",
+          "historicalAnalystMetadata": false
+        },
+        "sourceVersion": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        },
+        "contentHash": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        },
+        "originalWitnessByteIdentity": "NOT_ESTABLISHED",
+        "historicalWitnessByteAuthentication": "NOT_ESTABLISHED"
+      }
+    },
+    {
+      "id": "WITNESS-PROV-08",
+      "name": "INDEPENDENT_ANALYST_PROVENANCE_BINDINGS",
+      "description": "Shared coordinator/preparation mapping is carried independently by two distinct analyst Artifact and Revision identities.",
+      "phases": ["AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "independentWitnessProvenanceBindings",
+      "selectorProcedure": "Load GROK then MY Revision 1 by the two literal candidateBindings artifactKeys, never by shared witness identity. Select artifactKeys from their revision.artifact.artifactKey; require nonempty artifactId and revisionId on both, and select distinctArtifactIds and distinctRevisionIds by actual inequality. Select provenancePresentByArtifact by own-property presence at each revision.steps[0].extension.witnessProvenance. Select historicalAnalystMetadata in GROK work/language then MY work/language order. Missing IDs, candidates or fields FAIL. WITNESS-PROV-01 through 07 separately check each complete payload, so presence cannot substitute for authority equality.",
+      "expected": {
+        "artifactKeys": [
+          "historical:fp-mvp-02a:passage-b:method-b:grok",
+          "historical:fp-mvp-02a:passage-b:method-b:my"
+        ],
+        "distinctArtifactIds": true,
+        "distinctRevisionIds": true,
+        "provenancePresentByArtifact": [true, true],
+        "historicalAnalystMetadata": [false, false, false, false]
+      }
     }
   ]
 }

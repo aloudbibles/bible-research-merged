@@ -2,7 +2,13 @@
 
 Package: `FP-MVP-02A-PASSAGE-B-METHOD-B-IMPORT-PREPARATION-001`.
 Starting HEAD: `94e40b90fae81818ec9067cf48abbe6c1605a5e0`.
-Status: `PASSAGE_B_PREPARATION_COMPLETE / PENDING INDEPENDENT PREPARATION REVIEW`.
+Status: `FP02A-B-PREP-AUD-001 REMEDIATED / PENDING INDEPENDENT RE-REVIEW`.
+
+The independent preparation review returned
+`REJECT_PENDING_PREPARATION_REMEDIATION`. This bounded remediation addresses only
+`FP02A-B-PREP-AUD-001`: candidate-level witness provenance, field-specific future
+acceptance assertions, and directly affected mapping/hash bindings. It does not
+claim independent review acceptance or reopen previously passed preparation work.
 
 This is legacy historical-import preparation, not product-native Fingerprint
 generation. The [Preparation Definition](../../../architecture/HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md),
@@ -51,6 +57,22 @@ NOT ESTABLISHED. No currently installed Work metadata or content digest is used.
 The attestation is not written back into analyst SOURCE, raw TXT, arbitration
 or the recovered Seed. Source-file hashes identify analyst evidence, not witness
 text bytes or authenticated historical generation.
+
+Both prepared drafts now independently carry the complete machine-readable
+`steps[0].extension.witnessProvenance` payload inside their persisted Step boundary.
+This is preparation provenance, separate from `artifactEvidence`'s unchanged
+historical SOURCE. Work/language values, authority and false
+`historicalAnalystMetadata` flags are explicit; null version/hash values each have
+`historicalStatus: NOT_ESTABLISHED`. Original byte identity and authentication
+also remain `NOT_ESTABLISHED`.
+
+`WITNESS-PROV-01` through `06` require literal field/authority equality for each
+candidate and both loaded supplied/resolved representations. `WITNESS-PROV-07`
+compares every complete candidate-carried payload with its prepared, immediate
+load and fresh-instance reopened values and an explicit expected payload.
+`WITNESS-PROV-08` checks separate analyst Artifact/Revision bindings, not inferred
+identity from the shared witness. These are future assertions, not executed
+SQLite acceptance.
 
 ## Same-field historical multiplicity
 
@@ -125,7 +147,7 @@ status. Neither is inserted into Active Seed membership. GROK has no proposals.
 - [arbitration-disposition.md](arbitration-disposition.md): established assessment-only exclusion.
 - [excluded-evidence.md](excluded-evidence.md): evidence and operations not persisted.
 - [unresolved-preparation.md](unresolved-preparation.md): explicit optional gaps and no remaining required blocker.
-- [expected-acceptance-assertions.json](expected-acceptance-assertions.json): 38 future
+- [expected-acceptance-assertions.json](expected-acceptance-assertions.json): 46 future
   isolated acceptance assertions, NOT EXECUTED.
 
 ## No-write validation
@@ -153,5 +175,11 @@ NO SQLITE WRITE. NO HISTORICAL IMPORT EXECUTION. NO PRODUCTION IMPORT.
 NO SOURCE REWRITE. NO CONCEPT ADOPTION. No third arbitration Artifact, Scripture
 reanalysis, comparison execution, C/D authorization or D2 architecture change.
 
-Next gate: INDEPENDENT PASSAGE B HISTORICAL IMPORT PREPARATION REVIEW.
+Remediation-only no-write validation rechecks ordinary/D2 validation, all unchanged
+historical payloads and multiplicity, mapping coverage, and disk hash bindings.
+In-memory negative provenance probes require rejection of authority substitution,
+false analyst attribution, invented version/hash, false byte authentication and
+missing provenance. They do not execute persistence or establish historical unknowns.
+
+Next gate: INDEPENDENT FP-MVP-02A PASSAGE B HISTORICAL IMPORT PREPARATION RE-REVIEW.
 Do not begin it or isolated Persistence Acceptance automatically.

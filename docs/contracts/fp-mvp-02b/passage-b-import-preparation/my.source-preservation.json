@@ -26,10 +26,11 @@
   "preparedFixture": {
     "representation": "PREPARED",
     "path": "my.prepared.json",
-    "byteSize": 137849,
-    "sha256": "068a7d75fe642950b6aa8518985b89116f525fc1014cc1b5b621ab2f78d45ef1"
+    "byteSize": 138744,
+    "sha256": "1041c4797ee4fd1f3929c30a10ad41fe1aed3a7ca231c4e7235e313a3016ad62"
   },
   "mappingEvidence": "source-to-persistence-mapping.json",
+  "candidateWitnessProvenanceTarget": "/draft/steps/0/extension/witnessProvenance",
   "rawArtifactTarget": "/draft/steps/0/extension/artifactEvidence/recoveredSourceMarkdown",
   "sourceCompleteness": "COMPLETE",
   "importEligibility": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
@@ -67,7 +68,7 @@
     "Historical witness sourceVersion and contentHash are unknown: null.",
     "Original witness bytes and historical generation timestamps are not established; createdAt records preparation."
   ],
-  "sourceToPreparedRows": 914,
+  "sourceToPreparedRows": 927,
   "historicalNamedFieldCount": 386,
   "gate": {
     "sequence": 2,

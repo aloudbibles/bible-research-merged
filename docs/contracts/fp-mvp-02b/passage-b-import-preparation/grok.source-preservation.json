@@ -26,10 +26,11 @@
   "preparedFixture": {
     "representation": "PREPARED",
     "path": "grok.prepared.json",
-    "byteSize": 99972,
-    "sha256": "82d2422253107feb7b707b33dcd436a9f6648aa2cc5be5f3304521d94a260c34"
+    "byteSize": 100867,
+    "sha256": "ccc413c06417a9dc871d96e4b5ac9122f215efd1f9313a584557bd33a2202265"
   },
   "mappingEvidence": "source-to-persistence-mapping.json",
+  "candidateWitnessProvenanceTarget": "/draft/steps/0/extension/witnessProvenance",
   "rawArtifactTarget": "/draft/steps/0/extension/artifactEvidence/recoveredSourceMarkdown",
   "sourceCompleteness": "COMPLETE",
   "importEligibility": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
@@ -67,7 +68,7 @@
     "Historical witness sourceVersion and contentHash are unknown: null.",
     "Original witness bytes and historical generation timestamps are not established; createdAt records preparation."
   ],
-  "sourceToPreparedRows": 778,
+  "sourceToPreparedRows": 791,
   "historicalNamedFieldCount": 329,
   "gate": {
     "sequence": 1,

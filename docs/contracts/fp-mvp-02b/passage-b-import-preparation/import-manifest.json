@@ -3,8 +3,26 @@
   "representation": "PREPARATION_MANIFEST",
   "startingHead": "94e40b90fae81818ec9067cf48abbe6c1605a5e0",
   "preparedAt": "2026-11-09T04:47:53.626Z",
-  "status": "PASSAGE_B_PREPARATION_COMPLETE",
-  "independentPreparationReview": "PENDING",
+  "status": "PASSAGE_B_PREPARATION_REMEDIATED",
+  "independentPreparationReview": "REJECT_PENDING_PREPARATION_REMEDIATION",
+  "remediation": {
+    "findingId": "FP02A-B-PREP-AUD-001",
+    "startingHead": "0f111c72092978747e63bea6d00e1149de3348b7",
+    "status": "REMEDIATED / PENDING INDEPENDENT RE-REVIEW",
+    "candidateWitnessProvenanceTarget": "/draft/steps/0/extension/witnessProvenance",
+    "futureWitnessAssertionIds": [
+      "WITNESS-PROV-01",
+      "WITNESS-PROV-02",
+      "WITNESS-PROV-03",
+      "WITNESS-PROV-04",
+      "WITNESS-PROV-05",
+      "WITNESS-PROV-06",
+      "WITNESS-PROV-07",
+      "WITNESS-PROV-08"
+    ],
+    "independentReReview": "PENDING",
+    "scope": "Candidate-level witness provenance, future field/round-trip/analyst assertions, mapping and directly affected preservation/hash bindings only."
+  },
   "persistenceExecutionAuthorized": false,
   "productionImportAuthorized": false,
   "witnessProvenance": {
@@ -167,10 +185,10 @@
       "preparedFixture": {
         "representation": "PREPARED",
         "path": "grok.prepared.json",
-        "byteSize": 99972,
-        "sha256": "82d2422253107feb7b707b33dcd436a9f6648aa2cc5be5f3304521d94a260c34"
+        "byteSize": 100867,
+        "sha256": "ccc413c06417a9dc871d96e4b5ac9122f215efd1f9313a584557bd33a2202265"
       },
-      "canonicalValidatedDraftSha256": "5c12381b2efff733b1b027860342c7c80fece5849dcbcca5a07ea5eb0a061c81",
+      "canonicalValidatedDraftSha256": "72fc02c40986aeefabadecc92eb2494aa5121f042dc66c4ed39f1144137ac6a8",
       "sourcePreservationRecord": "grok.source-preservation.json",
       "knownMissingOptionalFields": [
         "witness.sourceVersion",
@@ -226,10 +244,10 @@
       "preparedFixture": {
         "representation": "PREPARED",
         "path": "my.prepared.json",
-        "byteSize": 137849,
-        "sha256": "068a7d75fe642950b6aa8518985b89116f525fc1014cc1b5b621ab2f78d45ef1"
+        "byteSize": 138744,
+        "sha256": "1041c4797ee4fd1f3929c30a10ad41fe1aed3a7ca231c4e7235e313a3016ad62"
       },
-      "canonicalValidatedDraftSha256": "1365891b784dfa3c6384bcc24eb6e9f584fe788a9859524757dac667aee544db",
+      "canonicalValidatedDraftSha256": "cf46b131e5262f551fbc311684988f7b0e03497c444c175aa8e0ae7c76292b85",
       "sourcePreservationRecord": "my.source-preservation.json",
       "knownMissingOptionalFields": [
         "witness.sourceVersion",
@@ -249,44 +267,44 @@
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "README.md",
-      "byteSize": 8966,
-      "sha256": "7c1ebe673611cec9b2b2fd7d7844ae599142040865c6900096bf1dcc4e78d62b"
+      "byteSize": 10740,
+      "sha256": "2f8895cc4e65b6fbc1a08191c414a12a2622ae75343e076f741a969ecc8fd5df"
     },
     {
       "representation": "PREPARED",
       "path": "grok.prepared.json",
-      "byteSize": 99972,
-      "sha256": "82d2422253107feb7b707b33dcd436a9f6648aa2cc5be5f3304521d94a260c34"
+      "byteSize": 100867,
+      "sha256": "ccc413c06417a9dc871d96e4b5ac9122f215efd1f9313a584557bd33a2202265"
     },
     {
       "representation": "PREPARED",
       "path": "my.prepared.json",
-      "byteSize": 137849,
-      "sha256": "068a7d75fe642950b6aa8518985b89116f525fc1014cc1b5b621ab2f78d45ef1"
+      "byteSize": 138744,
+      "sha256": "1041c4797ee4fd1f3929c30a10ad41fe1aed3a7ca231c4e7235e313a3016ad62"
     },
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "grok.source-preservation.json",
-      "byteSize": 3525,
-      "sha256": "47929aabfb157394aadbe63c0124558d57b4031e7ee064e986211f59ba03a96d"
+      "byteSize": 3610,
+      "sha256": "d1c2f2e536e64c5a6e925c9783adeffb1f563ef646c5c26a4b99d28521c170c4"
     },
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "my.source-preservation.json",
-      "byteSize": 3506,
-      "sha256": "f4afadac74a8ec77dd358b1d4b01fee167ccaea094c0e38bd152e15cebe810a8"
+      "byteSize": 3590,
+      "sha256": "efb715c9e10ad007be6f7a9f9aa72411c3041cb207159cfbf394c5b08f9621f6"
     },
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "source-to-persistence-mapping.json",
-      "byteSize": 2562359,
-      "sha256": "75cdc54ac775ea357a1a5697078b8d0e6ad634236e03b6f6ba9245cf1f82f6f6"
+      "byteSize": 2591926,
+      "sha256": "0592e8c7219b4c555f70dcc5230e961d21fa364f7595a8890d9a1d8de31670a0"
     },
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "source-to-persistence-mapping.md",
-      "byteSize": 6271,
-      "sha256": "a956c9ae776bcdc9f4d44fc5509d16af067cca617f27150d7f260261377564b5"
+      "byteSize": 7121,
+      "sha256": "54bee63705284450bfa36f265b82b3da045cc327dfb0769f03a81a9e83811c4b"
     },
     {
       "representation": "PREPARATION_EVIDENCE",
@@ -303,14 +321,14 @@
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "unresolved-preparation.md",
-      "byteSize": 1874,
-      "sha256": "e4ca90d9aae371f95aadf56c69df083883a31004320ee11ce4259000b850ae93"
+      "byteSize": 2291,
+      "sha256": "edaad91f79f557beec7b3ac85be4f642b8fcbab981db4466c74efcab4a924d51"
     },
     {
       "representation": "PREPARATION_EVIDENCE",
       "path": "expected-acceptance-assertions.json",
-      "byteSize": 31075,
-      "sha256": "515a4b18f48e7c1cadbce12a9341361aaa7466770f25cfa1eb89f7b6f3f9db7a"
+      "byteSize": 40696,
+      "sha256": "31d0813ab1499ac1ad2d31041800a32d2884e2d9b7330e9ecb2d195a6abce1f6"
     }
   ],
   "manifestSelfHashing": false,
@@ -324,21 +342,21 @@
     "typedResolutionCount": 50,
     "extensionPreservedResolutionCount": 3,
     "proposalCount": 2,
-    "rows": 1692,
+    "rows": 1718,
     "blockingRows": 0,
     "analystRowCounts": {
-      "GROK": 778,
-      "MY": 914
+      "GROK": 791,
+      "MY": 927
     },
     "classificationCounts": {
       "EXACT_COPY": 1157,
-      "MECHANICAL_FORMAT_CONVERSION": 475,
-      "EXPLICITLY_ABSENT_IN_SOURCE": 8,
+      "MECHANICAL_FORMAT_CONVERSION": 489,
+      "EXPLICITLY_ABSENT_IN_SOURCE": 20,
       "OPTIONAL_NOT_APPLICABLE": 52,
       "UNMAPPABLE": 0
     }
   },
-  "expectedAcceptanceAssertionCount": 38,
+  "expectedAcceptanceAssertionCount": 46,
   "SQLiteExecuted": false,
   "historicalImportExecuted": false
 }
