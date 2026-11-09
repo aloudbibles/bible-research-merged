@@ -1,0 +1,73 @@
+{
+  "packageId": "FP-MVP-02A-PASSAGE-B-HISTORICAL-RECOVERY-PACKAGE-V1.0",
+  "status": "PASSAGE B HISTORICAL SOURCE PRESERVATION REVIEWED / READY FOR REPOSITORY CHECKPOINT",
+  "passage": "1 Samuel 24:1-22",
+  "method": "METHOD_B",
+  "seedVocabularySnapshot": "FP02A-B-1SAM24-SEED-V0.1",
+  "manifestSelfHashing": false,
+  "files": [
+    {
+      "fileName": "GROK-B-RAW-PASTE.txt",
+      "byteSize": 16496,
+      "sha256": "9ed6041f3a5f08d12263b3ca44f9ffecd59252ef036dadf77035f802fcfda235"
+    },
+    {
+      "fileName": "MY-B-RAW-PASTE.txt",
+      "byteSize": 28859,
+      "sha256": "733859751caaf557e7bb4b3730c9506e18e05f850494b0e98176b256bcf11220"
+    },
+    {
+      "fileName": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+      "byteSize": 16641,
+      "sha256": "4239ffbf8190d3daad8bc98cda2b50dde9e704a010c2a1c53a5d42b4b938bb85"
+    },
+    {
+      "fileName": "FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md",
+      "byteSize": 26711,
+      "sha256": "d830beee7bef6ee198f0ebace59e6dc9f84ab0fc575ac3c9a9e85584366a9834"
+    },
+    {
+      "fileName": "FP-MVP-02A-PASSAGE-B-CROSS-ANALYST-METHOD-B-ARBITRATION-RECOVERED.md",
+      "byteSize": 11429,
+      "sha256": "702b9264a844288f5de0ad76e5470fe9e319f494fcf782d1d4cc39db715f2409"
+    },
+    {
+      "fileName": "FP02A-B-1SAM24-SEED-V0.1-RECOVERED-SNAPSHOT.md",
+      "byteSize": 14037,
+      "sha256": "b72a7895a5c24a5127536d9c088581e475a80434cf60636fa6dc8cbb3d194ada"
+    },
+    {
+      "fileName": "PASSAGE-B-RECOVERY-INVENTORY.md",
+      "byteSize": 2079,
+      "sha256": "d3a29c882b775f61ff1708f3b8ef242f88a951726529b4c96681f1699e5fc078"
+    },
+    {
+      "fileName": "README.md",
+      "byteSize": 2319,
+      "sha256": "fec0f94942a588b61aa490f76aa74f1997125cf7d62477c6ca33e8eb339d7c0d"
+    },
+    {
+      "fileName": "SOURCE-ACQUISITION-NOTE.md",
+      "byteSize": 1030,
+      "sha256": "1fdd72f39746212872ac85cacb7b29bbcd1d02a648495f33c23bbb5991442c79"
+    }
+  ],
+  "sourcePairs": [
+    {
+      "raw": "GROK-B-RAW-PASTE.txt",
+      "recovered": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md"
+    },
+    {
+      "raw": "MY-B-RAW-PASTE.txt",
+      "recovered": "FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md"
+    }
+  ],
+  "preservationBoundary": {
+    "rawInputsIncluded": true,
+    "arbitrationIncludedInFull": true,
+    "seedDefinitionPacket": "BOUNDED RECOVERY / PRESERVATION NORMALIZATION",
+    "standaloneOriginalSeedSnapshotFile": "NOT ESTABLISHED",
+    "independentPreservationReview": "ACCEPTED AFTER REQUIRED CORRECTIONS",
+    "productionImportAuthorized": false
+  }
+}
