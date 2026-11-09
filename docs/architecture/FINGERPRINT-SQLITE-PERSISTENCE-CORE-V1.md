@@ -1,6 +1,7 @@
 # Fingerprint SQLite Persistence Core V1
 
-Status: F-1 REMEDIATION IMPLEMENTED / PENDING INDEPENDENT RE-AUDIT.
+Status at the historical F-1 remediation checkpoint:
+F-1 REMEDIATION IMPLEMENTED / PENDING INDEPENDENT RE-AUDIT.
 The original implementation checkpoint
 `10d9ba82985c1c863d2957dc8a1eefdac63cd533` received
 `REJECT_PENDING_REMEDIATION`; implementation does not independently close F-1.
@@ -11,6 +12,14 @@ research phases or FP-MVP-01. The remediation checkpoint is the commit updating
 this document for F-1; its hash is reported after commit without a circular
 self-reference. Historical calibration import remains unauthorized until
 independent acceptance of F-1.
+
+The opening narrative records that historical remediation checkpoint, not
+current status. F-1 was subsequently CLOSED / REMEDIATED / INDEPENDENTLY ACCEPTED;
+the current accepted persistence authority and later acceptance/status record
+`FP-SQLITE-F1-ACCEPTANCE-RECONCILIATION-001` are recorded in
+[AGENTS.md](../../AGENTS.md). `D2-REV-INFO-001` is CLOSED BY DOCUMENTATION
+CLARIFICATION only; F-1 is not reopened and no implementation remediation
+is required.
 
 ## Boundary and API
 
@@ -149,8 +158,9 @@ records the completed acceptance without changing this capability or schema
 version 2. Production historical import and automatic provisioning remain
 NOT AUTHORIZED.
 
-Current D2 capability: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION REVIEW
+Current D2 capability: IMPLEMENTED / INDEPENDENTLY ACCEPTED
 under [D2](FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md).
+Independent implementation review verdict: ACCEPT_WITH_NONBLOCKING_FINDINGS.
 Shared class eligibility is separate from private declarative record approval:
 only A MY S06 TARGET_ROLE and B MY B1 ACTION are approved. The generalized
 preparation API receives and binds the complete validated draft; the preserved
@@ -160,8 +170,13 @@ compatibility append. Legacy A envelopes remain readable without byte rewriting;
 B reuses that explicit envelope and complete relational/snapshot/suppliedArtifact
 checks. Ordinary modern validation and schema version 2 are unchanged.
 No caller approval registry, automatic fallback, modern exception, C/D authority,
-new schema/migration or import execution is added. B preparation remains paused
-pending independent D2 implementation acceptance.
+new schema/migration or import execution is added.
+Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
+D2 compatibility capability: INDEPENDENTLY ACCEPTED.
+Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
+preparation execution: NOT PERFORMED BY THIS GATE.
+Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
+Passage B production import and automatic provisioning: NOT AUTHORIZED.
 
 ## Schema and corruption boundary
 

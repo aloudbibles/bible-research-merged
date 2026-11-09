@@ -75,10 +75,15 @@ export/dispose/reopen support are implemented; schema version 2 is UNCHANGED
 by this capability. The preserved Decision is
 `docs/architecture/FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md`.
 D2 class-based historical single-alternative ambiguity compatibility:
-IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION REVIEW, under
+IMPLEMENTED / INDEPENDENTLY ACCEPTED, under
 `docs/architecture/FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md`
 and adopted verdict
 ACCEPT_CLASS_BASED_VALIDATION_WITH_EXPLICIT_RECORD_AUTHORIZATION.
+Independent implementation review: ACCEPT_WITH_NONBLOCKING_FINDINGS;
+0 BLOCKING / 0 NON-BLOCKING implementation findings / 1 INFORMATIONAL finding.
+D2-REV-INFO-001: CLOSED BY DOCUMENTATION CLARIFICATION of historical F-1
+checkpoint wording; F-1 is not reopened and no implementation remediation
+is required.
 D1 remains unchanged as deliberate record-specific first-case provenance;
 D2 supersedes only its active record-specific expansion boundary.
 A private declarative Core registry authorizes only Passage A MY S06 TARGET_ROLE
@@ -91,9 +96,15 @@ it cannot prepare B. Compatibility remains a separate append operation,
 Revision 1 only, null parent/supersedes, one privileged field, and no prior
 Artifact history. Legacy D1 envelopes remain readable without rewriting.
 Ordinary modern validation, SQLite schema/version 2 and frozen evidence remain
-unchanged. C/D authorization: NONE. No production or historical import occurs.
-Passage B preparation remains PAUSED pending independent implementation review.
-This implementation grants no independent acceptance or later work authority.
+unchanged; no migration. C/D authorization: NONE. No production or historical
+import occurs; automatic provisioning remains NOT AUTHORIZED.
+Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
+D2 compatibility capability: INDEPENDENTLY ACCEPTED.
+Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
+preparation execution: NOT PERFORMED BY THIS GATE.
+Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
+Passage B production import: NOT AUTHORIZED. Acceptance reconciliation grants
+no later work authority; preparation requires a separate resumption gate.
 Passage A historical field-level preparation: COMPLETE / INDEPENDENTLY REVIEWED;
 independent preparation review: ACCEPT_WITH_NONBLOCKING_FINDINGS.
 Passage A bounded Persistence Acceptance Execution: PASS

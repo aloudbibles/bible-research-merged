@@ -7,8 +7,22 @@ Adopted review verdict:
 
 Implementation entry: `master` at
 `f61ecc5d5bc06f7b69a810753175f8d248ff0312`, clean worktree/index.
-Status: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION REVIEW.
-This record does not establish independent acceptance.
+Status: IMPLEMENTED / INDEPENDENTLY ACCEPTED.
+Accepted implementation checkpoint:
+`70aac077711c973273e969e997aa03c7fbe011b4`.
+Independent implementation review verdict: `ACCEPT_WITH_NONBLOCKING_FINDINGS`.
+Blocking findings: 0. Non-blocking implementation findings: 0.
+Informational findings: 1.
+
+`D2-REV-INFO-001`: CLOSED BY DOCUMENTATION CLARIFICATION.
+The pre-existing persistence-core opening status described the historical F-1
+remediation checkpoint without clearly distinguishing its later acceptance.
+The clarification preserves that checkpoint and records F-1's subsequent
+independent acceptance and closure. This informational documentation ambiguity
+does not reopen F-1, require implementation remediation, modify D1, alter the
+schema, or weaken compatibility or ordinary modern validation boundaries.
+This reconciliation consumes the completed review without repeating its audit
+or modifying the accepted implementation.
 
 ## Authority and D1 treatment
 
@@ -23,8 +37,12 @@ Only Passage A MY S06 TARGET_ROLE and Passage B MY B1 ACTION are authorized.
 No Passage C/D entry, future record, automatic fallback, modern-generation
 exception, historical import, or production provisioning is authorized.
 Passage A's independently accepted isolated acceptance remains unchanged.
-Passage B preparation remains paused pending independent D2 implementation
-review; this implementation performs no B import preparation or acceptance run.
+Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
+D2 compatibility capability: INDEPENDENTLY ACCEPTED.
+Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
+preparation execution: NOT PERFORMED BY THIS GATE.
+Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
+Passage B production import and automatic provisioning: NOT AUTHORIZED.
 
 ## Class eligibility is not record authorization
 
@@ -206,9 +224,10 @@ was removed; this check is not the independent implementation review.
 
 ## Next gate
 
-INDEPENDENT HISTORICAL SINGLE-ALTERNATIVE AMBIGUITY COMPATIBILITY IMPLEMENTATION REVIEW.
+FP-MVP-02A PASSAGE B HISTORICAL IMPORT PREPARATION — RESUMPTION.
 
-Do not infer acceptance from implementation or passing tests. Do not begin
-independent review automatically. Passage B preparation remains paused until
-that review accepts this implementation. Frozen phases, retained findings,
-deferred multi-input assessment and all other exclusions remain unchanged.
+The acceptance/status reconciliation commit is the authoritative starting
+checkpoint for that separate resumption. Do not begin automatically.
+This gate creates no Passage B preparation package and executes no persistence
+acceptance or historical import. Frozen phases, retained findings, deferred
+multi-input assessment and all other exclusions remain unchanged.
