@@ -1,5 +1,21 @@
 # Bible Research Workbench
 
+## Separately authorized A/B Fingerprint Scripture overlay preview
+
+The bounded read-only presentation preview is enabled only in Vite development
+with `?fingerprintOverlay=ab`. Normal development startup and production do not
+load the historical A/B prepared fixtures. `src/dev/abFingerprintOverlayPreview.ts`
+projects only display fields from the unchanged MY fixtures; the presentation
+model validates single-chapter canonical ranges and complete ordered coverage.
+CUVS Luke 15:11-32 has eight Steps; CUVS 1 Samuel 24:1-22 has five independent
+Steps. Each physical pane owns OFF / SUBTLE / FOCUS and Step-detail selection
+separately from Scripture selection, navigation and History. The existing aside
+hosts compact original-summary details; colors are temporary presentation tokens,
+not theology or cross-passage correspondence. No persistence, production import,
+generation, Concept, D2 or frozen-phase semantic change is authorized by this
+preview. Its implementation does not confer independent acceptance or next-unit
+authority.
+
 ## Separately authorized Fingerprint SQLite persistence core V1
 
 The bounded product persistence slice is IMPLEMENTED / INDEPENDENTLY ACCEPTED

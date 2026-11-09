@@ -408,3 +408,102 @@ article pre {
     max-height: 50vh;
   }
 }
+
+  .fp-preview {
+    --fp-rule: #a4acb5;
+    font-size: 0.8rem;
+    margin-bottom: 20px;
+  }
+
+  .fp-preview h3 {
+    font-size: 0.9rem;
+  }
+
+  .fp-panel {
+    margin-block: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .fp-panel fieldset {
+    border: 1px solid #dbe1e8;
+    border-radius: 6px;
+    padding: 8px;
+  }
+
+  .fp-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .fp-modes label {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+
+  .fp-provenance {
+    color: #64748b;
+    font-size: 0.7rem;
+  }
+
+  .fp-token-a-0 { --fp-fill: #edf2f6; --fp-focus-fill: #e2eaf1; }
+  .fp-token-a-1 { --fp-fill: #f3f0f7; --fp-focus-fill: #eae4f2; }
+  .fp-token-a-2 { --fp-fill: #f6f2ec; --fp-focus-fill: #eee7dc; }
+  .fp-token-a-3 { --fp-fill: #eef3f3; --fp-focus-fill: #e0ebeb; }
+  .fp-token-b-0 { --fp-fill: #eff3f7; --fp-focus-fill: #e1e9f2; }
+  .fp-token-b-1 { --fp-fill: #f6f0f2; --fp-focus-fill: #eee3e7; }
+  .fp-token-b-2 { --fp-fill: #f1f0f5; --fp-focus-fill: #e6e3ee; }
+  .fp-token-b-3 { --fp-fill: #f4f3ef; --fp-focus-fill: #ebe8df; }
+
+  .verse.fp-overlay {
+    --fp-rule: #a4acb5;
+    background: var(--fp-fill);
+    border-radius: 0;
+    box-shadow: inset 2px 0 var(--fp-rule);
+  }
+
+  .verse.fp-focus {
+    background: var(--fp-focus-fill);
+  }
+
+  .verse.fp-start {
+    background-image: linear-gradient(to right, var(--fp-rule) 22px, transparent 22px);
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+  }
+
+  .verse.fp-emphasis {
+    box-shadow: inset 4px 0 #788797;
+  }
+
+  .fp-step-cue {
+    display: block;
+    color: #536171;
+    font-size: 0.65rem;
+    font-weight: 500;
+  }
+
+  .verse.fp-overlay:focus-visible {
+    outline: 2px solid #334155;
+    outline-offset: -2px;
+  }
+
+  @media (forced-colors: active) {
+    .verse.fp-overlay {
+      border-inline-start: 2px solid CanvasText;
+    }
+    .verse.fp-start {
+      border-block-start: 1px dashed CanvasText;
+    }
+    .verse.fp-emphasis {
+      border-inline-start-style: double;
+      border-inline-start-width: 4px;
+    }
+    .verse.fp-overlay:focus-visible {
+      outline: 2px solid Highlight;
+    }
+  }

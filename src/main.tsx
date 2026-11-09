@@ -29,9 +29,25 @@ import { IndexedDbEvidencePersistence } from "./platform/browser/IndexedDbEviden
 import { EvidenceWorkbenchService } from "./application/evidence/EvidenceWorkbenchService.js";
 import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import { EvidenceWorkbench } from "./components/EvidenceWorkbench.js";
+import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayModel.js";
 import "./styles.css";
 
 function BrowserApplication() {
+  const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
+  const [overlayError, setOverlayError] = useState<string | null>(null);
+  useEffect(() => {
+    if (import.meta.env.DEV &&
+        new URLSearchParams(window.location.search).get("fingerprintOverlay") === "ab") {
+      let disposed = false;
+      void import("./dev/abFingerprintOverlayPreview.js").then((preview) => {
+        const projected = preview.loadAbFingerprintOverlayPreview(true, window.location.search);
+        if (!disposed) setOverlayPreview(projected);
+      }).catch((error: unknown) => {
+        if (!disposed) setOverlayError(`Fingerprint preview failed: ${errorMessage(error)}`);
+      });
+      return () => { disposed = true; };
+    }
+  }, []);
   const [runtime, setRuntime] = useState<BrowserBibleRepositoryRuntime | null>(
     null,
   );
@@ -206,18 +222,23 @@ function BrowserApplication() {
 
   if (runtime) {
     return (
+      <>
+      {overlayError && <p role="alert">{overlayError}</p>}
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}
         researchService={researchService}
         historyRead={historyRead}
         evidenceCapability={evidenceService}
+        fingerprintOverlayPreview={overlayPreview}
       />
+      </>
     );
   }
 
   return (
     <>
+      {overlayError && <p role="alert">{overlayError}</p>}
       <RepositoryStartup
         checking={checking}
         loading={opening}

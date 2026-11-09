@@ -34,6 +34,14 @@ import {
   type PaneSide,
 } from "./components/candidateChapterPanelModel.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
+import { FingerprintOverlayPanel } from "./components/FingerprintOverlayPanel.js";
+import {
+  decorateOverlayVerse,
+  matchOverlayPassage,
+  type FingerprintOverlayPassage,
+  type FingerprintOverlayPreview,
+  type OverlayMode,
+} from "./components/fingerprintOverlayModel.js";
 import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import {
   EvidenceWorkbench,
@@ -169,6 +177,10 @@ function Passage({
   onChapterChange,
   onVerseSelect,
   scrollRef,
+  overlayPassage,
+  overlayMode,
+  selectedOverlayStepId,
+  onOverlayStepSelect,
 }: {
   readonly pane: PaneState;
   readonly side: PaneSide;
@@ -180,8 +192,14 @@ function Passage({
   readonly onChapterChange: (chapterNumber: number) => void;
   readonly onVerseSelect: (verseNumber: number) => void;
   readonly scrollRef: (element: HTMLDivElement | null) => void;
+  readonly overlayPassage?: FingerprintOverlayPassage;
+  readonly overlayMode: OverlayMode;
+  readonly selectedOverlayStepId: string | null;
+  readonly onOverlayStepSelect: (stepId: string) => void;
 }) {
   const book = selectedBook(pane);
+  const [hoveredStepId, setHoveredStepId] = useState<string | null>(null);
+  const [focusedStepId, setFocusedStepId] = useState<string | null>(null);
 
   return (
     <section className={isBase ? "pane base-pane" : "pane target-pane"}>
@@ -282,26 +300,52 @@ function Passage({
               pane.availability === "verse-unavailable") &&
               pane.chapter && (
               <>
-                {pane.verses.map((verse) => (
+                {pane.verses.map((verse) => {
+                  const decoration = decorateOverlayVerse(
+                    overlayPassage, verse, overlayMode,
+                    hoveredStepId ?? focusedStepId ?? selectedOverlayStepId,
+                  );
+                  return (
                   <button
                     key={verse.verseNumber}
                     data-verse-number={verse.verseNumber}
                     type="button"
-                    className={
-                      pane.selectedVerseNumber === verse.verseNumber
-                        ? "verse active"
-                        : "verse"
-                    }
+                    className={[
+                      "verse",
+                      pane.selectedVerseNumber === verse.verseNumber ? "active" : "",
+                      decoration ? `fp-overlay fp-${overlayMode.toLowerCase()} fp-token-${decoration.step.visualToken}` : "",
+                      decoration?.isStart ? "fp-start" : "",
+                      decoration?.isEnd ? "fp-end" : "",
+                      decoration?.isActive ? "fp-emphasis" : "",
+                    ].filter(Boolean).join(" ")}
+                    data-fp-step={decoration?.step.stepId}
+                    data-fp-start={decoration?.isStart || undefined}
+                    data-fp-end={decoration?.isEnd || undefined}
                     aria-pressed={
                       pane.selectedVerseNumber === verse.verseNumber
                     }
                     aria-label={`Verse ${verse.verseNumber}: ${verse.text}`}
-                    onClick={() => onVerseSelect(verse.verseNumber)}
+                    onMouseEnter={() => setHoveredStepId(decoration?.step.stepId ?? null)}
+                    onMouseLeave={() => setHoveredStepId(null)}
+                    onFocus={() => setFocusedStepId(decoration?.step.stepId ?? null)}
+                    onBlur={() => setFocusedStepId(null)}
+                    onClick={() => {
+                      onVerseSelect(verse.verseNumber);
+                      if (decoration) onOverlayStepSelect(decoration.step.stepId);
+                    }}
                   >
                     <b>{verse.verseNumber}</b>
-                    <span>{verse.text}</span>
+                    <span>
+                      {decoration?.isStart && overlayMode === "FOCUS" && (
+                        <span className="fp-step-cue">
+                          {decoration.step.label} · {decoration.step.sourceRange}
+                        </span>
+                      )}
+                      {verse.text}
+                    </span>
                   </button>
-                ))}
+                  );
+                })}
                 {pane.verses.length === 0 && (
                   <p role="status">No Verses are recorded for this Chapter.</p>
                 )}
@@ -320,13 +364,21 @@ export default function App({
   researchService,
   historyRead,
   evidenceCapability,
+  fingerprintOverlayPreview,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
   readonly researchService: ResearchService;
   readonly historyRead?: ResearchHistoryReadCapability;
   readonly evidenceCapability?: EvidenceWorkbenchCapability;
+  readonly fingerprintOverlayPreview?: FingerprintOverlayPreview;
 }) {
+  const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
+    left: "SUBTLE", right: "SUBTLE",
+  });
+  const [overlaySelections, setOverlaySelections] = useState<Record<PaneSide, string | null>>({
+    left: null, right: null,
+  });
   const [startup, setStartup] = useState<StartupState>("loading");
   const [startupError, setStartupError] = useState<string | null>(null);
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
@@ -353,6 +405,13 @@ export default function App({
     historyError,
     replaying,
   } = comparison;
+  const overlayPassage = (side: PaneSide) => {
+    const pane = side === "left" ? leftPane : rightPane;
+    return import.meta.env.DEV && fingerprintOverlayPreview
+      ? matchOverlayPassage(fingerprintOverlayPreview.passages, pane.workCode,
+          pane.location.bookNumber, pane.location.chapterNumber)
+      : undefined;
+  };
   const paneStates = useRef({ leftPane, rightPane });
   paneStates.current = { leftPane, rightPane };
   const requestVersions = useRef<Record<PaneSide, number>>({
@@ -370,6 +429,14 @@ export default function App({
   const [scrollRevision, setScrollRevision] = useState(0);
   const leftScrollRef = useRef<HTMLDivElement | null>(null);
   const rightScrollRef = useRef<HTMLDivElement | null>(null);
+  const overlayScroll = useRef<{ left: number; right: number } | null>(null);
+  useLayoutEffect(() => {
+    if (overlayScroll.current) {
+      if (leftScrollRef.current) leftScrollRef.current.scrollTop = overlayScroll.current.left;
+      if (rightScrollRef.current) rightScrollRef.current.scrollTop = overlayScroll.current.right;
+      overlayScroll.current = null;
+    }
+  }, [overlayModes]);
   const replayScrollPlan = useRef<
     Partial<
       Record<
@@ -1666,6 +1733,10 @@ export default function App({
           onBookChange={(number) => updateBook("left", number)}
           onChapterChange={(number) => updateChapter("left", number)}
           onVerseSelect={(number) => selectVerse("left", number)}
+          overlayPassage={overlayPassage("left")}
+          overlayMode={overlayModes.left}
+          selectedOverlayStepId={overlaySelections.left}
+          onOverlayStepSelect={(stepId) => setOverlaySelections((current) => ({ ...current, left: stepId }))}
           scrollRef={(element) => {
             leftScrollRef.current = element;
           }}
@@ -1680,11 +1751,40 @@ export default function App({
           onBookChange={(number) => updateBook("right", number)}
           onChapterChange={(number) => updateChapter("right", number)}
           onVerseSelect={(number) => selectVerse("right", number)}
+          overlayPassage={overlayPassage("right")}
+          overlayMode={overlayModes.right}
+          selectedOverlayStepId={overlaySelections.right}
+          onOverlayStepSelect={(stepId) => setOverlaySelections((current) => ({ ...current, right: stepId }))}
           scrollRef={(element) => {
             rightScrollRef.current = element;
           }}
         />
         <aside>
+          {import.meta.env.DEV && fingerprintOverlayPreview && (
+            <div className="fp-preview">
+              <h3>Development structure preview</h3>
+              {(["left", "right"] as const).map((side) => (
+                <FingerprintOverlayPanel
+                  key={side}
+                  side={side}
+                  passage={overlayPassage(side)}
+                  mode={overlayModes[side]}
+                  selectedStepId={overlaySelections[side]}
+                  provenance={fingerprintOverlayPreview.provenance}
+                  onModeChange={(mode) => {
+                    overlayScroll.current = {
+                      left: leftScrollRef.current?.scrollTop ?? 0,
+                      right: rightScrollRef.current?.scrollTop ?? 0,
+                    };
+                    setOverlayModes((current) => ({ ...current, [side]: mode }));
+                    if (mode === "OFF") {
+                      setOverlaySelections((current) => ({ ...current, [side]: null }));
+                    }
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <h3>
             <Link2 size={15} />
             当前比较
