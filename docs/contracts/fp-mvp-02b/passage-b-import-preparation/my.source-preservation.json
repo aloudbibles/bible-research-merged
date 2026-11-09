@@ -1,0 +1,92 @@
+{
+  "packageId": "FP-MVP-02A-PASSAGE-B-METHOD-B-IMPORT-PREPARATION-001",
+  "representation": "SOURCE_PRESERVATION_RECORD",
+  "analyst": "MY",
+  "rawInput": {
+    "representation": "RAW",
+    "path": "../MY-B-RAW-PASTE.txt",
+    "byteSize": 28859,
+    "sha256": "733859751caaf557e7bb4b3730c9506e18e05f850494b0e98176b256bcf11220"
+  },
+  "source": {
+    "representation": "SOURCE",
+    "path": "../FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md",
+    "byteSize": 26711,
+    "sha256": "d830beee7bef6ee198f0ebace59e6dc9f84ab0fc575ac3c9a9e85584366a9834"
+  },
+  "recoveredRepresentation": "MECHANICALLY_REPAIRED_HISTORICAL_SOURCE",
+  "sourceModified": false,
+  "rawWhitespaceModified": false,
+  "preservationDoesNotAuthenticateHistoricalChatsOrAnalystIdentity": true,
+  "assignedArtifactKey": "historical:fp-mvp-02a:passage-b:method-b:my",
+  "intendedRevisionNumber": 1,
+  "parentRevisionId": null,
+  "supersedesRevisionId": null,
+  "identityAuthority": "PREPARATION_ASSIGNED_IDENTITY",
+  "preparedFixture": {
+    "representation": "PREPARED",
+    "path": "my.prepared.json",
+    "byteSize": 137849,
+    "sha256": "068a7d75fe642950b6aa8518985b89116f525fc1014cc1b5b621ab2f78d45ef1"
+  },
+  "mappingEvidence": "source-to-persistence-mapping.json",
+  "rawArtifactTarget": "/draft/steps/0/extension/artifactEvidence/recoveredSourceMarkdown",
+  "sourceCompleteness": "COMPLETE",
+  "importEligibility": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
+  "witnessProvenance": {
+    "historicalAnalystSource": {
+      "workCode": null,
+      "languageCode": null,
+      "sourceVersion": null,
+      "contentHash": null
+    },
+    "coordinatorAttestation": {
+      "authorityClassification": "COORDINATOR_ATTESTED",
+      "reference": "README.md#witness-attestation-and-mapping",
+      "exactStatement": "The Chinese Scripture witness supplied for the historical FP-MVP-02A Passage B GROK and MY calibration was CUVS, simplified Chinese Union Version.",
+      "historicalAnalystMetadata": false
+    },
+    "workCode": {
+      "value": "CUVS",
+      "authorityClassification": "COORDINATOR_ATTESTED",
+      "recoveredFromAnalystSource": false
+    },
+    "languageCode": {
+      "value": "zh-Hans",
+      "authorityClassification": "PREPARATION_MAPPING_DECISION",
+      "basis": "coordinator-attested simplified-Chinese CUVS witness",
+      "historicalAnalystMetadata": false
+    },
+    "sourceVersion": null,
+    "contentHash": null,
+    "originalWitnessByteIdentity": "NOT ESTABLISHED",
+    "historicalWitnessByteAuthentication": "NOT ESTABLISHED",
+    "sourceAuthenticationClaim": false
+  },
+  "optionalGaps": [
+    "Historical witness sourceVersion and contentHash are unknown: null.",
+    "Original witness bytes and historical generation timestamps are not established; createdAt records preparation."
+  ],
+  "sourceToPreparedRows": 914,
+  "historicalNamedFieldCount": 386,
+  "gate": {
+    "sequence": 2,
+    "source": "COMPLETE",
+    "mapping": "COMPLETE",
+    "stepCount": 5,
+    "historicalResolutionCount": 28,
+    "typedResolutionCount": 25,
+    "extensionPreservedResolutionCount": 3,
+    "proposalCount": 2,
+    "compatibilityUsed": true,
+    "semanticInvention": "NONE",
+    "requiredUnmappableFields": [],
+    "sourceModified": false,
+    "ordinaryContentValidation": "PASS",
+    "ordinaryMyB1Validation": "REJECTED_AS_REQUIRED",
+    "d2ClassEligibility": "PASS",
+    "d2ExplicitRecordAuthorization": "PASS",
+    "d2ReceiptPreparation": "PASS_IN_MEMORY_ONLY",
+    "persistenceExecution": "NOT_EXECUTED"
+  }
+}
