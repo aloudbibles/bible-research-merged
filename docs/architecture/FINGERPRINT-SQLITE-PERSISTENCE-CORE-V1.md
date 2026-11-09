@@ -171,12 +171,17 @@ B reuses that explicit envelope and complete relational/snapshot/suppliedArtifac
 checks. Ordinary modern validation and schema version 2 are unchanged.
 No caller approval registry, automatic fallback, modern exception, C/D authority,
 new schema/migration or import execution is added.
-Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
-D2 compatibility capability: INDEPENDENTLY ACCEPTED.
-Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
-preparation execution: NOT PERFORMED BY THIS GATE.
-Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
-Passage B production import and automatic provisioning: NOT AUTHORIZED.
+Later Passage B status: historical SOURCE preservation COMPLETE; historical
+import preparation COMPLETE / INDEPENDENTLY ACCEPTED; FP02A-B-PREP-AUD-001 CLOSED.
+Isolated Persistence Acceptance PASS (`PASSAGE_B_PERSISTENCE_ACCEPTANCE_PASS`):
+46 committed assertions, 46 passed / 0 failed; negative probes 30 / 30 PASS.
+Historical calibration persistence-validation: COMPLETE / ACCEPTED / CLOSED.
+GROK ordinary and MY ordinary/exact-B1-D2 persistence retain independent Artifacts
+through export/dispose/fresh-instance reopen and complete semantic equality.
+The [closure status](HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md#passage-b-historical-persistence-acceptance-closure)
+consumes that completed result without rerunning it or changing this capability.
+Production historical import, production Fingerprint adoption, automatic
+provisioning and Passage C/D imports remain NOT AUTHORIZED.
 
 ## Schema and corruption boundary
 

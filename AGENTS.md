@@ -96,15 +96,34 @@ it cannot prepare B. Compatibility remains a separate append operation,
 Revision 1 only, null parent/supersedes, one privileged field, and no prior
 Artifact history. Legacy D1 envelopes remain readable without rewriting.
 Ordinary modern validation, SQLite schema/version 2 and frozen evidence remain
-unchanged; no migration. C/D authorization: NONE. No production or historical
-import occurs; automatic provisioning remains NOT AUTHORIZED.
-Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
+unchanged; no migration. C/D authorization: NONE. The D2 capability gate itself
+performed no production or historical import; automatic provisioning remains
+NOT AUTHORIZED.
+Passage B historical SOURCE preservation: COMPLETE.
 D2 compatibility capability: INDEPENDENTLY ACCEPTED.
-Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
-preparation execution: NOT PERFORMED BY THIS GATE.
-Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
-Passage B production import: NOT AUTHORIZED. Acceptance reconciliation grants
-no later work authority; preparation requires a separate resumption gate.
+Passage B historical import preparation: COMPLETE / INDEPENDENTLY ACCEPTED.
+FP02A-B-PREP-AUD-001: CLOSED.
+Passage B isolated Persistence Acceptance: PASS
+(`PASSAGE_B_PERSISTENCE_ACCEPTANCE_PASS`); 46 committed assertions,
+46 passed / 0 failed; negative probes 30 / 30 PASS.
+Historical calibration persistence-validation: COMPLETE / ACCEPTED / CLOSED.
+The [Passage B closure status](docs/architecture/HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md#passage-b-historical-persistence-acceptance-closure)
+consumes the completed isolated result for 1 Samuel 24:1-22 without rerunning it.
+Two independent GROK and MY / M365 Copilot Artifacts each retain Revision 1,
+null parent/supersedes and five Steps. GROK's 25 Resolutions use ordinary
+persistence; MY retains 25 typed plus three extension-preserved historical
+Resolutions and two unadopted proposals. Only MY B1 ACTION uses D2, retaining
+AMBIGUOUS, null selection and exactly one ACT_ATTACK alternative; ordinary
+rejection remains required. Export/dispose/fresh-instance reopen, complete
+semantic equality, analyst isolation, witness provenance, failed-write isolation
+and temporary database cleanup: PASS in the consumed acceptance.
+The hash-bound preservation/preparation packages retain their earlier checkpoint
+statuses as historical evidence, not current work authorization.
+Production historical import and production Fingerprint adoption: NOT AUTHORIZED.
+No canonical analyst winner, third arbitration Artifact, Concept adoption,
+automatic provisioning or Passage C/D import is authorized. This documentation
+closure performs no SQLite execution, production import or user database write
+and grants no next-unit authority.
 Passage A historical field-level preparation: COMPLETE / INDEPENDENTLY REVIEWED;
 independent preparation review: ACCEPT_WITH_NONBLOCKING_FINDINGS.
 Passage A bounded Persistence Acceptance Execution: PASS

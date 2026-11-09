@@ -61,14 +61,88 @@ and B MY B1 ACTION approval. D1 remains historical first-case provenance;
 ordinary validation, accepted A evidence/acceptance, and schema version 2 remain
 unchanged; no migration. Status: IMPLEMENTED / INDEPENDENTLY ACCEPTED.
 Independent implementation review verdict: ACCEPT_WITH_NONBLOCKING_FINDINGS.
-Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
-D2 compatibility capability: INDEPENDENTLY ACCEPTED.
-Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
-preparation execution: NOT PERFORMED BY THIS GATE.
-Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
-No B preparation directory, prepared wrapper, historical import or production
-write is created by this reconciliation. Passage B production import and
-automatic provisioning: NOT AUTHORIZED. C/D authorization remains NONE.
+D2 acceptance itself created no B preparation directory or prepared wrapper
+and performed no persistence acceptance or historical import. The later
+completed Passage B result is reconciled below; D2 authorization is unchanged.
+
+## Passage B historical persistence acceptance closure
+
+Closure entry: `master` at `d8534dbe4d6a68e7caac076b773297e7ebdb3968`,
+clean worktree/index. This documentation-only reconciliation consumes the
+completed isolated acceptance; it repeats neither preparation review nor
+SQLite acceptance.
+
+| Status | Final disposition |
+|---|---|
+| Passage | 1 Samuel 24:1-22 |
+| Historical SOURCE preservation | COMPLETE |
+| Historical import preparation | COMPLETE / INDEPENDENTLY ACCEPTED |
+| FP02A-B-PREP-AUD-001 | CLOSED |
+| Isolated Persistence Acceptance | PASSAGE_B_PERSISTENCE_ACCEPTANCE_PASS |
+| Committed assertions | 46; 46 passed / 0 failed |
+| Negative acceptance probes | 30 / 30 PASS |
+| Historical calibration persistence-validation | COMPLETE / ACCEPTED / CLOSED |
+
+Export, dispose, fresh repository instance, reopen, complete semantic equality,
+transactional failed-write isolation and temporary database cleanup all PASS
+in the consumed acceptance. These facts are not a new execution log or test run.
+
+Both historical Artifacts are ACCEPTED FOR HISTORICAL CALIBRATION PERSISTENCE
+VALIDATION, not adopted as production Fingerprints:
+
+| Analyst | Persistence path | Revision / parent / supersedes | Steps | Historical Resolutions | Proposals | Round-trip |
+|---|---|---|---|---|---|---|
+| GROK | ORDINARY | 1 / null / null | 5 | 25 typed | 0 | PASS |
+| MY / M365 Copilot | Ordinary except exact B1 D2 compatibility | 1 / null / null | 5 | 25 typed + 3 extension-preserved = 28 | 2 | PASS |
+
+MY B1 ACTION retains historical outcome AMBIGUOUS, selected NONE / null and
+exactly one ACT_ATTACK alternative. The ordinary path was REJECTED AS REQUIRED;
+D2 compatibility was ACCEPTED and round-trip PASS. D2 privilege outside B1:
+NONE within this Passage B acceptance; existing Passage A authorization is
+unchanged. No class or record authorization is broadened.
+
+MY's multi-ACTION round-trip is lossless: B2 ACT_WITHHOLD typed plus ACT_PROTECT
+extension-preserved; B3 ACT_SPEAK typed plus ACT_WITHHOLD extension-preserved;
+B4 ACT_REQUEST proposal typed plus ACT_SPEAK acknowledgment extension-preserved.
+SOURCE order and complete payloads are PRESERVED; historical information loss
+is NONE. The representation is unchanged.
+
+ACT_REQUEST and ACT_PROMISE each remain NEW_CONCEPT_PROPOSAL, PROPOSED,
+NOT ADOPTED; proposal persistence round-trip PASS. Active Seed adoption: NO.
+
+All committed witness-provenance acceptance assertions PASS. CUVS remains
+COORDINATOR_ATTESTED; zh-Hans remains PREPARATION_MAPPING_DECISION; historical
+analyst metadata is false. sourceVersion and contentHash remain null /
+NOT_ESTABLISHED; original witness-byte identity and historical witness-byte
+authentication remain NOT_ESTABLISHED. Round-trip preserves those exact
+boundaries, without upgrading any unknown into a historical fact.
+
+GROK and MY retain distinct Artifact and Revision identities, with analyst-scoped,
+distinct Step / Resolution identities. Cross-analyst lineage: NONE. Third
+arbitration Artifact: NONE. Shared Passage/witness semantics create no shared
+analyst persistence identity.
+
+The [preservation package](../contracts/fp-mvp-02b/README.md) and
+[preparation package](../contracts/fp-mvp-02b/passage-b-import-preparation/README.md),
+including both hash-bound READMEs, manifests, fixtures and assertion definitions,
+remain byte-unchanged checkpoint evidence. Their pending/not-executed statuses
+describe their earlier preservation/preparation checkpoints, not current status;
+this section and [AGENTS.md](../../AGENTS.md) record the later accepted result.
+No fixtures or manifests are resealed merely for closure.
+
+The acceptance proves that BRM Fingerprint Persistence faithfully preserves
+these two historical calibration Artifacts. Production historical import,
+production Fingerprint adoption and automatic provisioning remain NOT AUTHORIZED.
+Neither analyst becomes the canonical production Fingerprint; arbitration does
+not become a third Fingerprint, and neither proposal becomes an adopted Concept.
+Passage C/D imports remain NOT AUTHORIZED.
+
+Passage B historical calibration Persistence work is CLOSED. No SQLite execution,
+production import, user database write, SOURCE or preparation semantic change,
+Core, D2 or schema change occurs in this closure. Do not begin another Passage
+automatically; the closure commit is the checkpoint for the next separately
+authorized unit. The adoption-gate definition below remains historical authority,
+not a reversal of this bounded acceptance or new production-import permission.
 
 ============================================================
 1. PURPOSE

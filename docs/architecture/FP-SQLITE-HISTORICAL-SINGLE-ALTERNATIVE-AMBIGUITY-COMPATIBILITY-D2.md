@@ -34,15 +34,20 @@ class validation is reusable, while each privileged record still requires
 explicit repository-controlled authorization.
 
 Only Passage A MY S06 TARGET_ROLE and Passage B MY B1 ACTION are authorized.
-No Passage C/D entry, future record, automatic fallback, modern-generation
-exception, historical import, or production provisioning is authorized.
+The D2 capability gate authorizes no Passage C/D entry, future record, automatic
+fallback, modern-generation exception, historical import or production provisioning.
 Passage A's independently accepted isolated acceptance remains unchanged.
-Passage B historical preservation: COMPLETE / ACCEPTED CHECKPOINT EXISTS.
-D2 compatibility capability: INDEPENDENTLY ACCEPTED.
-Passage B historical import preparation: READY FOR SEPARATE RESUMPTION;
-preparation execution: NOT PERFORMED BY THIS GATE.
-Passage B persistence acceptance: NOT EXECUTED / NOT AUTHORIZED BY THIS GATE.
-Passage B production import and automatic provisioning: NOT AUTHORIZED.
+Later Passage B status: historical SOURCE preservation COMPLETE; historical
+import preparation COMPLETE / INDEPENDENTLY ACCEPTED; FP02A-B-PREP-AUD-001 CLOSED.
+Isolated Persistence Acceptance PASS (`PASSAGE_B_PERSISTENCE_ACCEPTANCE_PASS`):
+46 committed assertions, 46 passed / 0 failed; negative probes 30 / 30 PASS.
+Historical calibration persistence-validation: COMPLETE / ACCEPTED / CLOSED.
+MY B1 ACTION retained AMBIGUOUS, NONE / null selection and exactly one ACT_ATTACK
+alternative: ordinary path REJECTED AS REQUIRED, D2 ACCEPTED, round-trip PASS.
+No other Passage B field gained D2 privilege. The [closure status](HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md#passage-b-historical-persistence-acceptance-closure)
+consumes the completed acceptance without changing D2 authorization or design.
+Production historical import, production Fingerprint adoption, automatic
+provisioning and Passage C/D imports remain NOT AUTHORIZED.
 
 ## Class eligibility is not record authorization
 
@@ -222,7 +227,7 @@ shape. It used no baseline substitution, repository source mutation, persistent
 database, full historical import or acceptance execution. Its temporary script
 was removed; this check is not the independent implementation review.
 
-## Next gate
+## Next gate at the D2 acceptance checkpoint (historical)
 
 FP-MVP-02A PASSAGE B HISTORICAL IMPORT PREPARATION — RESUMPTION.
 
@@ -231,3 +236,7 @@ checkpoint for that separate resumption. Do not begin automatically.
 This gate creates no Passage B preparation package and executes no persistence
 acceptance or historical import. Frozen phases, retained findings, deferred
 multi-input assessment and all other exclusions remain unchanged.
+
+That resumption and the later isolated acceptance are now complete as recorded
+in the closure status above. Passage B historical calibration Persistence work
+is CLOSED; no next Passage or production import is automatically authorized.
