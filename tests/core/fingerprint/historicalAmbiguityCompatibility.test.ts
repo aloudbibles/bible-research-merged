@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FingerprintPersistenceError } from "../../../src/core/fingerprint/FingerprintPersistence.js";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { FingerprintPersistenceError, RESOLUTION_FIELDS } from "../../../src/core/fingerprint/FingerprintPersistence.js";
 import type {
   ConceptResolution, FingerprintPersistence, FingerprintRevisionDraft,
   HistoricalAmbiguityCompatibilityCommand, HistoricalAmbiguityCompatibilityResolution,
@@ -10,8 +12,12 @@ import {
   fingerprintJson, prepareHistoricalAmbiguityCompatibilityWrite, validateFingerprintRevisionDraft,
   validateHistoricalAmbiguityCompatibilityCommand, validateHistoricalAmbiguityCompatibilityResolution,
   verifyPreparedHistoricalAmbiguityCompatibilityWrite,
+  prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite,
+  validateHistoricalSingleAlternativeAmbiguityCompatibilityClass,
+  validateFingerprintPersistenceDraft, validateHistoricalAmbiguityCompatibilityWriteDraft,
+  isHistoricalAmbiguityCompatibilityResolution,
 } from "../../../src/core/fingerprint/fingerprintPersistenceValidation.js";
-import { fingerprintFixture } from "../../platform/sqlite/fingerprintFixture.js";
+import { fingerprintFixture, historicalAmbiguityFixture, historicalPassageBFixture } from "../../platform/sqlite/fingerprintFixture.js";
 
 type Assert<T extends true> = T;
 type Assignable<T, U> = [T] extends [U] ? true : false;
@@ -107,6 +113,229 @@ describe("ordinary modern Resolution isolation", () => {
     const resolved = ordinaryResolution();
     expect(validateFingerprintRevisionDraft(ordinaryDraft(resolved)).steps[0].resolutions[0])
       .toEqual(resolved);
+  });
+
+  describe("D2 historical class eligibility and exact record authorization", () => {
+    it("supports the shared shape across actual field enums without authorizing their records", () => {
+      const { command, draft } = historicalPassageBFixture();
+      for (const fieldCode of RESOLUTION_FIELDS) {
+        const resolved = { ...command.resolution, fieldCode };
+        expect(validateHistoricalSingleAlternativeAmbiguityCompatibilityClass(resolved, draft.steps[0].actionObservation))
+          .toEqual(resolved);
+        if (fieldCode !== "ACTION") expectValidationFailure(() =>
+          prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({ ...command, resolution: resolved }, draft),
+        );
+      }
+      expectValidationFailure(() => validateHistoricalSingleAlternativeAmbiguityCompatibilityClass({
+        ...command.resolution, fieldCode: "RELATION_OR_ORDERING",
+      }, draft.steps[0].actionObservation));
+    });
+
+    it("authorizes B1 only with the exact MY SOURCE, never the arbitration summary", async () => {
+      const { command, draft, prepared } = historicalPassageBFixture();
+      const bytes = await readFile(new URL(
+        "../../../docs/contracts/fp-mvp-02b/FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md", import.meta.url,
+      ));
+      expect(createHash("sha256").update(bytes).digest("hex"))
+        .toBe("d830beee7bef6ee198f0ebace59e6dc9f84ab0fc575ac3c9a9e85584366a9834");
+      const b1 = bytes.toString("utf8").split(" Step B2")[0];
+      const action = b1.split("\nAction\n")[1].split("\nTarget Role\n")[0].split(/\r?\n/u);
+      for (const [label, field] of [
+        ["reason", "reason"], ["textualAnchor", "textualAnchor"],
+        ["informationLostByAbstraction", "informationLost"], ["addedPremise", "addedPremise"],
+        ["forcedFitWarning", "forcedFitWarning"],
+      ] as const) expect(action).toContain(`- ${label}: ${command.resolution[field]}`);
+      expect(b1.split(/\r?\n/u)).toContain(`- Action observation: ${draft.steps[0].actionObservation}`);
+      expect(b1.split(/\r?\n/u)).toContain(`- Uncertainty: ${draft.steps[0].uncertainty}`);
+      for (const [label, field] of [
+        ["Actor observation", "actorObservation"], ["Target observation", "targetObservation"],
+        ["Resulting-state observation", "resultingStateObservation"],
+        ["Relation/order observation", "relationOrderObservation"],
+      ] as const) expect(b1.split(/\r?\n/u)).toContain(`- ${label}: ${draft.steps[0][field]}`);
+      expect(b1).toContain(`Source Range: ${draft.steps[0].sourceRange}\n`);
+      expect(b1).toContain(`Source Summary: ${draft.steps[0].sourceSummary} Structural Observation`);
+      expect(validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, draft)).toEqual(draft);
+      expectValidationFailure(() => prepareHistoricalAmbiguityCompatibilityWrite(command));
+      const historical = draft.steps[0].resolutions[0];
+      if (!isHistoricalAmbiguityCompatibilityResolution(historical)) throw new Error("Expected the explicit B1 variant.");
+      const { source, historicalOutcome, historicalSelectedConcept, historicalAlternatives, kind,
+        compatibilityClassification, ...fields } = historical;
+      expectValidationFailure(() => validateFingerprintRevisionDraft({
+        ...draft, steps: [{ ...draft.steps[0], resolutions: [{
+          ...fields, resolutionOutcome: historicalOutcome, selectedConceptCode: null, alternatives: historicalAlternatives,
+        }] }],
+      }));
+    });
+
+    it("preserves the unchanged accepted A package through both preparation APIs", async () => {
+      const bytes = await readFile(new URL(
+        "../../../docs/contracts/fp-mvp-02a/passage-a-import-preparation/my.prepared.json", import.meta.url,
+      ));
+      const wrapper: unknown = JSON.parse(bytes.toString("utf8"));
+      if (typeof wrapper !== "object" || wrapper === null || !("draft" in wrapper) || !("compatibilityCommand" in wrapper)) {
+        throw new Error("Expected the preserved A preparation wrapper.");
+      }
+      const legacy = prepareHistoricalAmbiguityCompatibilityWrite(wrapper.compatibilityCommand);
+      const generalized = prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite(wrapper.compatibilityCommand, wrapper.draft);
+      expect(validateHistoricalAmbiguityCompatibilityWriteDraft(legacy, wrapper.draft)).toEqual(wrapper.draft);
+      expect(validateHistoricalAmbiguityCompatibilityWriteDraft(generalized, wrapper.draft)).toEqual(wrapper.draft);
+      expect(validateFingerprintPersistenceDraft(wrapper.draft)).toEqual(wrapper.draft);
+      expectValidationFailure(() => validateFingerprintRevisionDraft(wrapper.draft));
+    });
+
+    it.each([
+      { historicalSelectedConcept: "ACT_ATTACK" }, { historicalAlternatives: [] },
+      { historicalAlternatives: ["ACT_ATTACK", "ACT_RESIST"] }, { historicalAlternatives: [""] },
+      { reason: "" }, { reason: " \t\n" }, { reason: "changed" }, { historicalOutcome: "EXISTING_CONCEPT" },
+      { historicalOutcome: "NEW_CONCEPT_PROPOSAL", proposal: fingerprintFixture().steps[2].resolutions[0].proposal },
+      { textualAnchor: "vv.1-2;v.11" }, { informationLost: "changed" },
+      { addedPremise: "NO" }, { forcedFitWarning: "NO" }, { fieldCode: "TARGET_ROLE" },
+      { historicalAlternatives: ["ACT_RESIST"] }, { compatibilityClassification: "OTHER" },
+      { historicalImport: true }, { selectedConceptCode: "ACT_ATTACK" },
+    ])("rejects B1 Resolution/class/source near-miss %j", (change) => {
+      const { command, draft } = historicalPassageBFixture();
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({
+        ...command, resolution: { ...command.resolution, ...change },
+      }, draft));
+    });
+
+    it.each([
+      { historicalContractId: "UNKNOWN" },
+      { historicalContractId: "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT" },
+      { historicalContractId: "FP-MVP-02A:MY:C1:ACTION:HISTORICAL_PROTOCOL_CONTEXT" },
+      { historicalContractId: "FP-MVP-02A:MY:D1:ACTION:HISTORICAL_PROTOCOL_CONTEXT" },
+      { historicalContractId: undefined }, { sourceEvidenceId: "ARBITRATION" },
+      { analyst: "GROK" }, { methodCode: "METHOD_A" }, { experimentId: "FP-MVP-02B" },
+      { sourceHash: "d830beee7bef6ee198f0ebace59e6dc9f84ab0fc575ac3c9a9e85584366a9834" },
+      { approved: true }, { registry: { analyst: "MY", fieldCode: "ACTION", alternative: "ACT_ATTACK" } },
+    ])("rejects unapproved/copied/caller-declared provenance %j", (change) => {
+      const { command, draft } = historicalPassageBFixture();
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({
+        ...command, source: { ...command.source, ...change },
+      }, draft));
+    });
+
+    it.each([
+      { bookCode: "Luke" }, { startChapter: 23 }, { startVerse: 2 }, { endChapter: 25 }, { endVerse: 21 },
+    ])("rejects wrong B Passage coordinate %j", (change) => {
+      const { command, draft } = historicalPassageBFixture();
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({
+        ...command, source: { ...command.source, passage: { ...command.source.passage, ...change } },
+      }, draft));
+    });
+
+    it.each([
+      { stepLabel: "B2" }, { stepOrder: 2 }, { sourceRange: "1 Samuel 24:1-3" },
+      { stepId: "step:another" }, { artifactKey: "another" }, { revisionNumber: 2 },
+      { parentRevisionId: "revision:prior" }, { supersedesRevisionId: "revision:prior" },
+    ])("rejects wrong B binding %j", (change) => {
+      const { command, draft } = historicalPassageBFixture();
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({
+        ...command, binding: { ...command.binding, ...change },
+      }, draft));
+    });
+
+    it.each([
+      "sourceSummary", "actorObservation", "actionObservation", "targetObservation",
+      "resultingStateObservation", "relationOrderObservation", "uncertainty",
+      "multiActionPressure", "multiParticipantPressure", "granularityPressure",
+    ])("rejects changed/absent B source-bound Step evidence: %s", (field) => {
+      const { command, draft } = historicalPassageBFixture();
+      Reflect.set(draft.steps[0], field, field.endsWith("Pressure") ? !Reflect.get(draft.steps[0], field) : "");
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite(command, draft));
+      if (field === "actionObservation") expectValidationFailure(() =>
+        validateHistoricalSingleAlternativeAmbiguityCompatibilityClass(command.resolution, draft.steps[0].actionObservation),
+      );
+    });
+
+    it.each(["generatorIdentity", "generatorType", "methodCode", "parentRevisionId", "supersedesRevisionId"])(
+      "rejects wrong historical draft provenance/lineage: %s", (field) => {
+        const { command, draft } = historicalPassageBFixture();
+        Reflect.set(draft, field, field === "generatorType" ? "SYSTEM" : "changed");
+        expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite(command, draft));
+      },
+    );
+
+    it("cannot exchange A/B approvals or receipts even with the same opaque Artifact key", () => {
+      const a = historicalAmbiguityFixture();
+      const b = historicalPassageBFixture();
+      const sameKeyB = {
+        ...b.draft, artifactKey: a.draft.artifactKey,
+      };
+      expectValidationFailure(() => validateHistoricalAmbiguityCompatibilityWriteDraft(a.prepared, b.draft));
+      expectValidationFailure(() => validateHistoricalAmbiguityCompatibilityWriteDraft(b.prepared, a.draft));
+      expectValidationFailure(() => validateHistoricalAmbiguityCompatibilityWriteDraft(a.prepared, sameKeyB));
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({
+        ...a.command, source: b.command.source,
+      }, a.draft));
+      expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite({
+        ...b.command, source: a.command.source,
+      }, b.draft));
+    });
+
+    it("binds the legacy A receipt on first validated use and then rejects unrelated mutation", () => {
+      const { prepared, draft } = historicalAmbiguityFixture();
+      expect(validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, draft)).toEqual(draft);
+      expectValidationFailure(() => validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, {
+        ...draft, witness: { ...draft.witness, workCode: "another" },
+      }));
+    });
+
+    it.each(["targetObservation", "actorObservation", "uncertainty", "generatorIdentity"])(
+      "rejects source-bound A near-misses through shared record validation: %s", (field) => {
+        const { command, draft } = historicalAmbiguityFixture();
+        if (field === "generatorIdentity") Reflect.set(draft, field, "GROK");
+        else Reflect.set(draft.steps[5], field, "changed");
+        expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite(command, draft));
+      },
+    );
+
+    it("deep freezes new receipts and rejects every copied/serialized authority shape", () => {
+      const { prepared } = historicalPassageBFixture();
+      expect(prepared.scope).toBe("HISTORICAL_SINGLE_ALTERNATIVE_AMBIGUITY_ONLY");
+      for (const value of [
+        prepared, prepared.command, prepared.command.source, prepared.command.source.passage,
+        prepared.command.binding, prepared.command.resolution, prepared.command.resolution.historicalAlternatives,
+      ]) expect(Object.isFrozen(value)).toBe(true);
+      for (const copy of [
+        { ...prepared }, JSON.parse(JSON.stringify(prepared)), Object.assign({}, prepared),
+        Object.freeze({ ...prepared }), new Proxy(prepared, {}),
+        Object.create(Object.getPrototypeOf(prepared), Object.getOwnPropertyDescriptors(prepared)),
+      ]) expectValidationFailure(() => verifyPreparedHistoricalAmbiguityCompatibilityWrite(copy));
+    });
+
+    it.each(["witness", "vocabulary", "createdAt", "extension", "resolutionId"])(
+      "rejects mutation of the complete bound draft: %s", (field) => {
+        const { prepared, draft } = historicalPassageBFixture();
+        if (field === "witness") Reflect.set(draft.witness, "workCode", "OTHER");
+        else if (field === "vocabulary") Reflect.set(draft.vocabulary, "definition", { changed: true });
+        else if (field === "extension") Reflect.set(draft.steps[0], "extension", { changed: true });
+        else if (field === "resolutionId") Reflect.set(draft.steps[0].resolutions[0], "resolutionId", "resolution:other");
+        else Reflect.set(draft, "createdAt", "other");
+        expectValidationFailure(() => validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, draft));
+      },
+    );
+
+    it("isolates new authority from mutable input and keeps ordinary multi-alternative handling", () => {
+      const { command, prepared, draft } = historicalPassageBFixture();
+      Reflect.set(command.resolution, "reason", "changed");
+      expect(validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, draft)).toEqual(draft);
+      const ordinary = ordinaryResolution({
+        fieldCode: "ACTION", alternatives: ["ACT_ATTACK", "ACT_RESIST"],
+      });
+      expect(validateFingerprintRevisionDraft(ordinaryDraft(ordinary)).steps[0].resolutions[0]).toEqual(ordinary);
+    });
+
+    it("does not rescue unrelated invalid records or a second privileged field", () => {
+      const { command, draft } = historicalPassageBFixture();
+      const other = fingerprintFixture();
+      for (const resolutions of [
+        [draft.steps[0].resolutions[0], { ...other.steps[0].resolutions[0], fieldCode: "TARGET_ROLE", selectedConceptCode: null }],
+        [draft.steps[0].resolutions[0], { ...draft.steps[0].resolutions[0], resolutionId: "resolution:extra", fieldCode: "TARGET_ROLE" }],
+      ]) expectValidationFailure(() => prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite(command, {
+        ...draft, steps: [{ ...draft.steps[0], resolutions }],
+      }));
+    });
   });
 
   it.each([

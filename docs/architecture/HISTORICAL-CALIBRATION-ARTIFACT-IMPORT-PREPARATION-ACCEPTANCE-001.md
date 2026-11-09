@@ -54,6 +54,16 @@ proposal preservation and FP02A-PREP-AUD-001's validated comparison rule.
 The definition/authorization statements below retain the adoption-gate history;
 they do not supersede this later result or authorize production import.
 
+Current D2 capability (not an import-preparation execution):
+[Historical single-alternative ambiguity compatibility D2](FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md)
+implements reusable class validation plus explicit private A MY S06 TARGET_ROLE
+and B MY B1 ACTION approval. D1 remains historical first-case provenance;
+ordinary validation, accepted A evidence/acceptance, and schema version 2 remain
+unchanged. Status: PENDING INDEPENDENT IMPLEMENTATION REVIEW. Passage B preparation
+remains PAUSED until independent implementation acceptance; no B preparation
+directory, prepared wrapper, historical import or production write is created
+by this capability gate. C/D authorization remains NONE.
+
 ============================================================
 1. PURPOSE
 ============================================================

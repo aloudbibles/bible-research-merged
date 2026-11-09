@@ -312,7 +312,7 @@ function revisionDraft<T extends FingerprintPersistenceResolution>(
   });
 }
 
-const MY_S06_TARGET_ROLE_SOURCE = Object.freeze({
+const APPROVED_HISTORICAL_AMBIGUITIES = Object.freeze([Object.freeze({
   experimentId: "FP-MVP-02A",
   historicalContractId: "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT",
   sourceEvidenceId: "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE",
@@ -324,6 +324,21 @@ const MY_S06_TARGET_ROLE_SOURCE = Object.freeze({
   stepLabel: "S06",
   stepOrder: 6,
   sourceRange: "Luke 15:28",
+  fieldCode: "TARGET_ROLE",
+  compatibilityClassification: "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY",
+  legacyCommand: true,
+  authorityReference: "docs/contracts/fp-mvp-02a/passage-a-import-preparation/my.source-preservation.json",
+  generatorIdentity: "MY",
+  draftEvidence: Object.freeze({
+    sourceSummary: "The older son becomes angry and refuses to enter; the father comes out and urges him.",
+    actorObservation: "The older son refuses participation while the father comes toward him and urges him.",
+    actionObservation: "The older son refuses to go in; the father responds by coming out and appealing to him.",
+    targetObservation: "The refusal concerns participation in the household celebration; the father's appeal is directed toward the older son.",
+    resultingStateObservation: "Explicit disagreement exists between the older son's refusal and his father's attempt to bring him in.",
+    relationOrderObservation: "THEN; the refusal responds to what the older son has learned.",
+    uncertainty: "The father's appeal is explicit, but the supplied Action vocabulary has no precise Concept for urging or entreating.",
+    multiActionPressure: true, multiParticipantPressure: true, granularityPressure: false,
+  }),
   alternative: "ROLE_CHILD",
   reason: "The father's urging targets the older son, while the older son's refusal principally concerns entering/participating rather than acting upon a participant.",
   // No Resolution-level textualAnchor is recorded; the Step's sourceRange is retained separately.
@@ -331,9 +346,48 @@ const MY_S06_TARGET_ROLE_SOURCE = Object.freeze({
   informationLost: "The difference between refusing participation and being the recipient of the father's appeal.",
   addedPremise: "NONE",
   forcedFitWarning: "NO",
-} as const);
+} as const), Object.freeze({
+  experimentId: "FP-MVP-02A",
+  historicalContractId: "FP-MVP-02A:MY:B1:ACTION:HISTORICAL_PROTOCOL_CONTEXT",
+  sourceEvidenceId: "FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE",
+  analyst: "MY",
+  methodCode: "METHOD_B",
+  passage: Object.freeze({
+    bookCode: "1Sam", startChapter: 24, startVerse: 1, endChapter: 24, endVerse: 22,
+  }),
+  stepLabel: "B1",
+  stepOrder: 1,
+  sourceRange: "1 Samuel 24:1–3",
+  fieldCode: "ACTION",
+  compatibilityClassification: "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY",
+  legacyCommand: false,
+  authorityReference: "docs/contracts/fp-mvp-02b/FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md:18-47",
+  generatorIdentity: "MY / M365 Copilot",
+  draftEvidence: Object.freeze({
+    sourceSummary: "扫罗获知大卫所在，带领三千人寻找大卫；大卫及跟随者藏在洞中，而扫罗进入该洞。",
+    actorObservation: "扫罗及其所带领的人。",
+    actionObservation: "扫罗主动追寻大卫；这一追寻使双方进入直接空间接近。",
+    targetObservation: "大卫和跟随他的人。",
+    resultingStateObservation: "原有敌对关系持续，同时双方进入一个扫罗并不知情的近距离情境。",
+    relationOrderObservation: "Passage opening condition。",
+    uncertainty: "单看“寻索”并不需要抽象成实际攻击行为，但后文大卫明确说扫罗“猎取我的命”，因此敌对追寻是文本内部支持的。此 Step 不宣称攻击已经实际发生。",
+    multiActionPressure: true, multiParticipantPressure: true, granularityPressure: false,
+  }),
+  alternative: "ACT_ATTACK",
+  reason: "敌对追寻非常明确，但把寻找/追猎直接归为实际 ACT_ATTACK 会压平追捕与具体攻击行为之间的差别。",
+  textualAnchor: "vv.1–2；v.11。",
+  informationLost: "pursuit/search-for-harm 与 completed/attempted attack 的区别。",
+  addedPremise: "YES if resolved as ACT_ATTACK",
+  forcedFitWarning: "YES, if ACT_ATTACK were forced",
+} as const)]);
 
-export function validateHistoricalAmbiguityCompatibilityResolution(
+function approvedHistoricalAmbiguity(id: unknown) {
+  const approved = APPROVED_HISTORICAL_AMBIGUITIES.find((entry) => entry.historicalContractId === id);
+  if (!approved) invalid("Unknown historical compatibility approval identifier.");
+  return approved;
+}
+
+export function validateHistoricalSingleAlternativeAmbiguityCompatibilityResolution(
   value: unknown,
 ): HistoricalAmbiguityCompatibilityResolution {
   const r = object(value, [
@@ -352,7 +406,7 @@ export function validateHistoricalAmbiguityCompatibilityResolution(
       "compatibilityClassification",
     ),
     resolutionId: durableId(r.resolutionId, "resolution"),
-    fieldCode: choice(r.fieldCode, ["TARGET_ROLE"], "fieldCode"),
+    fieldCode: choice(r.fieldCode, RESOLUTION_FIELDS, "fieldCode"),
     historicalOutcome: choice(r.historicalOutcome, ["AMBIGUOUS"], "historicalOutcome"),
     historicalSelectedConcept: choice(r.historicalSelectedConcept, ["NONE"], "historicalSelectedConcept"),
     historicalAlternatives,
@@ -365,7 +419,10 @@ export function validateHistoricalAmbiguityCompatibilityResolution(
   });
 }
 
-function sourceEquivalent<T extends string | number | null>(
+export const validateHistoricalAmbiguityCompatibilityResolution =
+  validateHistoricalSingleAlternativeAmbiguityCompatibilityResolution;
+
+function sourceEquivalent<T extends string | number | boolean | null>(
   value: unknown, expected: T, field: string,
 ): T {
   if (value !== expected) invalid(`Historical source mismatch: ${field}.`);
@@ -379,7 +436,9 @@ function validateHistoricalAmbiguitySource(
     "experimentId", "historicalContractId", "sourceEvidenceId", "analyst", "methodCode", "passage",
   ]);
   const p = object(r.passage, ["bookCode", "startChapter", "startVerse", "endChapter", "endVerse"]);
-  const expected = MY_S06_TARGET_ROLE_SOURCE;
+  const expected = approvedHistoricalAmbiguity(r.historicalContractId);
+  sourceEquivalent(resolved.fieldCode, expected.fieldCode, "fieldCode");
+  sourceEquivalent(resolved.compatibilityClassification, expected.compatibilityClassification, "compatibilityClassification");
   sourceEquivalent(resolved.historicalAlternatives[0], expected.alternative, "historicalAlternatives");
   for (const field of [
     "reason", "textualAnchor", "informationLost", "addedPremise", "forcedFitWarning",
@@ -412,7 +471,7 @@ export function validateHistoricalAmbiguityCompatibilityCommand(
     "artifactKey", "revisionNumber", "parentRevisionId", "supersedesRevisionId",
     "stepId", "stepLabel", "stepOrder", "sourceRange",
   ]);
-  const expected = MY_S06_TARGET_ROLE_SOURCE;
+  const expected = approvedHistoricalAmbiguity(source.historicalContractId);
   return Object.freeze({
     source,
     binding: Object.freeze({
@@ -429,7 +488,7 @@ export function validateHistoricalAmbiguityCompatibilityCommand(
   });
 }
 
-const preparedHistoricalAmbiguityWrites = new WeakSet<object>();
+const preparedHistoricalAmbiguityWrites = new WeakMap<object, string | null>();
 
 function isPreparedHistoricalAmbiguityWrite(
   value: unknown,
@@ -448,8 +507,22 @@ export function prepareHistoricalAmbiguityCompatibilityWrite(
   value: unknown,
 ): PreparedHistoricalAmbiguityCompatibilityWrite {
   const command = validateHistoricalAmbiguityCompatibilityCommand(value);
+  if (!approvedHistoricalAmbiguity(command.source.historicalContractId).legacyCommand) {
+    invalid("This record requires draft-bound historical single-alternative ambiguity preparation.");
+  }
   const prepared = Object.freeze({ scope: "MY_S06_TARGET_ROLE_ONLY", command });
-  preparedHistoricalAmbiguityWrites.add(prepared);
+  preparedHistoricalAmbiguityWrites.set(prepared, null);
+  return verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared);
+}
+
+export function prepareHistoricalSingleAlternativeAmbiguityCompatibilityWrite(
+  value: unknown, input: unknown,
+): PreparedHistoricalAmbiguityCompatibilityWrite {
+  const command = validateHistoricalAmbiguityCompatibilityCommand(value);
+  const draft = validateFingerprintPersistenceDraft(input);
+  matchHistoricalCommand(command, draft);
+  const prepared = Object.freeze({ scope: "HISTORICAL_SINGLE_ALTERNATIVE_AMBIGUITY_ONLY", command });
+  preparedHistoricalAmbiguityWrites.set(prepared, canonicalFingerprintJson(draft));
   return verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared);
 }
 
@@ -484,7 +557,7 @@ function historicalCommandForDraft(
   for (const step of draft.steps) {
     for (const resolved of step.resolutions) {
       if (!isHistoricalAmbiguityCompatibilityResolution(resolved)) continue;
-      if (command) invalid("Only the single MY S06 Target Role compatibility case is supported.");
+      if (command) invalid("Only one authorized historical compatibility Resolution per initial Revision is supported.");
       const { source, extension: unusedExtension, ...payload } = resolved;
       command = validateHistoricalAmbiguityCompatibilityCommand({
         source,
@@ -496,12 +569,49 @@ function historicalCommandForDraft(
         resolution: payload,
       });
       sourceEquivalent(draft.methodCode, source.methodCode, "draft.methodCode");
+      const approved = approvedHistoricalAmbiguity(source.historicalContractId);
+      sourceEquivalent(draft.generatorType, "AI", "draft.generatorType");
+      sourceEquivalent(draft.generatorIdentity, approved.generatorIdentity, "draft.generatorIdentity");
+      validateHistoricalSingleAlternativeAmbiguityCompatibilityClass(
+        payload, step[HISTORICAL_OBSERVATION_FIELDS[payload.fieldCode]],
+      );
+      for (const field of [
+        "sourceSummary", "actorObservation", "actionObservation", "targetObservation",
+        "resultingStateObservation", "relationOrderObservation", "uncertainty",
+        "multiActionPressure", "multiParticipantPressure", "granularityPressure",
+      ] as const) {
+        sourceEquivalent(step[field], approved.draftEvidence[field], `Step.${field}`);
+      }
       for (const field of ["bookCode", "startChapter", "startVerse", "endChapter", "endVerse"] as const) {
         sourceEquivalent(draft.passage[field], source.passage[field], `draft.passage.${field}`);
       }
     }
   }
   return command;
+}
+
+const HISTORICAL_OBSERVATION_FIELDS = Object.freeze({
+  ACTOR_ROLE: "actorObservation", ACTION: "actionObservation", TARGET_ROLE: "targetObservation",
+  RESULTING_STATE: "resultingStateObservation", ORDERING: "relationOrderObservation",
+  SEMANTIC_RELATION: "relationOrderObservation",
+} as const);
+
+// Shape eligibility is not record authorization.
+export function validateHistoricalSingleAlternativeAmbiguityCompatibilityClass(
+  value: unknown, rawObservation: unknown,
+): HistoricalAmbiguityCompatibilityResolution {
+  const resolved = validateHistoricalSingleAlternativeAmbiguityCompatibilityResolution(value);
+  fingerprintText(rawObservation, "historical raw observation");
+  return resolved;
+}
+
+function matchHistoricalCommand(
+  expected: HistoricalAmbiguityCompatibilityCommand, draft: FingerprintPersistenceDraft,
+): void {
+  const command = historicalCommandForDraft(draft);
+  if (!command || canonicalFingerprintJson(command) !== canonicalFingerprintJson(expected)) {
+    invalid("Prepared historical compatibility receipt does not match the actual draft.");
+  }
 }
 
 // Disk validation establishes representation validity, never prepared-receipt authority.
@@ -516,10 +626,14 @@ export function validateHistoricalAmbiguityCompatibilityWriteDraft(
 ): FingerprintPersistenceDraft {
   const receipt = verifyPreparedHistoricalAmbiguityCompatibilityWrite(prepared);
   const draft = validateFingerprintPersistenceDraft(value);
-  const command = historicalCommandForDraft(draft);
-  if (!command || canonicalFingerprintJson(command) !== canonicalFingerprintJson(receipt.command)) {
-    invalid("Prepared historical compatibility receipt does not match the actual draft.");
+  matchHistoricalCommand(receipt.command, draft);
+  const signature = canonicalFingerprintJson(draft);
+  const bound = preparedHistoricalAmbiguityWrites.get(receipt);
+  if (bound !== null && bound !== signature) {
+    invalid("Prepared historical compatibility receipt does not match the complete bound draft.");
   }
+  // Legacy one-argument preparation binds the complete draft on its first validated use.
+  preparedHistoricalAmbiguityWrites.set(receipt, signature);
   return draft;
 }
 

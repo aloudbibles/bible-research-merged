@@ -63,7 +63,8 @@ PREPARATION at adoption; starting baseline
 Document adoption itself executes no preparation, writes no Passage A/B/C/D data
 to any Fingerprint database, and freezes no artifactKey values. Multi-input
 calibration-assessment persistence remains deferred.
-Historical ambiguity compatibility: IMPLEMENTED, bounded to MY S06 Target Role.
+Historical ambiguity compatibility (D1 first-case implementation): IMPLEMENTED,
+bounded to MY S06 Target Role.
 Implementation commits: Slice 1 =
 `f9e52f2a3314b0db35e58b11bf637b31428e7d20`; Slice 2 =
 `da255a2e7ef13ad5254915378ba731627e4e73c8`.
@@ -73,6 +74,26 @@ at least two alternatives, UNCHANGED. SQLite write/read and controlled
 export/dispose/reopen support are implemented; schema version 2 is UNCHANGED
 by this capability. The preserved Decision is
 `docs/architecture/FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md`.
+D2 class-based historical single-alternative ambiguity compatibility:
+IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION REVIEW, under
+`docs/architecture/FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md`
+and adopted verdict
+ACCEPT_CLASS_BASED_VALIDATION_WITH_EXPLICIT_RECORD_AUTHORIZATION.
+D1 remains unchanged as deliberate record-specific first-case provenance;
+D2 supersedes only its active record-specific expansion boundary.
+A private declarative Core registry authorizes only Passage A MY S06 TARGET_ROLE
+and Passage B MY B1 ACTION. Reusable class shape is not record authorization;
+caller flags, hashes, copied approval objects and unknown records confer none.
+The generalized preparation API binds a runtime-recognized, deeply frozen
+receipt to the complete validated actual draft. The legacy A command-only
+receipt remains supported, binding its complete draft on first validated use;
+it cannot prepare B. Compatibility remains a separate append operation,
+Revision 1 only, null parent/supersedes, one privileged field, and no prior
+Artifact history. Legacy D1 envelopes remain readable without rewriting.
+Ordinary modern validation, SQLite schema/version 2 and frozen evidence remain
+unchanged. C/D authorization: NONE. No production or historical import occurs.
+Passage B preparation remains PAUSED pending independent implementation review.
+This implementation grants no independent acceptance or later work authority.
 Passage A historical field-level preparation: COMPLETE / INDEPENDENTLY REVIEWED;
 independent preparation review: ACCEPT_WITH_NONBLOCKING_FINDINGS.
 Passage A bounded Persistence Acceptance Execution: PASS

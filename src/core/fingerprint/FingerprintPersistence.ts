@@ -146,11 +146,11 @@ export interface FingerprintRevisionDraft {
   readonly steps: readonly PersistedFingerprintStep[];
 }
 
-export interface HistoricalAmbiguityCompatibilityResolution {
+export interface HistoricalSingleAlternativeAmbiguityCompatibilityResolution {
   readonly kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION";
   readonly compatibilityClassification: "HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY";
   readonly resolutionId: string;
-  readonly fieldCode: "TARGET_ROLE";
+  readonly fieldCode: (typeof RESOLUTION_FIELDS)[number];
   readonly historicalOutcome: "AMBIGUOUS";
   readonly historicalSelectedConcept: "NONE";
   readonly historicalAlternatives: readonly [string];
@@ -162,12 +162,12 @@ export interface HistoricalAmbiguityCompatibilityResolution {
   readonly proposal: null;
 }
 
-export interface HistoricalAmbiguityCompatibilityCommand {
+export interface HistoricalSingleAlternativeAmbiguityCompatibilityCommand {
   readonly source: {
     readonly experimentId: "FP-MVP-02A";
-    // An internal context identifier, not an original protocol version or byte identity.
-    readonly historicalContractId: "FP-MVP-02A:MY:S06:TARGET_ROLE:HISTORICAL_PROTOCOL_CONTEXT";
-    readonly sourceEvidenceId: "FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE";
+    // Repository approval lookup key, not an original protocol version or byte identity.
+    readonly historicalContractId: string;
+    readonly sourceEvidenceId: string;
     readonly analyst: "MY";
     readonly methodCode: "METHOD_B";
     readonly passage: Pick<
@@ -180,21 +180,28 @@ export interface HistoricalAmbiguityCompatibilityCommand {
     readonly parentRevisionId: null;
     readonly supersedesRevisionId: null;
     readonly stepId: string;
-    readonly stepLabel: "S06";
-    readonly stepOrder: 6;
-    readonly sourceRange: "Luke 15:28";
+    readonly stepLabel: string;
+    readonly stepOrder: number;
+    readonly sourceRange: string;
   };
-  readonly resolution: HistoricalAmbiguityCompatibilityResolution;
+  readonly resolution: HistoricalSingleAlternativeAmbiguityCompatibilityResolution;
 }
 
 declare const preparedHistoricalAmbiguityWriteBrand: unique symbol;
 
 // A field-scoped preparation receipt, not whole-Artifact readiness or import authorization.
-export interface PreparedHistoricalAmbiguityCompatibilityWrite {
+export interface PreparedHistoricalSingleAlternativeAmbiguityCompatibilityWrite {
   readonly [preparedHistoricalAmbiguityWriteBrand]: true;
-  readonly scope: "MY_S06_TARGET_ROLE_ONLY";
-  readonly command: HistoricalAmbiguityCompatibilityCommand;
+  readonly scope: "MY_S06_TARGET_ROLE_ONLY" | "HISTORICAL_SINGLE_ALTERNATIVE_AMBIGUITY_ONLY";
+  readonly command: HistoricalSingleAlternativeAmbiguityCompatibilityCommand;
 }
+
+export type HistoricalAmbiguityCompatibilityResolution =
+  HistoricalSingleAlternativeAmbiguityCompatibilityResolution;
+export type HistoricalAmbiguityCompatibilityCommand =
+  HistoricalSingleAlternativeAmbiguityCompatibilityCommand;
+export type PreparedHistoricalAmbiguityCompatibilityWrite =
+  PreparedHistoricalSingleAlternativeAmbiguityCompatibilityWrite;
 
 export interface PersistedHistoricalAmbiguityCompatibilityResolution
   extends HistoricalAmbiguityCompatibilityResolution {

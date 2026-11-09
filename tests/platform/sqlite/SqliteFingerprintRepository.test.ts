@@ -15,7 +15,9 @@ import { initializeSqlJs } from "../../../src/platform/sqlite/initializeSqlJs.js
 import {
   FINGERPRINT_SCHEMA_VERSION, SqliteFingerprintRepository,
 } from "../../../src/platform/sqlite/SqliteFingerprintRepository.js";
-import { fingerprintFixture, historicalAmbiguityFixture, FIXTURE_TIME, REVIEW_FIXTURE } from "./fingerprintFixture.js";
+import {
+  fingerprintFixture, historicalAmbiguityFixture, historicalPassageBFixture, FIXTURE_TIME, REVIEW_FIXTURE,
+} from "./fingerprintFixture.js";
 
 let runtime: SqlJsStatic;
 const repositories: SqliteFingerprintRepository[] = [];
@@ -316,9 +318,229 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
     expect(Object.getOwnPropertyNames(Object.getPrototypeOf(repository)).sort()).toEqual([
       "constructor", "resolvePassage", "resolveWitness", "resolveVocabularySnapshot", "resolveArtifact",
       "appendRevision", "loadRevision", "listRevisions", "appendReviewDecision", "listReviewDecisions",
-      "appendHistoricalAmbiguityCompatibilityRevision", "exportDatabase", "dispose",
+      "appendHistoricalAmbiguityCompatibilityRevision",
+      "appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision", "exportDatabase", "dispose",
     ].sort());
     expect(Object.keys(repository)).toEqual([]);
+  });
+
+  describe("D2 Passage B single-alternative historical compatibility", () => {
+    it("preserves exact B1 relational diagnostics and complete export/reopen equality", async () => {
+      const fixture = historicalPassageBFixture("b-relational");
+      const repository = await open();
+      const before = structuredClone(fixture.draft);
+      const stored = await repository.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+        fixture.prepared, fixture.draft,
+      );
+      expect(stored.revision.revisionNumber).toBe(1);
+      expect(stored.revision.parentRevisionId).toBeNull();
+      expect(stored.revision.supersedesRevisionId).toBeNull();
+      expect(fixture.draft).toEqual(before);
+      const bytes = await repository.exportDatabase();
+      await inspect(repository, (db) => {
+        expect(db.exec(`SELECT field_code, resolution_outcome, selected_concept_code, reason, textual_anchor,
+          information_lost, added_premise, forced_fit_warning FROM concept_resolution`)[0].values).toEqual([[
+          "ACTION", "AMBIGUOUS", null, fixture.command.resolution.reason, fixture.command.resolution.textualAnchor,
+          fixture.command.resolution.informationLost, fixture.command.resolution.addedPremise,
+          fixture.command.resolution.forcedFitWarning,
+        ]]);
+        expect(db.exec("SELECT alternative_order, concept_code FROM concept_resolution_alternative ORDER BY alternative_order")[0].values)
+          .toEqual([[1, "ACT_ATTACK"]]);
+        expect(db.exec("SELECT * FROM concept_proposal")).toEqual([]);
+        expect(db.exec("PRAGMA user_version")[0].values).toEqual([[2]]);
+        const envelope = db.exec("SELECT extension_json FROM concept_resolution")[0].values[0][0];
+        expect(JSON.parse(String(envelope))).toEqual({
+          kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE", resolution: stored.revision.steps[0].resolutions[0],
+        });
+        const snapshot = JSON.parse(String(db.exec("SELECT raw_artifact_json FROM fingerprint_revision")[0].values[0][0]));
+        expect(snapshot.suppliedArtifact.artifactKey).toBe(fixture.draft.artifactKey);
+        expect(snapshot.revision.steps[0].resolutions[0]).toEqual(stored.revision.steps[0].resolutions[0]);
+      });
+      expect(await repository.loadRevision(stored.revision.revisionId)).toEqual(stored);
+      await repository.dispose();
+      const reopened = await open(bytes);
+      expect(await reopened.loadRevision(stored.revision.revisionId)).toEqual(stored);
+      expect(await reopened.listRevisions(stored.revision.artifact.artifactId)).toEqual([stored.revision]);
+      await reopened.dispose();
+    });
+
+    it("keeps GROK B1 and MY multi-alternative/proposed records on the ordinary port", async () => {
+      const b = historicalPassageBFixture("b-ordinary");
+      const ordinary = fingerprintFixture("b-ordinary");
+      const repository = await open();
+      const draft = {
+        ...b.draft, artifactKey: "ordinary-grok-and-my-regression",
+        generatorIdentity: "GROK", generatorType: "SYSTEM" as const,
+        steps: [{
+          ...b.draft.steps[0], resolutions: [
+            { ...ordinary.steps[0].resolutions[0], fieldCode: "ACTION" as const, selectedConceptCode: "ACT_ATTACK" },
+            { ...ordinary.steps[0].resolutions[1], fieldCode: "RESULTING_STATE" as const,
+              alternatives: ["STATE_CONFLICT", "STATE_RECONCILED", "STATE_PEACE"] },
+            { ...ordinary.steps[2].resolutions[0], fieldCode: "SEMANTIC_RELATION" as const },
+          ],
+        }],
+      };
+      const stored = await repository.appendRevision(draft);
+      expect(stored.revision.steps[0].resolutions).toEqual(draft.steps[0].resolutions);
+      expect(stored.revision.steps[0].resolutions[1]).toMatchObject({
+        resolutionOutcome: "AMBIGUOUS", selectedConceptCode: null,
+        alternatives: ["STATE_CONFLICT", "STATE_RECONCILED", "STATE_PEACE"],
+      });
+      expect(await repository.loadRevision(stored.revision.revisionId)).toEqual(stored);
+      expect(stored.revision.vocabulary).toMatchObject(b.draft.vocabulary);
+      await repository.dispose();
+    });
+
+    it("retains ACT_REQUEST and ACT_PROMISE as proposals, not Active Seed concepts", async () => {
+      const fixture = historicalPassageBFixture("b-proposals");
+      const ordinary = fingerprintFixture("b-proposals");
+      const template = ordinary.steps[2].resolutions[0];
+      if (!template.proposal) throw new Error("Expected the synthetic proposal scaffold.");
+      const proposal = template.proposal;
+      const repository = await open();
+      const definition = structuredClone(fixture.draft.vocabulary.definition);
+      const draft = {
+        ...fixture.draft, artifactKey: "test-only-b-proposals",
+        steps: ["ACT_REQUEST", "ACT_PROMISE"].map((code, index) => ({
+          ...ordinary.steps[index], stepId: `step:b-proposal:${index}`, stepLabel: `B${index + 4}`,
+          stepOrder: index + 1, resolutions: [{
+            ...template, fieldCode: "ACTION" as const, resolutionId: `resolution:b-proposal:${index}`,
+            proposal: {
+              ...proposal, proposalId: `proposal:b:${index}`, fieldDomain: "ACTION",
+              proposedCanonicalCode: code, proposalStatus: "PROPOSED" as const,
+            },
+          }],
+        })),
+      };
+      const stored = await repository.appendRevision(draft);
+      expect(stored.revision.vocabulary.definition).toEqual(definition);
+      expect(await repository.loadRevision(stored.revision.revisionId)).toEqual(stored);
+      await inspect(repository, (db) => {
+        expect(db.exec("SELECT proposed_canonical_code, proposal_status FROM concept_proposal ORDER BY proposal_id")[0].values)
+          .toEqual([["ACT_REQUEST", "PROPOSED"], ["ACT_PROMISE", "PROPOSED"]]);
+      });
+      await repository.dispose();
+    });
+
+    it("rejects a used Artifact, non-initial lineage, or receipts replayed across Artifacts", async () => {
+      const fixture = historicalPassageBFixture("b-initial");
+      const repository = await open();
+      const stored = await repository.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+        fixture.prepared, fixture.draft,
+      );
+      const committed = await repository.exportDatabase();
+      await expect(repository.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+        fixture.prepared, fixture.draft,
+      )).rejects.toMatchObject({ kind: "conflict" });
+      for (const change of [
+        { parentRevisionId: stored.revision.revisionId }, { supersedesRevisionId: stored.revision.revisionId },
+        { artifactKey: "another-artifact" }, { generatorIdentity: "GROK" },
+      ]) await expect(repository.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+        fixture.prepared, { ...fixture.draft, ...change },
+      )).rejects.toMatchObject({ kind: "validation" });
+      expect(await repository.exportDatabase()).toEqual(committed);
+      await repository.dispose();
+    });
+
+    it("rolls back every B compatibility row on a relational insertion failure", async () => {
+      const fixture = historicalPassageBFixture("b-rollback");
+      const empty = await open();
+      const bytes = await altered(empty, `CREATE TRIGGER fail_b_alternative BEFORE INSERT ON concept_resolution_alternative
+        BEGIN SELECT RAISE(ABORT, 'controlled B alternative failure'); END`);
+      await empty.dispose();
+      const repository = await open(bytes);
+      await expect(repository.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+        fixture.prepared, fixture.draft,
+      )).rejects.toMatchObject({ kind: "transaction" });
+      await inspect(repository, (db) => {
+        for (const count of Object.values(counts(db))) expect(count).toBe(0);
+      });
+      await repository.dispose();
+    });
+
+    it.each([
+      "source", "observation", "diagnostics", "envelope", "snapshot", "suppliedArtifact", "unmarked", "selection", "alternatives",
+    ])("fails closed on B corruption: %s", async (kind) => {
+      const fixture = historicalPassageBFixture(`b-corruption-${kind}`);
+      const repository = await open();
+      const stored = await repository.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+        fixture.prepared, fixture.draft,
+      );
+      const corrupted = await inspect(repository, (db) => {
+        const snapshot = JSON.parse(stored.rawArtifactJson);
+        const payload = snapshot.revision.steps[0].resolutions[0];
+        let updateSnapshot = false;
+        if (kind === "source") {
+          payload.source.historicalContractId = "UNAPPROVED";
+          db.run("UPDATE concept_resolution SET extension_json = ?", [canonicalFingerprintJson({
+            kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE", resolution: payload,
+          })]);
+          updateSnapshot = true;
+        } else if (kind === "observation") {
+          snapshot.revision.steps[0].actionObservation = "changed observation";
+          db.run("UPDATE fingerprint_step SET action_observation = 'changed observation'");
+          updateSnapshot = true;
+        } else if (kind === "diagnostics") {
+          payload.reason = "substituted arbitration reason";
+          db.run("UPDATE concept_resolution SET reason = ?, extension_json = ?", [
+            payload.reason, canonicalFingerprintJson({ kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE", resolution: payload }),
+          ]);
+          updateSnapshot = true;
+        } else if (kind === "envelope") {
+          db.run("UPDATE concept_resolution SET extension_json = '{}'");
+        } else if (kind === "snapshot") {
+          payload.historicalAlternatives = ["ACT_RESIST"];
+          updateSnapshot = true;
+        } else if (kind === "suppliedArtifact") {
+          snapshot.suppliedArtifact.artifactKey = "another";
+          updateSnapshot = true;
+        } else if (kind === "unmarked") {
+          const { kind: discriminator, compatibilityClassification, source, historicalOutcome,
+            historicalSelectedConcept, historicalAlternatives, ...resolution } = payload;
+          snapshot.revision.steps[0].resolutions[0] = {
+            ...resolution, resolutionOutcome: historicalOutcome, selectedConceptCode: null,
+            alternatives: historicalAlternatives, extension: null,
+          };
+          db.run("UPDATE concept_resolution SET extension_json = '{}'");
+          updateSnapshot = true;
+        } else if (kind === "selection") {
+          db.run("PRAGMA ignore_check_constraints = ON");
+          db.run("UPDATE concept_resolution SET selected_concept_code = 'ACT_ATTACK'");
+        } else {
+          db.run("UPDATE concept_resolution_alternative SET concept_code = 'ACT_RESIST'");
+        }
+        if (updateSnapshot) {
+          const json = canonicalFingerprintJson(snapshot);
+          db.run("UPDATE fingerprint_revision SET raw_artifact_json = ?, content_hash = ?", [
+            json, createHash("sha256").update(json).digest("hex"),
+          ]);
+        }
+        return db.export();
+      });
+      if (kind === "selection") await expect(open(corrupted)).rejects.toMatchObject({ kind: "corrupt-data" });
+      else {
+        const reopened = await open(corrupted);
+        await expect(reopened.loadRevision(stored.revision.revisionId)).rejects.toMatchObject({ kind: "corrupt-data" });
+      }
+    });
+
+    it("retains the D1 A envelope/discriminator without read-time byte rewriting", async () => {
+      const fixture = historicalAmbiguityFixture("d1-read");
+      const repository = await open();
+      const stored = await repository.appendHistoricalAmbiguityCompatibilityRevision(fixture.prepared, fixture.draft);
+      const before = await repository.exportDatabase();
+      await repository.dispose();
+      const reopened = await open(before);
+      expect(await reopened.loadRevision(stored.revision.revisionId)).toEqual(stored);
+      const after = await reopened.exportDatabase();
+      await inspect(reopened, (db) => {
+        expect(JSON.parse(String(db.exec(`SELECT extension_json FROM concept_resolution
+          WHERE resolution_id = '${fixture.command.resolution.resolutionId}'`)[0].values[0][0])))
+          .toEqual({ kind: "HISTORICAL_AMBIGUITY_COMPATIBILITY_STORAGE", resolution: stored.revision.steps[5].resolutions[0] });
+      });
+      expect(after).toEqual(before);
+      await reopened.dispose();
+    });
   });
 
   describe("Slice 2 bounded historical ambiguity SQLite symmetry", () => {

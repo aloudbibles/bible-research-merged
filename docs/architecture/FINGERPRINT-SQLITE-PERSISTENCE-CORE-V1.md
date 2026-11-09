@@ -109,8 +109,8 @@ is preserved separately; these implementation facts do not rewrite its status.
 Normal ConceptResolution semantics remain unchanged: ordinary modern `AMBIGUOUS`
 with fewer than two alternatives is invalid. The explicit historical
 compatibility representation is distinct from ordinary ConceptResolution.
-The implemented classification, `HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY`,
-is limited to FP-MVP-02A Passage A / Method B / MY / S06 Target Role: the recovered
+At the D1 first-case checkpoint, `HISTORICAL_AMBIGUOUS_CARDINALITY_COMPATIBILITY`
+was limited to FP-MVP-02A Passage A / Method B / MY / S06 Target Role: the recovered
 historical `AMBIGUOUS`, selected `NONE`, and single `ROLE_CHILD` alternative with
 its retained diagnostics. It is historically valid under its historical
 contract, not valid as ordinary modern-generation `AMBIGUOUS`.
@@ -148,6 +148,20 @@ export/dispose/new-instance reopen. The [current authority/status record](../../
 records the completed acceptance without changing this capability or schema
 version 2. Production historical import and automatic provisioning remain
 NOT AUTHORIZED.
+
+Current D2 capability: IMPLEMENTED / PENDING INDEPENDENT IMPLEMENTATION REVIEW
+under [D2](FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md).
+Shared class eligibility is separate from private declarative record approval:
+only A MY S06 TARGET_ROLE and B MY B1 ACTION are approved. The generalized
+preparation API receives and binds the complete validated draft; the preserved
+A command-only API binds the complete draft on first validated use and rejects B.
+Both use runtime-recognized frozen receipts and the same separate transactional
+compatibility append. Legacy A envelopes remain readable without byte rewriting;
+B reuses that explicit envelope and complete relational/snapshot/suppliedArtifact
+checks. Ordinary modern validation and schema version 2 are unchanged.
+No caller approval registry, automatic fallback, modern exception, C/D authority,
+new schema/migration or import execution is added. B preparation remains paused
+pending independent D2 implementation acceptance.
 
 ## Schema and corruption boundary
 

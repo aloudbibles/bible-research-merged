@@ -388,6 +388,12 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
   async appendHistoricalAmbiguityCompatibilityRevision(
     prepared: PreparedHistoricalAmbiguityCompatibilityWrite, input: FingerprintPersistenceDraft,
   ): Promise<StoredFingerprintRevision> {
+    return this.appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(prepared, input);
+  }
+
+  async appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision(
+    prepared: PreparedHistoricalAmbiguityCompatibilityWrite, input: FingerprintPersistenceDraft,
+  ): Promise<StoredFingerprintRevision> {
     const draft = validateHistoricalAmbiguityCompatibilityWriteDraft(prepared, input);
     const suppliedArtifact = fingerprintJson(input);
     return this.#appendRevision(draft, suppliedArtifact, true);
