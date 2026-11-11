@@ -21,3 +21,6 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+/local-input/fingerprint-provisioning/
+/local-output/fingerprint-provisioning/
