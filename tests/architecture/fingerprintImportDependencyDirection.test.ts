@@ -1,0 +1,27 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const importRoot = resolve(process.cwd(), "src/core/fingerprint/import");
+
+async function sourceFiles(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(entries.map(async (entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) return sourceFiles(path);
+    return entry.isFile() && entry.name.endsWith(".ts") ? [path] : [];
+  }));
+  return nested.flat();
+}
+
+describe("Fingerprint import dependency direction", () => {
+  it("keeps Core parser and validator independent of platform and persistence APIs", async () => {
+    const files = await sourceFiles(importRoot);
+    const contents = await Promise.all(files.map((file) => readFile(file, "utf8")));
+    const forbidden = /from\s+["'](?:node:|(?:[^"']*\/)?(?:fs|path|sqlite|browser|platform)(?:\/[^"']*)?)["']|import\s*\(\s*["'](?:node:|[^"']*(?:sqlite|browser|platform))/u;
+    expect(contents.filter((source) => forbidden.test(source))).toEqual([]);
+    expect(contents.filter((source) =>
+      /\b(?:globalThis\.)?(?:window|document|indexedDB|localStorage|sessionStorage|crypto)\b/u.test(source),
+    )).toEqual([]);
+  });
+});

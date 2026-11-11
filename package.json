@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "fingerprint:prepare": "vite-node scripts/prepare-fingerprint-provisioning.ts",
     "test": "vitest run",
     "check": "npm run build && npm test"
   },
