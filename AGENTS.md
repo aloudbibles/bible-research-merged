@@ -1,5 +1,59 @@
 # Bible Research Workbench
 
+## Separately authorized BRM Prepared SQLite acceptance import V1
+
+The bounded `BRM_FP_PROVISIONING_IMPORT_V1` persistence projection consumes the
+unchanged FP-PROVISIONING-01 Prepared Import bytes, manifest and externally
+hash-verified four-source evidence bundle and supplied three-book CUVS corpus.
+Core `src/core/fingerprint/import/projectPreparedFingerprintImport.ts` performs
+no filesystem or concrete Platform work; hash and clock are injected. It
+projects 117 chapter Artifacts/initial revisions, 485 Steps and 2,425 explicit
+UNRESOLVED_OBSERVATION resolutions using the Prepared artifact keys and one
+shared observation-only vocabulary snapshot. QC/BFC remain provenance, not
+review decisions or usability judgments; no Concepts/proposals are created.
+The approved D12 correction uses only the existing multiActionPressure,
+multiParticipantPressure and granularityPressure booleans. All are false storage
+encodings with NOT_ASSESSED provenance for each dimension, never assessed
+negative findings. Unknown Prepared fields remain nested in provenance.
+
+The concrete SQLite repository adds only `appendInitialRevisionsAtomically`;
+one queued operation/BEGIN IMMEDIATE checks every target before writes, reuses
+the private single-revision insertion logic and validates complete read-back
+before COMMIT. Existing history or conflicting corpus witnesses cause zero
+business writes. The projection classifies identical, partial and corrected
+history as ALREADY_IMPORTED, PARTIAL_TARGET_HISTORY_CONFLICT and
+CORRECTED_IMPORT_REQUIRES_AUTHORIZATION, with no skip/merge/Revision 2.
+The general Core persistence port, ordinary validation semantics and schema
+version 2 remain unchanged; no historical ambiguity compatibility is used.
+
+`npm run fingerprint:validate-sqlite-import` is an ACCEPTANCE VALIDATION TOOL,
+NOT PRODUCTION IMPORTER. Its only database target is the named disposable
+`local-output/fingerprint-provisioning/fp-provisioning-01/sqlite-validation/`
+`FP-PROVISIONING-01-BRM-IMPORT-TEST.sqlite`; existing files fail closed, even
+with `--fresh`. Output-directory links and arbitrary target paths are rejected.
+The tool checks frozen input hashes/counts, a real chapter-39 SQL rollback,
+three zero-write conflict cases, exact relational counts, Prepared/persisted
+semantic equality, and complete saved-file and re-export/new-instance equality.
+Original TXT remains an external hash-bound bundle, not embedded source blobs.
+Only ignored disposable acceptance outputs may be written. Production/app,
+IndexedDB/cloud, UI/overlay, schema/migration, Concept adoption, review import
+and FP-PROVISIONING-02 through 06 remain unauthorized. Implementation and local
+acceptance validation do not confer independent acceptance or later authority.
+At implementation validation time, the required focused suite, full default
+suite, production build and strict affected type-check passed. Exact run counts
+and output hashes remain in ignored validation artifacts.
+The real 117-chapter disposable acceptance returned
+SQLITE_IMPORT_ACCEPTANCE PASS with exact counts, chapter-39 rollback, three
+zero-write conflict cases and both complete reopen comparisons. No automatic
+commit, production/app, IndexedDB or cloud database write was performed.
+The bounded review subsequently hardened exclusive three-file publication,
+typed batch read-back errors and unknown Passage/witness provenance isolation.
+All semantic, rollback and reopen gates precede publication; verified
+temporary bytes are published without overwrites, with the PASS report last.
+Publication failure removes only this attempt's temporary/published files.
+These changes require fresh disposable acceptance; earlier outputs remain
+preserved and do not establish acceptance of the revised implementation.
+
 ## Separately authorized A/B Fingerprint Scripture overlay preview
 
 The bounded read-only presentation preview is enabled only in Vite development

@@ -130,8 +130,10 @@ function initializeSchema(database: Database, runtime: SqlJsStatic): void {
       }
       throw error;
     }
-  } else if (version !== FINGERPRINT_SCHEMA_VERSION || applicationId !== APPLICATION_ID) {
-    throw new FingerprintPersistenceError("schema-initialization", "Unsupported or foreign Fingerprint database.");
+  } else if (applicationId !== APPLICATION_ID) {
+    throw new FingerprintPersistenceError("schema-initialization", "SCHEMA_APPLICATION_ID_MISMATCH: Foreign Fingerprint database.");
+  } else if (version !== FINGERPRINT_SCHEMA_VERSION) {
+    throw new FingerprintPersistenceError("schema-initialization", "SCHEMA_USER_VERSION_MISMATCH: Unsupported Fingerprint database version.");
   }
   const expected = new runtime.Database();
   try {
@@ -155,6 +157,17 @@ export interface SqliteFingerprintRepositoryOptions {
   readonly databaseBytes?: Uint8Array;
   readonly wasmBinary?: Uint8Array;
 }
+
+export type InitialFingerprintBatchResult =
+  | { readonly status: "APPENDED"; readonly revisions: readonly StoredFingerprintRevision[] }
+  | {
+    readonly status: "TARGET_HISTORY_EXISTS";
+    readonly existing: readonly {
+      readonly inputIndex: number;
+      readonly revisions: readonly StoredFingerprintRevision[];
+      readonly witnessConflict: boolean;
+    }[];
+  };
 
 export class SqliteFingerprintRepository implements FingerprintPersistence {
   #pending: Promise<void> = Promise.resolve();
@@ -385,6 +398,96 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     return this.#appendRevision(draft, suppliedArtifact, false);
   }
 
+  async appendInitialRevisionsAtomically(
+    inputs: readonly FingerprintRevisionDraft[],
+  ): Promise<InitialFingerprintBatchResult> {
+    if (!Array.isArray(inputs) || inputs.length === 0) {
+      throw new FingerprintPersistenceError("validation", "Initial batch requires at least one draft.");
+    }
+    const values = inputs.map((input) => ({
+      draft: validateFingerprintRevisionDraft(input), suppliedArtifact: fingerprintJson(input),
+    }));
+    const targets = new Set<string>();
+    const identities = new Set<string>();
+    for (const { draft } of values) {
+      if (draft.parentRevisionId !== null || draft.supersedesRevisionId !== null) {
+        throw new FingerprintPersistenceError("validation", "Initial batch requires null lineage.");
+      }
+      const p = draft.passage;
+      const key = canonicalFingerprintJson([
+        p.bookCode, p.startChapter, p.startVerse, p.endChapter, p.endVerse, draft.artifactKey,
+      ]);
+      if (targets.has(key)) throw new FingerprintPersistenceError("validation", "Duplicate initial batch target.");
+      targets.add(key);
+      for (const id of draft.steps.flatMap((step) => [
+        step.stepId, ...step.resolutions.flatMap((resolution) => [
+          resolution.resolutionId, ...(resolution.proposal ? [resolution.proposal.proposalId] : []),
+        ]),
+      ])) {
+        if (identities.has(id)) throw new FingerprintPersistenceError("validation", "Duplicate initial batch row identity.");
+        identities.add(id);
+      }
+    }
+    return this.#execute(async () => {
+      try {
+        return await this.#transaction(async (): Promise<InitialFingerprintBatchResult> => {
+          const existing: {
+            inputIndex: number; revisions: readonly StoredFingerprintRevision[]; witnessConflict: boolean;
+          }[] = [];
+          for (const [inputIndex, { draft }] of values.entries()) {
+            const p = draft.passage;
+            const passages = rows(this.#database, `SELECT * FROM passage WHERE
+              book_code = ? AND start_chapter = ? AND start_verse = ? AND end_chapter = ? AND end_verse = ?`,
+            [p.bookCode, p.startChapter, p.startVerse, p.endChapter, p.endVerse]);
+            if (!passages.length) continue;
+            const passage = this.#passage(passages[0]);
+            const w = draft.witness;
+            const witnessConflict = rows(this.#database, `SELECT witness_ref_id FROM textual_witness_ref
+              WHERE passage_id = ? AND work_code = ? AND language_code = ?
+              AND (source_version IS NOT ? OR content_hash IS NOT ?)`,
+            [passage.passageId, w.workCode, w.languageCode, w.sourceVersion, w.contentHash]).length !== 0;
+            const artifacts = rows(this.#database, `SELECT * FROM fingerprint_artifact
+              WHERE passage_id = ? AND artifact_type = 'PASSAGE_FINGERPRINT' AND artifact_key = ?`,
+            [passage.passageId, draft.artifactKey]);
+            const revisions: StoredFingerprintRevision[] = [];
+            if (artifacts.length) {
+              const artifact = this.#artifact(artifacts[0]);
+              this.#revisionNumbers(artifact.artifactId);
+              for (const entry of rows(this.#database, `SELECT revision_id FROM fingerprint_revision
+                WHERE artifact_id = ? ORDER BY revision_number`, [artifact.artifactId])) {
+                const loaded = await this.#read(() => this.#loadRevisionInternal(string(entry.revision_id, "revisionId")));
+                if (!loaded) corrupt("Initial batch target history is missing.");
+                revisions.push(loaded);
+              }
+            }
+            if (revisions.length || witnessConflict) {
+              existing.push(Object.freeze({ inputIndex, revisions: Object.freeze(revisions), witnessConflict }));
+            }
+          }
+          if (existing.length) return Object.freeze({ status: "TARGET_HISTORY_EXISTS", existing: Object.freeze(existing) });
+          const written: StoredFingerprintRevision[] = [];
+          for (const { draft, suppliedArtifact } of values) {
+            written.push(await this.#insertRevisionInTransaction(draft, suppliedArtifact, true));
+          }
+          const verified: StoredFingerprintRevision[] = [];
+          for (const stored of written) {
+            const loaded = await this.#read(() => this.#loadRevisionInternal(stored.revision.revisionId));
+            if (!loaded || canonicalFingerprintJson(loaded) !== canonicalFingerprintJson(stored)) {
+              corrupt("Initial batch read-back differs from the inserted revision.");
+            }
+            verified.push(loaded);
+          }
+          return Object.freeze({ status: "APPENDED", revisions: Object.freeze(verified) });
+        });
+      } catch (error) {
+        const rollbackFailed = error instanceof Error && error.message.includes("rollback failed");
+        throw new FingerprintPersistenceError("transaction",
+          rollbackFailed ? "BATCH_ROLLBACK_FAILED: Initial batch rollback failed."
+            : "BATCH_TRANSACTION_FAILED: Initial batch was not committed.", { cause: error });
+      }
+    });
+  }
+
   async appendHistoricalAmbiguityCompatibilityRevision(
     prepared: PreparedHistoricalAmbiguityCompatibilityWrite, input: FingerprintPersistenceDraft,
   ): Promise<StoredFingerprintRevision> {
@@ -403,7 +506,14 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     draft: FingerprintPersistenceDraft, suppliedArtifact: ReturnType<typeof fingerprintJson>,
     historicalInitial: boolean,
   ): Promise<StoredFingerprintRevision> {
-    return this.#execute(() => this.#transaction(async () => {
+    return this.#execute(() => this.#transaction(() =>
+      this.#insertRevisionInTransaction(draft, suppliedArtifact, historicalInitial)));
+  }
+
+  async #insertRevisionInTransaction(
+    draft: FingerprintPersistenceDraft, suppliedArtifact: ReturnType<typeof fingerprintJson>,
+    historicalInitial: boolean,
+  ): Promise<StoredFingerprintRevision> {
       const passage = this.#resolvePassageInTransaction(draft.passage);
       const witness = this.#resolveWitnessInTransaction(passage.passageId, draft.witness);
       const vocabulary = await this.#resolveVocabularyInTransaction(draft.vocabulary);
@@ -447,7 +557,6 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
         }
       }
       return Object.freeze({ revision, rawArtifactJson, contentHash });
-    }));
   }
 
   #stepRecords(

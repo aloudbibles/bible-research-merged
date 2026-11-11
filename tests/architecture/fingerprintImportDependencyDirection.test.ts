@@ -15,13 +15,14 @@ async function sourceFiles(directory: string): Promise<string[]> {
 }
 
 describe("Fingerprint import dependency direction", () => {
-  it("keeps Core parser and validator independent of platform and persistence APIs", async () => {
+  it("keeps Core parser, validator and persistence projector independent of concrete runtime APIs", async () => {
     const files = await sourceFiles(importRoot);
     const contents = await Promise.all(files.map((file) => readFile(file, "utf8")));
-    const forbidden = /from\s+["'](?:node:|(?:[^"']*\/)?(?:fs|path|sqlite|browser|platform)(?:\/[^"']*)?)["']|import\s*\(\s*["'](?:node:|[^"']*(?:sqlite|browser|platform))/u;
+    const forbidden = /from\s+["'](?:node:|sql\.js|react|(?:[^"']*\/)?(?:fs|path|crypto|sqlite|browser|platform)(?:\/[^"']*)?)["']|import\s*\(\s*["'](?:node:|sql\.js|[^"']*(?:sqlite|browser|platform))/u;
     expect(contents.filter((source) => forbidden.test(source))).toEqual([]);
     expect(contents.filter((source) =>
       /\b(?:globalThis\.)?(?:window|document|indexedDB|localStorage|sessionStorage|crypto)\b/u.test(source),
     )).toEqual([]);
+    expect(contents.filter((source) => /\bMath\.random\s*\(|\brandomUUID\s*\(|\bDate\.now\s*\(/u.test(source))).toEqual([]);
   });
 });

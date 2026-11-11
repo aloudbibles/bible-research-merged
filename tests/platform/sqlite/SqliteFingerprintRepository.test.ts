@@ -192,6 +192,37 @@ describe("Fingerprint SQLite schema and Passage identity", () => {
   });
 });
 
+describe("Initial batch typed failure causes", () => {
+  it.each([
+    ["SQL", "SELECT RAISE(ABORT, 'BATCH_SQL_PROBE');", "transaction"],
+    ["SQL validation", "UPDATE fingerprint_step SET multi_action_pressure = 2 WHERE step_id = NEW.step_id;", "validation"],
+    ["persisted validation", "UPDATE fingerprint_step SET step_label = ' ' WHERE step_id = NEW.step_id;", "corrupt-data"],
+    ["read-back mismatch", "UPDATE fingerprint_step SET source_summary = 'changed' WHERE step_id = NEW.step_id;", "corrupt-data"],
+  ] as const)("preserves the original typed %s cause and rolls back every business table", async (_label, action, kind) => {
+    const seed = await open();
+    const bytes = await altered(seed, `CREATE TRIGGER batch_failure_probe AFTER INSERT ON fingerprint_step
+      WHEN NEW.step_order = 1 BEGIN ${action} END`);
+    const repository = await open(bytes);
+    const state = (database: Database) => tables.map((table) =>
+      database.exec(`SELECT * FROM ${table}`)[0]?.values ?? []);
+    const before = await inspect(repository, state);
+    const error: unknown = await repository.appendInitialRevisionsAtomically([fingerprintFixture("batch-cause")])
+      .then(() => null, (failure: unknown) => failure);
+    expect(error).toBeInstanceOf(FingerprintPersistenceError);
+    if (!(error instanceof FingerprintPersistenceError)) throw new Error("Missing typed batch failure.");
+    expect(error).toMatchObject({ kind: "transaction", message: expect.stringContaining("BATCH_TRANSACTION_FAILED") });
+    expect(error.cause).toBeInstanceOf(FingerprintPersistenceError);
+    expect(error.cause).toMatchObject({ kind });
+    if (_label === "persisted validation") {
+      expect(error.cause).toHaveProperty("cause", expect.objectContaining({ kind: "validation" }));
+    }
+    if (_label === "read-back mismatch") {
+      expect(error.cause).toHaveProperty("message", "Relational Fingerprint does not match its complete canonical snapshot.");
+    }
+    expect(await inspect(repository, state)).toEqual(before);
+  });
+});
+
 describe("Fingerprint historical integrity and complete reopen round trip", () => {
   it("exports, disposes and reopens the complete supported object, original artifact and independent review", async () => {
     const fixture = fingerprintFixture();
@@ -318,6 +349,7 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
     expect(Object.getOwnPropertyNames(Object.getPrototypeOf(repository)).sort()).toEqual([
       "constructor", "resolvePassage", "resolveWitness", "resolveVocabularySnapshot", "resolveArtifact",
       "appendRevision", "loadRevision", "listRevisions", "appendReviewDecision", "listReviewDecisions",
+      "appendInitialRevisionsAtomically",
       "appendHistoricalAmbiguityCompatibilityRevision",
       "appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision", "exportDatabase", "dispose",
     ].sort());

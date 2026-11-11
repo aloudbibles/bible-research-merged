@@ -44,6 +44,97 @@ is required.
   A complete revision (including newly resolved entities) is one transaction.
   Failure rolls back; a review is a separate bounded transaction.
 
+## Separately authorized Prepared import acceptance boundary
+
+The [pure Core projector](../../src/core/fingerprint/import/projectPreparedFingerprintImport.ts)
+implements mapping contract `BRM_FP_PROVISIONING_IMPORT_V1`, not a Generator
+generation contract. `FP_EFFICIENT_EXTRACTION`, parser name/version and any
+supplied Guide metadata remain separate. It consumes existing Prepared bytes;
+it never regenerates the package or infers missing Generator metadata.
+Raw-byte Prepared/manifest/corpus hashes and ordered source identities, mapping,
+pressure and observation-only vocabulary policies define a canonical,
+timestamp-independent import identity. Step/resolution IDs are namespaced hashes
+of import/Artifact/Passage/order/field identity. Repository-generated IDs and the
+injected real import timestamp remain runtime metadata.
+
+Each of the 117 chapters has one independent Artifact at Revision 1 with null
+lineage. Each Step has exactly five UNRESOLVED_OBSERVATION fields, no selected
+Concepts, alternatives or proposals. One shared snapshot
+`BRM_FP_UNRESOLVED_OBSERVATION_ONLY` / `"1"` explicitly makes no claim about the
+Generator's vocabulary. Witnesses are 117 Passage-bound references to one CUVS
+Work/language/supplied-corpus tuple, not 117 Bible Works. The supplied corpus
+hash is `a2dd8e57b358cf0a720441fb4174dacf67e799be67bf4660cda051324654682e`,
+not the full CUVS legacy baseline hash.
+
+The approved D12 correction retains the existing native booleans
+`multiActionPressure`, `multiParticipantPressure`, `granularityPressure`.
+False is only required storage encoding: every Step's
+`extension.brmPreparedImport.pressureAssessment` retains status NOT_ASSESSED,
+defaultBooleanEncoding false, source FP_PROVISIONING_IMPORT_V1, and all three
+dimensions individually NOT_ASSESSED. Neither prose nor Step counts infer
+pressure. `uncertainty` and `usabilityJudgment` are null. QC and BFC are retained
+metadata, not generation outcomes or independent reviews.
+
+Every Step nests its original extension, BFC, canonical range and source
+coordinates under `extension.prepared`; importer metadata is separate under
+`extension.brmPreparedImport`. Only S01 carries the chapter summary/QC/source,
+Prepared/manifest/parser/corpus identities and relevant input anomalies.
+Unknown JSON fields are retained, never flattened over importer fields.
+Source TXT stays in an EXTERNAL HASH-BOUND EVIDENCE BUNDLE; no Base64 blob/table,
+Scripture text duplication, schema change or compatibility bypass is added.
+
+The concrete-only `appendInitialRevisionsAtomically(inputs)` validates all drafts
+and initial lineage before queuing one operation/BEGIN IMMEDIATE. It checks all
+target histories and same-Work/language conflicting corpus witnesses before
+resolving or creating anything. An existing history returns TARGET_HISTORY_EXISTS
+with input-indexed complete history; no business rows are written. Corrected
+evidence/content or conflicting witnesses take precedence over partial history.
+Projection classification is FAIL_IF_ALREADY_IMPORTED: ALREADY_IMPORTED,
+PARTIAL_TARGET_HISTORY_CONFLICT, or CORRECTED_IMPORT_REQUIRES_AUTHORIZATION.
+It never skips, merges, upserts or appends Revision 2. Otherwise all inserts
+reuse the existing private insertion implementation; complete internal read-back
+of all inserted revisions precedes COMMIT. Any failure rolls back the batch.
+The generic Core port and public single-revision behavior remain unchanged.
+
+The [acceptance tool](../../scripts/validate-fingerprint-sqlite-import.ts) is
+invoked with `npm run fingerprint:validate-sqlite-import`. It accepts no output
+path overrides and exclusively creates the named ignored disposable database
+under `local-output/fingerprint-provisioning/fp-provisioning-01/sqlite-validation/`.
+Existing outputs always fail closed; `--fresh` does not delete or overwrite them.
+Directory-link redirects are rejected. All semantic, rollback and reopen gates complete in
+memory before publication. Unique temporary files are byte-verified and
+exclusively hard-linked to the three formal targets, with the PASS report last.
+The published bytes and database/report hash are verified before success.
+Publication is not a cross-file atomic filesystem operation: failure removes
+only the current attempt's created outputs and temporary files and reports any
+cleanup failure, without replacing or deleting pre-existing targets.
+Real import timestamps are recorded and
+preserved through reopen, but excluded from cross-database semantic identity.
+Comparison A explicitly projects semantic fields and canonically compares all
+native/provenance content. Comparisons B/C preserve all IDs, timestamps,
+rawArtifactJson/contentHash and complete relationships without exclusions.
+The tool and focused tests verify 117/117/1/117/117/485/2425/0/0/0 domain-table
+counts, real SQL failure during chapter 39, all three conflict cases with
+unchanged complete business state, and two fresh-instance reopens.
+New full-batch tests have local 30-second execution budgets; existing tests,
+runner configuration and dependencies are unchanged.
+
+This is disposable isolated acceptance only, not production import, automatic
+provisioning or independent acceptance. No user database, IndexedDB/cloud, UI,
+Concept adoption, review/adjudication or later provisioning project is authorized.
+At implementation validation time, the required focused suite, full default
+suite, production build and strict affected type-check passed. Exact run counts
+and output hashes remain in ignored validation artifacts.
+The real disposable acceptance returned PASS for
+the exact table counts, rollback/conflict probes and both reopen comparisons;
+its database and JSON/text reports remain ignored local operational outputs.
+The subsequent bounded review hardened publication, typed batch read-back
+errors and unknown Passage/witness provenance isolation.
+Fresh disposable acceptance of the revised implementation is required;
+the preserved earlier outputs are historical results, not that fresh execution.
+The package command uses `vite-node --script` so its guarded entry point runs;
+an earlier default-mode invocation was a no-op, not an acceptance execution.
+
 ## Identity, history and evidence
 
 Passage identity is the exact `(bookCode, startChapter, startVerse, endChapter,

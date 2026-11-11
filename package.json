@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "fingerprint:prepare": "vite-node scripts/prepare-fingerprint-provisioning.ts",
+    "fingerprint:validate-sqlite-import": "node scripts/run-fingerprint-sqlite-import-validation.mjs",
     "test": "vitest run",
     "check": "npm run build && npm test"
   },
