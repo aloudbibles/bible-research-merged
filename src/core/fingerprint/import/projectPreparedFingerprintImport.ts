@@ -11,6 +11,10 @@ import {
 } from "./fingerprintImportTypes.js";
 import { readSourceSelectionManifest } from "./sourceSelectionManifest.js";
 import { validatePreparedFingerprintImport } from "./validatePreparedFingerprintImport.js";
+import {
+  validatePreparedFingerprintProject, type PrepareFingerprintProjectInput,
+} from "../preparation/prepareFingerprintProject.js";
+import { snapshotPreparation } from "../preparation/fingerprintPreparationTypes.js";
 
 export const BRM_IMPORT_MAPPING = "BRM_FP_PROVISIONING_IMPORT_V1";
 export const BRM_IMPORT_PRESSURE = Object.freeze({
@@ -65,6 +69,29 @@ export interface PreparedFingerprintProjectionInput {
 export interface PreparedFingerprintProjection {
   readonly importIdentity: string;
   readonly drafts: readonly FingerprintRevisionDraft[];
+}
+export interface PreparedProjectProjectionInput {
+  readonly preparedBytes: Uint8Array;
+  readonly preparedPackageSha256: string;
+  readonly preparation: PrepareFingerprintProjectInput;
+  readonly generator: Pick<FingerprintRevisionDraft, "generatorType" | "generatorIdentity">;
+  readonly languageCode: string;
+  readonly sha256: FingerprintImportSha256;
+  readonly clock: () => string;
+}
+
+interface ProjectionChapter {
+  readonly artifactKey: string;
+  readonly passage: Omit<FingerprintRevisionDraft["passage"], "createdAt">;
+  readonly generatorType: FingerprintRevisionDraft["generatorType"];
+  readonly generatorIdentity: string;
+  readonly semanticPayload: unknown;
+  readonly steps: readonly (Pick<FingerprintRevisionDraft["steps"][number],
+    "stepLabel" | "stepOrder" | "sourceRange" | "sourceSummary" | "actorObservation" |
+    "actionObservation" | "targetObservation" | "resultingStateObservation" | "relationOrderObservation"> & {
+      readonly preparedMetadata: FingerprintJson;
+      readonly importMetadata: Readonly<Record<string, FingerprintJson>>;
+    })[];
 }
 
 function sorted(diagnostics: readonly FingerprintImportDiagnostic[]): readonly FingerprintImportDiagnostic[] {
@@ -126,8 +153,61 @@ function preparedShape(value: unknown): asserts value is FingerprintPreparedImpo
 }
 
 export async function projectPreparedFingerprintImport(
-  input: PreparedFingerprintProjectionInput,
+  input: PreparedFingerprintProjectionInput | PreparedProjectProjectionInput,
 ): Promise<PreparedFingerprintProjection> {
+  if ("preparation" in input) {
+    const bytes = new Uint8Array(input.preparedBytes);
+    const expectedHash = input.preparedPackageSha256;
+    const generator = snapshotPreparation(input.generator);
+    const languageCode = input.languageCode;
+    const preparation = {
+      ...input.preparation,
+      selection: snapshotPreparation(input.preparation.selection),
+      inventoryBytes: new Uint8Array(input.preparation.inventoryBytes),
+      sources: input.preparation.sources.map((source) => ({
+        sourceId: source.sourceId, bytes: new Uint8Array(source.bytes),
+      })),
+      sha256: input.sha256,
+    };
+    if (!/^[0-9a-f]{64}$/u.test(expectedHash) || await input.sha256(bytes) !== expectedHash) {
+      failFingerprintImport("PREPARED_PACKAGE_HASH_MISMATCH", "Raw Prepared project bytes differ from verified evidence.");
+    }
+    let value: unknown;
+    try { value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); }
+    catch (error) { failFingerprintImport("PREPARED_PACKAGE_INVALID", String(error)); }
+    const project = await validatePreparedFingerprintProject(value, preparation);
+    const witness = {
+      workCode: project.workCode, languageCode, sourceVersion: null,
+      contentHash: project.scriptureEvidenceIdentity.content.sha256,
+    };
+    const hash = async (json: unknown) => input.sha256(new TextEncoder().encode(canonicalFingerprintJson(json)));
+    const importIdentity = await hash({
+      projectId: project.projectId, packageIdentity: project.packageIdentity,
+      preparedPackageSha256: expectedHash, sourceAuthority: project.sourceAuthority,
+      scriptureEvidenceIdentity: project.scriptureEvidenceIdentity, generator, languageCode,
+      mappingContractVersion: BRM_IMPORT_MAPPING, vocabulary: BRM_IMPORT_VOCABULARY,
+      pressurePolicy: BRM_IMPORT_PRESSURE,
+    });
+    const chapters: ProjectionChapter[] = project.chapters.map((chapter) => ({
+      artifactKey: chapter.artifactKey,
+      passage: {
+        bookCode: chapter.bookCode, startChapter: chapter.chapter, endChapter: chapter.chapter,
+        startVerse: 1, endVerse: chapter.verseIdentities.at(-1)!,
+        canonicalLabel: `${chapter.bookCode}.${chapter.chapter}.1-${chapter.bookCode}.${chapter.chapter}.${chapter.verseIdentities.at(-1)!}`,
+      },
+      ...generator, semanticPayload: chapter,
+      steps: chapter.steps.map((step): ProjectionChapter["steps"][number] => ({
+        ...step,
+        preparedMetadata: extras(step, []),
+        importMetadata: step.stepOrder === 1 ? {
+          chapterMetadata: extras(chapter, ["steps"]),
+          packageMetadata: extras(project, ["chapters"]),
+          preparedPackageSha256: expectedHash,
+        } : {},
+      })),
+    }));
+    return projectNormalizedImport(chapters, witness, importIdentity, input);
+  }
   // Capture caller-owned bytes/evidence before awaiting an injected hash provider.
   const bytes = new Uint8Array(input.preparedBytes);
   const manifestBytes = new Uint8Array(input.manifestBytes);
@@ -232,17 +312,65 @@ export async function projectPreparedFingerprintImport(
     corpusSha256: evidence.corpusSha256,
     sources: manifest.sources.map((source) => ({ sourceId: source.sourceId, sha256: source.sha256 })),
   });
+  const chapters: ProjectionChapter[] = prepared.chapters.map((chapter) => {
+    const source = evidence.sources.find((entry) => entry.sourceId === chapter.source.sourceId)!;
+    return {
+      artifactKey: chapter.artifact.artifactKey, passage: chapter.passage,
+      generatorType: chapter.revision.generatorType, generatorIdentity: chapter.revision.generatorIdentity,
+      semanticPayload: chapter,
+      steps: chapter.revision.steps.map((step): ProjectionChapter["steps"][number] => ({
+        ...step,
+        preparedMetadata: fingerprintJson({
+          canonicalRange: step.canonicalRange, generatorSelfCheck: step.generatorSelfCheck,
+          originalExtension: step.extension,
+          source: { ...step.source, sourceId: chapter.source.sourceId, originalSource: step.source },
+          unmappedFields: extras(step, STEP_FIELDS),
+        }),
+        importMetadata: step.stepOrder === 1 ? {
+          chapterMetadata: fingerprintJson({
+            passage: chapter.passage, artifact: chapter.artifact,
+            revision: extras(chapter.revision, ["steps"]), source: chapter.source,
+            unmappedFields: extras(chapter, ["passage", "artifact", "revision", "source"]),
+          }),
+          packageMetadata: extras(prepared, ["chapters", "inputAnomalies"]),
+          manifestMetadata: fingerprintJson({ sha256: evidence.sourceSelectionManifestSha256, manifest }),
+          corpusMetadata: fingerprintJson({ sha256: evidence.corpusSha256, byteLength: evidence.scripture.byteLength }),
+          preparedPackageSha256: evidence.preparedPackageSha256,
+          sourceEvidence: fingerprintJson({
+            sourceId: source.sourceId, fileName: source.fileName,
+            fileSha256: source.fileSha256, byteLength: source.byteLength,
+            chapterLineStart: chapter.source.sourceChapterLineStart,
+            chapterLineEnd: chapter.source.sourceChapterLineEnd,
+          }),
+          inputAnomalies: fingerprintJson(prepared.inputAnomalies.filter((entry) =>
+            entry.bookCode === chapter.passage.bookCode && entry.chapter === chapter.passage.startChapter)),
+        } : {},
+      })),
+    };
+  });
+  return projectNormalizedImport(chapters, prepared.witness, importIdentity, input);
+}
+
+async function projectNormalizedImport(
+  chapters: readonly ProjectionChapter[],
+  witness: Omit<FingerprintRevisionDraft["witness"], "createdAt">,
+  importIdentity: string,
+  input: Pick<PreparedFingerprintProjectionInput, "sha256" | "clock">,
+): Promise<PreparedFingerprintProjection> {
+  const hash = async (json: unknown) => input.sha256(new TextEncoder().encode(canonicalFingerprintJson(json)));
+  const passageKeys = chapters.map(({ passage: p }) =>
+    canonicalFingerprintJson([p.bookCode, p.startChapter, p.startVerse, p.endChapter, p.endVerse]));
   const createdAt = input.clock();
   if (!createdAt || !Number.isFinite(Date.parse(createdAt))) {
     failFingerprintImport("IMPORT_TIMESTAMP_INVALID", "Import clock must supply a real timestamp.");
   }
   const vocabulary = Object.freeze({ ...BRM_IMPORT_VOCABULARY, createdAt });
   const drafts: FingerprintRevisionDraft[] = [];
-  for (const chapter of prepared.chapters) {
-    const revisionSemanticHash = await hash({ chapter, importIdentity });
+  for (const chapter of chapters) {
+    const revisionSemanticHash = await hash({ chapter: chapter.semanticPayload, importIdentity });
     const steps = [];
-    for (const step of chapter.revision.steps) {
-      const identity = { importIdentity, artifactKey: chapter.artifact.artifactKey,
+    for (const step of chapter.steps) {
+      const identity = { importIdentity, artifactKey: chapter.artifactKey,
         passage: passageKeys[drafts.length], stepOrder: step.stepOrder };
       const resolutions = [];
       for (const fieldCode of FIELDS) {
@@ -253,7 +381,6 @@ export async function projectPreparedFingerprintImport(
           textualAnchor: null, informationLost: null, addedPremise: null, forcedFitWarning: null, extension: null,
         });
       }
-      const source = evidence.sources.find((entry) => entry.sourceId === chapter.source.sourceId)!;
       steps.push({
         stepId: `step:${await hash(identity)}`, stepLabel: step.stepLabel, stepOrder: step.stepOrder,
         sourceRange: step.sourceRange, sourceSummary: step.sourceSummary,
@@ -263,50 +390,29 @@ export async function projectPreparedFingerprintImport(
         multiActionPressure: false, multiParticipantPressure: false, granularityPressure: false,
         resolutions,
         extension: fingerprintJson({
-          prepared: {
-            canonicalRange: step.canonicalRange, generatorSelfCheck: step.generatorSelfCheck,
-            originalExtension: step.extension,
-            source: { ...step.source, sourceId: chapter.source.sourceId, originalSource: step.source },
-            unmappedFields: extras(step, STEP_FIELDS),
-          },
+          prepared: step.preparedMetadata,
           brmPreparedImport: {
             mappingContractVersion: BRM_IMPORT_MAPPING, importIdentity, revisionSemanticHash,
             pressureAssessment: BRM_IMPORT_PRESSURE,
-            ...(step.stepOrder === 1 ? {
-              chapterMetadata: {
-                passage: chapter.passage, artifact: chapter.artifact,
-                revision: extras(chapter.revision, ["steps"]), source: chapter.source,
-                unmappedFields: extras(chapter, ["passage", "artifact", "revision", "source"]),
-              },
-              packageMetadata: extras(prepared, ["chapters", "inputAnomalies"]),
-              manifestMetadata: { sha256: evidence.sourceSelectionManifestSha256, manifest },
-              corpusMetadata: { sha256: evidence.corpusSha256, byteLength: evidence.scripture.byteLength },
-              preparedPackageSha256: evidence.preparedPackageSha256,
-              sourceEvidence: { sourceId: source.sourceId, fileName: source.fileName,
-                fileSha256: source.fileSha256, byteLength: source.byteLength,
-                chapterLineStart: chapter.source.sourceChapterLineStart,
-                chapterLineEnd: chapter.source.sourceChapterLineEnd },
-              inputAnomalies: prepared.inputAnomalies.filter((entry) =>
-                entry.bookCode === chapter.passage.bookCode && entry.chapter === chapter.passage.startChapter),
-            } : {}),
+            ...step.importMetadata,
           },
         }),
       });
     }
     drafts.push(validateFingerprintRevisionDraft({
-      artifactKey: chapter.artifact.artifactKey,
+      artifactKey: chapter.artifactKey,
       passage: {
         bookCode: chapter.passage.bookCode, startChapter: chapter.passage.startChapter,
         startVerse: chapter.passage.startVerse, endChapter: chapter.passage.endChapter,
         endVerse: chapter.passage.endVerse, canonicalLabel: chapter.passage.canonicalLabel, createdAt,
       },
       witness: {
-        workCode: prepared.witness.workCode, languageCode: prepared.witness.languageCode,
-        sourceVersion: prepared.witness.sourceVersion, contentHash: prepared.witness.contentHash, createdAt,
+        workCode: witness.workCode, languageCode: witness.languageCode,
+        sourceVersion: witness.sourceVersion, contentHash: witness.contentHash, createdAt,
       }, vocabulary,
       parentRevisionId: null, supersedesRevisionId: null, createdAt,
       methodCode: "FP_EFFICIENT_EXTRACTION", contractVersion: BRM_IMPORT_MAPPING,
-      generatorType: chapter.revision.generatorType, generatorIdentity: chapter.revision.generatorIdentity,
+      generatorType: chapter.generatorType, generatorIdentity: chapter.generatorIdentity,
       generationStatus: "COMPLETED", usabilityJudgment: null, steps,
     }));
   }

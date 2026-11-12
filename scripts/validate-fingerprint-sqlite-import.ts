@@ -18,7 +18,7 @@ import { SqliteFingerprintRepository } from "../src/platform/sqlite/SqliteFinger
 
 // ACCEPTANCE VALIDATION TOOL -- not a production importer.
 const PROJECT = "FP-PROVISIONING-01";
-const DATABASE_NAME = `${PROJECT}-BRM-IMPORT-TEST.sqlite`;
+type AcceptanceProject = "FP-PROVISIONING-01" | "FP-PROVISIONING-02";
 const HASHES = Object.freeze({
   prepared: "1de50265fe321ddf2e068edaf12120231b9fdb5a6a6655b50a3d3525c78f51c2",
   manifest: "6d740afee10071ff790f848ad6d0ce34e00639491134059ec56b5f3e3271da5d",
@@ -58,8 +58,12 @@ function assertEqual(a: unknown, b: unknown, code: string): void {
   check(canonicalFingerprintJson(a) === canonicalFingerprintJson(b), code, "Complete canonical semantic comparison failed.");
 }
 
-export async function assertDisposableFingerprintPath(root: string, target: string): Promise<void> {
-  const allowed = resolve(root, "local-output", "fingerprint-provisioning", "fp-provisioning-01", "sqlite-validation", DATABASE_NAME);
+export async function assertDisposableFingerprintPath(
+  root: string, target: string, project: AcceptanceProject = PROJECT,
+): Promise<void> {
+  check(project === PROJECT || project === "FP-PROVISIONING-02",
+    "DISPOSABLE_PATH_REJECTED", "Unsupported disposable acceptance project.");
+  const allowed = outputPaths(root, project).database;
   check(!target.split(/[\\/]/u).includes("..") && resolve(target) === allowed,
     "DISPOSABLE_PATH_REJECTED", "Only the named disposable acceptance database is permitted.");
   const rootInfo = await lstat(root);
@@ -88,22 +92,22 @@ async function absent(path: string): Promise<void> {
   failFingerprintImport("DATABASE_FILE_ALREADY_EXISTS", `Exclusive-create acceptance output already exists: ${path}`);
 }
 
-function outputPaths(root: string) {
-  const directory = join(root, "local-output", "fingerprint-provisioning", "fp-provisioning-01", "sqlite-validation");
+function outputPaths(root: string, project: AcceptanceProject = PROJECT) {
+  const directory = join(root, "local-output", "fingerprint-provisioning", project.toLowerCase(), "sqlite-validation");
   return {
-    directory, database: join(directory, DATABASE_NAME),
-    summary: join(directory, `${PROJECT}-BRM-SQLITE-IMPORT-SUMMARY-V1.txt`),
-    report: join(directory, `${PROJECT}-BRM-SQLITE-IMPORT-VALIDATION-V1.json`),
+    directory, database: join(directory, `${project}-BRM-IMPORT-TEST.sqlite`),
+    summary: join(directory, `${project}-BRM-SQLITE-IMPORT-SUMMARY-V1.txt`),
+    report: join(directory, `${project}-BRM-SQLITE-IMPORT-VALIDATION-V1.json`),
   };
 }
 
 export async function publishFingerprintAcceptanceOutputs(
-  root: string, databaseBytes: Uint8Array, report: Record<string, unknown>,
+  root: string, databaseBytes: Uint8Array, report: Record<string, unknown>, project: AcceptanceProject = PROJECT,
 ): Promise<void> {
   const bytes = new Uint8Array(databaseBytes);
   check(report.SQLITE_IMPORT_ACCEPTANCE === "PASS", "ACCEPTANCE_NOT_PASS", "Only a completed PASS result may be published.");
   check(report.databaseSha256 === hash(bytes), "DATABASE_HASH_MISMATCH", "Acceptance database hash differs from its report.");
-  const paths = outputPaths(root);
+  const paths = outputPaths(root, project);
   // Publish the PASS marker last; hard links exclusively create targets without replacing existing files.
   const outputs = [
     { path: paths.database, bytes },
@@ -111,10 +115,10 @@ export async function publishFingerprintAcceptanceOutputs(
       `${key}: ${typeof value === "object" ? canonicalFingerprintJson(value) : String(value)}`).join("\n") + "\n") },
     { path: paths.report, bytes: new TextEncoder().encode(deterministicJson(report)) },
   ];
-  await assertDisposableFingerprintPath(root, paths.database);
+  await assertDisposableFingerprintPath(root, paths.database, project);
   for (const output of outputs) await absent(output.path);
   await mkdir(paths.directory, { recursive: true });
-  await assertDisposableFingerprintPath(root, paths.database);
+  await assertDisposableFingerprintPath(root, paths.database, project);
   const temporary = await mkdtemp(join(paths.directory, ".fingerprint-import-"));
   const published: string[] = [];
   try {
@@ -125,7 +129,7 @@ export async function publishFingerprintAcceptanceOutputs(
       check(hash(await readFile(path)) === hash(output.bytes), "OUTPUT_BYTES_MISMATCH", "Temporary acceptance output differs.");
       staged.push(path);
     }
-    await assertDisposableFingerprintPath(root, paths.database);
+    await assertDisposableFingerprintPath(root, paths.database, project);
     for (const output of outputs) await absent(output.path);
     for (const [index, output] of outputs.entries()) {
       await link(staged[index]!, output.path);

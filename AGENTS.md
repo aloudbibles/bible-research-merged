@@ -59,6 +59,44 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized FP02 disposable SQLite acceptance
+
+FP02 disposable SQLite import PASS. Run
+`npm run fingerprint:validate-sqlite-import:fp02` with
+`BRM_CUVS_EVIDENCE_DIRECTORY` for read-only validation of the saved Prepared
+package. The existing projector now normalizes both the unchanged FP01 input
+and validated `BRMPreparedFingerprintProject` V1 into one persistence path.
+SQLite schema/version 2, persistence contracts and Artifact keys are unchanged.
+No source, Inventory or Prepared output is regenerated or rewritten.
+
+Prepared: 10405292 bytes; SHA-256
+`05b49681016f2e60d3dfc3971966c63f9cbabbae2212c421dd7cd5a852ba9921`;
+packageIdentity
+`07140c2cca1b3328c59148dc4cb4b19ffd016c2100a4ba46125c1e3e9fa56bde`.
+Actual relational counts: `passage` 70, `textual_witness_ref` 70,
+`vocabulary_snapshot` 1, `fingerprint_artifact` 70,
+`fingerprint_revision` 70 (initial revisions only), `fingerprint_step` 499,
+and `concept_resolution` 2495, derived by the projector.
+`concept_resolution_alternative`, `concept_proposal` and `review_decision`: 0.
+All 70 Artifact keys are unique and exactly match Prepared; WorkCode is CUVS,
+with ordered coverage Num.1 through Deut.34.
+
+Saved-file close/reopen with a fresh repository and complete semantic read-back:
+PASS. Same-package re-projection/re-import on the reopened database:
+ALREADY_IMPORTED, with unchanged SQLite bytes and semantic data.
+One isolated-copy conflict: CORRECTED_IMPORT_REQUIRES_AUTHORIZATION, with
+zero business writes and unchanged bytes. No Revision 2 or review was created.
+The exclusive-create database and reports remain ignored operational evidence:
+`local-output/fingerprint-provisioning/fp-provisioning-02/sqlite-validation/FP-PROVISIONING-02-BRM-IMPORT-TEST.sqlite`.
+Existing outputs are preserved; no arbitrary database target is accepted.
+
+This is disposable SQLite acceptance. Production/user database import has NOT
+yet occurred and is not authorized by this result.
+Validation: focused projector/import/SQLite suites 7 files / 181 tests PASS
+(including FP01 regressions); strict affected TypeScript and build PASS;
+default `npm test` 64 files PASS / 1 opt-in file skipped, 1840 tests PASS /
+10 existing opt-in tests skipped (including FP06).
+
 ## Separately authorized FP02 Prepared package publication
 
 `npm run fingerprint:prepare:fp02` uses the fixed corrected FP02 source and

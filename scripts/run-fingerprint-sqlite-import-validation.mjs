@@ -9,7 +9,9 @@ import { build, stop } from "esbuild";
 // One-shot execution only: PASS text is not an exit-code witness.
 // The validator retains all input/SQLite checks; sql.js and WASM stay external.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const entry = join(root, "scripts", "validate-fingerprint-sqlite-import.ts");
+const fp02 = process.argv[2] === "--fp02";
+const entry = join(root, "scripts", fp02 ? "validate-fp02-sqlite-import.ts" : "validate-fingerprint-sqlite-import.ts");
+const cli = fp02 ? "runFp02SqliteImportCli" : "runFingerprintSqliteImportCli";
 const require = createRequire(import.meta.url);
 let temporary;
 
@@ -19,8 +21,8 @@ try {
   try {
     await build({
       stdin: {
-        contents: `import { runFingerprintSqliteImportCli } from ${JSON.stringify(entry)};
-await runFingerprintSqliteImportCli(${JSON.stringify(root)});`,
+        contents: `import { ${cli} } from ${JSON.stringify(entry)};
+await ${cli}(${JSON.stringify(root)});`,
         resolveDir: root,
         sourcefile: "fingerprint-sqlite-cli-entry.mjs",
       },
@@ -50,7 +52,7 @@ await runFingerprintSqliteImportCli(${JSON.stringify(root)});`,
     stop();
   }
   process.exitCode = await new Promise((accept, reject) => {
-    const child = spawn(process.execPath, [executable, ...process.argv.slice(2)], {
+    const child = spawn(process.execPath, [executable, ...process.argv.slice(fp02 ? 3 : 2)], {
       cwd: root, stdio: "inherit",
     });
     child.once("error", reject);
