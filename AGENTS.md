@@ -1,5 +1,42 @@
 # Bible Research Workbench
 
+## Separately authorized Whole-Bible Fingerprint provisioning inventory V1
+
+The bounded read-only Inventory V1 uses only the six operational projects'
+top-level `artifacts/*.txt` under `local-input/fingerprint-provisioning/`.
+FP01 selection remains exclusively governed by its unchanged source-selection
+manifest, including raw hashes and the 117-chapter scope. FP02-FP06 require
+exactly one top-level TXT each; no filename ranking or inferred winner exists.
+The pure Core inventory under `src/core/fingerprint/inventory/` reuses the
+Scripture canonical 66-book catalog, FP01 manifest validation and frozen TXT
+field/Step parser. It uses PASSAGE blocks, not filenames, for identities;
+the frozen parser's FP01-only semantic QC diagnostics are not whole-Bible
+inventory policy. Inventory checks only chapter identity, STATUS and Step
+sequence, not semantic correctness, usability or independent review.
+
+`npx vite-node --script scripts/inventory-fingerprint-provisioning.ts` performs the
+artifacts-only scan and injects raw-byte SHA-256 before decoding. WorkCode
+precedence is manifest witness, explicit artifact declaration, then CUVS;
+conflicts and selected non-CUVS sources fail closed. Expected-versus-actual
+ordered identity equality, duplicates, project ownership, missing chapters
+and structural diagnostics gate PASS, never chapter count alone.
+Normalized UTF-8/CRLF line coordinates start at each PASSAGE and end at the
+last parsed chapter/Step field, excluding trailing headers and run footers.
+Source identity always uses the untouched whole-file bytes.
+
+Only the three named deterministic JSON/TXT reports under ignored
+`local-output/fingerprint-provisioning/whole-bible-inventory/` are published.
+Identical reruns verify saved bytes; changed or partial outputs fail closed
+and remain preserved. Links and arbitrary CLI paths are rejected. No source
+artifact, SQLite database, Prepared Import, production/app, UI or frozen
+persistence contract is modified. This unit neither replaces FP01's
+117-chapter/485-Step acceptance profile nor authorizes source-selection
+publication, parser generalization, import or any subsequent product unit.
+The local read-only acceptance proved 6 projects, 9 selected artifacts,
+66 books and 1,189 unique chapters from Gen.1 to Rev.22, with all hard-gate
+issue counts zero and 5,588 selected Steps. FP01 remains 117 chapters and
+485 Steps. Implementation validation is not independent acceptance.
+
 ## Separately authorized BRM Prepared SQLite acceptance import V1
 
 The bounded `BRM_FP_PROVISIONING_IMPORT_V1` persistence projection consumes the
