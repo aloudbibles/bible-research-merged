@@ -11,6 +11,7 @@
     "fingerprint:prepare:fp02": "vite-node --script scripts/run-fp02-prepared-import-pilot.ts",
     "fingerprint:validate-sqlite-import": "node scripts/run-fingerprint-sqlite-import-validation.mjs",
     "fingerprint:validate-sqlite-import:fp02": "node scripts/run-fingerprint-sqlite-import-validation.mjs --fp02",
+    "fingerprint:import-sqlite": "node scripts/run-fingerprint-sqlite-import.mjs",
     "test": "vitest run",
     "check": "npm run build && npm test"
   },

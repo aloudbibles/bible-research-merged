@@ -398,6 +398,48 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     return this.#appendRevision(draft, suppliedArtifact, false);
   }
 
+  async inspectInitialTargets(inputs: readonly FingerprintRevisionDraft[]) {
+    const drafts = inputs.map((input) => validateFingerprintRevisionDraft(input));
+    return this.#execute(() => this.#read(() => this.#inspectInitialTargets(drafts)));
+  }
+
+  async #inspectInitialTargets(drafts: readonly FingerprintRevisionDraft[]) {
+    const existing: {
+      inputIndex: number; revisions: readonly StoredFingerprintRevision[]; witnessConflict: boolean;
+    }[] = [];
+    for (const [inputIndex, draft] of drafts.entries()) {
+      const p = draft.passage;
+      const passages = rows(this.#database, `SELECT * FROM passage WHERE
+        book_code = ? AND start_chapter = ? AND start_verse = ? AND end_chapter = ? AND end_verse = ?`,
+      [p.bookCode, p.startChapter, p.startVerse, p.endChapter, p.endVerse]);
+      if (!passages.length) continue;
+      const passage = this.#passage(passages[0]);
+      const w = draft.witness;
+      const witnessConflict = rows(this.#database, `SELECT witness_ref_id FROM textual_witness_ref
+        WHERE passage_id = ? AND work_code = ? AND language_code = ?
+        AND (source_version IS NOT ? OR content_hash IS NOT ?)`,
+      [passage.passageId, w.workCode, w.languageCode, w.sourceVersion, w.contentHash]).length !== 0;
+      const artifacts = rows(this.#database, `SELECT * FROM fingerprint_artifact
+        WHERE passage_id = ? AND artifact_type = 'PASSAGE_FINGERPRINT' AND artifact_key = ?`,
+      [passage.passageId, draft.artifactKey]);
+      const revisions: StoredFingerprintRevision[] = [];
+      if (artifacts.length) {
+        const artifact = this.#artifact(artifacts[0]);
+        this.#revisionNumbers(artifact.artifactId);
+        for (const entry of rows(this.#database, `SELECT revision_id FROM fingerprint_revision
+          WHERE artifact_id = ? ORDER BY revision_number`, [artifact.artifactId])) {
+          const loaded = await this.#read(() => this.#loadRevisionInternal(string(entry.revision_id, "revisionId")));
+          if (!loaded) corrupt("Initial batch target history is missing.");
+          revisions.push(loaded);
+        }
+      }
+      if (revisions.length || witnessConflict) {
+        existing.push(Object.freeze({ inputIndex, revisions: Object.freeze(revisions), witnessConflict }));
+      }
+    }
+    return Object.freeze(existing);
+  }
+
   async appendInitialRevisionsAtomically(
     inputs: readonly FingerprintRevisionDraft[],
   ): Promise<InitialFingerprintBatchResult> {
@@ -431,39 +473,7 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
     return this.#execute(async () => {
       try {
         return await this.#transaction(async (): Promise<InitialFingerprintBatchResult> => {
-          const existing: {
-            inputIndex: number; revisions: readonly StoredFingerprintRevision[]; witnessConflict: boolean;
-          }[] = [];
-          for (const [inputIndex, { draft }] of values.entries()) {
-            const p = draft.passage;
-            const passages = rows(this.#database, `SELECT * FROM passage WHERE
-              book_code = ? AND start_chapter = ? AND start_verse = ? AND end_chapter = ? AND end_verse = ?`,
-            [p.bookCode, p.startChapter, p.startVerse, p.endChapter, p.endVerse]);
-            if (!passages.length) continue;
-            const passage = this.#passage(passages[0]);
-            const w = draft.witness;
-            const witnessConflict = rows(this.#database, `SELECT witness_ref_id FROM textual_witness_ref
-              WHERE passage_id = ? AND work_code = ? AND language_code = ?
-              AND (source_version IS NOT ? OR content_hash IS NOT ?)`,
-            [passage.passageId, w.workCode, w.languageCode, w.sourceVersion, w.contentHash]).length !== 0;
-            const artifacts = rows(this.#database, `SELECT * FROM fingerprint_artifact
-              WHERE passage_id = ? AND artifact_type = 'PASSAGE_FINGERPRINT' AND artifact_key = ?`,
-            [passage.passageId, draft.artifactKey]);
-            const revisions: StoredFingerprintRevision[] = [];
-            if (artifacts.length) {
-              const artifact = this.#artifact(artifacts[0]);
-              this.#revisionNumbers(artifact.artifactId);
-              for (const entry of rows(this.#database, `SELECT revision_id FROM fingerprint_revision
-                WHERE artifact_id = ? ORDER BY revision_number`, [artifact.artifactId])) {
-                const loaded = await this.#read(() => this.#loadRevisionInternal(string(entry.revision_id, "revisionId")));
-                if (!loaded) corrupt("Initial batch target history is missing.");
-                revisions.push(loaded);
-              }
-            }
-            if (revisions.length || witnessConflict) {
-              existing.push(Object.freeze({ inputIndex, revisions: Object.freeze(revisions), witnessConflict }));
-            }
-          }
+          const existing = await this.#inspectInitialTargets(values.map(({ draft }) => draft));
           if (existing.length) return Object.freeze({ status: "TARGET_HISTORY_EXISTS", existing: Object.freeze(existing) });
           const written: StoredFingerprintRevision[] = [];
           for (const { draft, suppliedArtifact } of values) {

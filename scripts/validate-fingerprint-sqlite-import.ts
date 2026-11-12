@@ -11,19 +11,13 @@ import {
   failFingerprintImport, projectPreparedFingerprintImport,
 } from "../src/core/fingerprint/import/projectPreparedFingerprintImport.js";
 import { deterministicJson } from "../src/core/fingerprint/import/deterministicJson.js";
-import { buildScriptureChapterIndex } from "../src/core/fingerprint/import/scriptureChapterIndex.js";
-import { readSourceSelectionManifest } from "../src/core/fingerprint/import/sourceSelectionManifest.js";
 import { initializeSqlJs } from "../src/platform/sqlite/initializeSqlJs.js";
 import { SqliteFingerprintRepository } from "../src/platform/sqlite/SqliteFingerprintRepository.js";
+import { FP01_INPUT_HASHES as HASHES, loadFp01ProjectionInput } from "./fingerprint/preparedPackageInputs.js";
 
 // ACCEPTANCE VALIDATION TOOL -- not a production importer.
 const PROJECT = "FP-PROVISIONING-01";
 type AcceptanceProject = "FP-PROVISIONING-01" | "FP-PROVISIONING-02";
-const HASHES = Object.freeze({
-  prepared: "1de50265fe321ddf2e068edaf12120231b9fdb5a6a6655b50a3d3525c78f51c2",
-  manifest: "6d740afee10071ff790f848ad6d0ce34e00639491134059ec56b5f3e3271da5d",
-  corpus: "a2dd8e57b358cf0a720441fb4174dacf67e799be67bf4660cda051324654682e",
-});
 const EXPECTED_COUNTS = Object.freeze({
   passage: 117, textual_witness_ref: 117, vocabulary_snapshot: 1,
   fingerprint_artifact: 117, fingerprint_revision: 117, fingerprint_step: 485,
@@ -156,61 +150,8 @@ export async function publishFingerprintAcceptanceOutputs(
 }
 
 async function loadInputs(root: string) {
-  const inputDirectory = join(root, "local-input", "fingerprint-provisioning", "fp-provisioning-01");
-  const preparedDirectory = join(root, "local-output", "fingerprint-provisioning", "fp-provisioning-01", "prepared");
-  const preparedBytes = await readFile(join(preparedDirectory, `${PROJECT}-BRM-PREPARED-IMPORT-V1.json`));
-  const manifestBytes = await readFile(join(inputDirectory, `${PROJECT}-SOURCE-SELECTION.json`));
-  check(hash(preparedBytes) === HASHES.prepared, "PREPARED_PACKAGE_HASH_MISMATCH", "Frozen Prepared bytes changed.");
-  check(hash(manifestBytes) === HASHES.manifest, "MANIFEST_HASH_MISMATCH", "Frozen manifest bytes changed.");
-  const manifestResult = readSourceSelectionManifest(manifestBytes);
-  if (!manifestResult.manifest) throw new PreparedFingerprintImportError(manifestResult.diagnostics);
-  const manifest = manifestResult.manifest;
-  const sources = [];
-  for (const source of manifest.sources) {
-    const bytes = await readFile(join(inputDirectory, source.path));
-    check(hash(bytes) === source.sha256, "SOURCE_HASH_MISMATCH", source.sourceId);
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    sources.push({ sourceId: source.sourceId, fileName: source.path.split(/[\\/]/u).at(-1)!,
-      fileSha256: hash(bytes), byteLength: bytes.byteLength, lineCount: text.replace(/\r\n?/gu, "\n").split("\n").length });
-  }
-  const witness = manifest.scriptureWitness;
-  const corpusBytes = await readFile(join(inputDirectory, witness.corpusPath));
-  check(hash(corpusBytes) === HASHES.corpus, "CORPUS_HASH_MISMATCH", "Supplied three-book corpus bytes changed.");
-  const scripture = await buildScriptureChapterIndex({
-    corpusBytes,
-    sha256Record: await readFile(join(inputDirectory, witness.sha256RecordPath), "utf8"),
-    validationEvidence: await readFile(join(inputDirectory, witness.validationPath), "utf8"),
-  }, witness, hash);
-  if (scripture.diagnostics.length) throw new PreparedFingerprintImportError(scripture.diagnostics);
-  assertEqual(scripture.emptyVerses, [
-    { bookCode: "Gen", chapter: 24, verse: 30 }, { bookCode: "Exod", chapter: 38, verse: 15 },
-    { bookCode: "Lev", chapter: 3, verse: 15 },
-  ], "PREPARED_INPUT_IDENTITY_MISMATCH");
-  const prepared = json(preparedBytes);
-  const validation = json(await readFile(join(preparedDirectory, `${PROJECT}-BRM-PARSER-VALIDATION-V1.json`)));
-  const preservation = json(await readFile(join(preparedDirectory, `${PROJECT}-BRM-SOURCE-PRESERVATION-V1.json`)));
-  const summary = await readFile(join(preparedDirectory, `${PROJECT}-BRM-IMPORT-SUMMARY-V1.txt`), "utf8");
-  check(record(prepared) && record(validation) && record(validation.summary) &&
-    record(preservation) && record(prepared.validation), "PREPARED_INPUT_IDENTITY_MISMATCH", "Invalid preparation reports.");
-  check(prepared.status === "VALID" && validation.status === "VALID" &&
-    Array.isArray(validation.errors) && validation.errors.length === 0 &&
-    Array.isArray(validation.warnings) && validation.warnings.length === 3 &&
-    validation.warnings.every((entry) => record(entry) && entry.code === "EMPTY_SCRIPTURE_TEXT") &&
-    summary.includes("database writes performed: 0"), "PREPARED_INPUT_IDENTITY_MISMATCH", "Preparation status/warnings changed.");
-  for (const [field, expected] of Object.entries({
-    selectedChapters: 117, uniqueChapters: 117, missingChapters: 0, duplicateChapters: 0, duplicateSelections: 0,
-    invalidStatuses: 0, invalidStepSequences: 0, missingRequiredFields: 0, duplicateRequiredFields: 0,
-    invalidSourceRanges: 0, coverageGaps: 0, coverageOverlaps: 0, sourceHashMismatches: 0,
-    preparedPackageErrors: 0, parserWarnings: 3, databaseWritesPerformed: 0,
-  })) check(validation.summary[field] === expected, "PREPARED_INPUT_IDENTITY_MISMATCH", field);
-  assertEqual(prepared.validation, { errors: validation.errors, warnings: validation.warnings }, "PREPARED_INPUT_IDENTITY_MISMATCH");
-  assertEqual(prepared.sourceFiles, preservation.sources, "PREPARED_INPUT_IDENTITY_MISMATCH");
-  const projection = await projectPreparedFingerprintImport({
-    preparedBytes, manifestBytes, evidence: { preparedPackageSha256: HASHES.prepared,
-      sourceSelectionManifestSha256: HASHES.manifest, corpusSha256: HASHES.corpus, sources, scripture },
-    sha256: hash, clock: () => new Date().toISOString(),
-  });
-  return { projection, warnings: validation.warnings };
+  const { input, warnings } = await loadFp01ProjectionInput(root);
+  return { projection: await projectPreparedFingerprintImport(input), warnings };
 }
 
 async function loadedRevisions(repository: SqliteFingerprintRepository, originals: readonly StoredFingerprintRevision[]) {

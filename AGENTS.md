@@ -59,6 +59,48 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized Production Fingerprint SQLite importer V1
+
+Production Fingerprint SQLite importer V1 is implemented for explicit FP01 /
+FP02 selection, ordered FP01 first. `npm run fingerprint:import-sqlite` requires
+`--database` and at least one `--project fp01` / `--project fp02`. Default is
+dry-run; physical writes require `--execute`. Configure the protected read-only
+evidence directory through `BRM_CUVS_EVIDENCE_DIRECTORY`.
+
+The pure Application coordinator projects all selected inputs and preflights
+all histories before any append. The existing SQLite repository exposes its
+unchanged batch history inspection as a read-only capability and retains its
+atomic initial-revision append. Node-only input loading and file publication
+remain under `scripts/`, outside browser production code. Both disposable
+acceptance commands reuse the same frozen/current input identity checks.
+
+Whole-run file atomicity uses an isolated in-memory database, complete semantic
+read-back/reopen verification, verified fsynced sibling bytes, exclusive-create
+installation for new files and atomic replacement for existing compatible
+schema-v2 files. Existing targets receive an exact-byte, exclusive-create sibling
+backup. Concurrent target changes fail closed; installed-verification failures
+restore the verified original, without overwriting later external changes.
+An exclusive importer lock coordinates publication; other database clients must
+be closed. Evidence/source/Prepared/Inventory/disposable paths, links, active
+SQLite sidecars and incompatible/corrupt databases are rejected.
+
+No schema migration, conflict merge, automatic correction or Revision 2 is
+supported. All package effects remain in memory until the whole selected run
+passes. Exact reruns are ALREADY_IMPORTED with no file/backup write. No actual
+user/production database execution occurred in this implementation task;
+write tests use OS-temp disposable targets only. Future user-database execution
+requires a separately supplied target path and explicit authorization.
+
+Implementation validation with authorized read-only evidence: strict affected
+TypeScript and production build PASS; ordinary `npm test` PASS (68 files,
+1,906 passed, one pre-existing inventory test skipped). Real FP01 and FP02
+projections retain 117/485/2,425 and 70/499/2,495 Artifacts/Steps/Resolutions;
+the combined 187 initial revisions retain 984 Steps and 4,920 Resolutions.
+OS-temp installed reopen, exact no-op rerun and both unchanged disposable
+acceptance runners PASS. External evidence hashes, saved Prepared packages and
+canonical acceptance databases remain unchanged. This establishes implementation
+validation, not independent acceptance or user-database execution authority.
+
 ## Separately authorized FP02 disposable SQLite acceptance
 
 FP02 disposable SQLite import PASS. Run

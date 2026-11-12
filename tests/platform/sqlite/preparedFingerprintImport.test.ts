@@ -70,6 +70,20 @@ function snapshot(db: Database) {
 }
 
 describe("Prepared initial SQLite batch", () => {
+  it("inspects empty and partial target history without changing SQLite bytes", async () => {
+    const repository = await open();
+    const before = await repository.exportDatabase();
+    expect(await repository.inspectInitialTargets(projection.drafts)).toEqual([]);
+    expect(Buffer.from(await repository.exportDatabase()).equals(Buffer.from(before))).toBe(true);
+    const appended = await repository.appendInitialRevisionsAtomically(projection.drafts.slice(0, 1));
+    if (appended.status !== "APPENDED") throw new Error("Initial import failed.");
+    const partial = await repository.exportDatabase();
+    expect(await repository.inspectInitialTargets(projection.drafts)).toEqual([
+      { inputIndex: 0, revisions: appended.revisions, witnessConflict: false },
+    ]);
+    expect(Buffer.from(await repository.exportDatabase()).equals(Buffer.from(partial))).toBe(true);
+  });
+
   it("persists the exact 117/485/2425 shape and preserves complete identity, pressure and evidence through two reopens", async () => {
     const repository = await open();
     const result = await repository.appendInitialRevisionsAtomically(projection.drafts);

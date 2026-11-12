@@ -15,6 +15,13 @@ async function sourceFiles(directory: string): Promise<string[]> {
 }
 
 describe("Fingerprint import dependency direction", () => {
+  it("keeps the production importer application boundary free of SQL, files and concrete Platform dependencies", async () => {
+    const source = await readFile(resolve(process.cwd(),
+      "src/application/fingerprint/importFingerprintPreparedPackages.ts"), "utf8");
+    expect(source).not.toMatch(/from\s+["'](?:node:|sql\.js|react|[^"']*platform)/u);
+    expect(source).not.toMatch(/\b(?:SELECT|INSERT|UPDATE|DELETE|PRAGMA|indexedDB|window|document)\b/u);
+  });
+
   it("keeps Core parser, validator and persistence projector independent of concrete runtime APIs", async () => {
     const files = await sourceFiles(importRoot);
     const contents = await Promise.all(files.map((file) => readFile(file, "utf8")));

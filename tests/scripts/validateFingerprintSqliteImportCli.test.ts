@@ -39,7 +39,9 @@ async function syntheticPackage() {
     await symlink(join(repositoryRoot, directory), join(root, directory),
       process.platform === "win32" ? "junction" : "dir");
   }
+  await mkdir(join(root, "scripts", "fingerprint"));
   await copyFile(join(repositoryRoot, "scripts", runnerName), join(root, "scripts", runnerName));
+  await copyFile(join(repositoryRoot, "scripts", validatorName), join(root, "scripts", validatorName));
   const { prepared: base, input } = projectionFixture();
   const selected: { scriptureWitness: Record<string, string>; sources: {
     sourceId: string; path: string; sha256: string;
@@ -132,18 +134,18 @@ async function syntheticPackage() {
     JSON.stringify({ sources: prepared.sourceFiles }));
   await save(join(preparedDirectory, `${project}-BRM-IMPORT-SUMMARY-V1.txt`), "database writes performed: 0");
 
-  // Only the temporary copy's three frozen identities change to bind synthetic bytes.
-  // The validator's hash checks, acceptance gates and complete SQLite graph are unchanged.
-  let validator = await readFile(join(repositoryRoot, "scripts", validatorName), "utf8");
+  // Only the temporary loader's frozen identities change to bind synthetic bytes.
+  const loader = join("scripts", "fingerprint", "preparedPackageInputs.ts");
+  let inputs = await readFile(join(repositoryRoot, loader), "utf8");
   for (const [key, value] of Object.entries({
     prepared: hash(preparedBytes), manifest: hash(manifestBytes), corpus: corpusSha256,
   })) {
     const pattern = new RegExp(`(${key}: ")[0-9a-f]{64}(")`, "u");
-    expect(validator.match(pattern)).not.toBeNull();
-    validator = validator.replace(pattern, `$1${value}$2`);
+    expect(inputs.match(pattern)).not.toBeNull();
+    inputs = inputs.replace(pattern, `$1${value}$2`);
   }
+  await save(join(root, loader), inputs);
   const validatorPath = join(root, "scripts", validatorName);
-  await save(validatorPath, validator);
   const output = join(root, "local-output", "fingerprint-provisioning", "fp-provisioning-01", "sqlite-validation");
   await mkdir(output);
   const temp = join(root, "runner-temp");

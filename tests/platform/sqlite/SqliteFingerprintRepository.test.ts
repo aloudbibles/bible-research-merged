@@ -349,7 +349,7 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
     expect(Object.getOwnPropertyNames(Object.getPrototypeOf(repository)).sort()).toEqual([
       "constructor", "resolvePassage", "resolveWitness", "resolveVocabularySnapshot", "resolveArtifact",
       "appendRevision", "loadRevision", "listRevisions", "appendReviewDecision", "listReviewDecisions",
-      "appendInitialRevisionsAtomically",
+      "appendInitialRevisionsAtomically", "inspectInitialTargets",
       "appendHistoricalAmbiguityCompatibilityRevision",
       "appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision", "exportDatabase", "dispose",
     ].sort());

@@ -9,26 +9,18 @@ import {
   classifyPreparedFingerprintConflict, comparePreparedFingerprintSemantics, projectPreparedFingerprintImport,
 } from "../src/core/fingerprint/import/projectPreparedFingerprintImport.js";
 import { canonicalFingerprintJson } from "../src/core/fingerprint/fingerprintPersistenceValidation.js";
-import {
-  preparationRecord, type PreparationSourceSelectionV1,
-} from "../src/core/fingerprint/preparation/fingerprintPreparationTypes.js";
-import { validatePreparationSourceSelection } from "../src/core/fingerprint/preparation/preparationSourceAuthority.js";
-import { validatePreparedFingerprintProject } from "../src/core/fingerprint/preparation/prepareFingerprintProject.js";
 import type { StoredFingerprintRevision } from "../src/core/fingerprint/FingerprintPersistence.js";
 import { initializeSqlJs } from "../src/platform/sqlite/initializeSqlJs.js";
 import { SqliteFingerprintRepository } from "../src/platform/sqlite/SqliteFingerprintRepository.js";
+import { FP02_PREPARED_IDENTITY, loadFp02ProjectionInput } from "./fingerprint/preparedPackageInputs.js";
 import { CuvsLegacySqliteEvidence } from "./scripture/CuvsLegacySqliteEvidence.js";
+export { FP02_PREPARED_IDENTITY } from "./fingerprint/preparedPackageInputs.js";
 import {
   assertDisposableFingerprintPath, publishFingerprintAcceptanceOutputs,
 } from "./validate-fingerprint-sqlite-import.js";
 
 const PROJECT = "FP-PROVISIONING-02";
 const PROJECT_ID = "fp-provisioning-02";
-export const FP02_PREPARED_IDENTITY = Object.freeze({
-  byteLength: 10405292,
-  sha256: "05b49681016f2e60d3dfc3971966c63f9cbabbae2212c421dd7cd5a852ba9921",
-  packageIdentity: "07140c2cca1b3328c59148dc4cb4b19ffd016c2100a4ba46125c1e3e9fa56bde",
-});
 const TABLES = [
   "passage", "textual_witness_ref", "vocabulary_snapshot", "fingerprint_artifact", "fingerprint_revision",
   "fingerprint_step", "concept_resolution", "concept_resolution_alternative", "concept_proposal", "review_decision",
@@ -39,48 +31,7 @@ const equal = (actual: unknown, expected: unknown) =>
   assert.equal(canonicalFingerprintJson(actual), canonicalFingerprintJson(expected), "Complete semantic equality failed.");
 
 export async function loadFp02Projection(root: string, evidenceDirectory: string) {
-  const preparedBytes = await readFile(join(root, "local-output", "fingerprint-provisioning", PROJECT_ID,
-    "prepared", `${PROJECT}-BRM-PREPARED-PROJECT-V1.json`));
-  assert.equal(preparedBytes.length, FP02_PREPARED_IDENTITY.byteLength, "Prepared byteLength mismatch.");
-  assert.equal(hash(preparedBytes), FP02_PREPARED_IDENTITY.sha256, "Prepared SHA-256 mismatch.");
-  const value = json(preparedBytes);
-  const saved = preparationRecord(value);
-  assert.equal(saved.packageIdentity, FP02_PREPARED_IDENTITY.packageIdentity, "Prepared packageIdentity mismatch.");
-  assert.equal(saved.projectId, PROJECT_ID);
-  assert.equal(saved.workCode, "CUVS");
-  const authority = preparationRecord(saved.sourceAuthority);
-  const evidence = await CuvsLegacySqliteEvidence.open(evidenceDirectory);
-  const selection = validatePreparationSourceSelection({
-    format: "BRMPreparationSourceSelection", version: 1, workCode: saved.workCode,
-    canonicalCatalogIdentity: evidence.identity.canonicalMappingIdentity,
-    inventoryIdentity: authority.inventoryIdentity, scriptureEvidenceIdentity: saved.scriptureEvidenceIdentity,
-    projects: [{
-      projectId: authority.projectId, parserProfile: authority.parserProfile,
-      sources: authority.sources, chapters: authority.chapters,
-    }],
-  } satisfies Record<keyof PreparationSourceSelectionV1, unknown>);
-  const preparation = {
-    projectId: PROJECT_ID, selection, evidence, sha256: hash,
-    inventoryBytes: await readFile(join(root, "local-output", "fingerprint-provisioning",
-      "whole-bible-inventory", "WHOLE-BIBLE-PROVISIONING-INVENTORY-V1.json")),
-    sources: await Promise.all(selection.projects[0]!.sources.map(async (source) => ({
-      sourceId: source.sourceId,
-      bytes: await readFile(join(root, "local-input", "fingerprint-provisioning", ...source.sourceId.split("/"))),
-    }))),
-  };
-  const project = await validatePreparedFingerprintProject(value, preparation);
-  assert.equal(project.chapters.length, 70);
-  assert.equal(project.chapters.reduce((sum, chapter) => sum + chapter.steps.length, 0), 499);
-  equal(project.orderedChapterIdentities[0], { bookCode: "Num", chapter: 1 });
-  equal(project.orderedChapterIdentities.at(-1), { bookCode: "Deut", chapter: 34 });
-  const provenance = preparationRecord(project.chapters[0]!.provenance);
-  assert.ok(Array.isArray(provenance.originalLines) && provenance.originalLines.includes("ANALYST: GROK_BOT"),
-    "Explicit FP02 generator declaration is missing.");
-  const input = {
-    preparedBytes, preparedPackageSha256: FP02_PREPARED_IDENTITY.sha256, preparation,
-    generator: { generatorType: "AI" as const, generatorIdentity: "GROK_BOT" },
-    languageCode: "zh-Hans", sha256: hash, clock: () => new Date().toISOString(),
-  };
+  const { project, input } = await loadFp02ProjectionInput(root, () => CuvsLegacySqliteEvidence.open(evidenceDirectory));
   const projection = await projectPreparedFingerprintImport(input);
   equal(projection.drafts.map((draft) => draft.artifactKey), project.chapters.map((chapter) => chapter.artifactKey));
   assert.equal(new Set(projection.drafts.map((draft) => draft.artifactKey)).size, 70);

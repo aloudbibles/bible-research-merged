@@ -80,3 +80,70 @@ Run `npm test -- tests/platform/sqlite/SqliteFingerprintRepository.test.ts tests
 F-1 remediation is implemented / pending independent re-audit, not independently
 accepted. The original verdict remains `REJECT_PENDING_REMEDIATION`; historical
 calibration import is not authorized until independent F-1 acceptance.
+
+## Production Fingerprint SQLite importer V1
+
+The Node-only importer supports explicitly selected FP01 and FP02 packages,
+always ordered FP01 then FP02. It reuses the existing Core projector, Artifact
+keys and schema-v2 repository. It does not wire database writes into the app.
+Use a current Node.js with `node:sqlite` support for the read-only FP02 evidence
+adapter. Set `BRM_CUVS_EVIDENCE_DIRECTORY` to the authorized frozen evidence
+directory; it is protected from use as a target for either project.
+
+PowerShell dry-run (also the default when neither mode flag is supplied):
+
+```powershell
+npm.cmd run fingerprint:import-sqlite -- --database "C:\path\fingerprints.sqlite" --project fp01 --project fp02 --dry-run
+```
+
+Only a separately authorized execution may add `--execute` instead:
+
+```powershell
+npm.cmd run fingerprint:import-sqlite -- --database "C:\path\fingerprints.sqlite" --project fp01 --project fp02 --execute
+```
+
+On Windows, `npm.cmd` avoids PowerShell shim argument forwarding differences.
+
+At least one project and an explicit filesystem target are required. Unknown
+projects, duplicate arguments and combined mode flags fail. No directory
+enumeration chooses packages. Frozen Prepared, manifest, current source,
+Inventory and Scripture authority checks run before import.
+
+Dry-run validates inputs, inspects existing history, simulates all appends in
+memory and verifies complete read-back/export/reopen semantics. It creates no
+target directory, file, backup or lock. JSON reports contain identities, derived
+counts, classifications and verification results, not Scripture text or payloads.
+`APPENDED` in dry-run describes the simulation, not a physical write.
+
+Close other database clients before executing. The importer refuses SQLite
+journal/WAL/SHM sidecars and coordinates its own publications using an exclusive
+sibling `.brm-import.lock` (a stale lock requires explicit operator inspection,
+never automatic deletion). It rechecks exact original bytes and file identity
+before publication. New targets are installed exclusively from a verified,
+fsynced sibling; existing targets require a compatible Fingerprint database and
+receive an exclusive sibling backup containing the exact original bytes.
+Same-directory atomic replacement has no delete/copy fallback. Unsupported
+filesystems fail closed. Backups remain after successful installed reopen.
+Final-verification failures restore the original (or remove this attempt's new
+target); a later external mutation is preserved and reported with the backup
+location instead of being overwritten during recovery. Stop all competing
+writers: this offline file importer is not a live SQLite concurrency protocol.
+
+Both packages must pass before any physical target change. Partial or corrected
+history fails the whole run; no merge, skip-with-warning, migration, correction
+or Revision 2 is performed. Complete identical history is ALREADY_IMPORTED and
+leaves target bytes unchanged, without backup creation. Existing unrelated
+history/reviews/proposals are preserved. Evidence, provisioning sources,
+Prepared/Inventory files, disposable acceptance names, links and URL targets
+are rejected.
+
+The FP01 and FP02 disposable commands remain separate:
+`npm run fingerprint:validate-sqlite-import` and
+`npm run fingerprint:validate-sqlite-import:fp02`.
+Their fixed existing outputs are never overwritten. Real-input regression tests
+are opt-in through `BRM_CUVS_EVIDENCE_DIRECTORY` and replay those commands'
+unchanged runners against OS-temp output roots, preserving canonical acceptance
+outputs and external evidence.
+
+No user database import was executed by this implementation task. Supply the
+actual target and separate execution authorization before a production run.
