@@ -75,9 +75,17 @@ function requiredAttempt(line: string): string | undefined {
   return REQUIRED_PREFIXES.find(({ pattern }) => pattern.test(fieldPosition))?.name;
 }
 
+function isTerminalAuditField(line: string): boolean {
+  const field = /^([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+):[ \t]*([0-9]+)$/u.exec(line.trim());
+  if (!field || !Number.isSafeInteger(Number(field[2]))) return false;
+  const name = field[1]!.replace(/_/gu, "").toLowerCase();
+  return !REQUIRED_FIELDS.some((required) => required.replace(/_/gu, "").toLowerCase() === name);
+}
+
 function validateRequiredAttempts(
   lines: readonly string[], authority: PreparationSourceAuthority, source: SelectedPreparationSource,
 ): void {
+  const footer = authority.parserProfile.family === "V05" ? lines.findIndex((line) => FOOTER.test(line)) : -1;
   for (const [index, line] of lines.entries()) {
     const position = markdownFieldPosition(line);
     const context = {
@@ -89,10 +97,11 @@ function validateRequiredAttempts(
         ...context, field: "markdownWrapperDepth",
       });
     }
+    const trimmed = line.trim();
+    if (footer >= 0 && index > footer && isTerminalAuditField(line)) continue;
     const required = requiredAttempt(position);
     if (!required) continue;
     // Match the frozen lexer's field syntax and aliases, not just its generic field acceptance.
-    const trimmed = line.trim();
     const field = /^\*\*([^*]+?):\*\*\s*(.*)$/u.exec(trimmed) ??
       /^([A-Za-z][A-Za-z0-9_\\ ]*?):\s*(.*)$/u.exec(trimmed);
     const name = field?.[1]?.trim().replace(/\\_/gu, "_").replace(/\s+/gu, " ");

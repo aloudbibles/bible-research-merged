@@ -1,5 +1,122 @@
 # Bible Research Workbench
 
+## Functional acceptance and Git hygiene policy
+
+Functional correctness and bounded acceptance take precedence over cosmetic
+Git whitespace and line-ending hygiene.
+
+Git whitespace / EOL checks are NOT implementation or acceptance gates.
+
+Agents MUST NOT run, require, or rely on:
+
+- `git diff --check`
+- `git diff --cached --check`
+- `git -c core.whitespace=... diff --check`
+- equivalent Git whitespace, CRLF, LF, or EOL hygiene validation
+
+Such checks MUST NOT be used as:
+
+- a stop condition
+- a rollback trigger
+- a prerequisite for commit
+- grounds to delay an otherwise accepted implementation
+- grounds to rewrite files whose functional content is valid
+
+Do not modify `.gitattributes`, `core.whitespace`, `core.autocrlf`, repository
+Git configuration, or established file line endings merely to satisfy
+whitespace/EOL diagnostics.
+
+Do not normalize CRLF to LF, or LF to CRLF, solely for Git hygiene.
+
+Required repository-scope checks remain:
+
+- expected HEAD/baseline
+- `git status --short --untracked-files=all`
+- staged versus unstaged state
+- `git diff --name-status`
+- exact authorized changed-file set
+- relevant frozen byte identities
+- deterministic generated-output identities
+
+Commit policy:
+
+When all explicitly authorized substantive functional gates pass, the Agent
+SHOULD COMMIT the bounded implementation promptly rather than keeping a large
+validated worktree uncommitted.
+
+Do not invent additional hygiene gates after the substantive gates are green.
+
+Substantive failures such as parser/validator failures, test failures, build
+failures, frozen-identity regressions, unexpected database writes, incorrect
+scope changes, or nondeterministic canonical output remain valid stop
+conditions.
+
+A later defect may be corrected by a later bounded commit. Commit history is
+allowed to evolve; a working and validated implementation should not be held
+indefinitely for nonfunctional perfection.
+
+This policy supersedes earlier whitespace/EOL gate requirements in this file.
+Earlier validation and stop reports remain historical evidence, not current
+instructions to repeat those checks.
+
+## Separately authorized FP02 corrected input finalization
+
+This bounded finalization preserves the existing V05 terminal audit-field
+ownership fix and its synthetic regressions. Only after an existing terminal
+footer heading, plain uppercase underscore-separated audit names with safe
+non-negative integer values may remain provenance-only despite a required-field
+prefix. Complete required-field spellings, malformed/wrapped lookalikes and
+lookalikes outside the terminal footer still fail closed. FP01_LEGACY behavior
+and the frozen TXT parser remain unchanged.
+
+The only authorized source edits are the S01 `relationToPrevious` values in
+CUVS Num.14 (`RESPONSE` to `START`) and Deut.34
+(`EXECUTION_OF_COMMAND` to `START`). All other source bytes remain unchanged.
+The unchanged Whole-Bible Inventory runner regenerates only its three named
+reports after the previous trio is preserved outside its canonical location.
+The matching corrected source and fresh Inventory are retained after successful
+functional validation; they remain ignored local inputs/outputs, not Git content.
+
+Real FP02 preparation, validation and independent deterministic serialization
+are authorized in memory only. This narrowly supersedes the earlier
+Generalization/Inventory restrictions on those two source values, regeneration
+of the named Inventory trio and in-memory replay, not any other boundary.
+No FP02 Prepared publication, source-selection publication, Whole-Bible Prepared
+Index, persistence/import execution, database write, external evidence change,
+FP01 migration, production wiring or next unit is authorized.
+
+Finalization substantive replay: PASS; corrected local source/Inventory retained.
+The source is 411480 bytes, SHA-256
+`8cc55f4cbdc35613800f526e300f96c50ae21a284680223d5069422fabb7b324`.
+Fresh Inventory SHA-256:
+`f69cb75d7dbe3b5673bffeda58a36dce0cd9967177e26531c062ad5ed104a879`.
+Validation and Summary retain, respectively:
+`df9a06b615032fd21896f2560de1ae11caf5fe2c02a726312ff209c0deec275f`
+and `ffccc24940c4f42fe4df0773afe42ca2be1bde94a3d95cca36763a868fb12fd4`.
+The original source/trio are preserved in session-local backups; no successful
+corrected input is rolled back for hygiene.
+
+Real preparation and validation passed twice from independently re-read inputs.
+Both exact in-memory serializations are 10405292 bytes, with packageIdentity
+`07140c2cca1b3328c59148dc4cb4b19ffd016c2100a4ba46125c1e3e9fa56bde`
+and contentHash / byte SHA-256
+`05b49681016f2e60d3dfc3971966c63f9cbabbae2212c421dd7cd5a852ba9921`.
+Checks confirmed 70 ordered chapters, 499 Steps/sourceRange values, all 70 S01
+START relations, complete 2246-verse coverage, 47 verbatim terminal footer
+fields, four required-prefix collisions confined to provenance, 70 unique
+artifact keys and empty diagnostics. FP01 Prepared remains byte-identical:
+`1de50265fe321ddf2e068edaf12120231b9fdb5a6a6655b50a3d3525c78f51c2`.
+External CUVS evidence, the other eight selected sources and unrelated local
+outputs remain unchanged. No Prepared bytes or Prepared Index were saved.
+
+Fresh substantive validation: preparation, preparation architecture, external
+CUVS acceptance and legacy import regressions passed together (4 files /
+457 tests); strict affected TypeScript and production build passed; default
+`npm test` passed (63 files / 1840 passed / 1 skipped). No whitespace/EOL gate
+was run. These are local functional results, not independent acceptance or
+authority for publication or a later unit. Finalization ends at its bounded
+Core/test/policy commit.
+
 ## Separately authorized Prepared Import Generalization Core V1
 
 The bounded Unit 1 implementation lives in

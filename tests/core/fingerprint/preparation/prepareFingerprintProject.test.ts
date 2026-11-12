@@ -2,14 +2,17 @@ import { setImmediate } from "node:timers/promises";
 import { beforeAll, describe, expect, it } from "vitest";
 import { canonicalFingerprintJson } from "../../../../src/core/fingerprint/fingerprintPersistenceValidation.js";
 import { parseFingerprintTxt } from "../../../../src/core/fingerprint/import/parseFingerprintTxt.js";
+import { normalizeFingerprintSource } from "../../../../src/core/fingerprint/preparation/fingerprintFormatAdapter.js";
+import { preparationRecord } from "../../../../src/core/fingerprint/preparation/fingerprintPreparationTypes.js";
 import {
   prepareFingerprintProject, serializePreparedFingerprintProject, validatePreparedFingerprintProject, workAwareArtifactKey,
 } from "../../../../src/core/fingerprint/preparation/prepareFingerprintProject.js";
 import {
   resolvePreparationSourceAuthority, validatePreparationSourceSelection,
+  type PreparationSourceAuthority,
 } from "../../../../src/core/fingerprint/preparation/preparationSourceAuthority.js";
 import type { InventoryChapter } from "../../../../src/core/fingerprint/inventory/fingerprintInventoryTypes.js";
-import { fixture, encode, hash, serialize } from "./fixtureFactory.js";
+import { fixture, encode, hash, serialize, syntheticEvidence } from "./fixtureFactory.js";
 
 describe("Synthetic preparation projects", () => {
   let base: Awaited<ReturnType<typeof fixture>>;
@@ -469,4 +472,300 @@ describe("Synthetic preparation projects", () => {
     const project = await prepareFingerprintProject(input);
     expect(await prepareFingerprintProject({ ...input, sources: [...input.sources].reverse() })).toEqual(project);
   });
+});
+
+describe("Single-chapter V05 footer statistic regression", () => {
+  const body = [
+    "### CHAPTER 118 - Numbers 1",
+    "PASSAGE: Numbers 1",
+    "STATUS: COMPLETED",
+    "SUMMARY: Synthetic chapter.",
+    "S01",
+    "sourceRange: Numbers 1:1",
+    "sourceSummary: Synthetic source.",
+    "actorRole: Synthetic actor",
+    "action: Synthetic action",
+    "target: Synthetic target",
+    "stateChange: Synthetic change",
+    "relationToPrevious: START",
+    "BOUNDED_FIDELITY_CHECK: PASS | Synthetic self-check",
+  ];
+
+  async function normalize(
+    footerLines: readonly string[], sourceBody: readonly string[] = body,
+    family: PreparationSourceAuthority["parserProfile"]["family"] = "V05",
+  ) {
+    const bytes = encode([...sourceBody, ...footerLines].join("\n"));
+    const source = { sourceId: "synthetic-v05.txt", sha256: hash(bytes), byteLength: bytes.byteLength };
+    const evidence = await syntheticEvidence();
+    const lineStart = sourceBody.indexOf("PASSAGE: Numbers 1") + 1;
+    const authority: PreparationSourceAuthority = {
+      projectId: "synthetic-project", workCode: "CUVS",
+      parserProfile: { family, version: 1, ordinalMode: "CANONICAL", bookAliases: {} },
+      sources: [source], chapters: [{ bookCode: "Num", chapter: 1, sourceId: source.sourceId }],
+      inventoryIdentity: hash(encode("synthetic inventory")),
+      selectionContractIdentity: hash(encode("synthetic selection")),
+      scriptureEvidenceIdentity: evidence.identity,
+      inventorySpans: [{ lineStart, lineEnd: sourceBody.length }],
+      identity: hash(encode("synthetic authority")),
+    };
+    const inventoryChapter: InventoryChapter = {
+      canonicalOrder: 118, workCode: "CUVS", workCodeSource: "DEFAULT",
+      bookCode: "Num", chapter: 1, passageKey: "CUVS:Num:1", projectId: authority.projectId,
+      sourceFile: source.sourceId, sourceRelativePath: source.sourceId, sourceSha256: source.sha256,
+      sourceChapterLineStart: lineStart, sourceChapterLineEnd: sourceBody.length,
+      status: "COMPLETED", stepCount: 1, formatFamily: "V05",
+    };
+    return normalizeFingerprintSource(authority, source, bytes, [inventoryChapter]);
+  }
+
+  it("parses the minimal required sourceRange without footer statistics", async () => {
+    const chapters = await normalize([]);
+    expect(chapters).toHaveLength(1);
+    expect(chapters[0]!.steps).toMatchObject([{ sourceRange: "Numbers 1:1" }]);
+  });
+
+  it.each([
+    "SOURCE_RANGE_PARSE_FAILURES",
+    "SOURCE_RANGE_FAILURES",
+    "SOURCE_RANGE_VALIDATION_FAILURES",
+  ])("preserves the independent RUN SUMMARY statistic %s as provenance", async (name) => {
+    const line = `${name}: 0`;
+    const chapters = await normalize(["RUN SUMMARY (computed by script)", line]);
+    expect(chapters).toHaveLength(1);
+    expect(chapters[0]!.steps).toHaveLength(1);
+    expect(chapters[0]!.steps).toMatchObject([{ sourceRange: "Numbers 1:1" }]);
+    expect(chapters[0]!.provenance).toMatchObject({
+      originalLines: [...body, "RUN SUMMARY (computed by script)", line],
+    });
+    expect(chapters[0]!.parsedChapterSpan).toEqual({ lineStart: 2, lineEnd: body.length });
+  });
+
+  it.each([
+    "sourceRange value: Numbers 1:1",
+    "sourceRange = Numbers 1:1",
+    "**source\\_Range\\_value:** Numbers 1:1",
+  ])("still rejects a malformed required attempt inside RUN SUMMARY: %s", async (line) => {
+    await expect(normalize(["RUN SUMMARY (computed by script)", line])).rejects.toMatchObject({
+      diagnostics: [{
+        code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse", field: "sourceRange",
+        line: body.length + 2, projectId: "synthetic-project", workCode: "CUVS",
+        source: "synthetic-v05.txt",
+      }],
+    });
+  });
+
+  it.each([
+    "SOURCE_RANGE_PARSE_FAILURES: 1",
+    "MAJOR_MOVEMENTS_IDENTIFIED_TOTAL: 499",
+    "MAJOR_MOVEMENTS_REPRESENTED_TOTAL: 499",
+    "SUMMARY_META: 0",
+    "  SUMMARY_META: 0",
+    "SUMMARY_AUDIT_OBSERVATIONS: 23",
+    "SUMMARY_META: 9007199254740991",
+    "SOURCE_RANGE_VALUE: 0",
+    "SOURCE_RANGE_COUNT: 0",
+    "AUDIT_CHECK_TOTAL: 42",
+    "SOURCE_RANGE_FAILURES: 9007199254740991",
+    "SOURCE_RANGE_FAILURES: 0007",
+    "\tSOURCE_RANGE_FAILURES: 17 \t",
+  ])("preserves safe counter text without changing normalized Steps: %s", async (line) => {
+    const baseline = await normalize([]);
+    const footer = ["RUN SUMMARY", line];
+    const chapters = await normalize(footer);
+    expect(chapters).toHaveLength(1);
+    expect(chapters[0]!.steps).toHaveLength(1);
+    expect(chapters[0]!.steps).toEqual(baseline[0]!.steps);
+    expect(chapters[0]!.parsedChapterSpan).toEqual(baseline[0]!.parsedChapterSpan);
+    expect(chapters[0]!.provenance).toMatchObject({ originalLines: [...body, ...footer] });
+  });
+
+  it.each(["GENERATOR FOOTER", "FINAL AUDIT", "RUN SUMMARY", "RUN_SUMMARY:"])(
+    "uses existing %s ownership and retains the complete footer outside semantic fields", async (heading) => {
+      const baseline = await normalize([]);
+      const footer = [
+        heading, "SOURCE_RANGE_PARSE_FAILURES: 0",
+        "MAJOR_MOVEMENTS_IDENTIFIED_TOTAL: 499", "MAJOR_MOVEMENTS_REPRESENTED_TOTAL: 499",
+        "AUDIT_NOTE: retained without certification",
+      ];
+      const chapters = await normalize(footer);
+      expect(chapters).toHaveLength(1);
+      expect(chapters[0]!.steps).toEqual(baseline[0]!.steps);
+      expect(chapters[0]!.parsedChapterSpan).toEqual(baseline[0]!.parsedChapterSpan);
+      expect(chapters[0]!.provenance).toMatchObject({
+        originalLines: [...body, ...footer],
+      });
+      for (const line of footer.slice(1, 4)) {
+        expect(chapters[0]!.provenance).toMatchObject({
+          delegatedParsedChapter: {
+            fields: expect.not.arrayContaining([expect.objectContaining({ rawFieldName: line.split(":")[0] })]),
+          },
+        });
+      }
+    },
+  );
+
+  it("keeps approved escaped sourceRange syntax while retaining independent counters", async () => {
+    const escaped = body.map((line) => line.replace("sourceRange:", "**source\\_Range:**"));
+    const footer = ["RUN SUMMARY", "SOURCE_RANGE_FAILURES: 0"];
+    const chapters = await normalize(footer, escaped);
+    expect(chapters).toHaveLength(1);
+    expect(chapters[0]!.steps).toHaveLength(1);
+    expect(chapters[0]!.steps[0]!.sourceRange).toBe("Numbers 1:1");
+    expect(chapters[0]!.parsedChapterSpan).toEqual({ lineStart: 2, lineEnd: body.length });
+    expect(chapters[0]!.provenance).toMatchObject({ originalLines: [...escaped, ...footer] });
+  });
+
+  it.each([
+    "SOURCE_RANGE_PARSE_FAILURES = 0",
+    "SOURCE_RANGE_VALUE: Numbers 1:1",
+    "SOURCE_RANGE_FAILURES: Numbers 1:1",
+    "SOURCE_RANGE_FAILURES: -1",
+    "SOURCE_RANGE_FAILURES: +1",
+    "SOURCE_RANGE_FAILURES: -0",
+    "SOURCE_RANGE_FAILURES: arbitrary",
+    "SOURCE_RANGE_FAILURES: 1.5",
+    "SOURCE_RANGE_FAILURES: 1e3",
+    "SOURCE_RANGE_FAILURES: 0x10",
+    "SOURCE_RANGE_FAILURES: 9007199254740992",
+    "SOURCE_RANGE_FAILURES: 9007199254740993",
+    "SOURCE_RANGE_FAILURES:",
+    "SOURCE_RANGE_FAILURES: 0 extra",
+    "SOURCE_RANGE_FAILURES : 0",
+    "source_range_failures: 0",
+    "SOURCE__RANGE_FAILURES: 0",
+    "SOURCE-RANGE_FAILURES: 0",
+    "**SOURCE_RANGE_FAILURES:** 0",
+    "SOURCE\\_RANGE\\_FAILURES: 0",
+    "- SOURCE_RANGE_FAILURES: 0",
+    "1. SOURCE_RANGE_FAILURES: 0",
+    "> SOURCE_RANGE_FAILURES: 0",
+    "> 1. **SOURCE_RANGE_FAILURES:** 0",
+  ])("does not grant counter ownership to an invalid or wrapped field: %s", async (line) => {
+    await expect(normalize(["RUN SUMMARY", line])).rejects.toMatchObject({
+      diagnostics: [{
+        code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse", field: "sourceRange",
+        line: body.length + 2, projectId: "synthetic-project", workCode: "CUVS",
+        source: "synthetic-v05.txt",
+      }],
+    });
+  });
+
+  const counter = "SOURCE_RANGE_FAILURES: 0";
+  it.each([
+    { area: "preamble", lines: [counter, ...body] },
+    { area: "chapter metadata", lines: [...body.slice(0, 4), counter, ...body.slice(4)] },
+    { area: "Step", lines: [...body.slice(0, 6), counter, ...body.slice(6)] },
+    { area: "correction metadata", lines: [
+      ...body.slice(0, 4), "CORRECTION_NOTE:", `  ${counter}`, ...body.slice(4),
+    ] },
+    { area: "chapter footer", lines: [...body, "CHAPTER_FIDELITY_RESULT: PASS", counter] },
+    { area: "immediately before terminal footer", lines: [...body, counter] },
+  ])("rejects counter lookalikes in $area", async ({ lines }) => {
+    await expect(normalize(["RUN SUMMARY", "AUDIT_NOTE: retained"], lines)).rejects.toMatchObject({
+      diagnostics: [{
+        code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse", field: "sourceRange",
+        line: lines.findIndex((line) => line.trim() === counter) + 1,
+        projectId: "synthetic-project", workCode: "CUVS", source: "synthetic-v05.txt",
+      }],
+    });
+  });
+
+  it.each([
+    ["sourceRange", "SOURCE_RANGE_FAILURES: 0"],
+    ["MAJOR_MOVEMENTS_IDENTIFIED", "MAJOR_MOVEMENTS_IDENTIFIED_TOTAL: 499"],
+    ["MAJOR_MOVEMENTS_REPRESENTED", "MAJOR_MOVEMENTS_REPRESENTED_TOTAL: 499"],
+    ["SUMMARY", "SUMMARY_META: 0"],
+  ])("keeps FP01_LEGACY preflight unchanged for %s counter lookalikes", async (field, line) => {
+    await expect(normalize(["RUN SUMMARY", line], body, "FP01_LEGACY")).rejects.toMatchObject({
+      diagnostics: [{
+        code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse", field, line: body.length + 2,
+        projectId: "synthetic-project", workCode: "CUVS", source: "synthetic-v05.txt",
+      }],
+    });
+  });
+
+  it("preserves every terminal inventory identifier without delegating audit metadata to semantic fields", async () => {
+    const footer = [
+      "RUN SUMMARY (computed by script)",
+      "CHAPTERS_COMPLETED: 70", "CHAPTERS_PENDING: 0", "TOTAL_STEPS: 499",
+      "STEPS_PER_CHAPTER: Num 1=1", "STEP_COUNT_DISTRIBUTION: 1-step:1",
+      "FIRST_PASSAGE: Numbers 1", "LAST_PASSAGE: Deuteronomy 34", "NEXT_CHAPTER_NOT_GENERATED: Joshua 1",
+      "EMPTY_REQUIRED_FIELDS: 0", "SOURCE_RANGE_PARSE_FAILURES: 0",
+      "VERSE_COVERAGE_GAPS: 0", "VERSE_COVERAGE_OVERLAPS: 0",
+      "MAJOR_MOVEMENTS_IDENTIFIED_TOTAL: 499", "MAJOR_MOVEMENTS_REPRESENTED_TOTAL: 499",
+      "MOVEMENT_COVERAGE_GAPS: 0", "SINGLE_STEP_CHAPTER_COUNT: 0", "SINGLE_STEP_CHAPTER_PERCENT: 0.0%",
+      "MOST_COMMON_STEP_COUNT: 7", "MOST_COMMON_STEP_COUNT_PERCENT: 24.3% (17/70)",
+      "GENERIC_SEMANTIC_ESCAPE_HITS: 0", "DUPLICATE_SEMANTIC_FIELD_SETS: 0", "BARE_BFC_PASS_COUNT: 0",
+      "STRUCTURAL_UNIFORMITY_WARNING: NOT_TRIGGERED", "WHOLE_CHAPTER_COLLAPSE_WARNING: NOT_TRIGGERED",
+      "", "ANTI_TEMPLATE_DETECTION (final pass)",
+      "  BANNED: 0", "  META_ACTION: 0", "  GENERIC_TARGET: 0", "  SUMMARY_META: 0", "  BARE_BFC: 0",
+      "  IDENTICAL_TARGET_X_CH: 0", "  REPEATED_ACTOR_TAIL_X_CH: 0", "  IDENTICAL_ACTION_X_CH: 0",
+      "  IDENTICAL_STATECHANGE_X_CH: 0", "  DUP_FIELD_SET: 0",
+      "  NGRAM_SIM_ss: 0", "  NGRAM_SIM_sc: 0", "  FIXED_FRAME_ss: 0", "  FIXED_FRAME_sc: 0",
+      "  REPEATED_OPENING_ss: 0", "  REPEATED_OPENING_sc: 0", "  REPEATED_ENDING_ss: 0", "  REPEATED_ENDING_sc: 0",
+      "  PRIOR_PASS_HITS_FIXED: 10 (synthetic prior checks) - rerun = 0", "  TEMPLATE_DETECTION_TOTAL: 0",
+      "", "PROVISIONING_STATUS: COMPLETED", "SEMANTIC_QC_STATUS: NOT_INDEPENDENTLY_REVIEWED",
+      "QC_ELIGIBILITY: READY_FOR_CROSS_GENERATOR_REVIEW", "", "END OF GENERATOR ARTIFACT",
+    ];
+    const baseline = (await normalize([]))[0]!;
+    const baselineProvenance = preparationRecord(baseline.provenance);
+    const chapter = (await normalize(footer))[0]!;
+    expect(chapter.steps).toEqual(baseline.steps);
+    expect(chapter.parsedChapterSpan).toEqual(baseline.parsedChapterSpan);
+    expect(chapter.provenance).toMatchObject({
+      originalLines: [...body, ...footer],
+      delegatedParsedChapter: baselineProvenance.delegatedParsedChapter,
+      delegatedDiagnostics: baselineProvenance.delegatedDiagnostics,
+    });
+  });
+
+  it.each([
+    "summary value: 0", "SUMMARY value: 0", "SUMMARY = 0",
+    "**SUMMARY_META:** 0", "SUMMARY_META = 0", "SUMMARY_META: -1", "SUMMARY_META: +1",
+    "SUMMARY_META: 1.5", "SUMMARY_META: arbitrary", "SUMMARY_META: 9007199254740992", "SUMMARY_META:",
+    "summary_meta: 0", "Summary_Meta: 0", "SUMMARY-META: 0", "SUMMARY__META: 0",
+    "SUMMARY_META: 1e3", "SUMMARY_META: 0x10", "SUMMARY_META: 0 extra", "SUMMARY_META : 0",
+    "SUMMARY\\_META: 0", "- SUMMARY_META: 0", "> SUMMARY_META: 0", "1. SUMMARY_META: 0",
+    "> 1. **SUMMARY_META:** 0", "# SUMMARY_META: 0", "`SUMMARY_META`: 0",
+    "> ".repeat(9) + "SUMMARY_META: 0",
+  ])("rejects malformed or wrapped SUMMARY audit lookalikes: %s", async (line) => {
+    await expect(normalize(["RUN SUMMARY", line])).rejects.toMatchObject({
+      diagnostics: [{
+        code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse",
+        field: line.startsWith("> ".repeat(9)) ? "markdownWrapperDepth" : "SUMMARY",
+        line: body.length + 2, projectId: "synthetic-project", workCode: "CUVS", source: "synthetic-v05.txt",
+      }],
+    });
+  });
+
+  it.each([
+    { area: "preamble", lines: ["SUMMARY_META: 0", ...body] },
+    { area: "chapter metadata", lines: [...body.slice(0, 4), "SUMMARY_META: 0", ...body.slice(4)] },
+    { area: "Step", lines: [...body.slice(0, 6), "SUMMARY_META: 0", ...body.slice(6)] },
+    { area: "correction metadata", lines: [
+      ...body.slice(0, 4), "CORRECTION_NOTE:", "  SUMMARY_META: 0", ...body.slice(4),
+    ] },
+    { area: "chapter footer", lines: [...body, "CHAPTER_FIDELITY_RESULT: PASS", "SUMMARY_META: 0"] },
+    { area: "immediately before terminal footer", lines: [...body, "SUMMARY_META: 0"] },
+  ])("rejects SUMMARY audit lookalikes in $area", async ({ lines }) => {
+    await expect(normalize(["RUN SUMMARY"], lines)).rejects.toMatchObject({
+      diagnostics: [{
+        code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse", field: "SUMMARY",
+        line: lines.findIndex((line) => line.trim() === "SUMMARY_META: 0") + 1,
+        projectId: "synthetic-project", workCode: "CUVS", source: "synthetic-v05.txt",
+      }],
+    });
+  });
+
+  it.each(["BOUNDED_FIDELITYCHECK: 0", "BOUNDEDFIDELITY_CHECK: 0"])(
+    "does not grant audit ownership to a complete required-field spelling: %s", async (line) => {
+      await expect(normalize(["RUN SUMMARY", line])).rejects.toMatchObject({
+        diagnostics: [{
+          code: "PARSER_REQUIRED_FIELD_INVALID", stage: "parse", field: "BOUNDED_FIDELITY_CHECK",
+          line: body.length + 2, projectId: "synthetic-project", workCode: "CUVS", source: "synthetic-v05.txt",
+        }],
+      });
+    },
+  );
 });
