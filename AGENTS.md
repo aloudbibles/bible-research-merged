@@ -1,5 +1,68 @@
 # Bible Research Workbench
 
+## Separately authorized Prepared Import Generalization Core V1
+
+The bounded Unit 1 implementation lives in
+`src/core/fingerprint/preparation/` and the Node-only
+`scripts/scripture/CuvsLegacySqliteEvidence.ts`. It establishes pure
+preparation contracts and validators using synthetic preparation inputs,
+plus separately authorized read-only external CUVS evidence acceptance.
+Implementation/local validation does not establish independent acceptance
+or authorize a later unit.
+
+`ScriptureEvidence` separates present text, present-empty text and explicit
+missing lookup diagnostics. Its identity binds profile/version, WorkCode,
+raw content/index/manifest/catalog identities and canonical mapping.
+The CUVS adapter verifies all four frozen external files before use, opens
+native SQLite with `readOnly: true`, executes SELECTs only, closes it, and
+reuses the existing legacy verifier, strict decoder and Reader. Canonical
+ownership, contiguous non-overlapping byte/character partitions, complete
+chapter reconstruction and the 69 present-empty identities are checked.
+Chapter content hashes bind exact raw UTF-8 slices, not normalized text.
+Physical addressing and filesystem paths remain outside preparation Core.
+The verified catalog's UTF-8 BOM is removed only for JSON parsing, after
+raw-byte hash verification; content bytes are never normalized.
+The adapter is a library with no executable entry point or CLI. It resides
+outside production `src/` because the existing production Platform boundary
+forbids Node filesystem imports throughout that tree. Strict affected-test
+type-checking includes this Node-only library; no production import is added
+and no existing architecture assertion is weakened.
+
+Preparation authority distinguishes explicit reviewed selection, validated
+Inventory V1 facts and currently re-hashed source bytes. Inventory identity
+is its exact raw JSON SHA-256. No directory enumeration or filename ranking
+selects sources. Ordered ownership, parser profile, evidence and selection
+identities are bound together. FP01_LEGACY delegates to the unchanged frozen
+parser and preserves its results, diagnostics and spans. V05 composes that
+lexer with canonical PASSAGE validation, explicit aliases, canonical/local
+CHAPTER ordinal metadata and optional/movement/correction/footer provenance.
+Required semantic fields fail closed. Inventory-selected and parsed spans
+remain separate; all three pressure dimensions remain NOT_ASSESSED.
+
+The new WORK_AWARE_ARTIFACT_KEY_V1 uses a domain-separated canonical hash of
+WorkCode, PASSAGE_FINGERPRINT type and canonical book/chapter identity.
+It identifies a whole chapter independently of its current verse count,
+source corrections, project/package identity, hashes, clocks or paths.
+It does not migrate or replace existing FP01 Prepared Artifact keys.
+Prepared-project identities bind the complete normalized/provenance payload
+and authority, excluding themselves. Serialized-byte contentHash is separate.
+The whole-Bible index model/validator requires complete ordered 1,189-chapter
+ownership and verified ordered project packages, not totals alone. Index
+construction in tests is synthetic and in memory; no publication is supplied.
+Inventory V1's existing CUVS restriction remains unchanged.
+
+External adapter tests are opt-in through `BRM_CUVS_EVIDENCE_DIRECTORY`;
+without it they are explicitly skipped, not reported as acceptance. For the
+authorized external directory, run `npx vitest run tests/platform/scripture`
+with that environment variable set. Mutation probes use disposable OS-temp
+copies only, never repository corpus copies or the original baseline.
+Core preparation tests are always synthetic. No CLI, real FP02-FP06 Prepared
+package, real whole-Bible index/output, persistence projection or SQLite
+acceptance execution, database write, schema/migration, production/browser
+wiring, UI, Concept adoption, review import or FP01 migration is authorized.
+The frozen import/persistence/parser files, provisioning artifacts,
+`local-input/`, `local-output/` and external evidence remain unchanged.
+
 ## Separately authorized Whole-Bible Fingerprint provisioning inventory V1
 
 The bounded read-only Inventory V1 uses only the six operational projects'
