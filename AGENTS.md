@@ -59,6 +59,35 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized FP02 Prepared package publication
+
+`npm run fingerprint:prepare:fp02` uses the fixed corrected FP02 source and
+matching Inventory V1, with `BRM_CUVS_EVIDENCE_DIRECTORY` for the existing
+read-only evidence adapter. It reuses Core preparation, validation and
+serialization; ownership comes from Inventory, not a copied chapter list.
+Publication verifies a temporary sibling and installs it atomically without
+replacement (hard link followed by temporary-name removal); identical existing
+bytes are accepted and conflicting bytes are preserved. Saved JSON is parsed
+and compared with the validated project, then compared byte-exactly against one
+independently re-read source/Inventory/evidence preparation.
+
+This authorization supersedes only the earlier in-memory-only FP02 publication
+restriction below. No source correction, parser/Inventory change, Whole-Bible
+Prepared Index, FP01 migration, production wiring or SQLite import is included.
+Prepared package publication does NOT itself write SQLite.
+
+Real FP02 Prepared package produced and saved-versus-rerun verified:
+`local-output/fingerprint-provisioning/fp-provisioning-02/prepared/FP-PROVISIONING-02-BRM-PREPARED-PROJECT-V1.json`.
+It retains 70 chapters / 499 Steps and 70 unique Artifact keys, with no diagnostics.
+Package identity:
+`07140c2cca1b3328c59148dc4cb4b19ffd016c2100a4ba46125c1e3e9fa56bde`.
+Content hash / SHA-256:
+`05b49681016f2e60d3dfc3971966c63f9cbabbae2212c421dd7cd5a852ba9921`;
+byteLength: 10405292. The generated JSON remains ignored local operational data.
+Focused preparation regressions: 6 files / 468 tests PASS; strict affected
+TypeScript and production build PASS; full suite: 64 files / 1844 passed /
+1 existing opt-in skipped. FP01 and all external evidence remain byte-identical.
+
 ## Separately authorized FP02 corrected input finalization
 
 This bounded finalization preserves the existing V05 terminal audit-field
