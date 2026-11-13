@@ -103,6 +103,10 @@ npm.cmd run fingerprint:import-sqlite -- --database "C:\path\fingerprints.sqlite
 ```
 
 On Windows, `npm.cmd` avoids PowerShell shim argument forwarding differences.
+Programmatic callers can invoke `node scripts/run-fingerprint-sqlite-import.mjs`
+with an argument array. Do not include literal enclosing quotes in the
+`--database` value: nested `cmd.exe` quoting can forward those characters
+unchanged, correctly triggering `DATABASE_PATH_REJECTED`.
 
 At least one project and an explicit filesystem target are required. Unknown
 projects, duplicate arguments and combined mode flags fail. No directory
@@ -137,6 +141,21 @@ history/reviews/proposals are preserved. Evidence, provisioning sources,
 Prepared/Inventory files, disposable acceptance names, links and URL targets
 are rejected.
 
+### Published CUVS asset
+
+[`assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`](assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite)
+contains FP01 + FP02: 187 Artifacts with 187 unique keys, 187 initial revisions
+(all Revision 1), 984 Steps and 4,920 Resolutions; proposals and reviews are zero.
+Its exact byte length is 42,876,928; SHA-256:
+`e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5`.
+
+An authorized `--execute` rerun against this existing asset returned PASS with
+both projects `ALREADY_IMPORTED`, `productionWritePerformed: false` and
+`backupPath: null`. Direct before/after byte comparison passed; no sidecars,
+backup or other directory entries were created. Independent fresh reopen
+verified schema v2, integrity/foreign keys, complete projected semantic equality,
+all 187 repository histories and Genesis/Numbers reads.
+
 The FP01 and FP02 disposable commands remain separate:
 `npm run fingerprint:validate-sqlite-import` and
 `npm run fingerprint:validate-sqlite-import:fp02`.
@@ -145,5 +164,6 @@ are opt-in through `BRM_CUVS_EVIDENCE_DIRECTORY` and replay those commands'
 unchanged runners against OS-temp output roots, preserving canonical acceptance
 outputs and external evidence.
 
-No user database import was executed by this implementation task. Supply the
-actual target and separate execution authorization before a production run.
+The asset publication above was separately authorized from importer implementation
+validation. Further production/user-database execution still requires an explicit
+target and separate execution authorization.

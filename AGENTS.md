@@ -86,10 +86,10 @@ SQLite sidecars and incompatible/corrupt databases are rejected.
 
 No schema migration, conflict merge, automatic correction or Revision 2 is
 supported. All package effects remain in memory until the whole selected run
-passes. Exact reruns are ALREADY_IMPORTED with no file/backup write. No actual
-user/production database execution occurred in this implementation task;
-write tests use OS-temp disposable targets only. Future user-database execution
-requires a separately supplied target path and explicit authorization.
+passes. Exact reruns are ALREADY_IMPORTED with no file/backup write. Original
+importer implementation write tests used OS-temp disposable targets only;
+the separately authorized production asset publication is recorded below.
+Further user-database execution requires an explicit target and authorization.
 
 Implementation validation with authorized read-only evidence: strict affected
 TypeScript and production build PASS; ordinary `npm test` PASS (68 files,
@@ -100,6 +100,32 @@ OS-temp installed reopen, exact no-op rerun and both unchanged disposable
 acceptance runners PASS. External evidence hashes, saved Prepared packages and
 canonical acceptance databases remain unchanged. This establishes implementation
 validation, not independent acceptance or user-database execution authority.
+
+### Published production CUVS asset
+
+The separately authorized production asset is
+`assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`: FP01 + FP02, 187 Artifacts
+with unique keys, 187 initial revisions (all Revision 1), 984 Steps and 4,920
+Resolutions; zero proposals/reviews. Byte length: 42876928. SHA-256:
+`e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5`.
+
+Existing-asset execute idempotency is verified: PASS, FP01/FP02 both
+ALREADY_IMPORTED, productionWritePerformed false, backupPath null, direct
+byte-for-byte equality and unchanged directory contents with no sidecars.
+Independent fresh reopen verified complete projected semantic equality,
+schema v2, integrity/foreign keys, all 187 repository histories and
+Genesis/Numbers reads.
+
+The earlier DATABASE_PATH_REJECTED was reproduced as literal enclosing quotes
+forwarded by a nested cmd.exe invocation, not an existing-file rejection.
+The unchanged validator accepts legitimate new/existing files and rejects the
+malformed Windows path at its colon guard. No path-safety rule was weakened;
+links, protected paths, shared targets and sidecars remain rejected.
+Validation: importer/path/application/real-input tests 3 files / 55 PASS;
+TypeScript production check and build PASS; default full suite with authorized
+evidence 68 files / 1906 PASS / 1 existing inventory test skipped.
+All 20 snapshotted evidence/source/authority/disposable-file identities remained
+unchanged. This publication grants no further import or generation authority.
 
 ## Separately authorized FP02 disposable SQLite acceptance
 
