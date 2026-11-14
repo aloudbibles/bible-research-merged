@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import assetUrl from "../../../assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite?url";
+import { createBrowserPassageFingerprintRuntime } from "../../../src/platform/browser/createBrowserPassageFingerprintRuntime.js";
 import { getFingerprintsForPassage } from "../../../src/application/fingerprint/getFingerprintsForPassage.js";
 import { SqliteFingerprintRepository } from "../../../src/platform/sqlite/SqliteFingerprintRepository.js";
 
@@ -18,6 +20,9 @@ it("reads real Genesis and Numbers Fingerprints without changing production asse
   expect(before.byteLength).toBe(byteLength);
   expect(hash(before)).toBe(sha256);
   let repository: SqliteFingerprintRepository | undefined;
+  const browserRuntime = createBrowserPassageFingerprintRuntime();
+  const fetchAsset = vi.fn(async () => new Response(new Uint8Array(before)));
+  vi.stubGlobal("fetch", fetchAsset);
   try {
     const wasmBinary = new Uint8Array(await readFile(
       new URL("../../../node_modules/sql.js/dist/sql-wasm.wasm", import.meta.url),
@@ -43,6 +48,8 @@ it("reads real Genesis and Numbers Fingerprints without changing production asse
         passage: { bookCode: expected.bookCode, startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 1 },
       };
       const model = await getFingerprintsForPassage(repository, request);
+      expect(await browserRuntime.capability.getForPassage(request)).toEqual(model);
+      expect(fetchAsset).toHaveBeenCalledExactlyOnceWith(assetUrl);
       expect(await getFingerprintsForPassage(repository, request)).toEqual(model);
       expect(model.fingerprints).toHaveLength(1);
       const fingerprint = model.fingerprints[0]!;
@@ -76,8 +83,9 @@ it("reads real Genesis and Numbers Fingerprints without changing production asse
       }
     }
   } finally {
-    try { await repository?.dispose(); }
+    try { await Promise.all([repository?.dispose(), browserRuntime.dispose()]); }
     finally {
+      vi.unstubAllGlobals();
       const after = await readFile(asset);
       expect(after.byteLength).toBe(byteLength);
       expect(hash(after)).toBe(sha256);

@@ -15,6 +15,14 @@ async function sourceFiles(directory: string): Promise<string[]> {
 }
 
 describe("Fingerprint import dependency direction", () => {
+  it("keeps the visible Passage Fingerprint panel and its App integration free of concrete storage and asset paths", async () => {
+    for (const path of ["src/App.tsx", "src/components/PassageFingerprintPanel.tsx"]) {
+      const source = await readFile(resolve(process.cwd(), path), "utf8");
+      expect(source).not.toMatch(/(?:from\s*|import\s*\(\s*)["'](?:node:|sql\.js|[^"']*platform|[^"']*assets\/|[^"']*scripts\/)/u);
+      expect(source).not.toMatch(/\b(?:SqliteFingerprintRepository|fingerprintSchema|appendRevision|appendReviewDecision|exportDatabase|fetch|indexedDB)\b/u);
+    }
+  });
+
   it("keeps the production importer application boundary free of SQL, files and concrete Platform dependencies", async () => {
     const source = await readFile(resolve(process.cwd(),
       "src/application/fingerprint/importFingerprintPreparedPackages.ts"), "utf8");

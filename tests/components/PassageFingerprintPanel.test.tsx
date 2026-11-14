@@ -1,0 +1,147 @@
+/** @vitest-environment jsdom */
+import "@testing-library/jest-dom/vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { PassageFingerprintPanel, type PassageFingerprintCapability } from "../../src/components/PassageFingerprintPanel.js";
+import { FingerprintPersistenceError, type FingerprintPassageQuery } from "../../src/core/fingerprint/FingerprintPersistence.js";
+import type { PassageFingerprintReadModel } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
+import { genesisQuery, passageFingerprintModel } from "./passageFingerprintFixture.js";
+
+afterEach(cleanup);
+const open = () => fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+function setup(capability?: PassageFingerprintCapability, query: FingerprintPassageQuery | null = genesisQuery) {
+  const getForPassage = vi.fn(async (input: FingerprintPassageQuery) => passageFingerprintModel(input));
+  const actualCapability = capability ?? { getForPassage };
+  const props = { side: "left" as const, workCode: query?.workCode ?? "CUVS", query, requestIdentity: "1", capability: actualCapability };
+  const rendered = render(<PassageFingerprintPanel {...props} />);
+  return { ...rendered, getForPassage, props };
+}
+function pendingRead() {
+  let resolve!: (model: PassageFingerprintReadModel) => void;
+  const promise = new Promise<PassageFingerprintReadModel>((settle) => { resolve = settle; });
+  return { promise, resolve };
+}
+
+describe("Passage Fingerprint disclosure", () => {
+  it("queries only on open and renders six ordered Step summaries, stored observations and neutral outcomes", async () => {
+    const { getForPassage } = setup();
+    const button = screen.getByRole("button", { name: "left Fingerprint analysis" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(getForPassage).not.toHaveBeenCalled();
+    open();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading Fingerprint analysis");
+    const panel = screen.getByRole("region", { name: "left Fingerprint analysis panel" });
+    expect(button).toHaveAttribute("aria-controls", panel.id);
+    expect(await within(panel).findByText("Gen.1.1-Gen.1.31")).toBeVisible();
+    expect(getForPassage).toHaveBeenCalledExactlyOnceWith(genesisQuery);
+    expect(within(panel).getByRole("heading", { name: "Revision 1" })).toBeVisible();
+    expect(panel).toHaveTextContent("6 Steps · 30 Resolutions");
+    expect([...panel.querySelectorAll("summary strong")].map((item) => item.textContent))
+      .toEqual([1, 2, 3, 4, 5, 6].map((n) => `Step ${n} · S0${n}`));
+    const first = panel.querySelector("details")!;
+    expect(first).toHaveTextContent("Synthetic source summary 1");
+    expect(first).toHaveTextContent("5 Resolutions · 5 unresolved fields");
+    expect(within(first).getByText("Exact synthetic actor observation")).not.toBeVisible();
+    fireEvent.click(first.querySelector("summary")!);
+    first.open = true;
+    expect(within(first).getByText("Exact synthetic actor observation")).toBeVisible();
+    for (const value of ["Synthetic action observation", "Synthetic target observation",
+      "Synthetic resulting state", "Synthetic order", "Synthetic uncertainty"]) {
+      expect(within(first).getByText(value)).toBeVisible();
+    }
+    expect(first.querySelectorAll("li")).toHaveLength(5);
+    expect(first).toHaveTextContent("UNRESOLVED_OBSERVATION");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(panel).not.toHaveTextContent("synthetic-key");
+  });
+
+  it("retains all matching revisions in Application order without invented lifecycle emphasis", async () => {
+    setup({ getForPassage: async (query) => passageFingerprintModel(query, [1, 3]) });
+    open();
+    await screen.findByText("Gen.1.1-Gen.1.31");
+    expect(screen.getAllByRole("heading", { name: /^Revision / }).map((node) => node.textContent))
+      .toEqual(["Revision 1", "Revision 3"]);
+    expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
+      .not.toHaveTextContent(/\b(current|accepted|winner|effective|authoritative)\b/i);
+  });
+
+  it("preserves exact WorkCode and valid empty results distinctly from failures", async () => {
+    const getForPassage = vi.fn(async (query: FingerprintPassageQuery) => ({ ...query, fingerprints: [] }));
+    setup({ getForPassage }, { ...genesisQuery, workCode: "cuvs" });
+    open();
+    expect(await screen.findByText("No Fingerprint available for this Work and passage.")).toBeVisible();
+    expect(getForPassage).toHaveBeenCalledWith({ ...genesisQuery, workCode: "cuvs" });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    new Error("synthetic read failure"),
+    new FingerprintPersistenceError("validation", "synthetic invalid passage"),
+  ])("exposes explicit failure and a fresh retry: %s", async (error) => {
+    const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+      .mockRejectedValueOnce(error).mockResolvedValueOnce(passageFingerprintModel());
+    setup({ getForPassage });
+    open();
+    expect(await screen.findByRole("alert")).toHaveTextContent(error.message);
+    expect(screen.queryByText("No Fingerprint available for this Work and passage.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry Fingerprint analysis" }));
+    expect(await screen.findByText("Gen.1.1-Gen.1.31")).toBeVisible();
+    expect(getForPassage).toHaveBeenCalledTimes(2);
+  });
+
+  it("closes with focus returned to the native opener, ignores pending reads and re-queries on reopening", async () => {
+    const pending = pendingRead();
+    const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+      .mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ...genesisQuery, fingerprints: [] });
+    setup({ getForPassage });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
+    expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveFocus();
+    await act(async () => pending.resolve(passageFingerprintModel()));
+    expect(screen.queryByText("Gen.1.1-Gen.1.31")).not.toBeInTheDocument();
+    open();
+    expect(await screen.findByText("No Fingerprint available for this Work and passage.")).toBeVisible();
+    expect(getForPassage).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["passage", "work", "verse", "generation"] as const)(
+    "never displays an older Genesis result after a newer %s request", async (change) => {
+      const old = pendingRead();
+      const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+        .mockReturnValueOnce(old.promise).mockImplementation(async (query) => ({ ...query, fingerprints: [] }));
+      const { rerender, props } = setup({ getForPassage });
+      open();
+      const query = change === "passage" ? { ...genesisQuery, passage: { ...genesisQuery.passage, bookCode: "Num" } } :
+        change === "work" ? { ...genesisQuery, workCode: "OTHER" } :
+        change === "verse" ? { ...genesisQuery, passage: { ...genesisQuery.passage, startVerse: 2, endVerse: 2 } } : genesisQuery;
+      rerender(<PassageFingerprintPanel {...props} query={query} workCode={query.workCode}
+        requestIdentity={change === "generation" ? "2" : "1"} />);
+      await screen.findByText("No Fingerprint available for this Work and passage.");
+      await act(async () => old.resolve(passageFingerprintModel()));
+      expect(screen.queryByText("Gen.1.1-Gen.1.31")).not.toBeInTheDocument();
+      expect(getForPassage).toHaveBeenLastCalledWith(query);
+    },
+  );
+
+  it("shows neutral selection and capability-unavailable states without querying", async () => {
+    const { props, rerender, getForPassage } = setup(undefined, null);
+    open();
+    expect(screen.getByRole("status")).toHaveTextContent("Select a Verse");
+    expect(getForPassage).not.toHaveBeenCalled();
+    rerender(<PassageFingerprintPanel {...props} capability={undefined} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Fingerprint capability unavailable");
+  });
+
+  it("invalidates results when the capability is replaced and reports synchronous read failures", async () => {
+    const old = pendingRead();
+    const { props, rerender } = setup({ getForPassage: () => old.promise });
+    open();
+    const replacement: PassageFingerprintCapability = {
+      getForPassage: () => { throw new Error("replacement unavailable"); },
+    };
+    rerender(<PassageFingerprintPanel {...props} capability={replacement} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("replacement unavailable");
+    await act(async () => old.resolve(passageFingerprintModel()));
+    expect(screen.queryByText("Gen.1.1-Gen.1.31")).not.toBeInTheDocument();
+  });
+});

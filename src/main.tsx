@@ -30,7 +30,10 @@ import { EvidenceWorkbenchService } from "./application/evidence/EvidenceWorkben
 import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import { EvidenceWorkbench } from "./components/EvidenceWorkbench.js";
 import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayModel.js";
+import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
 import "./styles.css";
+
+const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
 
 function BrowserApplication() {
   const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
@@ -231,6 +234,7 @@ function BrowserApplication() {
         historyRead={historyRead}
         evidenceCapability={evidenceService}
         fingerprintOverlayPreview={overlayPreview}
+        fingerprintCapability={fingerprintRuntime.capability}
       />
       </>
     );
@@ -278,6 +282,12 @@ function disposeActiveRuntime() {
 }
 
 window.addEventListener("pagehide", disposeActiveRuntime);
+function disposeFingerprintRuntime() {
+  void fingerprintRuntime.dispose().catch((error: unknown) => {
+    console.error("Could not dispose the browser Fingerprint capability.", error);
+  });
+}
+window.addEventListener("pagehide", disposeFingerprintRuntime);
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 root.render(
@@ -291,6 +301,8 @@ if (import.meta.hot) {
     root.unmount();
     window.removeEventListener("pagehide", disposeActiveRuntime);
     disposeActiveRuntime();
+    window.removeEventListener("pagehide", disposeFingerprintRuntime);
+    disposeFingerprintRuntime();
   });
 }
 

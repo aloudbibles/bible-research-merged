@@ -215,6 +215,70 @@ aside {
   padding: 8px 10px;
 }
 
+.passage-fingerprint {
+  padding: 8px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  min-width: 0;
+}
+
+.passage-fingerprint-panel {
+  max-height: 55vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  padding-top: 8px;
+}
+
+.passage-fingerprint-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.passage-fingerprint-panel h3,
+.passage-fingerprint-panel h4,
+.passage-fingerprint-panel h5 {
+  margin: 8px 0;
+}
+
+.passage-fingerprint-step {
+  border-top: 1px solid #dbe1e8;
+  padding: 10px 0;
+}
+
+.passage-fingerprint-step summary {
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.passage-fingerprint-step summary span {
+  display: block;
+  margin-top: 4px;
+}
+
+.passage-fingerprint-step dt {
+  font-weight: 600;
+}
+
+.passage-fingerprint-step dd {
+  margin: 4px 0 12px;
+}
+
+.passage-fingerprint-step dd,
+.passage-fingerprint-step summary span,
+.passage-fingerprint-step li p {
+  white-space: pre-wrap;
+}
+
+.passage-fingerprint-step ul {
+  padding-left: 20px;
+}
+
+.passage-fingerprint-step li + li {
+  margin-top: 8px;
+}
+
 .verse {
   width: 100%;
   border: 0;

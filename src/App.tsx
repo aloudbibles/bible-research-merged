@@ -36,6 +36,10 @@ import {
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { FingerprintOverlayPanel } from "./components/FingerprintOverlayPanel.js";
 import {
+  PassageFingerprintPanel,
+  type PassageFingerprintCapability,
+} from "./components/PassageFingerprintPanel.js";
+import {
   decorateOverlayVerse,
   matchOverlayPassage,
   type FingerprintOverlayPassage,
@@ -181,6 +185,9 @@ function Passage({
   overlayMode,
   selectedOverlayStepId,
   onOverlayStepSelect,
+  fingerprintCapability,
+  fingerprintRequestIdentity,
+  replaying,
 }: {
   readonly pane: PaneState;
   readonly side: PaneSide;
@@ -196,6 +203,9 @@ function Passage({
   readonly overlayMode: OverlayMode;
   readonly selectedOverlayStepId: string | null;
   readonly onOverlayStepSelect: (stepId: string) => void;
+  readonly fingerprintCapability?: PassageFingerprintCapability;
+  readonly fingerprintRequestIdentity: string;
+  readonly replaying: boolean;
 }) {
   const book = selectedBook(pane);
   const [hoveredStepId, setHoveredStepId] = useState<string | null>(null);
@@ -269,6 +279,28 @@ function Passage({
           </p>
         )}
       </div>
+      <PassageFingerprintPanel
+        side={side}
+        workCode={pane.workCode}
+        capability={fingerprintCapability}
+        requestIdentity={fingerprintRequestIdentity}
+        query={
+          pane.workCode && pane.chapter && !pane.loading && !replaying &&
+          !pane.readError && !pane.validationError &&
+          (pane.availability === "available" || pane.availability === "verse-unavailable") &&
+          (pane.requestedVerseNumber !== null || pane.verses.length > 0)
+            ? {
+              workCode: pane.workCode,
+              passage: {
+                bookCode: pane.location.book.osisId,
+                startChapter: pane.location.chapterNumber,
+                endChapter: pane.location.chapterNumber,
+                startVerse: pane.requestedVerseNumber ?? Math.min(...pane.verses.map((verse) => verse.verseNumber)),
+                endVerse: pane.requestedVerseNumber ?? Math.max(...pane.verses.map((verse) => verse.verseNumber)),
+              },
+            } : null
+        }
+      />
       <div
         ref={scrollRef}
         className="verses"
@@ -365,6 +397,7 @@ export default function App({
   historyRead,
   evidenceCapability,
   fingerprintOverlayPreview,
+  fingerprintCapability,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
@@ -372,6 +405,7 @@ export default function App({
   readonly historyRead?: ResearchHistoryReadCapability;
   readonly evidenceCapability?: EvidenceWorkbenchCapability;
   readonly fingerprintOverlayPreview?: FingerprintOverlayPreview;
+  readonly fingerprintCapability?: PassageFingerprintCapability;
 }) {
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
@@ -1726,6 +1760,9 @@ export default function App({
         <Passage
           pane={leftPane}
           side="left"
+          fingerprintCapability={fingerprintCapability}
+          fingerprintRequestIdentity={JSON.stringify([requestVersions.current.left, resolutionVersions.current.left, replaying])}
+          replaying={replaying}
           works={works}
           isBase={baseSide === "left"}
           onWorkChange={(code) => changeWork("left", code)}
@@ -1744,6 +1781,9 @@ export default function App({
         <Passage
           pane={rightPane}
           side="right"
+          fingerprintCapability={fingerprintCapability}
+          fingerprintRequestIdentity={JSON.stringify([requestVersions.current.right, resolutionVersions.current.right, replaying])}
+          replaying={replaying}
           works={works}
           isBase={baseSide === "right"}
           onWorkChange={(code) => changeWork("right", code)}

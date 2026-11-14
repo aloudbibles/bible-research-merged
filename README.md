@@ -202,7 +202,45 @@ The always-on production-asset test proves Genesis 1:1 and Numbers 1:1 each
 resolve to their real chapter Artifact / initial Revision / 6 Steps / 30
 Resolutions, with exact before/after bytes, hash and directory equality.
 sql.js receives an isolated in-memory byte copy, never a writable source handle.
-Future UI must consume this Application read model rather than query SQLite.
-No visible UI, UI-02, FP03, caching or production composition is added.
+UI must consume this Application read model rather than query SQLite.
+The UI-01 unit itself added no visible UI, UI-02, FP03, caching or production composition.
 
 Run `npm test -- tests/application/fingerprint/getFingerprintsForPassage.test.ts tests/platform/sqlite/passageFingerprintProductionAsset.test.ts`.
+
+## UI-02: Passage Fingerprint panel
+
+Start with ordinary `npm run dev`, open the local URL and use the existing
+Scripture package opening flow. No special URL parameter, importer execution or
+`BRM_CUVS_EVIDENCE_DIRECTORY` is required for product startup.
+
+Each physical Scripture pane has its own **Fingerprint analysis** disclosure.
+It queries that pane's exact WorkCode and canonical OSIS chapter using the
+requested Verse unchanged; without a Verse request it uses the actual loaded
+chapter's minimum/maximum Verse numbers. It never substitutes another Work or
+clamps an unavailable Verse.
+
+The browser composition in [`src/main.tsx`](src/main.tsx) injects only
+`getForPassage(input): Promise<PassageFingerprintReadModel>`. The shared lazy
+[Platform runtime](src/platform/browser/createBrowserPassageFingerprintRuntime.ts)
+loads the published asset through a Vite URL, verifies its exact length and
+SHA-256, and opens an isolated in-memory sql.js copy. It delegates queries to
+`getFingerprintsForPassage`; React does not load or query SQLite directly.
+
+The compact panel distinguishes loading, populated results, valid empty,
+selection-needed/unavailable capability and explicit invalid/read failure
+states, with retry for failures. It shows every matching Artifact and Revision,
+ordered Step summaries and expandable stored observations/Resolution outcomes.
+No current, accepted or winning Revision is inferred.
+`UNRESOLVED_OBSERVATION` is a neutral stored outcome, not an application error.
+Native controls, labelled regions, loading/error announcements and close-focus
+restoration support keyboard access.
+
+Navigation, Work/Verse changes, Swap and History replay invalidate obsolete
+requests; late results cannot replace a newer pane selection. Opening, closing
+and expanding the panel do not navigate or create History/Research records.
+Genesis 1:1 and Numbers 1:1 each display their real chapter Fingerprint with
+Revision 1, six Steps and 30 Resolutions. Uncovered passages display
+**No Fingerprint available for this Work and passage.**
+
+This is read-only presentation: no asset mutation, schema change, import,
+historical-overlay replacement, UI-03 or FP03 is included.

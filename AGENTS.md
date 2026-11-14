@@ -59,6 +59,43 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized UI-02 Passage Fingerprint panel
+
+Ordinary `npm run dev` exposes an independent inline Fingerprint analysis
+disclosure in each physical Scripture pane, without a URL flag or
+`BRM_CUVS_EVIDENCE_DIRECTORY`. Scripture still opens through the existing
+user-approved package flow. `src/main.tsx` composes one lazy shared
+`createBrowserPassageFingerprintRuntime`; only Platform imports the published
+asset URL, fetches and verifies its exact byte length/SHA-256, then opens an
+isolated in-memory sql.js copy. Presentation receives only
+`getForPassage(input): Promise<PassageFingerprintReadModel>`, delegating to the
+unchanged Application `getFingerprintsForPassage` query.
+
+Each pane uses its exact WorkCode and Core canonical OSIS chapter. A requested
+Verse remains exact, including unavailable requests; without one, query bounds
+come only from actual loaded Verses. Loading, populated, valid empty, unavailable
+capability, selection-needed, invalid-input and read/initialization failure
+states remain distinct, with explicit retry for failures. All matching
+Artifacts/Revisions and ordered Steps are displayed without inferred lifecycle,
+winner or acceptance. Stored observations and neutral UNRESOLVED_OBSERVATION
+outcomes remain separate. Native buttons/disclosures, labelled regions and
+status/error announcements support keyboard access; closing restores opener
+focus without Scripture navigation.
+
+Pane request/resolution generations and replay state invalidate displayed
+results immediately; effect cleanup and capability identity reject late results.
+Panel state belongs to the physical pane, not History, Research or an active-pane
+concept. Local validation passed focused tests, architecture/Node-import checks,
+UI-01 and real-asset composition, importer regressions, build, strict affected
+TypeScript and the default suite (72 files / 1,966 passed / 1 existing skip).
+Normal-URL Edge checks verified real Genesis and Numbers, valid empty, navigation,
+History, Swap and candidate behavior, with no observed console errors.
+
+No asset change, sidecar, source-database write, schema/migration, import
+execution, historical overlay repurposing, UI-03 or FP03 is included.
+Implementation/local validation does not establish independent acceptance or
+authorize another unit.
+
 ## Separately authorized UI-01 Passage Fingerprint read model
 
 `src/application/fingerprint/getFingerprintsForPassage.ts` exposes the read-only
@@ -84,9 +121,9 @@ Synthetic Application/SQLite tests cover isolation, ordering, intersection and
 read-only behavior. The always-on real-asset integration test traverses Genesis
 and Numbers through the Application query and verifies exact before/after asset
 bytes, SHA-256 and directory entries. The repository receives only an isolated
-in-memory sql.js byte copy. Future UI consumes this Application model, not SQLite.
-No asset change, schema/migration, visible UI, UI-02, FP03, caching, import
-execution or production composition wiring is included or authorized here.
+in-memory sql.js byte copy. UI consumes this Application model, not SQLite.
+The UI-01 unit itself included no asset change, schema/migration, visible UI,
+UI-02, FP03, caching, import execution or production composition wiring.
 Implementation validation does not establish independent acceptance.
 
 ## Separately authorized Production Fingerprint SQLite importer V1
