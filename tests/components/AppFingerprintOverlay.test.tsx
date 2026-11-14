@@ -110,18 +110,18 @@ describe("Scripture-first A/B development overlay integration", () => {
     await waitFor(() => expect(passage("left").querySelectorAll("[data-structure-step]")).toHaveLength(6));
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
     expect(passage("right").querySelector("[data-fp-step]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "left Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
     expect(passage("left").querySelector("[data-fp-step]")).not.toBeNull();
     expect(passage("left").querySelector("[data-structure-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "right Fingerprint analysis" }));
-    await screen.findByText("No Fingerprint available for this Work and passage.");
+    await within(screen.getByRole("region", { name: "right Fingerprint analysis panel" }))
+      .findByText("No Fingerprint available for this Work and passage.");
     expect(passage("right").querySelector("[data-fp-step]")).not.toBeNull();
   });
   it("normal development startup has no preview, cues or decoration", async () => {

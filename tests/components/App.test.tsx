@@ -382,6 +382,44 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
 afterEach(() => cleanup());
 
 describe("per-physical-pane Passage Fingerprint integration", () => {
+  it("places independent Works, shared presentation and exclusive Base in the desktop toolbar", async () => {
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
+    renderApp(new SyntheticBibleRepository(), history,
+      new ResearchService(researchPersistence, () => crypto.randomUUID()),
+      { getForPassage: async (query) => structuredAppModel(query) });
+    await waitForInitialVerses();
+    const toolbar = document.querySelector(".comparison-toolbar")!;
+    const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
+    expect(within(toolbar as HTMLElement).getAllByRole("combobox")).toHaveLength(2);
+    expect(within(screen.getByLabelText("left chapter locator")).queryByRole("combobox", { name: "left Work" }))
+      .not.toBeInTheDocument();
+    expect(within(screen.getByLabelText("right chapter locator")).queryByRole("combobox", { name: "right Work" }))
+      .not.toBeInTheDocument();
+    expect(within(toolbar as HTMLElement).getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    expect(within(toolbar as HTMLElement).getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
+    expect(within(toolbar as HTMLElement).getByRole("button", { name: "left comparison base" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(within(candidatePanel).queryByRole("button", { name: /comparison base/ })).not.toBeInTheDocument();
+    expect(document.querySelectorAll("[id]").length)
+      .toBe(new Set([...document.querySelectorAll("[id]")].map((element) => element.id)).size);
+    await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));
+    const saves = history.save.mock.calls.length;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    expect(screen.getByRole("checkbox", { name: "Structure" })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    expect(screen.getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Fingerprint analysis" })).toBeChecked();
+    expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    expect(screen.getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
+    expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
+    expect(history.save).toHaveBeenCalledTimes(saves);
+    expect(researchPersistence.save).not.toHaveBeenCalled();
+  });
+
   it("renders Scripture before default Structure reads settle and opens a marker's exact detail without another read", async () => {
     const pending = deferred<PassageFingerprintReadModel>();
     const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>(() => pending.promise);
@@ -407,41 +445,48 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
     expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3);
     expect(scripture.querySelector(".structure-active")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    expect(screen.getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
+    expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
     expect(panel).not.toBeInTheDocument();
     expect(scripture.querySelector(".structure-active")).toBeNull();
     expect(getForPassage).toHaveBeenCalledTimes(2);
   });
 
-  it("retains ON/OFF preferences across covered/uncovered navigation, physical Swap and History replay", async () => {
+  it("retains the shared ON/OFF preference across uncovered navigation, Swap and History replay", async () => {
     const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>(async (query) =>
       query.passage.startChapter === 1 ? { ...query, fingerprints: [] } : structuredAppModel(query));
     renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, { getForPassage });
     await waitForInitialVerses();
     const scripture = (side: "left" | "right") => screen.getByLabelText(`${side} Scripture passage`);
-    const toggle = (side: "left" | "right") => screen.getByRole("button", { name: `${side} Structure` });
-    expect(toggle("left")).toHaveAttribute("aria-pressed", "true");
+    const toggle = screen.getByRole("checkbox", { name: "Structure" });
+    expect(toggle).toBeChecked();
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
     fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1000" } });
     await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
     fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1001" } });
     await waitFor(() => expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3));
-    fireEvent.click(toggle("right"));
+    fireEvent.click(toggle);
+    expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
+    expect(scripture("right").querySelector("[data-structure-step]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "交换" }));
     await waitFor(() => expect(screen.getByLabelText("left Chapter")).toHaveValue("4"));
-    await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
-    expect(toggle("left")).toHaveAttribute("aria-pressed", "true");
-    expect(toggle("right")).toHaveAttribute("aria-pressed", "false");
+    expect(toggle).not.toBeChecked();
+    expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
     expect(scripture("right").querySelector("[data-structure-step]")).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
+    await waitFor(() => expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3));
     fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "998" } });
     await waitFor(() => expect(screen.getByLabelText("left Chapter")).toHaveValue("1"));
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
-    expect(toggle("left")).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toBeChecked();
     await waitFor(() => expect(screen.getByRole("button", { name: "Back in comparison history" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
-    expect(toggle("right")).toHaveAttribute("aria-pressed", "false");
-    expect(scripture("right").querySelector("[data-structure-step]")).toBeNull();
+    expect(toggle).toBeChecked();
+    expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3);
   });
 
   it("synchronizes independent structural ranges and keyboard markers without Verse, History, Research or Scripture reads", async () => {
@@ -462,7 +507,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitFor(() => expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3));
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("right Scripture passage").querySelectorAll("[data-structure-step]")).toHaveLength(3);
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
     const panel = await screen.findByRole("region", { name: "left Fingerprint analysis panel" });
     await waitFor(() => expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3));
     expect(scripture.querySelectorAll("[data-structure-start]")).toHaveLength(2);
@@ -482,7 +527,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(summaries[0]!.parentElement).toHaveClass("structure-focused");
     fireEvent.click(marker);
     expect(summaries[0]).toHaveAttribute("aria-current", "step");
-    fireEvent.click(screen.getByRole("button", { name: "right Fingerprint analysis" }));
+    expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
     const right = await screen.findByRole("region", { name: "right Fingerprint analysis panel" });
     await within(right).findByText("Synthetic source summary 2");
     fireEvent.click(right.querySelectorAll(".passage-fingerprint-step > summary")[1]!);
@@ -492,20 +537,20 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3);
     expect(scripture.querySelector(".structure-active")).toBeNull();
     expect(scripture.querySelector(".structure-focused")).toBeNull();
-    expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveFocus();
+    expect(screen.getByRole("checkbox", { name: "Fingerprint analysis" })).toHaveFocus();
     expect(verse).toHaveAttribute("aria-pressed", "true");
     expect(scripture.scrollTop).toBe(137);
     expect([...reads.map((spy) => spy.mock.calls.length), history.save.mock.calls.length]).toEqual(before);
     expect(researchPersistence.save).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
     await waitFor(() => expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3));
     expect(scripture.querySelector(".structure-active")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "left Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
     expect(scripture.querySelector("[data-structure-step]")).toBeNull();
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(verse).toHaveAttribute("aria-pressed", "true");
     expect(scripture.scrollTop).toBe(137);
-    fireEvent.click(screen.getByRole("button", { name: "left Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
     expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3);
     expect([...reads.map((spy) => spy.mock.calls.length), history.save.mock.calls.length]).toEqual(before);
     expect(researchPersistence.save).not.toHaveBeenCalled();
@@ -527,7 +572,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
         fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1010" } });
         await screen.findByRole("button", { name: "Verse 1: ONE John 13:1 actual text" });
       }
-      fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
       const marker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" });
       fireEvent.click(marker);
       const scripture = screen.getByLabelText("left Scripture passage");
@@ -552,11 +597,11 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
         .findByText("No Fingerprint available for this Work and passage.");
       late.resolve(structuredAppModel(obsolete));
       await waitFor(() => expect(scripture.querySelector("[data-structure-step]")).toBeNull());
-      expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("checkbox", { name: "Fingerprint analysis" })).toBeChecked();
     },
   );
 
-  it("opens only the intended pane, uses actual chapter bounds, and does not change Scripture, History or Research", async () => {
+  it("opens both pane surfaces, uses actual chapter bounds, and does not change Scripture, History or Research", async () => {
     const repository = new SyntheticBibleRepository();
     const getVerses = vi.spyOn(repository, "getVerses");
     const getChapter = vi.spyOn(repository, "getChapter");
@@ -570,15 +615,16 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitForInitialVerses();
     await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));
     const before = [getVerses.mock.calls.length, getChapter.mock.calls.length, history.save.mock.calls.length];
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
-    await screen.findByText("No Fingerprint available for this Work and passage.");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    await within(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
+      .findByText("No Fingerprint available for this Work and passage.");
     expect(getForPassage).toHaveBeenCalledTimes(2);
     expect(getForPassage).toHaveBeenCalledWith({
       workCode: "ONE", passage: { bookCode: "John", startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 3 },
     });
-    expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
-    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
     await waitFor(() => expect(getForPassage).toHaveBeenCalledTimes(2));
     expect([getVerses.mock.calls.length, getChapter.mock.calls.length, history.save.mock.calls.length]).toEqual(before);
     expect(researchPersistence.save).not.toHaveBeenCalled();
@@ -601,7 +647,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
         fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1010" } });
         await screen.findByRole("button", { name: "Verse 1: ONE John 13:1 actual text" });
       }
-      fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
       const before = getForPassage.mock.calls.length;
       if (transition === "navigation") fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1000" } });
       if (transition === "work") fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "TWO" } });
@@ -625,10 +671,11 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
         },
       });
       old.resolve(passageFingerprintModel());
-      await screen.findByText("No Fingerprint available for this Work and passage.");
+      await within(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
+        .findByText("No Fingerprint available for this Work and passage.");
       expect(screen.queryByText("Gen.1.1-Gen.1.31")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveAttribute("aria-expanded", "true");
-      expect(screen.getByRole("button", { name: "right Fingerprint analysis" })).toHaveAttribute("aria-expanded", "false");
+      expect(screen.getByRole("checkbox", { name: "Fingerprint analysis" })).toBeChecked();
+      expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
     },
   );
 
@@ -643,8 +690,9 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Verse 3: ONE John 13:3 actual text" }));
     fireEvent.click(screen.getByRole("button", { name: /1200-n/ }));
     await screen.findByText("Verse 3 is unavailable in this Chapter.");
-    fireEvent.click(screen.getByRole("button", { name: "right Fingerprint analysis" }));
-    await screen.findByText("No Fingerprint available for this Work and passage.");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    await within(screen.getByRole("region", { name: "right Fingerprint analysis panel" }))
+      .findByText("No Fingerprint available for this Work and passage.");
     expect(getForPassage).toHaveBeenCalledWith({
       workCode: "ONE", passage: { bookCode: "Josh", startChapter: 3, startVerse: 3, endChapter: 3, endVerse: 3 },
     });

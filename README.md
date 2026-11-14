@@ -235,7 +235,8 @@ Start with ordinary `npm run dev`, open the local URL and use the existing
 Scripture package opening flow. No special URL parameter, importer execution or
 `BRM_CUVS_EVIDENCE_DIRECTORY` is required for product startup.
 
-Each physical Scripture pane has its own **Fingerprint analysis** disclosure.
+The comparison toolbar has one shared **Fingerprint analysis** control, while
+each physical Scripture pane retains its own analysis result and Step interaction.
 It queries that pane's exact WorkCode and canonical OSIS chapter using the
 requested Verse unchanged; without a Verse request it uses the actual loaded
 chapter's minimum/maximum Verse numbers. It never substitutes another Work or
@@ -317,8 +318,8 @@ governs the separately authorized default-visible Structure implementation.
 Start with ordinary `npm run dev` and the existing browser-authorized Scripture
 package flow; no special URL or evidence environment is required.
 
-Each physical pane starts with **Structure ON**, **Analysis CLOSED**, and no
-active Step. Covered passages show neutral Structure immediately after the
+The desktop comparison toolbar starts with shared **Structure ON** and
+**Analysis CLOSED**; each pane starts with no active Step. Covered passages show neutral Structure after the
 shared read resolves, without blocking Scripture startup. The existing per-pane
 panel wrapper owns one current read result/projection for both Structure and
 Analysis; opening or closing either presentation creates no duplicate query.
@@ -331,9 +332,13 @@ Step-start marker opens Analysis at the exact Step without selecting a Verse.
 **Structure OFF** removes production decoration, closes Analysis and clears
 interaction. Opening Analysis from OFF sets Structure ON; closing it retains ON.
 
-Preferences are session-only and belong to physical left/right panes, not swapped
-Scripture content. ON/OFF survives navigation and History replay; Swap does not
-exchange preferences. No cross-restart setting or presentation-only
+The shared presentation preference is session-only and does not travel with
+swapped Scripture content. ON/OFF survives navigation and History replay.
+The toolbar also owns independent left/right Work selectors and the physical
+Comparison base choice; each pane keeps Book, Chapter and absolute chapter
+controls. This pass targets desktop landscape with two side-by-side panes,
+not phone/narrow layouts or floating Fingerprint details.
+No cross-restart setting or presentation-only
 History/Research/Fingerprint write is implemented. Existing request/capability
 identities reject obsolete results, and unsafe projections retain complete
 factual Analysis without decoration or a chosen winner.

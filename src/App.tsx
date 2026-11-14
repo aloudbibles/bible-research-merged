@@ -175,8 +175,7 @@ function Passage({
   pane,
   side,
   isBase,
-  works,
-  onWorkChange,
+  presentationControls,
   onAbsoluteChange,
   onBookChange,
   onChapterChange,
@@ -193,8 +192,13 @@ function Passage({
   readonly pane: PaneState;
   readonly side: PaneSide;
   readonly isBase: boolean;
-  readonly works: readonly BibleWork[];
-  readonly onWorkChange: (workCode: string) => void;
+  readonly presentationControls: {
+    readonly structureEnabled: boolean;
+    readonly analysisEnabled: boolean;
+    readonly openAnalysis: () => void;
+    readonly closeAnalysis: () => void;
+    readonly focusAnalysisControl: () => void;
+  };
   readonly onAbsoluteChange: (input: string) => void;
   readonly onBookChange: (bookNumber: number) => void;
   readonly onChapterChange: (chapterNumber: number) => void;
@@ -216,20 +220,6 @@ function Passage({
     <section className={isBase ? "pane base-pane" : "pane target-pane"}>
       <h2>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
       <div className="locator" aria-label={`${side} chapter locator`}>
-        <label>
-          Work
-          <select
-            aria-label={`${side} Work`}
-            value={pane.workCode ?? ""}
-            onChange={(event) => onWorkChange(event.target.value)}
-          >
-            {works.map((work) => (
-              <option key={work.code} value={work.code}>
-                {work.name} ({work.code})
-              </option>
-            ))}
-          </select>
-        </label>
         <label>
           Absolute chapter
           <input
@@ -284,6 +274,7 @@ function Passage({
         side={side}
         workCode={pane.workCode}
         capability={fingerprintCapability}
+        presentationControls={presentationControls}
         requestIdentity={fingerprintRequestIdentity}
         query={
           pane.workCode && pane.chapter && !pane.loading && !replaying &&
@@ -438,6 +429,9 @@ export default function App({
   readonly fingerprintOverlayPreview?: FingerprintOverlayPreview;
   readonly fingerprintCapability?: PassageFingerprintCapability;
 }) {
+  const [structureEnabled, setStructureEnabled] = useState(true);
+  const [analysisEnabled, setAnalysisEnabled] = useState(false);
+  const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
   });
@@ -1745,12 +1739,50 @@ export default function App({
 
   return (
     <main>
-      <header>
+      <header className="comparison-header">
         <div>
           <small>RESEARCH WORKSPACE</small>
           <h1>经文双栏比较</h1>
         </div>
-        <nav>
+        <div className="comparison-toolbar" aria-label="Comparison controls">
+          <div className="toolbar-group toolbar-versions" role="group" aria-label="Scripture versions">
+            {(["left", "right"] as const).map((side) => (
+              <label key={side}>
+                {side === "left" ? "Left version" : "Right version"}
+                <select aria-label={`${side} Work`}
+                  value={(side === "left" ? leftPane : rightPane).workCode ?? ""}
+                  onChange={(event) => changeWork(side, event.target.value)}>
+                  {works.map((work) => <option key={work.code} value={work.code}>
+                    {work.name} ({work.code})
+                  </option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+          <div className="toolbar-group toolbar-presentation" role="group" aria-label="Reading presentation">
+            <label><input type="checkbox" checked={structureEnabled}
+              onChange={(event) => {
+                setStructureEnabled(event.target.checked);
+                if (!event.target.checked) setAnalysisEnabled(false);
+              }} />Structure</label>
+            <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
+              onChange={(event) => {
+                setAnalysisEnabled(event.target.checked);
+                if (event.target.checked) setStructureEnabled(true);
+              }} />Fingerprint analysis</label>
+          </div>
+          <nav className="toolbar-group toolbar-navigation">
+            <fieldset className="base-side">
+              <legend>Base</legend>
+              {(["left", "right"] as const).map((side) => (
+                <button key={side} type="button"
+                  aria-label={`${side} comparison base`}
+                  aria-pressed={baseSide === side}
+                  onClick={() => changeBaseSide(side)}>
+                  {side === "left" ? "Left" : "Right"}
+                </button>
+              ))}
+            </fieldset>
           <ComparisonHistoryControls
             timeline={historyTimeline}
             labels={historyTimeline.entries.map((entry) =>
@@ -1766,7 +1798,8 @@ export default function App({
             <ArrowLeftRight size={16} />
             交换
           </button>
-        </nav>
+          </nav>
+        </div>
       </header>
       {historyError && (
         <p className="read-error" role="alert">
@@ -1794,9 +1827,13 @@ export default function App({
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.left, resolutionVersions.current.left, replaying])}
           replaying={replaying}
-          works={works}
           isBase={baseSide === "left"}
-          onWorkChange={(code) => changeWork("left", code)}
+          presentationControls={{
+            structureEnabled, analysisEnabled,
+            openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
+            closeAnalysis: () => setAnalysisEnabled(false),
+            focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
+          }}
           onAbsoluteChange={(input) => updateAbsoluteChapter("left", input)}
           onBookChange={(number) => updateBook("left", number)}
           onChapterChange={(number) => updateChapter("left", number)}
@@ -1815,9 +1852,13 @@ export default function App({
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.right, resolutionVersions.current.right, replaying])}
           replaying={replaying}
-          works={works}
           isBase={baseSide === "right"}
-          onWorkChange={(code) => changeWork("right", code)}
+          presentationControls={{
+            structureEnabled, analysisEnabled,
+            openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
+            closeAnalysis: () => setAnalysisEnabled(false),
+            focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
+          }}
           onAbsoluteChange={(input) => updateAbsoluteChapter("right", input)}
           onBookChange={(number) => updateBook("right", number)}
           onChapterChange={(number) => updateChapter("right", number)}
@@ -1866,20 +1907,6 @@ export default function App({
             aria-labelledby="candidate-heading"
           >
             <h3 id="candidate-heading">Candidate chapter panel</h3>
-            <fieldset className="base-side">
-              <legend>Comparison base</legend>
-              {(["left", "right"] as const).map((side) => (
-                <button
-                  key={side}
-                  type="button"
-                  aria-label={`${side} comparison base`}
-                  aria-pressed={baseSide === side}
-                  onClick={() => changeBaseSide(side)}
-                >
-                  {side === "left" ? "Left" : "Right"}
-                </button>
-              ))}
-            </fieldset>
             <div className="base-chapter">
               <strong>Base chapter</strong>
               <span>{selectedReference(basePane)}</span>

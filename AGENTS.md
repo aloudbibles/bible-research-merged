@@ -1,5 +1,21 @@
 # Bible Research Workbench
 
+## UI Compact Controls Pass
+
+The desktop landscape comparison toolbar owns separate left/right Work selectors,
+one shared session-only Structure preference (ON by default), one shared
+Fingerprint analysis control (OFF by default), and the physical Comparison base
+choice alongside History and Swap. Book, Chapter and absolute chapter remain in
+each pane; the Candidate panel no longer owns Base. Analysis ON implies
+Structure ON; Structure OFF closes both analyses. Each pane retains its own
+Fingerprint read/result and active Step interaction; a Step marker opens shared
+Analysis at that pane's exact Step without selecting a Verse. Closing Analysis
+clears transient interaction and restores focus to the shared control. Presentation
+toggles never write History or Research. This pass does not add phone support,
+floating Fingerprint details, persistence or Fingerprint semantic changes.
+The historical per-pane preference descriptions below record earlier baselines
+and are superseded for visible controls by this pass.
+
 ## Functional acceptance and Git hygiene policy
 
 Functional correctness and bounded acceptance take precedence over cosmetic

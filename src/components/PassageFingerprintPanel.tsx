@@ -133,17 +133,26 @@ function PassageFingerprintResult({ model, presentation }: {
 }
 
 export function PassageFingerprintPanel({
-  side, workCode, query, requestIdentity, capability, children,
+  side, workCode, query, requestIdentity, capability, presentationControls, children,
 }: {
   readonly side: "left" | "right";
   readonly workCode: string | null;
   readonly query: FingerprintPassageQuery | null;
   readonly requestIdentity: string;
   readonly capability?: PassageFingerprintCapability;
+  readonly presentationControls?: {
+    readonly structureEnabled: boolean;
+    readonly analysisEnabled: boolean;
+    readonly openAnalysis: () => void;
+    readonly closeAnalysis: () => void;
+    readonly focusAnalysisControl: () => void;
+  };
   readonly children?: (presentation: PassageFingerprintPresentation) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const [structurePreference, setStructurePreference] = useState(true);
+  const [localOpen, setLocalOpen] = useState(false);
+  const [localStructurePreference, setLocalStructurePreference] = useState(true);
+  const open = presentationControls?.analysisEnabled ?? localOpen;
+  const structurePreference = presentationControls?.structureEnabled ?? localStructurePreference;
   const control = useRef<HTMLButtonElement>(null);
   const id = useId();
   const [attempt, setAttempt] = useState(0);
@@ -151,6 +160,9 @@ export function PassageFingerprintPanel({
   const [interaction, setInteraction] = useState<{
     state: ReadState; activeKey: string | null; focusedKey: string | null; hoveredKey: string | null;
   } | null>(null);
+  useEffect(() => {
+    if (!open || !structurePreference) setInteraction(null);
+  }, [open, structurePreference]);
   const requestKey = JSON.stringify([requestIdentity, query, attempt]);
   useEffect(() => {
     let active = true;
@@ -206,8 +218,8 @@ export function PassageFingerprintPanel({
     },
     selectStep(key) {
       if (current?.status === "ready" && current.steps.some((step) => step.key === key)) {
-        setStructurePreference(true);
-        setOpen(true);
+        if (presentationControls) presentationControls.openAnalysis();
+        else { setLocalStructurePreference(true); setLocalOpen(true); }
         setInteraction((value) => ({
           state: current, activeKey: key, focusedKey: value?.state === current ? value.focusedKey : null,
           hoveredKey: value?.state === current ? value.hoveredKey : null,
@@ -216,9 +228,11 @@ export function PassageFingerprintPanel({
     },
   };
   function closeAnalysis() {
-    setOpen(false);
+    if (presentationControls) presentationControls.closeAnalysis();
+    else setLocalOpen(false);
     setInteraction(null);
-    control.current?.focus({ preventScroll: true });
+    if (presentationControls) presentationControls.focusAnalysisControl();
+    else control.current?.focus({ preventScroll: true });
   }
   const readFeedback = current?.status === "failed" ? <div>
     <p className="read-error" role="alert">
@@ -233,11 +247,11 @@ export function PassageFingerprintPanel({
   return (
     <>
     <div className="passage-fingerprint">
-      <div className="passage-fingerprint-controls">
+      {!presentationControls && <div className="passage-fingerprint-controls">
       <button type="button" aria-label={`${side} Structure`} aria-pressed={structurePreference}
         onClick={() => {
-          setStructurePreference((value) => !value);
-          setOpen(false);
+          setLocalStructurePreference((value) => !value);
+          setLocalOpen(false);
           setInteraction(null);
         }}>
         Structure {structurePreference ? "ON" : "OFF"}
@@ -245,11 +259,11 @@ export function PassageFingerprintPanel({
       <button ref={control} type="button" aria-label={`${side} Fingerprint analysis`}
         aria-expanded={open} aria-controls={id} onClick={() => {
           if (open) closeAnalysis();
-          else { setStructurePreference(true); setOpen(true); }
+          else { setLocalStructurePreference(true); setLocalOpen(true); }
         }}>
         Fingerprint analysis
       </button>
-      </div>
+      </div>}
       {!open && structurePreference && readFeedback}
       {open && (
         <section id={id} className="passage-fingerprint-panel" aria-label={`${side} Fingerprint analysis panel`}>
