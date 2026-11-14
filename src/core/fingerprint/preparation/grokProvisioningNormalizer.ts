@@ -1,5 +1,6 @@
 import type { FingerprintJson } from "../FingerprintPersistence.js";
 import { fingerprintJson } from "../fingerprintPersistenceValidation.js";
+import { CANONICAL_BOOKS } from "../../scripture/standardBookStructure.js";
 import { parsePreparationSourceRange, resolvePreparationBookCode } from "./fingerprintSourceRange.js";
 import {
   canonicalChapter, chapterKey, failPreparation, snapshotPreparation,
@@ -29,6 +30,21 @@ export interface GrokNormalizationInput {
   readonly projectId: string;
   readonly workCode: string;
   readonly source: SelectedPreparationSource;
+}
+
+const NO_ALIAS_PROFILE: ParserProfile = Object.freeze({ ...GROK_PARSER_PROFILE, bookAliases: Object.freeze({}) });
+
+// Stored ranges use canonical English titles so profile-free consumers (UI structure projection) can parse them;
+// the authored text is retained in Step provenance.
+function canonicalSourceRange(range: ReturnType<typeof parsePreparationSourceRange>): string {
+  const title = CANONICAL_BOOKS.find((book) => book.osisId === range.bookCode)!.title;
+  const text = `${title} ${range.chapter}:${range.startVerse}${range.endVerse > range.startVerse ? `-${range.endVerse}` : ""}`;
+  const back = parsePreparationSourceRange(text, NO_ALIAS_PROFILE);
+  if (back.bookCode !== range.bookCode || back.chapter !== range.chapter ||
+      back.startVerse !== range.startVerse || back.endVerse !== range.endVerse) {
+    failPreparation("SCRIPTURE_RANGE_INVALID", "Canonical Step range does not round-trip.");
+  }
+  return text;
 }
 
 // Chapter and Step content is carried verbatim; only parsed/validated structure is added.
@@ -63,13 +79,15 @@ export function normalizeGrokProvisioning(
       if (parsedRange.bookCode !== bookCode || parsedRange.chapter !== chapter.chapterNumber) {
         failPreparation("SCRIPTURE_RANGE_INVALID", `Step ${step.label} names another chapter.`, { ...context, line: step.lineStart, field: "sourceRange" });
       }
+      const canonicalRange = canonicalSourceRange(parsedRange);
       return {
-        stepLabel: step.label, stepOrder: index + 1, sourceRange: step.sourceRange, sourceSummary: step.sourceSummary,
+        stepLabel: step.label, stepOrder: index + 1, sourceRange: canonicalRange, sourceSummary: step.sourceSummary,
         actorObservation: step.actorRole, actionObservation: step.action, targetObservation: step.target,
         resultingStateObservation: step.stateChange, relationOrderObservation: step.relationToPrevious,
         generatorSelfCheck: step.boundedFidelityCheck.raw,
         parsedStepSpan: { lineStart: step.lineStart, lineEnd: step.lineEnd },
         provenance: fingerprintJson({
+          authoredSourceRange: step.sourceRange,
           boundedFidelityCheckStatus: step.boundedFidelityCheck.status,
           boundedFidelityCheckExplanation: step.boundedFidelityCheck.explanation,
           labelSuffix: step.labelSuffix,

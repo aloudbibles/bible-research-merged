@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { normalizeGrokProvisioning } from "../../../../src/core/fingerprint/preparation/grokProvisioningNormalizer.js";
+import { parsePreparationSourceRange } from "../../../../src/core/fingerprint/preparation/fingerprintSourceRange.js";
+import {
+  GROK_PARSER_PROFILE, normalizeGrokProvisioning,
+} from "../../../../src/core/fingerprint/preparation/grokProvisioningNormalizer.js";
 import {
   grokTerminalEntry, parseGrokProvisioningBytes, parseGrokProvisioningText,
 } from "../../../../src/core/fingerprint/preparation/grokProvisioningParser.js";
@@ -168,6 +171,17 @@ describe("Grok normalizer", () => {
     expect(chapter!.pressureAssessment.granularityPressure).toBe("NOT_ASSESSED");
     expect(JSON.stringify(chapter!.provenance)).toContain("MM=2");
     expect(Object.isFrozen(chapter)).toBe(true);
+  });
+
+  it("stores canonical English Step ranges that parse without aliases and retains the authored text in provenance", () => {
+    const parsed = parseGrokProvisioningText(artifact());
+    const [chapter] = normalizeGrokProvisioning(parsed, { projectId: "FP-PROVISIONING-03", workCode: "CUVS", source });
+    expect(chapter!.steps.map((step) => step.sourceRange)).toEqual(["Joshua 1:1-9", "Joshua 1:10-18"]);
+    for (const step of chapter!.steps) {
+      expect(parsePreparationSourceRange(step.sourceRange, { ...GROK_PARSER_PROFILE, bookAliases: {} }))
+        .toMatchObject({ bookCode: "Josh", chapter: 1 });
+    }
+    expect(JSON.stringify(chapter!.steps[0]!.provenance)).toContain("约书亚记 1:1-9");
   });
 
   it("refuses to normalize an invalid parse or an unknown book", () => {

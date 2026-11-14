@@ -79,7 +79,7 @@ describe("Production importer arguments and protected targets", () => {
   });
   it.each([
     [], ["--project", "fp01"], ["--database", ""], ["--database", "x"],
-    ["--database", "x", "--project", "fp03"], ["--database", "x", "--project", "fp01", "--project", "fp01"],
+    ["--database", "x", "--project", "fp07"], ["--database", "x", "--project", "fp01", "--project", "fp01"],
     ["--database", "x", "--project", "fp01", "--execute", "--dry-run"],
     ["--database", "x", "--database", "y"], ["--database", "x", "--unknown"],
   ].map((args) => ({ args })))("rejects incomplete or ambiguous CLI arguments $args", ({ args }) => {

@@ -17,8 +17,13 @@ function target(): FingerprintPreparedImportTarget {
 }
 
 describe("Prepared package application coordination", () => {
-  it.each([[], ["fp03"], ["fp01", "fp01"], [""]].map((projects) => ({ projects })))("rejects invalid explicit selections $projects", ({ projects }) => {
+  it.each([[], ["fp07"], ["fp01", "fp01"], [""]].map((projects) => ({ projects })))("rejects invalid explicit selections $projects", ({ projects }) => {
     expect(() => selectFingerprintImportProjects(projects)).toThrow("PROJECT_SELECTION_INVALID");
+  });
+
+  it("accepts FP01 through FP06 in fixed order regardless of argument order", () => {
+    expect(selectFingerprintImportProjects(["fp06", "fp03", "fp02", "fp05", "fp01", "fp04"]))
+      .toEqual(["fp01", "fp02", "fp03", "fp04", "fp05", "fp06"]);
   });
 
   it("uses FP01 then FP02 and preflights every package before any append", async () => {

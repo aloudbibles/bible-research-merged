@@ -1,6 +1,8 @@
 import { CANONICAL_BOOKS } from "../../scripture/standardBookStructure.js";
 import { bookChapterToAbsoluteChapter } from "../../scripture/chapterCoordinates.js";
-import { fingerprintJson } from "../fingerprintPersistenceValidation.js";
+import { canonicalFingerprintJson, fingerprintJson } from "../fingerprintPersistenceValidation.js";
+import { GROK_PARSER_PROFILE, normalizeGrokProvisioning } from "./grokProvisioningNormalizer.js";
+import { parseGrokProvisioningBytes } from "./grokProvisioningParser.js";
 import { parseFingerprintTxt, requiredStepFieldNames } from "../import/parseFingerprintTxt.js";
 import { resolvePreparationBookCode as bookCode } from "./fingerprintSourceRange.js";
 export { parsePreparationSourceRange } from "./fingerprintSourceRange.js";
@@ -165,6 +167,67 @@ function v05Blocks(lines: readonly string[], source: SelectedPreparationSource, 
   });
 }
 
+function isGrokProfile(profile: ParserProfile): boolean {
+  return profile.family === "V05" && profile.ordinalMode === "PROJECT_LOCAL" &&
+    canonicalFingerprintJson(profile.bookAliases) === canonicalFingerprintJson(GROK_PARSER_PROFILE.bookAliases);
+}
+
+// Grok V0.5/V0.5R artifacts keep the frozen Grok parser/normalizer; only selection and Inventory authority is added here.
+function normalizeGrokSource(
+  authority: PreparationSourceAuthority, source: SelectedPreparationSource, bytes: Uint8Array,
+  inventoryChapters: readonly InventoryChapter[],
+): readonly NormalizedFingerprintChapter[] {
+  const parsed = parseGrokProvisioningBytes(bytes);
+  const error = parsed.diagnostics.find((entry) => entry.severity === "ERROR");
+  if (error) failPreparation("PARSER_REQUIRED_FIELD_INVALID", error.message, {
+    source: source.sourceId, line: error.line, field: error.field, stage: "parse",
+  });
+  const normalized = normalizeGrokProvisioning(parsed, {
+    projectId: authority.projectId, workCode: authority.workCode, source,
+  });
+  const selected = authority.chapters.map((chapter, index) => ({ chapter, index }))
+    .filter(({ chapter }) => chapter.sourceId === source.sourceId);
+  if (new Set(normalized.map(chapterKey)).size !== normalized.length) {
+    failPreparation("CHAPTER_DUPLICATE", "Selected source contains duplicate chapters.", { source: source.sourceId });
+  }
+  if (normalized.length !== selected.length) {
+    failPreparation("CHAPTER_MISSING", "Selected source does not contain every owned chapter.", { source: source.sourceId });
+  }
+  const result = normalized.map((chapter, position) => {
+    const { chapter: owned, index } = selected[position]!;
+    const parsedChapter = parsed.chapters[position]!;
+    const context = {
+      stage: "authority", projectId: authority.projectId, workCode: authority.workCode,
+      source: source.sourceId, passage: chapterKey(chapter),
+    };
+    if (chapterKey(chapter) !== chapterKey(owned)) {
+      failPreparation("CHAPTER_ORDER_MISMATCH", "Parsed source chapter order differs from selection.", context);
+    }
+    if (parsedChapter.ordinal !== index + 1) {
+      failPreparation("PARSER_REQUIRED_FIELD_INVALID", "CHAPTER ordinal disagrees with the project-local profile.", {
+        ...context, line: parsedChapter.headingLine, field: "CHAPTER",
+      });
+    }
+    const span = authority.inventorySpans[index]!;
+    const firstStepLine = parsedChapter.steps[0]!.lineStart;
+    if (!Number.isSafeInteger(span.lineStart) || !Number.isSafeInteger(span.lineEnd) ||
+        span.lineStart < parsedChapter.headingLine || span.lineStart >= firstStepLine ||
+        span.lineEnd < firstStepLine || span.lineEnd > parsedChapter.lineEnd) {
+      failPreparation("SOURCE_SELECTION_MISMATCH", "Inventory span must anchor PASSAGE within its actual source chapter region.", {
+        ...context, field: "sourceChapterLineStart/sourceChapterLineEnd", line: span.lineStart,
+      });
+    }
+    const fact = inventoryChapters.find((entry) => chapterKey(entry) === chapterKey(chapter));
+    if (!fact || fact.stepCount !== chapter.steps.length) {
+      failPreparation("SOURCE_SELECTION_MISMATCH", "Inventory Step count differs from the actual parsed chapter.", {
+        ...context, field: "stepCount",
+      });
+    }
+    return { ...chapter, inventorySelectedSpan: span };
+  });
+  return snapshotPreparation(result);
+}
+
 export function normalizeFingerprintSource(
   authority: PreparationSourceAuthority, source: SelectedPreparationSource, bytes: Uint8Array,
   inventoryChapters: readonly InventoryChapter[],
@@ -176,6 +239,7 @@ export function normalizeFingerprintSource(
   } catch (cause) {
     failPreparation("PARSER_REQUIRED_FIELD_INVALID", `Source is not strict UTF-8: ${String(cause)}`, { source: source.sourceId });
   }
+  if (isGrokProfile(profile)) return normalizeGrokSource(authority, source, bytes, inventoryChapters);
   const lines = text.replace(/\r\n?/gu, "\n").split("\n");
   validateRequiredAttempts(lines, authority, source);
   let blocks: ParsedBlock[];

@@ -7,7 +7,11 @@ import {
   type PreparedFingerprintProjection, type PreparedFingerprintProjectionInput, type PreparedProjectProjectionInput,
 } from "../../core/fingerprint/import/projectPreparedFingerprintImport.js";
 
-export type FingerprintImportProject = "fp01" | "fp02";
+import {
+  FINGERPRINT_IMPORT_PROJECTS, fingerprintProvisioningProject, type FingerprintImportProject,
+} from "./fingerprintProvisioningProjects.js";
+
+export type { FingerprintImportProject };
 export type FingerprintPackageInput = PreparedFingerprintProjectionInput | PreparedProjectProjectionInput;
 export type FingerprintTargetHistory = Parameters<typeof classifyPreparedFingerprintConflict>[1];
 export type FingerprintTargetClassification = "NO_TARGET_HISTORY" |
@@ -30,11 +34,11 @@ export interface FingerprintImportCounts {
 }
 
 export function selectFingerprintImportProjects(projects: readonly string[]): readonly FingerprintImportProject[] {
-  if (!projects.length || projects.some((project) => project !== "fp01" && project !== "fp02") ||
+  if (!projects.length || projects.some((project) => !(FINGERPRINT_IMPORT_PROJECTS as readonly string[]).includes(project)) ||
       new Set(projects).size !== projects.length) {
-    failFingerprintImport("PROJECT_SELECTION_INVALID", "Select fp01 and/or fp02 explicitly, without duplicates.");
+    failFingerprintImport("PROJECT_SELECTION_INVALID", "Select fp01 through fp06 explicitly, without duplicates.");
   }
-  return Object.freeze((["fp01", "fp02"] as const).filter((project) => projects.includes(project)));
+  return Object.freeze(FINGERPRINT_IMPORT_PROJECTS.filter((project) => projects.includes(project)));
 }
 
 export function countFingerprintImportDrafts(drafts: readonly FingerprintRevisionDraft[]): FingerprintImportCounts {
@@ -47,7 +51,7 @@ export function countFingerprintImportDrafts(drafts: readonly FingerprintRevisio
 }
 
 export interface FingerprintPackageImportResult extends FingerprintImportCounts {
-  readonly projectId: "FP-PROVISIONING-01" | "FP-PROVISIONING-02";
+  readonly projectId: string;
   readonly preparedSha256: string;
   readonly importIdentity: string;
   readonly targetClassification: "NO_TARGET_HISTORY" | "ALREADY_IMPORTED";
@@ -72,8 +76,9 @@ export async function importFingerprintPreparedPackages(
   const keys = new Set<string>();
   for (const project of selected) {
     const input = await loadPackage(project);
-    if ((project === "fp01" && "preparation" in input) ||
-        (project === "fp02" && (!("preparation" in input) || input.preparation.projectId !== "fp-provisioning-02"))) {
+    const definition = fingerprintProvisioningProject(project);
+    if (project === "fp01" ? "preparation" in input :
+      !("preparation" in input) || input.preparation.projectId !== definition.preparationProjectId) {
       failFingerprintImport("PROJECT_SELECTION_INVALID", "Prepared input does not match the selected project.");
     }
     const projection = await projectPreparedFingerprintImport(input);
@@ -127,7 +132,7 @@ export async function importFingerprintPreparedPackages(
     }
     revisions.push(...loaded);
     packages.push(Object.freeze({
-      projectId: entry.project === "fp01" ? "FP-PROVISIONING-01" : "FP-PROVISIONING-02",
+      projectId: fingerprintProvisioningProject(entry.project).resultProjectId,
       preparedSha256: entry.preparedSha256, importIdentity: entry.projection.importIdentity,
       ...countFingerprintImportDrafts(entry.projection.drafts),
       targetClassification: entry.classification,

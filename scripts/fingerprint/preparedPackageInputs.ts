@@ -7,6 +7,9 @@ import {
   type PreparedFingerprintProjectionInput, type PreparedProjectProjectionInput,
 } from "../../src/core/fingerprint/import/projectPreparedFingerprintImport.js";
 import { canonicalFingerprintJson } from "../../src/core/fingerprint/fingerprintPersistenceValidation.js";
+import {
+  GROK_FINGERPRINT_PROVISIONING_PROJECTS,
+} from "../../src/application/fingerprint/fingerprintProvisioningProjects.js";
 import { readSourceSelectionManifest } from "../../src/core/fingerprint/import/sourceSelectionManifest.js";
 import { buildScriptureChapterIndex } from "../../src/core/fingerprint/import/scriptureChapterIndex.js";
 import {
@@ -98,6 +101,59 @@ export async function loadFp01ProjectionInput(root: string) {
     sha256: fingerprintInputHash, clock: () => new Date().toISOString(),
   };
   return { input, warnings: validation.warnings };
+}
+
+export async function loadGrokProjectionInput(
+  root: string, cliName: string, openEvidence: () => Promise<ScriptureEvidence>,
+) {
+  const definition = GROK_FINGERPRINT_PROVISIONING_PROJECTS.find((entry) => entry.cliName === cliName);
+  check(definition !== undefined, "PREPARED_INPUT_IDENTITY_MISMATCH", `Unknown Grok project ${cliName}.`);
+  const projectId = definition.preparationProjectId;
+  const expected = definition.prepared;
+  const preparedBytes = await readFile(join(root, "local-output", "fingerprint-provisioning", projectId,
+    "prepared", `${definition.resultProjectId}-BRM-PREPARED-PROJECT-V1.json`));
+  check(preparedBytes.length === expected.byteLength && fingerprintInputHash(preparedBytes) === expected.sha256,
+    "PREPARED_PACKAGE_HASH_MISMATCH", `${definition.resultProjectId} Prepared raw identity mismatch.`);
+  const value = json(preparedBytes);
+  const saved = preparationRecord(value);
+  check(saved.packageIdentity === expected.packageIdentity && saved.projectId === projectId && saved.workCode === "CUVS",
+    "PREPARED_INPUT_IDENTITY_MISMATCH", `${definition.resultProjectId} package identity mismatch.`);
+  const authority = preparationRecord(saved.sourceAuthority);
+  const evidence = await openEvidence();
+  const selection = validatePreparationSourceSelection({
+    format: "BRMPreparationSourceSelection", version: 1, workCode: saved.workCode,
+    canonicalCatalogIdentity: evidence.identity.canonicalMappingIdentity,
+    inventoryIdentity: authority.inventoryIdentity, scriptureEvidenceIdentity: saved.scriptureEvidenceIdentity,
+    projects: [{
+      projectId: authority.projectId, parserProfile: authority.parserProfile,
+      sources: authority.sources, chapters: authority.chapters,
+    }],
+  } satisfies Record<keyof PreparationSourceSelectionV1, unknown>);
+  const sources = await Promise.all(selection.projects[0]!.sources.map(async (source) => ({
+    sourceId: source.sourceId,
+    bytes: await readFile(join(root, "local-input", "fingerprint-provisioning", ...source.sourceId.split("/"))),
+  })));
+  const preparation = {
+    projectId, selection, evidence, sha256: fingerprintInputHash, sources,
+    inventoryBytes: await readFile(join(root, "local-output", "fingerprint-provisioning",
+      "whole-bible-inventory", "WHOLE-BIBLE-PROVISIONING-INVENTORY-V1.json")),
+  };
+  const project = await validatePreparedFingerprintProject(value, preparation);
+  check(project.chapters.length === definition.chapters &&
+    project.chapters.reduce((sum, chapter) => sum + chapter.steps.length, 0) === definition.steps,
+  "PREPARED_INPUT_IDENTITY_MISMATCH", `${definition.resultProjectId} chapter/Step regression.`);
+  const [first, last] = [project.orderedChapterIdentities[0]!, project.orderedChapterIdentities.at(-1)!];
+  check(`${first.bookCode}.${first.chapter}` === definition.firstPassage &&
+    `${last.bookCode}.${last.chapter}` === definition.lastPassage,
+  "PREPARED_INPUT_IDENTITY_MISMATCH", `${definition.resultProjectId} ordered chapter span regression.`);
+  check(new TextDecoder().decode(sources[0]!.bytes).split(/\r\n?|\n/u).includes("ANALYST: GROK_BOT"),
+    "PREPARED_INPUT_IDENTITY_MISMATCH", "Explicit Grok generator declaration is missing from the source.");
+  const input: PreparedProjectProjectionInput = {
+    preparedBytes, preparedPackageSha256: expected.sha256, preparation,
+    generator: { generatorType: "AI", generatorIdentity: "GROK_BOT" },
+    languageCode: "zh-Hans", sha256: fingerprintInputHash, clock: () => new Date().toISOString(),
+  };
+  return { project, input };
 }
 
 export async function loadFp02ProjectionInput(root: string, openEvidence: () => Promise<ScriptureEvidence>) {

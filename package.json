@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "fingerprint:prepare": "vite-node scripts/prepare-fingerprint-provisioning.ts",
     "fingerprint:prepare:fp02": "vite-node --script scripts/run-fp02-prepared-import-pilot.ts",
+    "fingerprint:prepare:grok": "vite-node --script scripts/fingerprint/grokPreparedProjects.ts --",
     "fingerprint:parse-grok": "vite-node --script scripts/parse-grok-fingerprint.ts --",
     "fingerprint:validate-sqlite-import": "node scripts/run-fingerprint-sqlite-import-validation.mjs",
     "fingerprint:validate-sqlite-import:fp02": "node scripts/run-fingerprint-sqlite-import-validation.mjs --fp02",

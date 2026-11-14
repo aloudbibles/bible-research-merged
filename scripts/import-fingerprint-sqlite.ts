@@ -15,7 +15,7 @@ import {
   validateFingerprintDatabasePath,
 } from "./fingerprint/fingerprintDatabaseFile.js";
 import {
-  fingerprintInputHash, loadFp01ProjectionInput, loadFp02ProjectionInput,
+  fingerprintInputHash, loadFp01ProjectionInput, loadFp02ProjectionInput, loadGrokProjectionInput,
 } from "./fingerprint/preparedPackageInputs.js";
 import { CuvsLegacySqliteEvidence } from "./scripture/CuvsLegacySqliteEvidence.js";
 
@@ -100,7 +100,10 @@ export async function importFingerprintSqlite(
   options: FingerprintSqliteImportOptions,
   loadPackage: (project: FingerprintImportProject) => Promise<FingerprintPackageInput> = async (project) =>
     project === "fp01" ? (await loadFp01ProjectionInput(options.root)).input :
-      (await loadFp02ProjectionInput(options.root, () => CuvsLegacySqliteEvidence.open(options.evidenceDirectory))).input,
+      project === "fp02" ?
+        (await loadFp02ProjectionInput(options.root, () => CuvsLegacySqliteEvidence.open(options.evidenceDirectory))).input :
+        (await loadGrokProjectionInput(options.root, project,
+          () => CuvsLegacySqliteEvidence.open(options.evidenceDirectory))).input,
 ) {
   const projects = selectFingerprintImportProjects(options.projects);
   const path = await validateFingerprintDatabasePath(options, options.database);
