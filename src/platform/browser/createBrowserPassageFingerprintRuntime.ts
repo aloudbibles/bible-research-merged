@@ -27,9 +27,9 @@ export function createBrowserPassageFingerprintRuntime(): BrowserPassageFingerpr
       throw new Error(`Fingerprint asset could not be loaded (HTTP ${response.status}).`);
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.byteLength !== 42876928 ||
+    if (bytes.byteLength !== 289927168 ||
         await new WebCryptoSha256Provider().digest(bytes) !==
-          "e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5") {
+          "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f") {
       throw new Error("Fingerprint asset integrity verification failed.");
     }
     const { SqliteFingerprintRepository } = await import("../sqlite/SqliteFingerprintRepository.js");

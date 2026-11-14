@@ -12,8 +12,8 @@ import { CANONICAL_BOOKS } from "../../../src/core/scripture/standardBookStructu
 
 const directory = join(process.cwd(), "assets", "fingerprint", "cuvs");
 const asset = join(directory, "brm-fingerprint-cuvs.sqlite");
-const byteLength = 42876928;
-const sha256 = "e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5";
+const byteLength = 289927168;
+const sha256 = "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f";
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 it("reads real Genesis and Numbers Fingerprints without changing production asset bytes or directory entries", async () => {
@@ -103,8 +103,8 @@ it("reads real Genesis and Numbers Fingerprints without changing production asse
       }
       let totalSteps = 0;
       let totalArtifacts = 0;
-      for (const bookCode of ["Gen", "Exod", "Lev", "Num", "Deut"]) {
-        const book = CANONICAL_BOOKS.find((item) => item.osisId === bookCode)!;
+      for (const book of CANONICAL_BOOKS) {
+        const bookCode = book.osisId;
         const model = await getFingerprintsForPassage(repository, {
           workCode: "CUVS", passage: { bookCode, startChapter: 1, startVerse: 1,
             endChapter: book.chapterCount, endVerse: Number.MAX_SAFE_INTEGER },
@@ -114,12 +114,12 @@ it("reads real Genesis and Numbers Fingerprints without changing production asse
         totalSteps += structure.length;
         expect(model.fingerprints.every((fingerprint) => fingerprint.revisions.length === 1)).toBe(true);
       }
-      expect([totalArtifacts, totalSteps]).toEqual([187, 984]);
-      const uncovered = await browserRuntime.capability.getForPassage({
+      expect([totalArtifacts, totalSteps]).toEqual([1189, 5588]);
+      const john = await browserRuntime.capability.getForPassage({
         workCode: "CUVS", passage: { bookCode: "John", startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 1 },
       });
-      expect(uncovered.fingerprints).toEqual([]);
-      expect(projectPassageFingerprintStructure(uncovered)).toEqual([]);
+      expect(john.fingerprints).toHaveLength(1);
+      expect(projectPassageFingerprintStructure(john).length).toBeGreaterThan(0);
     }
   } finally {
     try { await Promise.all([repository?.dispose(), browserRuntime.dispose()]); }
@@ -132,4 +132,4 @@ it("reads real Genesis and Numbers Fingerprints without changing production asse
       expect((await readdir(directory)).sort()).toEqual(entries);
     }
   }
-}, 30000);
+}, 300000);

@@ -273,10 +273,15 @@ validation, not independent acceptance or user-database execution authority.
 ### Published production CUVS asset
 
 The separately authorized production asset is
-`assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`: FP01 + FP02, 187 Artifacts
-with unique keys, 187 initial revisions (all Revision 1), 984 Steps and 4,920
-Resolutions; zero proposals/reviews. Byte length: 42876928. SHA-256:
-`e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5`.
+`assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`: FP01 through FP06 (whole Bible,
+66 books / 1,189 chapters), 1,189 Artifacts with unique keys, 1,189 initial revisions
+(all Revision 1), 5,588 Steps and 27,940 UNRESOLVED_OBSERVATION Resolutions; zero
+proposals/reviews. Byte length: 289927168. SHA-256:
+`cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f`.
+FP03-FP06 were published from Grok Prepared packages by the separately authorized
+batch import (previous FP01 + FP02 asset: 42876928 bytes, SHA-256
+`e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5`). Whole-Bible
+coverage verification (`scripts/fingerprint/verifyWholeBibleCoverage.ts`): PASS.
 
 Existing-asset execute idempotency is verified: PASS, FP01/FP02 both
 ALREADY_IMPORTED, productionWritePerformed false, backupPath null, direct

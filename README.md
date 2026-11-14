@@ -144,12 +144,18 @@ are rejected.
 ### Published CUVS asset
 
 [`assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`](assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite)
-contains FP01 + FP02: 187 Artifacts with 187 unique keys, 187 initial revisions
-(all Revision 1), 984 Steps and 4,920 Resolutions; proposals and reviews are zero.
-Its exact byte length is 42,876,928; SHA-256:
-`e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5`.
+contains FP01 through FP06 (whole Bible, 66 books / 1,189 chapters): 1,189 Artifacts
+with 1,189 unique keys, 1,189 initial revisions (all Revision 1), 5,588 Steps and
+27,940 Resolutions; proposals and reviews are zero. FP03-FP06 are imported from the
+Grok provisioning artifacts via Prepared packages
+(`npm run fingerprint:prepare:grok`, then `npm run fingerprint:import-sqlite` with
+`--project fp01` ... `--project fp06`). Whole-Bible coverage can be re-verified with
+`npx vite-node --script scripts/fingerprint/verifyWholeBibleCoverage.ts -- <sqlite>`.
+Its exact byte length is 289,927,168; SHA-256:
+`cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f`.
 
-An authorized `--execute` rerun against this existing asset returned PASS with
+(Historical FP01 + FP02 asset note, superseded by the FP03-FP06 publication above:)
+An authorized `--execute` rerun against the earlier 187-Artifact asset returned PASS with
 both projects `ALREADY_IMPORTED`, `productionWritePerformed: false` and
 `backupPath: null`. Direct before/after byte comparison passed; no sidecars,
 backup or other directory entries were created. Independent fresh reopen

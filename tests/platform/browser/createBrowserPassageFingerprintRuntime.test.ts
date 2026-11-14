@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => {
   return {
     listRevisionsForPassage, dispose,
     open: vi.fn(async (_options: { readonly databaseBytes: Uint8Array }) => ({ listRevisionsForPassage, dispose })),
-    digest: vi.fn(async () => "e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5"),
+    digest: vi.fn(async () => "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f"),
   };
 });
 vi.mock("../../../src/platform/sqlite/SqliteFingerprintRepository.js", () => ({
@@ -21,7 +21,7 @@ const query = {
   workCode: "CUVS",
   passage: { bookCode: "Gen", startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 1 },
 };
-const bytes = new Uint8Array(42876928);
+const bytes = new Uint8Array(289927168);
 const fetchAsset = vi.fn(async () => ({
   ok: true, status: 200, arrayBuffer: async () => bytes.buffer,
 }));
