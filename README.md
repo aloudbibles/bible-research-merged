@@ -168,6 +168,22 @@ The asset publication above was separately authorized from importer implementati
 validation. Further production/user-database execution still requires an explicit
 target and separate execution authorization.
 
+## Grok provisioning artifact parser (FP03–FP06)
+
+`src/core/fingerprint/preparation/grokProvisioningParser.ts` is the single pure
+parser for the Grok V0.5 / V0.5R provisioning artifacts (header, `### CHAPTER`
+bodies with single-line Step fields, and the final gate). It accepts a BOM/CRLF,
+inline or next-line header values, suffixed Step labels, bare or explained
+`BOUNDED_FIDELITY_CHECK` values and wrapped tail records. V0.5R is signalled
+only by `CORRECTION_V05R`. It cross-checks ordinals, headings, Step order,
+verse coverage and terminal counts; any ERROR diagnostic makes the result
+invalid. `grokProvisioningNormalizer.ts` maps a valid parse to existing
+`NormalizedFingerprintChapter` values with the Chinese book aliases and
+PROJECT_LOCAL ordinals; pressure stays NOT_ASSESSED and content is verbatim.
+`npm run fingerprint:parse-grok -- parse <artifact.txt> [--json]` is a read-only
+diagnostic. Real artifacts are ignored local input; their test is skipped when
+absent. No import, SQLite write or schema change is performed.
+
 ## UI-01: Passage Fingerprint read model
 
 [`getFingerprintsForPassage(reader, { workCode, passage })`](src/application/fingerprint/getFingerprintsForPassage.ts)

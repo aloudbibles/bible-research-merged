@@ -215,6 +215,19 @@ The UI-01 unit itself included no asset change, schema/migration, visible UI,
 UI-02, FP03, caching, import execution or production composition wiring.
 Implementation validation does not establish independent acceptance.
 
+## Separately authorized Grok provisioning artifact parser (FP03–FP06)
+
+One pure parser, `src/core/fingerprint/preparation/grokProvisioningParser.ts`,
+reads the Grok V0.5 / V0.5R artifacts (V0.5R only via `CORRECTION_V05R`) with
+fail-closed ERROR diagnostics and terminal-count cross-checks; a separate
+normalizer maps a valid parse to existing prepared chapters (Chinese book
+aliases, PROJECT_LOCAL ordinals, pressure NOT_ASSESSED, verbatim content).
+Real parse: 249/1163, 243/941, 250/1148 and 260/1352 chapters/Steps
+(1,002 / 4,604). `npm run fingerprint:parse-grok` is read-only. No import,
+SQLite write, schema change, UI change or Prepared publication is included; the
+production asset and source TXT files remain byte-identical. This grants no
+import or later-unit authority.
+
 ## Separately authorized Production Fingerprint SQLite importer V1
 
 Production Fingerprint SQLite importer V1 is implemented for explicit FP01 /
