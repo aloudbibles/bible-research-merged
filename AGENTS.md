@@ -59,7 +59,50 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized FP-UI-DEFAULT-STRUCTURE-01
+
+The adopted product authority is
+`docs/architecture/FP-UI-DEFAULT-STRUCTURE-01-Product-Decision.docx`.
+Its separately authorized implementation keeps Structure ON by default in each
+physical Scripture pane, with Analysis CLOSED and no active Step. The existing
+`PassageFingerprintPanel` wrapper remains the sole per-pane read owner; Structure
+and Analysis share its exact current validated result and projection. Neither
+disclosure nor Structure preference gates the read lifecycle or creates a second
+query authority. Scripture startup remains nonblocking.
+
+Structure preference is session-only physical-pane presentation state, separate
+from Scripture content, History and Research. ON persists across uncovered
+passages and reappears on covered passages; OFF persists across navigation.
+Swap exchanges Scripture content, not physical preferences. Analysis OPEN
+implies Structure ON. Close clears active/focus/hover interaction, restores
+opener focus without scrolling, and retains neutral Structure. Explicit OFF
+closes Analysis and removes all production decoration. A Step-start marker opens
+Analysis at that exact Step without changing Verse selection. Existing complete
+request identities reject obsolete results; invalid projections retain factual
+Analysis while disabling unsafe decoration without selecting a winner.
+
+Ordinary `npm run dev` needs neither a special URL nor an evidence environment.
+Historical A/B decoration is suspended per pane only while production Structure
+is effectively visible, independently of Analysis. No presentation-only
+History/Research/Fingerprint writes or cross-restart preference persistence are
+implemented. The protected DOCX files and production SQLite remain byte-identical
+with no asset sidecars, schema/importer/Core/Application/Platform changes or FP03.
+Local validation passed 352 focused tests, architecture/Node-import and importer
+regressions, build, strict affected-test TypeScript, and the default suite
+(74 files / 1,992 passed / 1 existing skip). Normal-URL Edge checks covered real
+Genesis/Numbers, uncovered John, marker/close/OFF behavior, keyboard controls,
+physical Swap/History/candidates, zero presentation-only IndexedDB write
+transactions, 400px layout and actual forced-colors rendering.
+This is implementation/local validation, not independent acceptance or
+authorization of a subsequent unit.
+
 ## Separately authorized UI-03 Fingerprint Scripture structure overlay
+
+This section records the accepted historical UI-03 baseline. Its independent
+audit at `c074a78a27d03a64d3c3fbedf03b52d4d8476595` returned ACCEPT with zero
+findings; panel-open visibility and close-removes-overlay were intentional PASS
+behavior, not defects. FP-UI-DEFAULT-STRUCTURE-01 above supersedes only that
+visibility/interaction ownership and is not UI-03 remediation.
 
 The bounded production overlay follows the unchanged supplied
 `docs/architecture/UI-03-Fingerprint-Scripture-Structure-Overlay-Visual-Spec.docx`.
@@ -82,7 +125,7 @@ Each physical pane independently owns panel, loaded result and focused/active
 Step. Summary focus/hover and activation synchronize with separate Scripture
 Step-start buttons; repeated activation retains selection. Verse buttons and
 accessible names stay unchanged. Overlay interaction performs no Scripture
-reload/selection, History capture or Research mutation. Close clears decoration
+reload/selection, History capture or Research mutation. At that baseline, close clears decoration
 and active state, restores opener focus and preserves Scripture scroll; reopen
 starts unselected. Navigation, Work/Verse queries, Swap, replay, replacement,
 unmount and empty/failure results invalidate obsolete decoration immediately.
@@ -98,8 +141,8 @@ Focused, architecture/Node-import, UI-01/UI-02, historical preview, importer,
 build and strict affected-test checks passed; the default suite passed
 74 files / 1,988 tests with one existing skip.
 
-The development-only historical A/B preview is unchanged except that its
-decoration is suspended in a pane while that pane's production panel is open.
+At that baseline, the development-only historical A/B preview was unchanged
+except that its decoration was suspended while the production panel was open.
 The SQLite asset and supplied DOCX remain byte-identical; no sidecar, database
 write, schema/migration, importer/provisioning change, UI-04 or FP03 is included.
 The evidence-directory variable is test-only. Implementation/local validation

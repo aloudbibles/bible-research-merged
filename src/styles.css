@@ -229,6 +229,12 @@ aside {
   padding-top: 8px;
 }
 
+.passage-fingerprint-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .passage-fingerprint-heading {
   display: flex;
   align-items: center;

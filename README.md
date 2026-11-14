@@ -247,8 +247,10 @@ historical-overlay replacement, UI-03 or FP03.
 
 ## UI-03: Fingerprint structure over Scripture
 
-Ordinary `npm run dev` now shows production structural overlays while a pane's
-Fingerprint panel is open and populated. The detailed visual authority is the
+The accepted UI-03 baseline showed production structural overlays while a pane's
+Fingerprint panel was open and populated. That intentional PASS behavior is
+historical, not a remediation target; the default-visible product unit below
+supersedes visibility ownership. The detailed visual authority remains the
 unchanged [UI-03 visual specification](docs/architecture/UI-03-Fingerprint-Scripture-Structure-Overlay-Visual-Spec.docx).
 Four pale tokens cycle by authoritative Step order: `(stepOrder - 1) % 4`.
 Colors mean position and interaction only, never theology, correctness,
@@ -267,9 +269,9 @@ metadata remain expandable. Focusing/hovering a Step emphasizes its Scripture
 range; activating a summary or separate Scripture Step-start button selects it.
 Repeated activation keeps the Step active. Each physical pane owns this state
 independently. These actions neither select a Verse nor reload Scripture or
-create History/Research records. Closing removes decoration and selection,
-restores opener focus and preserves Scripture scroll; reopening has no active
-Step. Existing request identities reject obsolete overlays after navigation,
+create History/Research records. At the UI-03 baseline, closing removed decoration
+and selection, restored opener focus and preserved Scripture scroll; reopening
+had no active Step. Existing request identities reject obsolete overlays after navigation,
 Work/Verse changes, Swap, replay, capability replacement and failed/empty loads.
 
 Textual Step starts, boundary rules, native keyboard controls, `aria-current`
@@ -280,7 +282,45 @@ each), uncovered John 1, pane independence, selection/scroll preservation,
 History/Swap/candidates, a 400px viewport and forced-colors emulation.
 
 The historical `?fingerprintOverlay=ab` preview remains separate: its decoration
-is suspended only in a physical pane whose production panel is open. No special
+is now suspended only while production Structure is effectively visible in that
+physical pane, independently of Analysis visibility. No special
 URL or evidence environment is needed normally; `BRM_CUVS_EVIDENCE_DIRECTORY`
 remains test-only. The production SQLite asset is byte-identical with no
 sidecars, schema/import changes or writes. UI-04 and FP03 were not started.
+
+## FP-UI-DEFAULT-STRUCTURE-01: Structure visible by default
+
+The adopted [Product Decision](docs/architecture/FP-UI-DEFAULT-STRUCTURE-01-Product-Decision.docx)
+governs the separately authorized default-visible Structure implementation.
+Start with ordinary `npm run dev` and the existing browser-authorized Scripture
+package flow; no special URL or evidence environment is required.
+
+Each physical pane starts with **Structure ON**, **Analysis CLOSED**, and no
+active Step. Covered passages show neutral Structure immediately after the
+shared read resolves, without blocking Scripture startup. The existing per-pane
+panel wrapper owns one current read result/projection for both Structure and
+Analysis; opening or closing either presentation creates no duplicate query.
+Uncovered passages show no production decoration, preserving the ON preference
+so Structure automatically reappears on covered passages.
+
+Closing Analysis clears active/focus/hover state and restores opener focus while
+preserving neutral Structure, Verse selection and Scripture scroll. A separate
+Step-start marker opens Analysis at the exact Step without selecting a Verse.
+**Structure OFF** removes production decoration, closes Analysis and clears
+interaction. Opening Analysis from OFF sets Structure ON; closing it retains ON.
+
+Preferences are session-only and belong to physical left/right panes, not swapped
+Scripture content. ON/OFF survives navigation and History replay; Swap does not
+exchange preferences. No cross-restart setting or presentation-only
+History/Research/Fingerprint write is implemented. Existing request/capability
+identities reject obsolete results, and unsafe projections retain complete
+factual Analysis without decoration or a chosen winner.
+
+Local validation passed focused/regression and architecture/Node-import tests,
+importer regressions, build, strict affected-test TypeScript, the default suite
+(74 files / 1,992 passed / 1 existing skip), and normal-URL Edge checks of real
+Genesis/Numbers, uncovered John, keyboard interaction, physical Swap/History,
+400px layout and forced-colors rendering. The protected DOCX/SQLite bytes remain
+unchanged, with no sidecars, persistence/schema/importer changes or FP03.
+Implementation/local validation does not establish independent acceptance or
+authorize another unit.

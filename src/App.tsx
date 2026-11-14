@@ -336,7 +336,7 @@ function Passage({
               <>
                 {pane.verses.map((verse) => {
                   const decoration = decorateOverlayVerse(
-                    overlayPassage, verse, structure.open ? "OFF" : overlayMode,
+                    overlayPassage, verse, structure.structureVisible ? "OFF" : overlayMode,
                     hoveredStepId ?? focusedStepId ?? selectedOverlayStepId,
                   );
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(

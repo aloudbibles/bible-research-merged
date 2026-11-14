@@ -28,6 +28,7 @@ type ReadState =
 
 export interface PassageFingerprintPresentation {
   readonly open: boolean;
+  readonly structureVisible: boolean;
   readonly workCode: string | null;
   readonly steps: readonly PassageFingerprintStructureStep[];
   readonly activeKey: string | null;
@@ -67,7 +68,7 @@ function Step({ step, stepKey, presentation }: {
     "resolutionOutcome" in resolution && resolution.resolutionOutcome === "UNRESOLVED_OBSERVATION",
   ).length;
   return (
-    <details className={[
+    <details open={presentation.activeKey === stepKey} className={[
       "passage-fingerprint-step",
       presentation.activeKey === stepKey ? "structure-active" : "",
       presentation.focusedKey === stepKey ? "structure-focused" : "",
@@ -142,6 +143,7 @@ export function PassageFingerprintPanel({
   readonly children?: (presentation: PassageFingerprintPresentation) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [structurePreference, setStructurePreference] = useState(true);
   const control = useRef<HTMLButtonElement>(null);
   const id = useId();
   const [attempt, setAttempt] = useState(0);
@@ -154,7 +156,7 @@ export function PassageFingerprintPanel({
     let active = true;
     setState({ status: "loading" });
     setInteraction(null);
-    if (open && capability && query) {
+    if (capability && query) {
       void (async () => {
         try {
           const model = await capability.getForPassage(query);
@@ -174,13 +176,14 @@ export function PassageFingerprintPanel({
     }
     return () => { active = false; };
     // The serialized key includes the complete query and the existing pane request generation.
-  }, [open, capability, requestKey]);
-  const current = open && state.status !== "loading" &&
+  }, [capability, requestKey]);
+  const current = state.status !== "loading" &&
     state.capability === capability && state.requestKey === requestKey ? state : null;
   const selection = current && interaction?.state === current ? interaction : null;
   const presentation: PassageFingerprintPresentation = {
     open, workCode,
-    steps: current?.status === "ready" ? current.steps : [],
+    structureVisible: structurePreference && current?.status === "ready" && current.steps.length > 0,
+    steps: structurePreference && current?.status === "ready" ? current.steps : [],
     activeKey: selection?.activeKey ?? null, focusedKey: selection?.focusedKey ?? selection?.hoveredKey ?? null,
     focusStep(key) {
       if (current?.status === "ready" && current.steps.some((step) => step.key === key)) {
@@ -203,6 +206,8 @@ export function PassageFingerprintPanel({
     },
     selectStep(key) {
       if (current?.status === "ready" && current.steps.some((step) => step.key === key)) {
+        setStructurePreference(true);
+        setOpen(true);
         setInteraction((value) => ({
           state: current, activeKey: key, focusedKey: value?.state === current ? value.focusedKey : null,
           hoveredKey: value?.state === current ? value.hoveredKey : null,
@@ -210,19 +215,48 @@ export function PassageFingerprintPanel({
       }
     },
   };
+  function closeAnalysis() {
+    setOpen(false);
+    setInteraction(null);
+    control.current?.focus({ preventScroll: true });
+  }
+  const readFeedback = current?.status === "failed" ? <div>
+    <p className="read-error" role="alert">
+      {current.invalid ? "Invalid Fingerprint passage" : "Fingerprint read/initialization failed"}: {current.message}
+    </p>
+    <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry Fingerprint analysis</button>
+  </div> : current?.status === "ready" && current.structureError ? (
+    <p className="read-error" role="alert">
+      Fingerprint structure overlay unavailable: {current.structureError}
+    </p>
+  ) : null;
   return (
     <>
     <div className="passage-fingerprint">
+      <div className="passage-fingerprint-controls">
+      <button type="button" aria-label={`${side} Structure`} aria-pressed={structurePreference}
+        onClick={() => {
+          setStructurePreference((value) => !value);
+          setOpen(false);
+          setInteraction(null);
+        }}>
+        Structure {structurePreference ? "ON" : "OFF"}
+      </button>
       <button ref={control} type="button" aria-label={`${side} Fingerprint analysis`}
-        aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
+        aria-expanded={open} aria-controls={id} onClick={() => {
+          if (open) closeAnalysis();
+          else { setStructurePreference(true); setOpen(true); }
+        }}>
         Fingerprint analysis
       </button>
+      </div>
+      {!open && structurePreference && readFeedback}
       {open && (
         <section id={id} className="passage-fingerprint-panel" aria-label={`${side} Fingerprint analysis panel`}>
           <div className="passage-fingerprint-heading">
             <h3>Fingerprint analysis</h3>
             <button type="button" aria-label={`Close ${side} Fingerprint analysis`}
-              onClick={() => { setOpen(false); control.current?.focus(); }}>Close</button>
+              onClick={closeAnalysis}>Close</button>
           </div>
           <p>{workCode ?? "No Work selected"}{query && <> · Requested:{" "}
             {query.passage.bookCode}.{query.passage.startChapter}.{query.passage.startVerse}-
@@ -230,15 +264,8 @@ export function PassageFingerprintPanel({
           {!capability ? <p role="status">Fingerprint capability unavailable.</p> :
             !query ? <p role="status">Select a Verse or wait for a loaded chapter with actual verse boundaries.</p> :
             !current ? <p role="status">Loading Fingerprint analysis…</p> :
-            current.status === "failed" ? <div>
-              <p className="read-error" role="alert">
-                {current.invalid ? "Invalid Fingerprint passage" : "Fingerprint read/initialization failed"}: {current.message}
-              </p>
-              <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry Fingerprint analysis</button>
-            </div> : <>
-              {current.structureError && <p className="read-error" role="alert">
-                Fingerprint structure overlay unavailable: {current.structureError}
-              </p>}
+            current.status === "failed" ? readFeedback : <>
+              {readFeedback}
               <PassageFingerprintResult key={requestKey} model={current.model} presentation={presentation} />
             </>}
         </section>

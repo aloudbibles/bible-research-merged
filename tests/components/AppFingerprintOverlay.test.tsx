@@ -15,6 +15,7 @@ import type { Verse } from "../../src/core/scripture/Verse.js";
 import { CANONICAL_BOOKS } from "../../src/core/scripture/standardBookStructure.js";
 import { absoluteChapterToBookChapter, bookChapterToAbsoluteChapter } from "../../src/core/scripture/chapterCoordinates.js";
 import { loadAbFingerprintOverlayPreview } from "../../src/dev/abFingerprintOverlayPreview.js";
+import { passageFingerprintModel } from "./passageFingerprintFixture.js";
 
 class OverlayTestRepository implements BibleRepository {
   readonly works: readonly BibleWork[] = ["CUVS", "OTHER"].map((code) => ({
@@ -83,7 +84,9 @@ async function setup(enabled = true, production = false) {
   }, () => crypto.randomUUID());
   render(<App repository={repository} historyPersistence={history} researchService={researchService}
     fingerprintOverlayPreview={enabled ? preview : undefined}
-    fingerprintCapability={production ? { getForPassage: async (query) => ({ ...query, fingerprints: [] }) } : undefined} />);
+    fingerprintCapability={production ? { getForPassage: async (query) =>
+      query.passage.bookCode === "Luke" ? passageFingerprintModel(query) : { ...query, fingerprints: [] },
+    } : undefined} />);
   await waitFor(() => expect(within(passage("left")).getAllByRole("button")).toHaveLength(32));
   await waitFor(() => expect(history.save).toHaveBeenCalled());
   return { repository, history, getVerses, getChapter, getBooks, resolveVerse };
@@ -100,18 +103,26 @@ function mode(side: Side, value: string) {
 }
 
 describe("Scripture-first A/B development overlay integration", () => {
-  it("suspends only historical decoration in the physical pane with an open production panel", async () => {
+  it("suspends historical decoration only while production Structure is effective, independently of Analysis", async () => {
     await setup(true, true);
     await navigate("left", 42, 15);
     await navigate("right", 9, 24);
-    expect(passage("left").querySelector("[data-fp-step]")).not.toBeNull();
+    await waitFor(() => expect(passage("left").querySelectorAll("[data-structure-step]")).toHaveLength(6));
+    expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
+    expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
-    await screen.findByText("No Fingerprint available for this Work and passage.");
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
     expect(passage("right").querySelector("[data-fp-step]")).not.toBeNull();
-    expect(passage("left").querySelector("[data-structure-step]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
+    expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "left Structure" }));
     expect(passage("left").querySelector("[data-fp-step]")).not.toBeNull();
+    expect(passage("left").querySelector("[data-structure-step]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "right Fingerprint analysis" }));
+    await screen.findByText("No Fingerprint available for this Work and passage.");
+    expect(passage("right").querySelector("[data-fp-step]")).not.toBeNull();
   });
   it("normal development startup has no preview, cues or decoration", async () => {
     await setup(false);

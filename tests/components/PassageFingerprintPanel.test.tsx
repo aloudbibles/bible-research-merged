@@ -23,11 +23,11 @@ function pendingRead() {
 }
 
 describe("Passage Fingerprint disclosure", () => {
-  it("queries only on open and renders six ordered Step summaries, stored observations and neutral outcomes", async () => {
+  it("reads with Analysis closed and reuses that result for ordered summaries, observations and neutral outcomes", async () => {
     const { getForPassage } = setup();
     const button = screen.getByRole("button", { name: "left Fingerprint analysis" });
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(getForPassage).not.toHaveBeenCalled();
+    expect(getForPassage).toHaveBeenCalledExactlyOnceWith(genesisQuery);
     open();
     expect(screen.getByRole("status")).toHaveTextContent("Loading Fingerprint analysis");
     const panel = screen.getByRole("region", { name: "left Fingerprint analysis panel" });
@@ -102,8 +102,9 @@ describe("Passage Fingerprint disclosure", () => {
     fireEvent.click(marker);
     expect(summaries[0]).toHaveAttribute("aria-current", "step");
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
-    expect(state).toHaveAttribute("data-count", "0");
+    expect(state).toHaveAttribute("data-count", "6");
     expect(state).toHaveAttribute("data-active", "");
+    expect(state).toHaveAttribute("data-focus", "");
     expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveFocus();
     open();
     await screen.findByRole("button", { name: "Scripture marker 1" });
@@ -135,10 +136,10 @@ describe("Passage Fingerprint disclosure", () => {
     expect(getForPassage).toHaveBeenCalledTimes(2);
   });
 
-  it("closes with focus returned to the native opener, ignores pending reads and re-queries on reopening", async () => {
+  it("closes with focus returned to the native opener while the shared pending read can settle for Structure", async () => {
     const pending = pendingRead();
     const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
-      .mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ ...genesisQuery, fingerprints: [] });
+      .mockReturnValueOnce(pending.promise);
     setup({ getForPassage });
     open();
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
@@ -146,8 +147,72 @@ describe("Passage Fingerprint disclosure", () => {
     await act(async () => pending.resolve(passageFingerprintModel()));
     expect(screen.queryByText("Gen.1.1-Gen.1.31")).not.toBeInTheDocument();
     open();
-    expect(await screen.findByText("No Fingerprint available for this Work and passage.")).toBeVisible();
-    expect(getForPassage).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("Gen.1.1-Gen.1.31")).toBeVisible();
+    expect(getForPassage).toHaveBeenCalledTimes(1);
+  });
+
+  it("defaults to neutral Structure, opens exact marker details, closes independently and reuses reads through OFF/ON", async () => {
+    const getForPassage = vi.fn(async () => passageFingerprintModel());
+    const capability = { getForPassage };
+    const renderPanel = () => <PassageFingerprintPanel side="left" workCode="CUVS" query={genesisQuery}
+      requestIdentity="1" capability={capability}>
+      {(state) => <div data-testid="structure-state" data-active={state.activeKey ?? ""}
+        data-focus={state.focusedKey ?? ""} data-visible={state.structureVisible}>
+        {state.steps.map((step) => <button key={step.key}
+          onFocus={() => state.focusStep(step.key)} onMouseEnter={() => state.hoverStep(step.key)}
+          onClick={() => state.selectStep(step.key)}>Marker {step.stepOrder}</button>)}
+      </div>}
+    </PassageFingerprintPanel>;
+    const { unmount } = render(renderPanel());
+    const marker = await screen.findByRole("button", { name: "Marker 3" });
+    const state = screen.getByTestId("structure-state");
+    const toggle = screen.getByRole("button", { name: "left Structure" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(state).toHaveAttribute("data-visible", "true");
+    expect(state).toHaveAttribute("data-active", "");
+    expect(state).toHaveAttribute("data-focus", "");
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    fireEvent.focus(marker);
+    fireEvent.mouseEnter(marker);
+    fireEvent.click(marker);
+    const panel = screen.getByRole("region", { name: "left Fingerprint analysis panel" });
+    const detail = panel.querySelectorAll<HTMLDetailsElement>(".passage-fingerprint-step")[2]!;
+    expect(detail.open).toBe(true);
+    expect(detail.querySelector("summary")).toHaveAttribute("aria-current", "step");
+    fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
+    expect(state).toHaveAttribute("data-visible", "true");
+    expect(state).toHaveAttribute("data-active", "");
+    expect(state).toHaveAttribute("data-focus", "");
+    expect(document.querySelector("[aria-current]")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Marker 3" })).not.toBeInTheDocument();
+    open();
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" })).toBeVisible();
+    expect(state).toHaveAttribute("data-active", "");
+    fireEvent.click(screen.getByRole("button", { name: "Marker 1" }));
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    expect(state).toHaveAttribute("data-active", "");
+    expect(state).toHaveAttribute("data-focus", "");
+    fireEvent.click(toggle);
+    expect(state).toHaveAttribute("data-visible", "true");
+    expect(state).toHaveAttribute("data-active", "");
+    expect(getForPassage).toHaveBeenCalledTimes(1);
+    fireEvent.click(toggle);
+    unmount();
+    render(renderPanel());
+    expect(screen.getByRole("button", { name: "left Structure" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("fails closed for competing structures while retaining both factual revisions in Analysis", async () => {
+    setup({ getForPassage: async (query) => passageFingerprintModel(query, [1, 2]) });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Overlapping Fingerprint structures");
+    expect(screen.queryByRole("region")).not.toBeInTheDocument();
+    open();
+    expect(screen.getAllByRole("heading", { name: /^Revision /, hidden: true })).toHaveLength(2);
+    expect(document.querySelectorAll(".passage-fingerprint-step")).toHaveLength(12);
   });
 
   it.each(["passage", "work", "verse", "generation"] as const)(
