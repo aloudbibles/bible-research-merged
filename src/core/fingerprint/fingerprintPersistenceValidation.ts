@@ -6,7 +6,7 @@ import {
 } from "./FingerprintPersistence.js";
 import type {
   ConceptProposal, ConceptResolution, FingerprintJson, FingerprintRevisionDraft,
-  FingerprintPersistenceDraft, FingerprintPersistenceResolution,
+  FingerprintPassageQuery, FingerprintPassageRange, FingerprintPersistenceDraft, FingerprintPersistenceResolution,
   HistoricalAmbiguityCompatibilityCommand, HistoricalAmbiguityCompatibilityResolution,
   PassageInput, PersistedFingerprintStep, PersistedHistoricalAmbiguityCompatibilityResolution, ReviewDecisionInput,
   PreparedHistoricalAmbiguityCompatibilityWrite,
@@ -136,10 +136,7 @@ export function canonicalFingerprintJson(value: unknown): string {
   return encode(fingerprintJson(value));
 }
 
-export function validatePassage(value: unknown): PassageInput {
-  const r = object(value, [
-    "bookCode", "startChapter", "startVerse", "endChapter", "endVerse", "canonicalLabel", "createdAt",
-  ]);
+function passageRange(r: Record<string, unknown>): FingerprintPassageRange {
   const bookCode = fingerprintText(r.bookCode, "bookCode");
   const book = CANONICAL_BOOKS.find((candidate) => candidate.osisId === bookCode);
   if (!book) invalid("bookCode must use the existing canonical OSIS catalog.");
@@ -151,8 +148,25 @@ export function validatePassage(value: unknown): PassageInput {
     startChapter > book.chapterCount || endChapter > book.chapterCount ||
     endChapter < startChapter || (endChapter === startChapter && endVerse < startVerse)
   ) invalid("Passage range is reversed or outside the canonical chapter bounds.");
+  return Object.freeze({ bookCode, startChapter, startVerse, endChapter, endVerse });
+}
+
+export function validateFingerprintPassageQuery(value: unknown): FingerprintPassageQuery {
+  const r = object(value, ["workCode", "passage"]);
   return Object.freeze({
-    bookCode, startChapter, startVerse, endChapter, endVerse,
+    workCode: fingerprintText(r.workCode, "workCode"),
+    passage: passageRange(object(r.passage, [
+      "bookCode", "startChapter", "startVerse", "endChapter", "endVerse",
+    ])),
+  });
+}
+
+export function validatePassage(value: unknown): PassageInput {
+  const r = object(value, [
+    "bookCode", "startChapter", "startVerse", "endChapter", "endVerse", "canonicalLabel", "createdAt",
+  ]);
+  return Object.freeze({
+    ...passageRange(r),
     canonicalLabel: fingerprintText(r.canonicalLabel, "canonicalLabel"),
     createdAt: fingerprintText(r.createdAt, "createdAt"),
   });

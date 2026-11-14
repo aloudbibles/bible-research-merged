@@ -45,6 +45,21 @@ export interface PassageInput {
 }
 export interface Passage extends PassageInput { readonly passageId: string }
 
+export type FingerprintPassageRange = Pick<
+  PassageInput, "bookCode" | "startChapter" | "startVerse" | "endChapter" | "endVerse"
+>;
+
+export interface FingerprintPassageQuery {
+  readonly workCode: TextualWitnessInput["workCode"];
+  readonly passage: FingerprintPassageRange;
+}
+
+export interface FingerprintPassageReader {
+  // Inclusive range intersection; only Revisions with this exact witness WorkCode.
+  // Steps and Resolutions retain stepOrder and authored/persisted resolution order.
+  listRevisionsForPassage(query: FingerprintPassageQuery): Promise<readonly FingerprintRevision[]>;
+}
+
 export interface TextualWitnessInput {
   readonly workCode: string;
   readonly languageCode: string;

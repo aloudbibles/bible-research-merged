@@ -4,7 +4,8 @@ import { initializeSqlJs } from "./initializeSqlJs.js";
 import schema from "./fingerprintSchema.sql?raw";
 import { FingerprintPersistenceError } from "../../core/fingerprint/FingerprintPersistence.js";
 import type {
-  ConceptResolution, FingerprintArtifact, FingerprintPersistence, FingerprintPersistenceDraft, FingerprintRevision,
+  ConceptResolution, FingerprintArtifact, FingerprintPassageQuery, FingerprintPassageReader,
+  FingerprintPersistence, FingerprintPersistenceDraft, FingerprintRevision,
   FingerprintRevisionDraft, Passage, PassageInput, ReviewDecision,
   PersistedHistoricalAmbiguityCompatibilityResolution, PreparedHistoricalAmbiguityCompatibilityWrite,
   ReviewDecisionInput, StoredFingerprintRevision, TextualWitnessInput,
@@ -12,7 +13,7 @@ import type {
 } from "../../core/fingerprint/FingerprintPersistence.js";
 import {
   canonicalFingerprintJson, fingerprintJson, fingerprintText, isHistoricalAmbiguityCompatibilityResolution,
-  validateFingerprintPersistenceDraft, validateFingerprintRevisionDraft,
+  validateFingerprintPassageQuery, validateFingerprintPersistenceDraft, validateFingerprintRevisionDraft,
   validateHistoricalAmbiguityCompatibilityWriteDraft, validatePassage, validateReviewDecision,
   validateVocabulary, validateWitness,
 } from "../../core/fingerprint/fingerprintPersistenceValidation.js";
@@ -169,7 +170,7 @@ export type InitialFingerprintBatchResult =
     }[];
   };
 
-export class SqliteFingerprintRepository implements FingerprintPersistence {
+export class SqliteFingerprintRepository implements FingerprintPersistence, FingerprintPassageReader {
   #pending: Promise<void> = Promise.resolve();
   #closing = false;
   #disposed = false;
@@ -693,6 +694,32 @@ export class SqliteFingerprintRepository implements FingerprintPersistence {
       this.#revisionNumbers(artifactId);
       const result: FingerprintRevision[] = [];
       for (const row of rows(this.#database, "SELECT revision_id FROM fingerprint_revision WHERE artifact_id = ? ORDER BY revision_number", [artifactId])) {
+        const value = await this.#loadRevisionInternal(string(row.revision_id, "revisionId"));
+        if (!value) corrupt("Listed Fingerprint revision is missing.");
+        result.push(value.revision);
+      }
+      return Object.freeze(result);
+    }));
+  }
+
+  async listRevisionsForPassage(query: FingerprintPassageQuery): Promise<readonly FingerprintRevision[]> {
+    const { workCode, passage } = validateFingerprintPassageQuery(query);
+    return this.#execute(() => this.#read(async () => {
+      const selected = rows(this.#database, `SELECT r.revision_id FROM fingerprint_revision r
+        JOIN fingerprint_artifact a ON a.artifact_id = r.artifact_id
+        JOIN passage p ON p.passage_id = a.passage_id
+        JOIN textual_witness_ref w ON w.witness_ref_id = r.witness_ref_id
+        WHERE w.work_code = ? AND p.book_code = ?
+          AND (p.start_chapter < ? OR (p.start_chapter = ? AND p.start_verse <= ?))
+          AND (p.end_chapter > ? OR (p.end_chapter = ? AND p.end_verse >= ?))
+        ORDER BY p.start_chapter, p.start_verse, p.end_chapter, p.end_verse,
+          a.artifact_key COLLATE BINARY, a.artifact_id COLLATE BINARY, r.revision_number`, [
+        workCode, passage.bookCode,
+        passage.endChapter, passage.endChapter, passage.endVerse,
+        passage.startChapter, passage.startChapter, passage.startVerse,
+      ]);
+      const result: FingerprintRevision[] = [];
+      for (const row of selected) {
         const value = await this.#loadRevisionInternal(string(row.revision_id, "revisionId"));
         if (!value) corrupt("Listed Fingerprint revision is missing.");
         result.push(value.revision);

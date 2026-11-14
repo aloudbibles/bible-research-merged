@@ -59,6 +59,36 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized UI-01 Passage Fingerprint read model
+
+`src/application/fingerprint/getFingerprintsForPassage.ts` exposes the read-only
+`getFingerprintsForPassage(reader, { workCode, passage })` boundary. Core
+`FingerprintPassageReader` is implemented by the existing SQLite repository
+with a passage SELECT and complete integrity-checked Revision reconstruction.
+The general persistence port and schema v2 are unchanged. Application imports
+only Core, never SQL, Platform implementations, file access or the asset path.
+
+Passage uses existing single-book canonical OSIS chapter/verse coordinates,
+with inclusive numeric interval intersection. WorkCode is exact, case-sensitive
+and belongs to each Revision's witness, not the Artifact. All matching Revisions
+are exposed in ascending revisionNumber; no current/accepted/winner is inferred.
+Fingerprints sort by range start/end then code-unit Artifact key/ID; Steps by
+stepOrder; Resolutions retain authored/persisted order and their explicit
+ordinary/historical variants. The frozen detached projection includes stable
+identities and domain content, not import extensions, hashes, clocks or pressure
+storage flags. Existing verse upper-bound/Work-validation limitations remain.
+Valid uncovered queries return fingerprints: []; invalid input throws typed
+validation errors; persistence/integrity errors propagate without empty fallback.
+
+Synthetic Application/SQLite tests cover isolation, ordering, intersection and
+read-only behavior. The always-on real-asset integration test traverses Genesis
+and Numbers through the Application query and verifies exact before/after asset
+bytes, SHA-256 and directory entries. The repository receives only an isolated
+in-memory sql.js byte copy. Future UI consumes this Application model, not SQLite.
+No asset change, schema/migration, visible UI, UI-02, FP03, caching, import
+execution or production composition wiring is included or authorized here.
+Implementation validation does not establish independent acceptance.
+
 ## Separately authorized Production Fingerprint SQLite importer V1
 
 Production Fingerprint SQLite importer V1 is implemented for explicit FP01 /

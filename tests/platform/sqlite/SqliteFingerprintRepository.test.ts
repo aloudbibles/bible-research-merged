@@ -192,6 +192,61 @@ describe("Fingerprint SQLite schema and Passage identity", () => {
   });
 });
 
+describe("Passage-oriented Fingerprint reads", () => {
+  const passage = { bookCode: "Gen", startChapter: 1, startVerse: 10, endChapter: 2, endVerse: 5 };
+  it.each([
+    [1, 1, 1, 9, false],
+    [1, 10, 1, 10, true],
+    [1, 9, 1, 10, true],
+    [2, 5, 2, 5, true],
+    [2, 6, 2, 10, false],
+    [1, 20, 2, 2, true],
+    [1, 1, 3, 1, true],
+    [1, 2, 1, 3, false],
+  ] as const)("intersects numeric inclusive range %i:%i-%i:%i (match %s)", async (
+    startChapter, startVerse, endChapter, endVerse, matches,
+  ) => {
+    const repository = await open();
+    const fixture = fingerprintFixture();
+    const saved = await repository.appendRevision({
+      ...fixture, passage: { ...fixture.passage, ...passage },
+    });
+    const result = await repository.listRevisionsForPassage({
+      workCode: fixture.witness.workCode,
+      passage: { bookCode: "Gen", startChapter, startVerse, endChapter, endVerse },
+    });
+    expect(result).toEqual(matches ? [saved.revision] : []);
+    expect(await repository.listRevisionsForPassage({
+      workCode: fixture.witness.workCode, passage: { ...passage, bookCode: "Num" },
+    })).toEqual([]);
+  });
+
+  it("does not treat two-digit chapter numbers as lexicographic ranges", async () => {
+    const repository = await open();
+    const fixture = fingerprintFixture();
+    const saved = await repository.appendRevision({
+      ...fixture, passage: { ...fixture.passage, bookCode: "Gen", startChapter: 9, endChapter: 10 },
+    });
+    expect(await repository.listRevisionsForPassage({
+      workCode: fixture.witness.workCode,
+      passage: { bookCode: "Gen", startChapter: 9, startVerse: 12, endChapter: 9, endVerse: 12 },
+    })).toEqual([saved.revision]);
+  });
+
+  it("reuses complete relational/snapshot verification and never salvages corrupt matches as empty", async () => {
+    const repository = await open();
+    const fixture = fingerprintFixture();
+    await repository.appendRevision(fixture);
+    const damaged = await open(await altered(repository, "UPDATE fingerprint_step SET source_summary = 'corrupt'"));
+    await expect(damaged.listRevisionsForPassage({
+      workCode: fixture.witness.workCode,
+      passage: {
+        bookCode: "Luke", startChapter: 15, startVerse: 11, endChapter: 15, endVerse: 11,
+      },
+    })).rejects.toMatchObject({ kind: "corrupt-data" });
+  });
+});
+
 describe("Initial batch typed failure causes", () => {
   it.each([
     ["SQL", "SELECT RAISE(ABORT, 'BATCH_SQL_PROBE');", "transaction"],
@@ -348,7 +403,7 @@ describe("Fingerprint historical integrity and complete reopen round trip", () =
     const repository = await open();
     expect(Object.getOwnPropertyNames(Object.getPrototypeOf(repository)).sort()).toEqual([
       "constructor", "resolvePassage", "resolveWitness", "resolveVocabularySnapshot", "resolveArtifact",
-      "appendRevision", "loadRevision", "listRevisions", "appendReviewDecision", "listReviewDecisions",
+      "appendRevision", "loadRevision", "listRevisions", "listRevisionsForPassage", "appendReviewDecision", "listReviewDecisions",
       "appendInitialRevisionsAtomically", "inspectInitialTargets",
       "appendHistoricalAmbiguityCompatibilityRevision",
       "appendHistoricalSingleAlternativeAmbiguityCompatibilityRevision", "exportDatabase", "dispose",

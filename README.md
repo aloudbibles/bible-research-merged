@@ -167,3 +167,42 @@ outputs and external evidence.
 The asset publication above was separately authorized from importer implementation
 validation. Further production/user-database execution still requires an explicit
 target and separate execution authorization.
+
+## UI-01: Passage Fingerprint read model
+
+[`getFingerprintsForPassage(reader, { workCode, passage })`](src/application/fingerprint/getFingerprintsForPassage.ts)
+is a read-only Application query over the Core `FingerprintPassageReader`.
+`passage` contains `bookCode` (canonical OSIS), `startChapter`, `startVerse`,
+`endChapter` and `endVerse`, using the existing single-book Passage coordinates.
+Equal endpoints request one verse. Matching is inclusive numeric range
+intersection and exact, case-sensitive Revision-witness WorkCode equality.
+Validation retains the persistence boundary's canonical chapter bounds and
+positive safe-integer verses; it does not establish Work-specific verse existence.
+
+`PassageFingerprintReadModel` retains the validated request and `fingerprints`.
+Each Fingerprint exposes Artifact ID/key/type, its stored Passage coordinates
+and label, and **all matching Revisions**, not an inferred current or winner.
+Revisions retain ID/number, method/generator/status, witness and vocabulary
+references, and ordered Steps with source ranges, summaries, observations,
+uncertainty and typed Resolutions. Resolution diagnostics, ordered alternatives
+and proposal IDs remain distinct from observations; the historical compatibility
+variant is preserved explicitly. Import extensions, hashes, clocks and pressure
+storage flags are not projected.
+
+Ordering is Passage start/end, then code-unit Artifact key/ID; Revisions use
+ascending `revisionNumber`, Steps use `stepOrder`, and Resolutions retain their
+authored/persisted order. Results are immutable detached projections. A valid
+uncovered query succeeds with `fingerprints: []`; invalid queries reject with
+`FingerprintPersistenceError` kind `validation`, and persistence/integrity errors
+propagate, never becoming empty success.
+
+The SQLite adapter adds only the passage SELECT capability and reuses complete
+validated Revision reconstruction; schema v2 and the asset are unchanged.
+The always-on production-asset test proves Genesis 1:1 and Numbers 1:1 each
+resolve to their real chapter Artifact / initial Revision / 6 Steps / 30
+Resolutions, with exact before/after bytes, hash and directory equality.
+sql.js receives an isolated in-memory byte copy, never a writable source handle.
+Future UI must consume this Application read model rather than query SQLite.
+No visible UI, UI-02, FP03, caching or production composition is added.
+
+Run `npm test -- tests/application/fingerprint/getFingerprintsForPassage.test.ts tests/platform/sqlite/passageFingerprintProductionAsset.test.ts`.
