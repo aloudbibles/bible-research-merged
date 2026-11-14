@@ -2,7 +2,8 @@ import { CANONICAL_BOOKS } from "../../scripture/standardBookStructure.js";
 import { bookChapterToAbsoluteChapter } from "../../scripture/chapterCoordinates.js";
 import { fingerprintJson } from "../fingerprintPersistenceValidation.js";
 import { parseFingerprintTxt, requiredStepFieldNames } from "../import/parseFingerprintTxt.js";
-import { parseFingerprintSourceRange } from "../import/sourceRange.js";
+import { resolvePreparationBookCode as bookCode } from "./fingerprintSourceRange.js";
+export { parsePreparationSourceRange } from "./fingerprintSourceRange.js";
 import type { FingerprintParsedChapter, FingerprintParsedSource } from "../import/fingerprintImportTypes.js";
 import type { InventoryChapter } from "../inventory/fingerprintInventoryTypes.js";
 import type { PreparationSourceAuthority } from "./preparationSourceAuthority.js";
@@ -12,12 +13,6 @@ import {
   type SelectedPreparationSource,
 } from "./fingerprintPreparationTypes.js";
 
-function bookCode(name: string, profile: ParserProfile): string | undefined {
-  return CANONICAL_BOOKS.find((book) =>
-    book.title.toLowerCase() === name.toLowerCase() || book.osisId === name ||
-    (book.osisId === "Song" && name === "Song of Songs"))?.osisId ?? profile.bookAliases[name];
-}
-
 function passage(value: string, profile: ParserProfile): ChapterCoordinate {
   const match = /^(.*?)\s+([1-9]\d*)(?:\s*\([^)]*\))?(?:\s*\/.*)?$/u.exec(value.trim());
   const code = match && bookCode(match[1]!, profile);
@@ -25,24 +20,6 @@ function passage(value: string, profile: ParserProfile): ChapterCoordinate {
   const identity = { bookCode: code, chapter: Number(match[2]) };
   canonicalChapter(identity);
   return identity;
-}
-
-export function parsePreparationSourceRange(value: string, profile: ParserProfile): {
-  readonly bookCode: string; readonly chapter: number; readonly startVerse: number; readonly endVerse: number;
-} {
-  const legacy = parseFingerprintSourceRange(value);
-  if (legacy) return legacy;
-  const match = /^(.*?)\s+([1-9]\d*):([1-9]\d*)(?:\s*[-–—]\s*([1-9]\d*))?$/u.exec(value.trim());
-  const code = match && bookCode(match[1]!, profile);
-  if (!match || !code) failPreparation("SCRIPTURE_RANGE_INVALID", "Range requires an explicit canonical book and chapter.");
-  const result = {
-    bookCode: code, chapter: Number(match[2]), startVerse: Number(match[3]), endVerse: Number(match[4] ?? match[3]),
-  };
-  canonicalChapter(result);
-  if (![result.startVerse, result.endVerse].every(Number.isSafeInteger) || result.endVerse < result.startVerse) {
-    failPreparation("SCRIPTURE_RANGE_INVALID", "Range is reversed or invalid.");
-  }
-  return result;
 }
 
 const HEADER = /^\s*(?:#{1,6}\s*)?CHAPTER\s+(\d+)(?:\s*[-–—]\s*(.*))?\s*$/iu;

@@ -34,7 +34,8 @@ describe("Passage Fingerprint disclosure", () => {
     expect(button).toHaveAttribute("aria-controls", panel.id);
     expect(await within(panel).findByText("Gen.1.1-Gen.1.31")).toBeVisible();
     expect(getForPassage).toHaveBeenCalledExactlyOnceWith(genesisQuery);
-    expect(within(panel).getByRole("heading", { name: "Revision 1" })).toBeVisible();
+    expect(within(panel).getByText("Artifact 1 · Revision 1 technical details")).toBeVisible();
+    expect(within(panel).getByRole("heading", { name: "Revision 1", hidden: true })).not.toBeVisible();
     expect(panel).toHaveTextContent("6 Steps · 30 Resolutions");
     expect([...panel.querySelectorAll("summary strong")].map((item) => item.textContent))
       .toEqual([1, 2, 3, 4, 5, 6].map((n) => `Step ${n} · S0${n}`));
@@ -59,10 +60,55 @@ describe("Passage Fingerprint disclosure", () => {
     setup({ getForPassage: async (query) => passageFingerprintModel(query, [1, 3]) });
     open();
     await screen.findByText("Gen.1.1-Gen.1.31");
-    expect(screen.getAllByRole("heading", { name: /^Revision / }).map((node) => node.textContent))
+    expect(screen.getAllByRole("heading", { name: /^Revision /, hidden: true }).map((node) => node.textContent))
       .toEqual(["Revision 1", "Revision 3"]);
     expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
       .not.toHaveTextContent(/\b(current|accepted|winner|effective|authoritative)\b/i);
+  });
+
+  it("shares focus/selection with Scripture markers, keeps repeat activation selected, and clears on close/reopen", async () => {
+    render(<PassageFingerprintPanel side="left" workCode="CUVS" query={genesisQuery}
+      requestIdentity="1" capability={{ getForPassage: async () => passageFingerprintModel() }}>
+      {(state) => <div data-testid="structure-state" data-active={state.activeKey ?? ""}
+        data-focus={state.focusedKey ?? ""} data-count={state.steps.length}>
+        {state.steps.map((step) => <button key={step.key} onFocus={() => state.focusStep(step.key)}
+          onBlur={() => state.focusStep(null)} onClick={() => state.selectStep(step.key)}>
+          Scripture marker {step.stepOrder}
+        </button>)}
+      </div>}
+    </PassageFingerprintPanel>);
+    open();
+    const marker = await screen.findByRole("button", { name: "Scripture marker 1" });
+    const summaries = document.querySelectorAll(".passage-fingerprint-step > summary");
+    const state = screen.getByTestId("structure-state");
+    expect(state).toHaveAttribute("data-count", "6");
+    expect(state).toHaveAttribute("data-active", "");
+    fireEvent.focus(summaries[0]!);
+    expect(state.getAttribute("data-focus")).not.toBe("");
+    expect(state).toHaveAttribute("data-active", "");
+    fireEvent.mouseEnter(summaries[1]!);
+    fireEvent.mouseLeave(summaries[1]!);
+    expect(summaries[0]!.parentElement).toHaveClass("structure-focused");
+    fireEvent.blur(summaries[0]!);
+    fireEvent.click(summaries[0]!);
+    expect(summaries[0]).toHaveAttribute("aria-current", "step");
+    fireEvent.click(summaries[0]!);
+    expect(summaries[0]).toHaveAttribute("aria-current", "step");
+    fireEvent.click(summaries[1]!);
+    expect(summaries[1]).toHaveAttribute("aria-current", "step");
+    expect(summaries[0]).not.toHaveAttribute("aria-current");
+    fireEvent.focus(marker);
+    expect(summaries[0]!.parentElement).toHaveClass("structure-focused");
+    fireEvent.click(marker);
+    expect(summaries[0]).toHaveAttribute("aria-current", "step");
+    fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
+    expect(state).toHaveAttribute("data-count", "0");
+    expect(state).toHaveAttribute("data-active", "");
+    expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveFocus();
+    open();
+    await screen.findByRole("button", { name: "Scripture marker 1" });
+    expect(state).toHaveAttribute("data-active", "");
+    expect(state).toHaveAttribute("data-focus", "");
   });
 
   it("preserves exact WorkCode and valid empty results distinctly from failures", async () => {

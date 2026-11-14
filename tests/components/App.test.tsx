@@ -365,9 +365,119 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+function structuredAppModel(query: Parameters<PassageFingerprintCapability["getForPassage"]>[0]): PassageFingerprintReadModel {
+  const model = passageFingerprintModel(query);
+  return {
+    ...model, fingerprints: model.fingerprints.map((fingerprint) => ({
+      ...fingerprint, passage: { ...fingerprint.passage, endVerse: 3 },
+      revisions: fingerprint.revisions.map((revision) => ({
+        ...revision, steps: revision.steps.slice(0, 2).map((step, index) => ({
+          ...step, sourceRange: `${query.passage.bookCode} ${query.passage.startChapter}:${index === 0 ? "1-2" : "3"}`,
+        })),
+      })),
+    })),
+  };
+}
+
 afterEach(() => cleanup());
 
 describe("per-physical-pane Passage Fingerprint integration", () => {
+  it("synchronizes independent structural ranges and keyboard markers without Verse, History, Research or Scripture reads", async () => {
+    const repository = new SyntheticBibleRepository();
+    const reads = [vi.spyOn(repository, "getVerses"), vi.spyOn(repository, "getChapter"), vi.spyOn(repository, "getBooks")];
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
+    const capability: PassageFingerprintCapability = { getForPassage: async (query) => structuredAppModel(query) };
+    renderApp(repository, history, new ResearchService(researchPersistence, () => crypto.randomUUID()), capability);
+    await waitForInitialVerses();
+    const scripture = screen.getByLabelText("left Scripture passage");
+    const verse = within(scripture).getByRole("button", { name: /^Verse 2:/ });
+    fireEvent.click(verse);
+    await waitFor(() => expect(verse).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(history.save).toHaveBeenCalledTimes(2));
+    const before = [...reads.map((spy) => spy.mock.calls.length), history.save.mock.calls.length];
+    scripture.scrollTop = 137;
+    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    const panel = await screen.findByRole("region", { name: "left Fingerprint analysis panel" });
+    await waitFor(() => expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3));
+    expect(scripture.querySelectorAll("[data-structure-start]")).toHaveLength(2);
+    expect(scripture.querySelector(".structure-active")).toBeNull();
+    expect(screen.getByLabelText("right Scripture passage").querySelector("[data-structure-step]")).toBeNull();
+    const summaries = panel.querySelectorAll(".passage-fingerprint-step > summary");
+    fireEvent.focus(summaries[0]!);
+    expect(verse.parentElement).toHaveClass("structure-focused");
+    expect(verse.parentElement).not.toHaveClass("structure-active");
+    fireEvent.blur(summaries[0]!);
+    fireEvent.click(summaries[0]!);
+    expect(verse.parentElement).toHaveClass("structure-active");
+    fireEvent.click(summaries[1]!);
+    expect(verse.parentElement).toHaveClass("structure-dimmed");
+    const marker = screen.getByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" });
+    fireEvent.focus(marker);
+    expect(summaries[0]!.parentElement).toHaveClass("structure-focused");
+    fireEvent.click(marker);
+    expect(summaries[0]).toHaveAttribute("aria-current", "step");
+    fireEvent.click(screen.getByRole("button", { name: "right Fingerprint analysis" }));
+    const right = await screen.findByRole("region", { name: "right Fingerprint analysis panel" });
+    await within(right).findByText("Synthetic source summary 2");
+    fireEvent.click(right.querySelectorAll(".passage-fingerprint-step > summary")[1]!);
+    expect(verse.parentElement).toHaveClass("structure-active");
+    expect(screen.getByLabelText("right Scripture passage").querySelectorAll(".structure-active")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
+    expect(scripture.querySelector("[data-structure-step]")).toBeNull();
+    expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveFocus();
+    expect(verse).toHaveAttribute("aria-pressed", "true");
+    expect(scripture.scrollTop).toBe(137);
+    expect([...reads.map((spy) => spy.mock.calls.length), history.save.mock.calls.length]).toEqual(before);
+    expect(researchPersistence.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    await waitFor(() => expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3));
+    expect(scripture.querySelector(".structure-active")).toBeNull();
+  });
+
+  it.each(["navigation", "work", "verse", "swap", "history", "candidate"] as const)(
+    "clears a selected production overlay immediately on %s and rejects an obsolete second read", async (transition) => {
+      const late = deferred<PassageFingerprintReadModel>();
+      const capability = {
+        getForPassage: vi.fn<PassageFingerprintCapability["getForPassage"]>()
+          .mockImplementationOnce(async (query) => structuredAppModel(query))
+          .mockReturnValueOnce(late.promise)
+          .mockImplementation(async (query) => ({ ...query, fingerprints: [] })),
+      };
+      const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+      renderApp(new SyntheticBibleRepository(), history, undefined, capability);
+      await waitForInitialVerses();
+      fireEvent.click(screen.getAllByRole("button", { name: /^Verse 2:/ })[0]!);
+      await waitFor(() => expect(history.save).toHaveBeenCalledTimes(2));
+      if (transition === "candidate") {
+        fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1010" } });
+        await screen.findByRole("button", { name: "Verse 1: ONE John 13:1 actual text" });
+      }
+      fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+      const marker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" });
+      fireEvent.click(marker);
+      const scripture = screen.getByLabelText("left Scripture passage");
+      expect(scripture.querySelector(".structure-active")).not.toBeNull();
+      if (transition === "navigation") fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1000" } });
+      if (transition === "work") fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "TWO" } });
+      if (transition === "verse") fireEvent.click(within(scripture).getByRole("button", { name: /^Verse 3:/ }));
+      if (transition === "swap") fireEvent.click(screen.getByRole("button", { name: "交换" }));
+      if (transition === "history") fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+      if (transition === "candidate") {
+        fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+        fireEvent.click(screen.getByRole("button", { name: /1200-n/ }));
+      }
+      expect(scripture.querySelector("[data-structure-step]")).toBeNull();
+      await waitFor(() => expect(capability.getForPassage).toHaveBeenCalledTimes(2));
+      const obsolete = capability.getForPassage.mock.calls[1]![0];
+      fireEvent.change(screen.getByLabelText("left Work"), { target: { value: transition === "work" ? "ONE" : "TWO" } });
+      await screen.findByText("No Fingerprint available for this Work and passage.");
+      late.resolve(structuredAppModel(obsolete));
+      await waitFor(() => expect(scripture.querySelector("[data-structure-step]")).toBeNull());
+      expect(screen.getByRole("button", { name: "left Fingerprint analysis" })).toHaveAttribute("aria-expanded", "true");
+    },
+  );
+
   it("opens only the intended pane, uses actual chapter bounds, and does not change Scripture, History or Research", async () => {
     const repository = new SyntheticBibleRepository();
     const getVerses = vi.spyOn(repository, "getVerses");

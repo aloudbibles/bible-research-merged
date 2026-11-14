@@ -71,7 +71,7 @@ function passage(side: Side) { return screen.getByLabelText(`${side} Scripture p
 function row(side: Side, number: number) {
   return within(passage(side)).getByRole("button", { name: new RegExp(`^Verse ${number}:`) });
 }
-async function setup(enabled = true) {
+async function setup(enabled = true, production = false) {
   const repository = new OverlayTestRepository();
   const getVerses = vi.spyOn(repository, "getVerses");
   const getChapter = vi.spyOn(repository, "getChapter");
@@ -82,7 +82,8 @@ async function setup(enabled = true) {
     load: async () => ({ status: "no-data" }), save: async () => ({ status: "saved" }),
   }, () => crypto.randomUUID());
   render(<App repository={repository} historyPersistence={history} researchService={researchService}
-    fingerprintOverlayPreview={enabled ? preview : undefined} />);
+    fingerprintOverlayPreview={enabled ? preview : undefined}
+    fingerprintCapability={production ? { getForPassage: async (query) => ({ ...query, fingerprints: [] }) } : undefined} />);
   await waitFor(() => expect(within(passage("left")).getAllByRole("button")).toHaveLength(32));
   await waitFor(() => expect(history.save).toHaveBeenCalled());
   return { repository, history, getVerses, getChapter, getBooks, resolveVerse };
@@ -99,6 +100,19 @@ function mode(side: Side, value: string) {
 }
 
 describe("Scripture-first A/B development overlay integration", () => {
+  it("suspends only historical decoration in the physical pane with an open production panel", async () => {
+    await setup(true, true);
+    await navigate("left", 42, 15);
+    await navigate("right", 9, 24);
+    expect(passage("left").querySelector("[data-fp-step]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
+    await screen.findByText("No Fingerprint available for this Work and passage.");
+    expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
+    expect(passage("right").querySelector("[data-fp-step]")).not.toBeNull();
+    expect(passage("left").querySelector("[data-structure-step]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
+    expect(passage("left").querySelector("[data-fp-step]")).not.toBeNull();
+  });
   it("normal development startup has no preview, cues or decoration", async () => {
     await setup(false);
     await navigate("left", 42, 15);

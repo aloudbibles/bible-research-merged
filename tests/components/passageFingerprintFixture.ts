@@ -13,7 +13,7 @@ export function passageFingerprintModel(
     ...query,
     fingerprints: [{
       artifactId: "synthetic-artifact", artifactKey: "synthetic-key", artifactType: "PASSAGE_FINGERPRINT",
-      passage: { ...query.passage, endVerse: 31, canonicalLabel: "Gen.1.1-Gen.1.31" },
+      passage: { ...query.passage, startVerse: 1, endVerse: 31, canonicalLabel: "Gen.1.1-Gen.1.31" },
       revisions: revisionNumbers.map((revisionNumber) => ({
         revisionId: `synthetic-revision-${revisionNumber}`, revisionNumber,
         methodCode: "METHOD_B", contractVersion: "synthetic", generatorType: "SYSTEM",
@@ -22,7 +22,8 @@ export function passageFingerprintModel(
         vocabulary: { snapshotId: "synthetic-vocabulary", snapshotCode: "synthetic", snapshotVersion: "1" },
         steps: Array.from({ length: 6 }, (_, index) => ({
           stepId: `synthetic-step-${index + 1}`, stepLabel: `S0${index + 1}`, stepOrder: index + 1,
-          sourceRange: `Gen 1:${index + 1}`, sourceSummary: `Synthetic source summary ${index + 1}`,
+          sourceRange: `${query.passage.bookCode} ${query.passage.startChapter}:${index + 1}`,
+          sourceSummary: `Synthetic source summary ${index + 1}`,
           actorObservation: "Exact synthetic actor observation", actionObservation: "Synthetic action observation",
           targetObservation: "Synthetic target observation", resultingStateObservation: "Synthetic resulting state",
           relationOrderObservation: "Synthetic order", uncertainty: index === 0 ? "Synthetic uncertainty" : null,

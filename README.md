@@ -242,5 +242,45 @@ Genesis 1:1 and Numbers 1:1 each display their real chapter Fingerprint with
 Revision 1, six Steps and 30 Resolutions. Uncovered passages display
 **No Fingerprint available for this Work and passage.**
 
-This is read-only presentation: no asset mutation, schema change, import,
-historical-overlay replacement, UI-03 or FP03 is included.
+The UI-02 unit itself included no asset mutation, schema change, import,
+historical-overlay replacement, UI-03 or FP03.
+
+## UI-03: Fingerprint structure over Scripture
+
+Ordinary `npm run dev` now shows production structural overlays while a pane's
+Fingerprint panel is open and populated. The detailed visual authority is the
+unchanged [UI-03 visual specification](docs/architecture/UI-03-Fingerprint-Scripture-Structure-Overlay-Visual-Spec.docx).
+Four pale tokens cycle by authoritative Step order: `(stepOrder - 1) % 4`.
+Colors mean position and interaction only, never theology, correctness,
+confidence, Resolution status or correspondence between passages.
+
+The [Application projection](src/application/fingerprint/projectPassageFingerprintStructure.ts)
+validates stored `sourceRange` strings with the existing Core preparation range
+parser before presentation maps their canonical inclusive ranges onto actual
+Verse rows. Discovery and the production-asset test cover all 187 chapter
+Artifacts and 984 Steps; no overlaps were found. Invalid, out-of-passage or
+overlapping ranges produce an explicit overlay-unavailable message without
+hiding the factual panel results or choosing an Artifact/Revision winner.
+
+Step labels, ranges and stored summaries are primary; observations and technical
+metadata remain expandable. Focusing/hovering a Step emphasizes its Scripture
+range; activating a summary or separate Scripture Step-start button selects it.
+Repeated activation keeps the Step active. Each physical pane owns this state
+independently. These actions neither select a Verse nor reload Scripture or
+create History/Research records. Closing removes decoration and selection,
+restores opener focus and preserves Scripture scroll; reopening has no active
+Step. Existing request identities reject obsolete overlays after navigation,
+Work/Verse changes, Swap, replay, capability replacement and failed/empty loads.
+
+Textual Step starts, boundary rules, native keyboard controls, `aria-current`
+and visible focus do not rely on color. Forced-colors uses system boundaries
+and active/focus outlines; narrow layouts wrap without reducing Scripture text.
+Normal-URL Edge acceptance verified real Genesis 1 and Numbers 1 (six Steps
+each), uncovered John 1, pane independence, selection/scroll preservation,
+History/Swap/candidates, a 400px viewport and forced-colors emulation.
+
+The historical `?fingerprintOverlay=ab` preview remains separate: its decoration
+is suspended only in a physical pane whose production panel is open. No special
+URL or evidence environment is needed normally; `BRM_CUVS_EVIDENCE_DIRECTORY`
+remains test-only. The production SQLite asset is byte-identical with no
+sidecars, schema/import changes or writes. UI-04 and FP03 were not started.

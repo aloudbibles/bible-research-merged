@@ -247,12 +247,12 @@ aside {
   padding: 10px 0;
 }
 
-.passage-fingerprint-step summary {
+.passage-fingerprint-step > summary {
   cursor: pointer;
   line-height: 1.5;
 }
 
-.passage-fingerprint-step summary span {
+.passage-fingerprint-step > summary span {
   display: block;
   margin-top: 4px;
 }
@@ -277,6 +277,120 @@ aside {
 
 .passage-fingerprint-step li + li {
   margin-top: 8px;
+}
+
+.fingerprint-technical {
+  margin-block: 8px;
+  padding: 6px;
+  font-size: 0.8rem;
+  border: 1px solid #dbe1e8;
+}
+
+.fingerprint-technical > summary {
+  cursor: pointer;
+}
+
+.passage-fingerprint-step.structure-focused,
+.passage-fingerprint-step.structure-active {
+  border-inline-start: 3px solid #64748b;
+  padding-inline-start: 8px;
+}
+
+.passage-fingerprint-step.structure-active > summary {
+  outline: 1px solid #64748b;
+  outline-offset: 3px;
+}
+
+.structure-token-0 { --structure-fill: #f3f7fa; --structure-rule: #788797; }
+.structure-token-1 { --structure-fill: #f8f5f1; --structure-rule: #8c8276; }
+.structure-token-2 { --structure-fill: #f6f4f9; --structure-rule: #8a7f99; }
+.structure-token-3 { --structure-fill: #f2f7f6; --structure-rule: #728f89; }
+
+.verse-row {
+  display: contents;
+}
+
+.structure-verse {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  min-width: 0;
+  background: var(--structure-fill);
+  border-inline-start: 2px solid var(--structure-rule);
+}
+
+.structure-verse .verse {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.structure-start {
+  border-block-start: 1px solid var(--structure-rule);
+}
+
+.structure-end {
+  border-block-end: 1px dashed var(--structure-rule);
+  margin-bottom: 4px;
+}
+
+.structure-verse.structure-dimmed {
+  background: #fafbfc;
+  border-inline-start-style: dotted;
+}
+
+.structure-verse.structure-focused {
+  background: var(--structure-fill);
+  border-inline-start-width: 4px;
+}
+
+.structure-verse.structure-active {
+  background: var(--structure-fill);
+  border-inline-start: 5px double #475569;
+}
+
+.structure-marker {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  padding: 5px 2px;
+  border-radius: 3px;
+  background: transparent;
+  font-size: 0.7rem;
+}
+
+.structure-marker:focus-visible,
+.passage-fingerprint-step > summary:focus-visible {
+  outline: 2px solid #334155;
+  outline-offset: -2px;
+}
+
+.layout > * {
+  min-width: 0;
+}
+
+.verse > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .structure-verse,
+  .structure-start,
+  .structure-end,
+  .passage-fingerprint-step.structure-focused,
+  .passage-fingerprint-step.structure-active {
+    border-color: CanvasText;
+  }
+  .structure-verse.structure-active {
+    border-inline-start: 5px double Highlight;
+  }
+  .passage-fingerprint-step.structure-active > summary,
+  .structure-marker:focus-visible,
+  .passage-fingerprint-step > summary:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 .verse {

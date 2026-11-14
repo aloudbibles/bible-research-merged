@@ -59,6 +59,52 @@ This policy supersedes earlier whitespace/EOL gate requirements in this file.
 Earlier validation and stop reports remain historical evidence, not current
 instructions to repeat those checks.
 
+## Separately authorized UI-03 Fingerprint Scripture structure overlay
+
+The bounded production overlay follows the unchanged supplied
+`docs/architecture/UI-03-Fingerprint-Scripture-Structure-Overlay-Visual-Spec.docx`.
+Ordinary `npm run dev` needs no special URL or evidence environment. UI-02's
+lazy, hash-verified read capability and single request lifecycle remain the
+asynchronous authority; presentation has no SQLite or persistence capability.
+
+`src/application/fingerprint/projectPassageFingerprintStructure.ts` validates
+stored Step sourceRange strings using the existing canonical Core preparation
+parser, extracted unchanged into `fingerprintSourceRange.ts` with its previous
+export preserved. It validates containing Passage, Work, Step order/identity and
+non-overlap before returning canonical inclusive ranges. The real asset's 187
+chapter Artifacts / 984 Steps have no overlapping ranges. Invalid or overlapping
+results explicitly disable decoration while retaining all factual panel data;
+no winner or future overlap-resolution policy is inferred.
+
+Presentation assigns four pale tokens by `(stepOrder - 1) % 4`, solely positional,
+not theological, epistemic, confidence, correctness or correspondence semantics.
+Each physical pane independently owns panel, loaded result and focused/active
+Step. Summary focus/hover and activation synchronize with separate Scripture
+Step-start buttons; repeated activation retains selection. Verse buttons and
+accessible names stay unchanged. Overlay interaction performs no Scripture
+reload/selection, History capture or Research mutation. Close clears decoration
+and active state, restores opener focus and preserves Scripture scroll; reopen
+starts unselected. Navigation, Work/Verse queries, Swap, replay, replacement,
+unmount and empty/failure results invalidate obsolete decoration immediately.
+
+Step label/range/stored summary are primary; structural observations and
+technical/Resolution facts remain expandable. Textual starts, rules, native
+keyboard controls, aria-current and visible focus supplement color. Forced-colors
+retains boundaries and active/focus outlines; narrow content wraps without
+shrinking Scripture text. Normal-URL Edge checks covered real Genesis 1 and
+Numbers 1 (six Steps each), uncovered John 1, independent panes, exact close
+scroll/Verse retention, History/Swap/candidates, 400px and forced-colors emulation.
+Focused, architecture/Node-import, UI-01/UI-02, historical preview, importer,
+build and strict affected-test checks passed; the default suite passed
+74 files / 1,988 tests with one existing skip.
+
+The development-only historical A/B preview is unchanged except that its
+decoration is suspended in a pane while that pane's production panel is open.
+The SQLite asset and supplied DOCX remain byte-identical; no sidecar, database
+write, schema/migration, importer/provisioning change, UI-04 or FP03 is included.
+The evidence-directory variable is test-only. Implementation/local validation
+does not establish independent acceptance or authorize another unit.
+
 ## Separately authorized UI-02 Passage Fingerprint panel
 
 Ordinary `npm run dev` exposes an independent inline Fingerprint analysis
@@ -91,8 +137,8 @@ TypeScript and the default suite (72 files / 1,966 passed / 1 existing skip).
 Normal-URL Edge checks verified real Genesis and Numbers, valid empty, navigation,
 History, Swap and candidate behavior, with no observed console errors.
 
-No asset change, sidecar, source-database write, schema/migration, import
-execution, historical overlay repurposing, UI-03 or FP03 is included.
+The UI-02 unit itself included no asset change, sidecar, source-database write,
+schema/migration, import execution, historical overlay repurposing, UI-03 or FP03.
 Implementation/local validation does not establish independent acceptance or
 authorize another unit.
 

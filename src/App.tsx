@@ -39,6 +39,7 @@ import {
   PassageFingerprintPanel,
   type PassageFingerprintCapability,
 } from "./components/PassageFingerprintPanel.js";
+import { decoratePassageFingerprintVerse } from "./components/passageFingerprintOverlayModel.js";
 import {
   decorateOverlayVerse,
   matchOverlayPassage,
@@ -300,7 +301,8 @@ function Passage({
               },
             } : null
         }
-      />
+      >
+      {(structure) => (
       <div
         ref={scrollRef}
         className="verses"
@@ -334,12 +336,38 @@ function Passage({
               <>
                 {pane.verses.map((verse) => {
                   const decoration = decorateOverlayVerse(
-                    overlayPassage, verse, overlayMode,
+                    overlayPassage, verse, structure.open ? "OFF" : overlayMode,
                     hoveredStepId ?? focusedStepId ?? selectedOverlayStepId,
                   );
+                  const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
+                    structure.steps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
+                  ) : undefined;
                   return (
+                  <div key={verse.verseNumber}
+                    className={stepDecoration ? [
+                      "structure-verse", `structure-token-${stepDecoration.token}`,
+                      stepDecoration.isStart ? "structure-start" : "",
+                      stepDecoration.isEnd ? "structure-end" : "",
+                      stepDecoration.isFocused ? "structure-focused" : "",
+                      stepDecoration.isActive ? "structure-active" : "",
+                      stepDecoration.isDimmed ? "structure-dimmed" : "",
+                    ].filter(Boolean).join(" ") : "verse-row"}
+                    data-structure-step={stepDecoration?.step.key}
+                    data-structure-start={stepDecoration?.isStart || undefined}
+                    data-structure-end={stepDecoration?.isEnd || undefined}>
+                  {stepDecoration?.isStart && (
+                    <button type="button" className="structure-marker"
+                      aria-label={`Focus Step ${stepDecoration.step.stepOrder} in ${side} Fingerprint analysis`}
+                      aria-current={stepDecoration.isActive ? "step" : undefined}
+                      onFocus={() => structure.focusStep(stepDecoration.step.key)}
+                      onBlur={() => structure.focusStep(null)}
+                      onMouseEnter={() => structure.hoverStep(stepDecoration.step.key)}
+                      onMouseLeave={() => structure.hoverStep(null)}
+                      onClick={() => structure.selectStep(stepDecoration.step.key)}>
+                      Step {stepDecoration.step.stepOrder}
+                    </button>
+                  )}
                   <button
-                    key={verse.verseNumber}
                     data-verse-number={verse.verseNumber}
                     type="button"
                     className={[
@@ -376,6 +404,7 @@ function Passage({
                       {verse.text}
                     </span>
                   </button>
+                  </div>
                   );
                 })}
                 {pane.verses.length === 0 && (
@@ -386,6 +415,8 @@ function Passage({
           </>
         )}
       </div>
+      )}
+      </PassageFingerprintPanel>
     </section>
   );
 }

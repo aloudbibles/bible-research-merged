@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type {
   PassageFingerprintReadModel,
   PassageFingerprintResolution,
@@ -8,6 +8,11 @@ import {
   FingerprintPersistenceError,
   type FingerprintPassageQuery,
 } from "../core/fingerprint/FingerprintPersistence.js";
+import {
+  fingerprintStructureKey,
+  projectPassageFingerprintStructure,
+  type PassageFingerprintStructureStep,
+} from "../application/fingerprint/projectPassageFingerprintStructure.js";
 
 export interface PassageFingerprintCapability {
   getForPassage(input: FingerprintPassageQuery): Promise<PassageFingerprintReadModel>;
@@ -15,8 +20,22 @@ export interface PassageFingerprintCapability {
 
 type ReadState =
   | { readonly status: "loading" }
-  | { readonly status: "ready"; readonly model: PassageFingerprintReadModel; readonly capability: PassageFingerprintCapability }
-  | { readonly status: "failed"; readonly message: string; readonly invalid: boolean; readonly capability: PassageFingerprintCapability };
+  | { readonly status: "ready"; readonly model: PassageFingerprintReadModel;
+      readonly steps: readonly PassageFingerprintStructureStep[]; readonly structureError: string | null;
+      readonly capability: PassageFingerprintCapability; readonly requestKey: string }
+  | { readonly status: "failed"; readonly message: string; readonly invalid: boolean;
+      readonly capability: PassageFingerprintCapability; readonly requestKey: string };
+
+export interface PassageFingerprintPresentation {
+  readonly open: boolean;
+  readonly workCode: string | null;
+  readonly steps: readonly PassageFingerprintStructureStep[];
+  readonly activeKey: string | null;
+  readonly focusedKey: string | null;
+  focusStep(key: string | null): void;
+  hoverStep(key: string | null): void;
+  selectStep(key: string): void;
+}
 
 function Resolution({ resolution }: { readonly resolution: PassageFingerprintResolution }) {
   const historical = "kind" in resolution;
@@ -39,17 +58,27 @@ function Resolution({ resolution }: { readonly resolution: PassageFingerprintRes
   );
 }
 
-function Step({ step }: { readonly step: PassageFingerprintStep }) {
+function Step({ step, stepKey, presentation }: {
+  readonly step: PassageFingerprintStep;
+  readonly stepKey: string;
+  readonly presentation: PassageFingerprintPresentation;
+}) {
   const unresolved = step.resolutions.filter((resolution) =>
     "resolutionOutcome" in resolution && resolution.resolutionOutcome === "UNRESOLVED_OBSERVATION",
   ).length;
   return (
-    <details className="passage-fingerprint-step">
-      <summary>
+    <details className={[
+      "passage-fingerprint-step",
+      presentation.activeKey === stepKey ? "structure-active" : "",
+      presentation.focusedKey === stepKey ? "structure-focused" : "",
+    ].filter(Boolean).join(" ")}>
+      <summary aria-current={presentation.activeKey === stepKey ? "step" : undefined}
+        onFocus={() => presentation.focusStep(stepKey)} onBlur={() => presentation.focusStep(null)}
+        onMouseEnter={() => presentation.hoverStep(stepKey)} onMouseLeave={() => presentation.hoverStep(null)}
+        onClick={() => presentation.selectStep(stepKey)}>
         <strong>Step {step.stepOrder} · {step.stepLabel}</strong>
         <span>Source range: {step.sourceRange}</span>
         <span>{step.sourceSummary}</span>
-        <span>{step.resolutions.length} Resolutions · {unresolved} unresolved fields</span>
       </summary>
       <dl>
         <dt>Actor observation</dt><dd>{step.actorObservation}</dd>
@@ -59,70 +88,41 @@ function Step({ step }: { readonly step: PassageFingerprintStep }) {
         <dt>Relation/order observation</dt><dd>{step.relationOrderObservation}</dd>
         {step.uncertainty !== null && <><dt>Uncertainty</dt><dd>{step.uncertainty}</dd></>}
       </dl>
-      <h5>Stored Resolution outcomes</h5>
-      <ul>{step.resolutions.map((resolution) =>
-        <Resolution key={resolution.resolutionId} resolution={resolution} />,
-      )}</ul>
+      <details className="fingerprint-technical">
+        <summary>Stored Resolution outcomes · {step.resolutions.length} Resolutions · {unresolved} unresolved fields</summary>
+        <ul>{step.resolutions.map((resolution) =>
+          <Resolution key={resolution.resolutionId} resolution={resolution} />,
+        )}</ul>
+      </details>
     </details>
   );
 }
 
-function PassageFingerprintResult({
-  capability, query,
-}: {
-  readonly capability: PassageFingerprintCapability;
-  readonly query: FingerprintPassageQuery;
+function PassageFingerprintResult({ model, presentation }: {
+  readonly model: PassageFingerprintReadModel;
+  readonly presentation: PassageFingerprintPresentation;
 }) {
-  const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<ReadState>({ status: "loading" });
-  const { workCode, passage } = query;
-  const { bookCode, startChapter, startVerse, endChapter, endVerse } = passage;
-  useEffect(() => {
-    let active = true;
-    setState({ status: "loading" });
-    void (async () => {
-      try {
-        const model = await capability.getForPassage({
-          workCode, passage: { bookCode, startChapter, startVerse, endChapter, endVerse },
-        });
-        if (active) setState({ status: "ready", model, capability });
-      } catch (error) {
-        if (active) setState({
-          status: "failed", capability,
-          message: error instanceof Error ? error.message : String(error),
-          invalid: error instanceof FingerprintPersistenceError && error.kind === "validation",
-        });
-      }
-    })();
-    return () => { active = false; };
-  }, [capability, attempt, workCode, bookCode, startChapter, startVerse, endChapter, endVerse]);
-
-  if (state.status === "loading" || state.capability !== capability) return <p role="status">Loading Fingerprint analysis…</p>;
-  if (state.status === "failed") return (
-    <div>
-      <p className="read-error" role="alert">
-        {state.invalid ? "Invalid Fingerprint passage" : "Fingerprint read/initialization failed"}: {state.message}
-      </p>
-      <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry Fingerprint analysis</button>
-    </div>
-  );
-  if (state.model.fingerprints.length === 0) return (
+  if (model.fingerprints.length === 0) return (
     <p role="status">No Fingerprint available for this Work and passage.</p>
   );
   return (
     <>
-      <p>{state.model.fingerprints.length} Artifact(s) · Structural observations, not final interpretations.</p>
-      <p>Unresolved fields (UNRESOLVED_OBSERVATION) are stored outcomes, not application errors.</p>
-      {state.model.fingerprints.map((fingerprint, index) => (
+      <p>Step colors indicate position and interaction only, not meaning or cross-passage correspondence.</p>
+      {model.fingerprints.map((fingerprint, index) => (
         <article key={fingerprint.artifactId}>
           <h4>{fingerprint.passage.canonicalLabel}</h4>
-          <p>Artifact {index + 1} · {fingerprint.revisions.length} stored Revision(s)</p>
           {fingerprint.revisions.map((revision) => (
             <section key={revision.revisionId} aria-label={`Artifact ${index + 1} Revision ${revision.revisionNumber}`}>
-              <h4>Revision {revision.revisionNumber}</h4>
-              <p>{revision.methodCode} · {revision.generatorIdentity} · {revision.steps.length} Steps ·{" "}
-                {revision.steps.reduce((total, step) => total + step.resolutions.length, 0)} Resolutions</p>
-              {revision.steps.map((step) => <Step key={step.stepId} step={step} />)}
+              {revision.steps.map((step) => <Step key={step.stepId} step={step}
+                stepKey={fingerprintStructureKey(fingerprint.artifactId, revision.revisionId, step.stepId)}
+                presentation={presentation} />)}
+              <details className="fingerprint-technical">
+                <summary>Artifact {index + 1} · Revision {revision.revisionNumber} technical details</summary>
+                <h4>Revision {revision.revisionNumber}</h4>
+                <p>{revision.methodCode} · {revision.generatorIdentity} · {revision.steps.length} Steps ·{" "}
+                  {revision.steps.reduce((total, step) => total + step.resolutions.length, 0)} Resolutions</p>
+                <p>Unresolved fields (UNRESOLVED_OBSERVATION) are stored outcomes, not application errors.</p>
+              </details>
             </section>
           ))}
         </article>
@@ -132,19 +132,86 @@ function PassageFingerprintResult({
 }
 
 export function PassageFingerprintPanel({
-  side, workCode, query, requestIdentity, capability,
+  side, workCode, query, requestIdentity, capability, children,
 }: {
   readonly side: "left" | "right";
   readonly workCode: string | null;
   readonly query: FingerprintPassageQuery | null;
   readonly requestIdentity: string;
   readonly capability?: PassageFingerprintCapability;
+  readonly children?: (presentation: PassageFingerprintPresentation) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const control = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const requestKey = JSON.stringify([requestIdentity, query]);
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<ReadState>({ status: "loading" });
+  const [interaction, setInteraction] = useState<{
+    state: ReadState; activeKey: string | null; focusedKey: string | null; hoveredKey: string | null;
+  } | null>(null);
+  const requestKey = JSON.stringify([requestIdentity, query, attempt]);
+  useEffect(() => {
+    let active = true;
+    setState({ status: "loading" });
+    setInteraction(null);
+    if (open && capability && query) {
+      void (async () => {
+        try {
+          const model = await capability.getForPassage(query);
+          let steps: readonly PassageFingerprintStructureStep[] = [];
+          let structureError: string | null = null;
+          try { steps = projectPassageFingerprintStructure(model); }
+          catch (error) { structureError = error instanceof Error ? error.message : String(error); }
+          if (active) setState({ status: "ready", model, steps, structureError, capability, requestKey });
+        } catch (error) {
+          if (active) setState({
+            status: "failed", capability, requestKey,
+            message: error instanceof Error ? error.message : String(error),
+            invalid: error instanceof FingerprintPersistenceError && error.kind === "validation",
+          });
+        }
+      })();
+    }
+    return () => { active = false; };
+    // The serialized key includes the complete query and the existing pane request generation.
+  }, [open, capability, requestKey]);
+  const current = open && state.status !== "loading" &&
+    state.capability === capability && state.requestKey === requestKey ? state : null;
+  const selection = current && interaction?.state === current ? interaction : null;
+  const presentation: PassageFingerprintPresentation = {
+    open, workCode,
+    steps: current?.status === "ready" ? current.steps : [],
+    activeKey: selection?.activeKey ?? null, focusedKey: selection?.focusedKey ?? selection?.hoveredKey ?? null,
+    focusStep(key) {
+      if (current?.status === "ready" && current.steps.some((step) => step.key === key)) {
+        setInteraction((value) => ({
+          state: current, activeKey: value?.state === current ? value.activeKey : null, focusedKey: key,
+          hoveredKey: value?.state === current ? value.hoveredKey : null,
+        }));
+      } else if (key === null) {
+        setInteraction((value) => value && ({ ...value, focusedKey: null }));
+      }
+    },
+    hoverStep(key) {
+      if (current?.status === "ready") {
+        setInteraction((value) => ({
+          state: current, activeKey: value?.state === current ? value.activeKey : null,
+          focusedKey: value?.state === current ? value.focusedKey : null,
+          hoveredKey: current.steps.some((step) => step.key === key) ? key : null,
+        }));
+      }
+    },
+    selectStep(key) {
+      if (current?.status === "ready" && current.steps.some((step) => step.key === key)) {
+        setInteraction((value) => ({
+          state: current, activeKey: key, focusedKey: value?.state === current ? value.focusedKey : null,
+          hoveredKey: value?.state === current ? value.hoveredKey : null,
+        }));
+      }
+    },
+  };
   return (
+    <>
     <div className="passage-fingerprint">
       <button ref={control} type="button" aria-label={`${side} Fingerprint analysis`}
         aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
@@ -162,9 +229,22 @@ export function PassageFingerprintPanel({
             {query.passage.bookCode}.{query.passage.endChapter}.{query.passage.endVerse}</>}</p>
           {!capability ? <p role="status">Fingerprint capability unavailable.</p> :
             !query ? <p role="status">Select a Verse or wait for a loaded chapter with actual verse boundaries.</p> :
-            <PassageFingerprintResult key={requestKey} capability={capability} query={query} />}
+            !current ? <p role="status">Loading Fingerprint analysis…</p> :
+            current.status === "failed" ? <div>
+              <p className="read-error" role="alert">
+                {current.invalid ? "Invalid Fingerprint passage" : "Fingerprint read/initialization failed"}: {current.message}
+              </p>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry Fingerprint analysis</button>
+            </div> : <>
+              {current.structureError && <p className="read-error" role="alert">
+                Fingerprint structure overlay unavailable: {current.structureError}
+              </p>}
+              <PassageFingerprintResult key={requestKey} model={current.model} presentation={presentation} />
+            </>}
         </section>
       )}
     </div>
+    {children?.(presentation)}
+    </>
   );
 }
