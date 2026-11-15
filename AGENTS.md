@@ -14,6 +14,16 @@ APIs. This slice does not implement remote catalog/download, Fingerprint
 installation, or History/Research mutation. The supplied D2-A specification
 is `docs/architecture/BRM-BIBLE-VERSION-MANAGER-D2A-SPEC-V1.docx`.
 
+The D2-A2 transport decision is
+`docs/architecture/BRM-BIBLE-VERSION-MANAGER-D2A2-TRANSPORT-DECISION-V1.md`.
+It selects one Unit B lifecycle with a narrow filesystem/runtime port and
+platform-specific adapters, starting with a behavior-preserving Node extraction.
+The existing Node CLI is the only available mutation transport: the browser
+remains read-only and Capacitor has no filesystem bridge. Each future platform
+adapter must independently prove exclusive mutation, publication and
+interruption recovery before product mutation can be enabled. D2-A2 is a
+decision only; no mutation transport was implemented.
+
 ## Node Bible library sql.js initialization
 
 The Node-only Bible library lifecycle uses `scripts/bible/initializeNodeSqlJs.ts`
