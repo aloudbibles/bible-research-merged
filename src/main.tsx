@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.js";
 import { RepositoryStartup } from "./components/RepositoryStartup.js";
+import type { RepositoryStartupRequest } from "./components/RepositoryStartup.js";
 import {
   pickBrowserDataDirectory,
 } from "./platform/browser/BrowserDirectoryRawByteFileReader.js";
@@ -102,18 +103,15 @@ function BrowserApplication() {
   const createVerifiedRuntime = async (
     directory: RememberedBibleDirectory,
   ): Promise<BrowserBibleRepositoryRuntime> => {
-    const nextRuntime = createBrowserBibleRepositoryRuntime({
-      directoryHandle: directory.handle,
-      databaseFileName: directory.databaseFileName,
-      manifestFileName: directory.manifestFileName,
-    });
+    const nextRuntime = createBrowserBibleRepositoryRuntime(directory.kind === "library"
+      ? { directoryHandle: directory.handle, kind: "library" }
+      : {
+          directoryHandle: directory.handle,
+          databaseFileName: directory.databaseFileName,
+          manifestFileName: directory.manifestFileName,
+        });
     try {
-      const works = await nextRuntime.repository.getWorks();
-      if (works.length === 0) {
-        throw new Error(
-          "The selected directory contains no Bible Work that passed integrity and Reader validation.",
-        );
-      }
+      await nextRuntime.verify();
       return nextRuntime;
     } catch (error) {
       try {
@@ -127,9 +125,11 @@ function BrowserApplication() {
     }
   };
 
-  const activateRuntime = (nextRuntime: BrowserBibleRepositoryRuntime) => {
+  const activateRuntime = (nextRuntime: BrowserBibleRepositoryRuntime, directory: RememberedBibleDirectory) => {
+    disposeActiveRuntime();
     activeRuntime = nextRuntime;
     setRuntime(nextRuntime);
+    setPreviousDirectory(directory);
   };
 
   useEffect(() => {
@@ -139,14 +139,16 @@ function BrowserApplication() {
     restoreStartedRef.current = true;
     void restoreRememberedBibleDirectory(store, async (directory) => {
       const restoredRuntime = await createVerifiedRuntime(directory);
-      activateRuntime(restoredRuntime);
+      activateRuntime(restoredRuntime, directory);
     }).then((result) => {
-      setPreviousDirectory(
-        result.kind === "permission-required" ||
-          result.kind === "recovery"
-          ? result.directory
-          : null,
-      );
+      if (result.kind !== "opened") {
+        setPreviousDirectory(
+          result.kind === "permission-required" ||
+            result.kind === "recovery"
+            ? result.directory
+            : null,
+        );
+      }
       setCanForgetDirectory(result.kind === "recovery");
       if (result.kind === "recovery") {
         setOpenError(
@@ -158,12 +160,8 @@ function BrowserApplication() {
   }, [store]);
 
   const openNewDirectory = async ({
-    databaseFileName,
-    manifestFileName,
-  }: {
-    readonly databaseFileName: string;
-    readonly manifestFileName: string;
-  }) => {
+    kind, databaseFileName, manifestFileName,
+  }: RepositoryStartupRequest) => {
     setOpening(true);
     setOpenError(null);
     let nextRuntime: BrowserBibleRepositoryRuntime | null = null;
@@ -171,6 +169,7 @@ function BrowserApplication() {
       const handle = await pickBrowserDataDirectory();
       const directory = {
         handle,
+        kind,
         databaseFileName,
         manifestFileName,
       };
@@ -179,7 +178,7 @@ function BrowserApplication() {
         directory,
         () => createVerifiedRuntime(directory),
       );
-      activateRuntime(nextRuntime);
+      activateRuntime(nextRuntime, directory);
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
         setOpenError(errorMessage(error));
@@ -199,7 +198,7 @@ function BrowserApplication() {
     try {
       await reopenRememberedBibleDirectory(previousDirectory, async (directory) => {
         const restoredRuntime = await createVerifiedRuntime(directory);
-        activateRuntime(restoredRuntime);
+        activateRuntime(restoredRuntime, directory);
       });
     } catch (error) {
       setOpenError(
@@ -227,6 +226,10 @@ function BrowserApplication() {
     return (
       <>
       {overlayError && <p role="alert">{overlayError}</p>}
+      <button type="button" onClick={() => {
+        disposeActiveRuntime();
+        setRuntime(null);
+      }}>Close Bible directory</button>
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}

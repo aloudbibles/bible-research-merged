@@ -4,6 +4,7 @@ export interface RememberedBibleDirectory {
   readonly handle: BrowserDirectoryHandle;
   readonly databaseFileName: string;
   readonly manifestFileName: string;
+  readonly kind?: "legacy" | "library";
 }
 
 export interface BibleDirectoryStore {
@@ -99,6 +100,7 @@ function isRememberedBibleDirectory(
     record.databaseFileName.length > 0 &&
     typeof record.manifestFileName === "string" &&
     record.manifestFileName.length > 0 &&
+    (record.kind === undefined || record.kind === "legacy" || record.kind === "library") &&
     typeof handle?.getFileHandle === "function" &&
     typeof handle.queryPermission === "function" &&
     typeof handle.requestPermission === "function"

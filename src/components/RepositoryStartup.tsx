@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 export interface RepositoryStartupRequest {
+  readonly kind: "library" | "legacy";
   readonly databaseFileName: string;
   readonly manifestFileName: string;
 }
@@ -26,6 +27,8 @@ export function RepositoryStartup({
   const [manifestFileName, setManifestFileName] = useState(
     "CUVS.manifest.json",
   );
+  const [kind, setKind] = useState<"legacy" | "library">("library");
+  const request = { kind, databaseFileName: databaseFileName.trim(), manifestFileName: manifestFileName.trim() };
 
   return (
     <main>
@@ -42,10 +45,16 @@ export function RepositoryStartup({
             : "Open a local Bible data directory"}
         </h2>
         <p>
-          Select the directory containing the SQLite database, content files,
-          and content identity manifest.
+          Select an authorized Bible library root containing bibles.sqlite and
+          sources, or open a legacy single-Work package.
         </p>
-        <label>
+        <label>Directory type
+          <select value={kind} onChange={(event) => setKind(event.target.value as "library" | "legacy")}>
+            <option value="library">Multi-Work Bible library</option>
+            <option value="legacy">Legacy Bible package</option>
+          </select>
+        </label>
+        {kind === "legacy" && <><label>
           Database filename
           <input
             value={databaseFileName}
@@ -58,7 +67,7 @@ export function RepositoryStartup({
             value={manifestFileName}
             onChange={(event) => setManifestFileName(event.target.value)}
           />
-        </label>
+        </label></>}
         {checking && <p role="status">Checking previous Bible data…</p>}
         {!checking && previousDirectoryAvailable && (
           <>
@@ -73,15 +82,10 @@ export function RepositoryStartup({
               type="button"
               disabled={
                 loading ||
-                databaseFileName.trim() === "" ||
-                manifestFileName.trim() === ""
+                (kind === "legacy" && (databaseFileName.trim() === "" ||
+                manifestFileName.trim() === ""))
               }
-              onClick={() =>
-                onOpen({
-                  databaseFileName: databaseFileName.trim(),
-                  manifestFileName: manifestFileName.trim(),
-                })
-              }
+              onClick={() => onOpen(request)}
             >
               Choose another directory
             </button>
@@ -99,15 +103,10 @@ export function RepositoryStartup({
             type="button"
             disabled={
               loading ||
-              databaseFileName.trim() === "" ||
-              manifestFileName.trim() === ""
+              (kind === "legacy" && (databaseFileName.trim() === "" ||
+              manifestFileName.trim() === ""))
             }
-            onClick={() =>
-              onOpen({
-                databaseFileName: databaseFileName.trim(),
-                manifestFileName: manifestFileName.trim(),
-              })
-            }
+            onClick={() => onOpen(request)}
           >
             {loading ? "Opening…" : "Choose data directory"}
           </button>

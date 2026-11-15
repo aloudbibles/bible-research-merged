@@ -11,7 +11,16 @@ import type { Database as SqlJsDatabase, SqlValue } from "sql.js";
 import type { RawByteFileReader } from "../files/RawByteFileReader.js";
 import { initializeSqlJs } from "../sqlite/initializeSqlJs.js";
 import { parseLegacyContentManifest } from "./LegacyContentManifestParser.js";
+import {
+  installedLibraryEntries, libraryManifest, libraryRows, type InstalledLibraryWork,
+} from "./mergedLibraryRead.js";
 import type { AloudBiblesRepositorySource } from "./AloudBiblesRepositorySource.js";
+
+export class BibleLibraryReadError extends Error {
+  constructor(readonly code: string, message: string, options?: ErrorOptions) {
+    super(message, options);
+  }
+}
 
 const WORK_CODES_SQL = "SELECT code FROM works ORDER BY code";
 const WORK_SQL = `SELECT
@@ -51,6 +60,7 @@ ORDER BY b.book, c.chapter, v.verse`;
 export interface SqliteAloudBiblesRepositorySourceOptions {
   readonly databaseFileName: string;
   readonly manifestFileName: string;
+  readonly library?: boolean;
 }
 
 export class SqliteAloudBiblesRepositorySource
@@ -58,6 +68,8 @@ export class SqliteAloudBiblesRepositorySource
 {
   #databasePromise?: Promise<SqlJsDatabase>;
   #manifestPromise?: ReturnType<typeof loadManifest>;
+  #libraryEntries?: ReadonlyMap<string, InstalledLibraryWork>;
+  #libraryManifestPromise?: Promise<void>;
   #disposed = false;
 
   constructor(
@@ -67,6 +79,10 @@ export class SqliteAloudBiblesRepositorySource
 
   async listWorkCodes(): Promise<readonly string[]> {
     const database = await this.getDatabase();
+    this.assertOpen();
+    if (this.options.library) {
+      return Object.freeze([...this.#libraryEntries!.keys()]);
+    }
     return Object.freeze(
       queryRows(database, WORK_CODES_SQL).map((row, index) =>
         requiredString(row, 0, `works[${index}].code`),
@@ -76,6 +92,7 @@ export class SqliteAloudBiblesRepositorySource
 
   async loadWork(workCode: string): Promise<AloudBiblesReadInput> {
     const database = await this.getDatabase();
+    this.assertOpen();
     const workRows = queryRows(database, WORK_SQL, [workCode]);
     if (workRows.length !== 1) {
       throw new Error(
@@ -97,8 +114,17 @@ export class SqliteAloudBiblesRepositorySource
     );
     const verses = queryRows(database, VERSES_SQL, [workCode]).map(mapVerse);
 
-    const manifest = await this.getManifest();
-    const identity = manifest.get(work.content);
+    if (this.options.library) await this.getLibraryManifest();
+    this.assertOpen();
+    const entry = this.options.library ? this.#libraryEntries?.get(workCode) : undefined;
+    const manifest = this.options.library ? undefined : await this.getManifest();
+    this.assertOpen();
+    const identity = entry ? {
+      fileName: work.content,
+      byteLength: entry.source.byteLength,
+      hashAlgorithm: "SHA-256" as const,
+      sha256: entry.source.sha256,
+    } : manifest?.get(work.content);
     if (!identity) {
       throw new Error(
         `Manifest has no identity entry for Work content ${JSON.stringify(work.content)}.`,
@@ -115,10 +141,23 @@ export class SqliteAloudBiblesRepositorySource
       );
     }
 
-    const contentBytes = await this.files.readBytes(identity.fileName);
+    let contentBytes: Uint8Array;
+    try {
+      contentBytes = await this.files.readBytes(entry ? entry.scripturePath : identity.fileName);
+    } catch (error) {
+      if (!this.options.library) throw error;
+      throw new BibleLibraryReadError(
+        isNotFound(error) ? "INSTALLED_SOURCE_MISSING" : "DIRECTORY_READ_FAILURE",
+        isNotFound(error) ? "An installed Bible source is missing." : "Could not read the installed Bible source.",
+        { cause: error },
+      );
+    }
+    this.assertOpen();
     if (identity.byteLength !== contentBytes.byteLength) {
       throw new Error(
-        `Manifest byteLength (${identity.byteLength}) does not match actual content byte length (${contentBytes.byteLength}).`,
+        this.options.library
+          ? "Installed Bible source byte length does not match its stored identity."
+          : `Manifest byteLength (${identity.byteLength}) does not match actual content byte length (${contentBytes.byteLength}).`,
       );
     }
 
@@ -141,8 +180,10 @@ export class SqliteAloudBiblesRepositorySource
     const databasePromise = this.#databasePromise;
     this.#databasePromise = undefined;
     this.#manifestPromise = undefined;
+    this.#libraryManifestPromise = undefined;
     if (databasePromise) {
-      (await databasePromise).close();
+      const database = await databasePromise.catch(() => undefined);
+      database?.close();
     }
   }
 
@@ -155,17 +196,93 @@ export class SqliteAloudBiblesRepositorySource
   }
 
   private async openDatabase(): Promise<SqlJsDatabase> {
-    const databaseBytes = await this.files.readBytes(
-      this.options.databaseFileName,
-    );
-    const sql = await initializeSqlJs();
+    let databaseBytes: Uint8Array;
     try {
-      return new sql.Database(new Uint8Array(databaseBytes));
+      databaseBytes = await this.files.readBytes(this.options.databaseFileName);
     } catch (error) {
-      throw new Error("Could not open the legacy SQLite database.", {
+      if (!this.options.library) throw error;
+      throw new BibleLibraryReadError(
+        isNotFound(error) ? "DATABASE_MISSING" : "DIRECTORY_READ_FAILURE",
+        isNotFound(error) ? "The selected directory has no bibles.sqlite." : "Could not read the Bible library directory.",
+        { cause: error },
+      );
+    }
+    const sql = await initializeSqlJs();
+    this.assertOpen();
+    try {
+      if (this.options.library) {
+        const header = new TextEncoder().encode("SQLite format 3\0");
+        if (databaseBytes.length < 100 || header.some((byte, index) => databaseBytes[index] !== byte)) {
+          throw new BibleLibraryReadError("DATABASE_MALFORMED", "The Bible library SQLite database is malformed.");
+        }
+      }
+      let database: SqlJsDatabase;
+      try {
+        database = new sql.Database(new Uint8Array(databaseBytes));
+      } catch (error) {
+        if (!this.options.library) throw error;
+        throw new BibleLibraryReadError(
+          "DATABASE_MALFORMED", "The Bible library SQLite database is malformed.", { cause: error },
+        );
+      }
+      try {
+        if (this.options.library) {
+          const entries = installedLibraryEntries(database);
+          if (libraryRows(database, "SELECT COUNT(*) FROM library_source_identity")[0]?.[0] !== entries.length) {
+            throw new Error("Bible library source identity ownership mismatch.");
+          }
+          if (entries.length === 0) throw new BibleLibraryReadError(
+            "NO_INSTALLED_WORKS", "The Bible library has no installed Works.",
+          );
+          for (const entry of entries) {
+            validateLibraryPath(entry);
+          }
+          this.#libraryEntries = new Map(entries.map((entry) => [entry.code, entry]));
+        }
+        this.assertOpen();
+        return database;
+      } catch (error) {
+        database.close();
+        throw error;
+      }
+    } catch (error) {
+      if (error instanceof BibleLibraryReadError) throw error;
+      throw new BibleLibraryReadError(this.options.library ? "DATABASE_INTEGRITY_FAILURE" : "LEGACY_DATABASE_FAILURE",
+        this.options.library
+          ? "Could not open or validate the Bible library SQLite database."
+          : "Could not open the legacy SQLite database.", {
         cause: error,
       });
     }
+  }
+
+  private getLibraryManifest(): Promise<void> {
+    this.assertOpen();
+    if (!this.#libraryManifestPromise) {
+      this.#libraryManifestPromise = (async () => {
+        let bytes: Uint8Array;
+        try {
+          bytes = await this.files.readBytes(this.options.manifestFileName);
+        } catch (error) {
+          throw new BibleLibraryReadError(
+            isNotFound(error) ? "MANIFEST_MISSING" : "DIRECTORY_READ_FAILURE",
+            isNotFound(error)
+              ? "The Bible library manifest is missing; read-only reconciliation is required."
+              : "Could not read the Bible library manifest.",
+            { cause: error },
+          );
+        }
+        this.assertOpen();
+        const expected = libraryManifest([...this.#libraryEntries!.values()]);
+        if (bytes.length !== expected.length ||
+            bytes.some((byte, index) => byte !== expected[index])) {
+          throw new BibleLibraryReadError(
+            "MANIFEST_STALE", "Bible library manifest is stale or malformed; read-only reconciliation is required.",
+          );
+        }
+      })();
+    }
+    return this.#libraryManifestPromise;
   }
 
   private getManifest(): ReturnType<typeof loadManifest> {
@@ -176,6 +293,7 @@ export class SqliteAloudBiblesRepositorySource
         this.options.manifestFileName,
       );
     }
+
     return this.#manifestPromise;
   }
 
@@ -184,6 +302,23 @@ export class SqliteAloudBiblesRepositorySource
       throw new Error("SQLite AloudBibles source has been disposed.");
     }
   }
+}
+
+function validateLibraryPath(entry: InstalledLibraryWork): void {
+  if (typeof entry.code !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(entry.code) ||
+      entry.content !== `${entry.code}.txt` ||
+      typeof entry.scripturePath !== "string" ||
+      entry.scripturePath !== `sources/${entry.code}/${entry.content}` ||
+      !Number.isSafeInteger(entry.source.byteLength) || entry.source.byteLength < 0 ||
+      typeof entry.source.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(entry.source.sha256)) {
+    throw new BibleLibraryReadError(
+      "UNSAFE_SCRIPTURE_PATH", "Unsafe or misbound Bible library Scripture path or source identity.",
+    );
+  }
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "NotFoundError";
 }
 
 async function loadManifest(

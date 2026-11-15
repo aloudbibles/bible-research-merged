@@ -4,6 +4,10 @@ import { basename, isAbsolute, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Database, SqlValue } from "sql.js";
 import { initializeSqlJs } from "../../src/platform/sqlite/initializeSqlJs.js";
+import {
+  installedLibraryEntries, libraryManifest, validateLibraryOwnership,
+  type InstalledLibraryWork,
+} from "../../src/platform/aloudbibles/mergedLibraryRead.js";
 
 export const TABLES = ["books", "chapters", "sections", "verses"] as const;
 export type Table = (typeof TABLES)[number];
@@ -25,18 +29,8 @@ export interface SourcePackage {
   readonly contentSha256: string;
 }
 
-export interface InstalledWork {
-  readonly code: string;
-  readonly name: string;
-  readonly locale: string;
-  readonly charset: string;
-  readonly content: string;
-  readonly scripturePath: string;
-  readonly source: { readonly byteLength: number; readonly sha256: string };
-  readonly database: { readonly byteLength: number; readonly sha256: string };
-  readonly counts: Offsets;
-  readonly offsets: Offsets;
-}
+export type InstalledWork = InstalledLibraryWork;
+export { validateLibraryOwnership as validateOwnership };
 
 export function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -162,43 +156,6 @@ function validateSource(db: Database, source: SourcePackage): { work: SqlValue[]
   return { work, counts: inventory };
 }
 
-export function validateOwnership(db: Database): void {
-  if (rows(db, "PRAGMA integrity_check")[0]?.[0] !== "ok" || rows(db, "PRAGMA foreign_key_check").length) {
-    throw new Error("Merged SQLite integrity failure.");
-  }
-  if (rows(db, "SELECT _id FROM books WHERE workCode NOT IN (SELECT code FROM works) LIMIT 1").length ||
-      rows(db, "SELECT _id FROM chapters WHERE bookId NOT IN (SELECT _id FROM books) LIMIT 1").length ||
-      rows(db, "SELECT _id FROM sections WHERE chapterId NOT IN (SELECT _id FROM chapters) LIMIT 1").length ||
-      rows(db, "SELECT _id FROM verses WHERE chapterId NOT IN (SELECT _id FROM chapters) LIMIT 1").length) {
-    throw new Error("Merged parent ownership failure.");
-  }
-  for (const [code, ...values] of rows(db, `SELECT code, booksOffset, chaptersOffset, sectionsOffset, versesOffset,
-      bookCount, chapterCount, sectionCount, verseCount FROM works`)) {
-    const bases = values.slice(0, 4) as number[];
-    const expected = values.slice(4) as number[];
-    for (const [index, table] of TABLES.entries()) {
-      const parent = table === "books" ? "books" : table === "chapters" ? "books" : "chapters";
-      const ownership = table === "books"
-        ? "workCode = ?"
-        : table === "chapters"
-          ? "bookId IN (SELECT _id FROM books WHERE workCode = ?)"
-          : `chapterId IN (SELECT c._id FROM chapters c JOIN books b ON b._id = c.bookId WHERE b.workCode = ?)`;
-      const inRange = one(db, `SELECT COUNT(*) FROM ${table} WHERE _id > ? AND _id <= ?`,
-        [bases[index], bases[index] + expected[index]])[0];
-      const owned = one(db, `SELECT COUNT(*) FROM ${table} WHERE ${ownership}`, [code])[0];
-      const ownedInRange = one(db, `SELECT COUNT(*) FROM ${table} WHERE ${ownership} AND _id > ? AND _id <= ?`,
-        [code, bases[index], bases[index] + expected[index]])[0];
-      if (inRange !== expected[index] || owned !== expected[index] || ownedInRange !== expected[index]) {
-        throw new Error(`Work ${code} ${table} range/ownership mismatch (${parent}).`);
-      }
-    }
-    if (rows(db, "SELECT code FROM works WHERE code NOT IN (SELECT code FROM library_source_identity) LIMIT 1").length ||
-        rows(db, "SELECT code FROM library_source_identity WHERE code NOT IN (SELECT code FROM works) LIMIT 1").length) {
-      throw new Error("Merged source identity ownership failure.");
-    }
-  }
-}
-
 export function installWork(target: Database, source: SourcePackage, prior?: InstalledWork): { status: "installed" | "already-installed"; entry: InstalledWork } {
   const legacy = new (target.constructor as { new (bytes?: Uint8Array): Database })(source.databaseBytes);
   try {
@@ -206,7 +163,7 @@ export function installWork(target: Database, source: SourcePackage, prior?: Ins
     const path = scripturePath(source.code, work[5] as string);
     const existing = rows(target, "SELECT code FROM works WHERE code = ?", [source.code]);
     if (existing.length) {
-      validateOwnership(target);
+      validateLibraryOwnership(target);
       const entry = installedEntry(target, source);
       const current = one(target, `SELECT ${COLUMNS.works.join(", ")} FROM works WHERE code = ?`, [source.code]);
       if (!prior || JSON.stringify(prior) !== JSON.stringify(entry) ||
@@ -237,7 +194,7 @@ export function installWork(target: Database, source: SourcePackage, prior?: Ins
         source.code, source.contentBytes.length, source.contentSha256,
         source.databaseBytes.length, source.databaseSha256,
       ]);
-      validateOwnership(target);
+      validateLibraryOwnership(target);
       target.run("COMMIT");
       return { status: "installed", entry: installedEntry(target, source) };
     } catch (error) {
@@ -263,26 +220,12 @@ function installedEntry(db: Database, source: SourcePackage): InstalledWork {
   };
 }
 
-export function installedEntries(db: Database): InstalledWork[] {
-  validateOwnership(db);
-  return rows(db, `SELECT w.code, w.work, w.locale, w.charset, w.content, w.scripturePath,
-      w.booksOffset, w.chaptersOffset, w.sectionsOffset, w.versesOffset,
-      w.bookCount, w.chapterCount, w.sectionCount, w.verseCount,
-      i.sourceByteLength, i.sourceSha256, i.databaseByteLength, i.databaseSha256
-      FROM works w JOIN library_source_identity i ON i.code = w.code ORDER BY w.code`).map((row) => ({
-    code: row[0] as string, name: row[1] as string, locale: row[2] as string,
-    charset: row[3] as string, content: row[4] as string, scripturePath: row[5] as string,
-    offsets: Object.fromEntries(TABLES.map((table, i) => [table, row[6 + i]])) as Offsets,
-    counts: Object.fromEntries(TABLES.map((table, i) => [table, row[10 + i]])) as Offsets,
-    source: { byteLength: row[14] as number, sha256: row[15] as string },
-    database: { byteLength: row[16] as number, sha256: row[17] as string },
-  }));
-}
+export const installedEntries = installedLibraryEntries;
 
 export function removeWork(db: Database, code: string): void {
   db.run("BEGIN IMMEDIATE");
   try {
-    validateOwnership(db);
+    validateLibraryOwnership(db);
     if (rows(db, "SELECT code FROM works WHERE code = ?", [code]).length !== 1) {
       throw new Error("Work is not installed.");
     }
@@ -297,7 +240,7 @@ export function removeWork(db: Database, code: string): void {
     }
     db.run("DELETE FROM works WHERE code = ?", [code]);
     db.run("DELETE FROM library_source_identity WHERE code = ?", [code]);
-    validateOwnership(db);
+    validateLibraryOwnership(db);
     db.run("COMMIT");
   } catch (error) {
     db.run("ROLLBACK");
@@ -305,10 +248,7 @@ export function removeWork(db: Database, code: string): void {
   }
 }
 
-export function manifest(entries: readonly InstalledWork[]): Uint8Array {
-  const works = Object.fromEntries([...entries].sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0).map(({ code, ...entry }) => [code, { code, ...entry }]));
-  return new TextEncoder().encode(JSON.stringify({ format: "BRMMultiWorkBibleLibrary", version: 1, works }, null, 2) + "\n");
-}
+export const manifest = libraryManifest;
 
 export async function publishFile(file: string, bytes: Uint8Array): Promise<void> {
   const temporary = `${file}.${process.pid}.tmp`;

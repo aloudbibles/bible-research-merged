@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RepositoryStartup } from "../../src/components/RepositoryStartup.js";
+
+afterEach(cleanup);
 
 describe("RepositoryStartup", () => {
   it("offers directory selection when there is no previous directory", () => {
@@ -57,6 +59,7 @@ describe("RepositoryStartup", () => {
 
     expect(onReopenPrevious).toHaveBeenCalledOnce();
     expect(onOpen).toHaveBeenCalledWith({
+      kind: "library",
       databaseFileName: "CUVS.db",
       manifestFileName: "CUVS.manifest.json",
     });
@@ -64,5 +67,27 @@ describe("RepositoryStartup", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The previous directory needs permission.",
     );
+  });
+
+  it("keeps explicit legacy package opening with its filenames", () => {
+    const onOpen = vi.fn();
+    render(
+      <RepositoryStartup
+        checking={false}
+        loading={false}
+        error={null}
+        previousDirectoryAvailable={false}
+        onOpen={onOpen}
+        onReopenPrevious={vi.fn()}
+        onForgetPrevious={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Directory type"), { target: { value: "legacy" } });
+    fireEvent.click(screen.getByRole("button", { name: "Choose data directory" }));
+    expect(onOpen).toHaveBeenCalledWith({
+      kind: "legacy",
+      databaseFileName: "CUVS.db",
+      manifestFileName: "CUVS.manifest.json",
+    });
   });
 });
