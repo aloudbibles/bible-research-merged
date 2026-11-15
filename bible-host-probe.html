@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Windows Bible library host probe</title></head>
+  <body>
+    <h1>Windows Bible library development host</h1>
+    <p>Start the host separately with an explicit library root and allow this Vite origin. This read-only probe does not install or remove Bible versions.</p>
+    <label>Host origin <input id="host-origin" type="url" required placeholder="http://127.0.0.1:PORT"></label>
+    <label>Development session token <input id="session-token" type="password" autocomplete="off" required></label>
+    <button id="health" type="button">Check health</button>
+    <button id="inspect" type="button">Inspect library</button>
+    <button id="verify" type="button">Verify library</button>
+    <pre id="output" role="status" aria-live="polite"></pre>
+    <script type="module" src="/src/dev/windowsBibleHostProbe.ts"></script>
+  </body>
+</html>

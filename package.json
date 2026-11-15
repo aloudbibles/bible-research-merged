@@ -15,6 +15,7 @@
     "fingerprint:validate-sqlite-import:fp02": "node scripts/run-fingerprint-sqlite-import-validation.mjs --fp02",
     "fingerprint:import-sqlite": "node scripts/run-fingerprint-sqlite-import.mjs",
     "bible:library": "vite-node --script scripts/bible/libraryCli.ts --",
+    "bible:host": "vite-node --script scripts/bible-host/runWindowsHost.ts --",
     "bible:library:accept-disposable": "vite-node --script scripts/bible/runDisposableLibraryAcceptance.ts",
     "test": "vitest run",
     "check": "npm run build && npm test"

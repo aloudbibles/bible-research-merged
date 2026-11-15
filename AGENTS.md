@@ -43,6 +43,17 @@ direct browser `BibleLibraryPort` adapter in the tested environment; see
 Production Manager mutation remains transport-unavailable. A different
 transport requires a separate product decision and authorization.
 
+The separately authorized D2-A2.3 Windows native/local-host foundation selects
+a development-only Node host as that transport's first read-only boundary.
+It exposes health, inspect and verify over an origin-restricted, session-token
+protected loopback protocol and invokes the existing Unit B lifecycle directly.
+The host owns its explicitly configured root; the browser supplies no library
+path. The standalone development probe is independent of ordinary startup.
+Production Manager install/remove remains transport-unavailable; package
+selection, mutation, reconciliation, downloads and Windows packaging are
+deferred to separately authorized slices. The bounded contract is
+`docs/architecture/BRM-BIBLE-VERSION-MANAGER-D2A2-WINDOWS-HOST-CONTRACT-V1.md`.
+
 ## Node Bible library sql.js initialization
 
 The Node-only Bible library lifecycle uses `scripts/bible/initializeNodeSqlJs.ts`
