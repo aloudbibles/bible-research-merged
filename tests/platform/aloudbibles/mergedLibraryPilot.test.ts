@@ -8,7 +8,7 @@ import {
 } from "../../../scripts/bible/mergedLibrary.js";
 import { createPhysicalFixture } from "./physicalFixture.js";
 
-async function packages(): Promise<{ sources: SourcePackage[]; dispose(): Promise<void> }> {
+export async function packages(): Promise<{ sources: SourcePackage[]; dispose(): Promise<void> }> {
   const fixture = await createPhysicalFixture();
   const sql = await initializeSqlJs();
   const original = await readFile(resolve(fixture.root, fixture.databaseFileName));

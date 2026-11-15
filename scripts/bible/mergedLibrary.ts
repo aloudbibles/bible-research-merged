@@ -101,6 +101,10 @@ export async function createLibrary(source: SourcePackage): Promise<Database> {
       const schema = tableSchema(legacy, table);
       target.run(table === "works" ? schema.replace(/\)\s*$/, ", scripturePath TEXT NOT NULL)") : schema);
     }
+    target.run(`CREATE TABLE library_source_identity (
+      code TEXT PRIMARY KEY, sourceByteLength INTEGER NOT NULL, sourceSha256 TEXT NOT NULL,
+      databaseByteLength INTEGER NOT NULL, databaseSha256 TEXT NOT NULL
+    )`);
     target.run("PRAGMA foreign_keys = ON");
     const metadata = rows(legacy, "SELECT locale FROM android_metadata");
     for (const [locale] of metadata) target.run("INSERT INTO android_metadata (locale) VALUES (?)", [locale]);
@@ -188,6 +192,10 @@ export function validateOwnership(db: Database): void {
         throw new Error(`Work ${code} ${table} range/ownership mismatch (${parent}).`);
       }
     }
+    if (rows(db, "SELECT code FROM works WHERE code NOT IN (SELECT code FROM library_source_identity) LIMIT 1").length ||
+        rows(db, "SELECT code FROM library_source_identity WHERE code NOT IN (SELECT code FROM works) LIMIT 1").length) {
+      throw new Error("Merged source identity ownership failure.");
+    }
   }
 }
 
@@ -225,6 +233,10 @@ export function installWork(target: Database, source: SourcePackage, prior?: Ins
           insert(target, table, shifted);
         }
       }
+      target.run("INSERT INTO library_source_identity VALUES (?, ?, ?, ?, ?)", [
+        source.code, source.contentBytes.length, source.contentSha256,
+        source.databaseBytes.length, source.databaseSha256,
+      ]);
       validateOwnership(target);
       target.run("COMMIT");
       return { status: "installed", entry: installedEntry(target, source) };
@@ -251,6 +263,22 @@ function installedEntry(db: Database, source: SourcePackage): InstalledWork {
   };
 }
 
+export function installedEntries(db: Database): InstalledWork[] {
+  validateOwnership(db);
+  return rows(db, `SELECT w.code, w.work, w.locale, w.charset, w.content, w.scripturePath,
+      w.booksOffset, w.chaptersOffset, w.sectionsOffset, w.versesOffset,
+      w.bookCount, w.chapterCount, w.sectionCount, w.verseCount,
+      i.sourceByteLength, i.sourceSha256, i.databaseByteLength, i.databaseSha256
+      FROM works w JOIN library_source_identity i ON i.code = w.code ORDER BY w.code`).map((row) => ({
+    code: row[0] as string, name: row[1] as string, locale: row[2] as string,
+    charset: row[3] as string, content: row[4] as string, scripturePath: row[5] as string,
+    offsets: Object.fromEntries(TABLES.map((table, i) => [table, row[6 + i]])) as Offsets,
+    counts: Object.fromEntries(TABLES.map((table, i) => [table, row[10 + i]])) as Offsets,
+    source: { byteLength: row[14] as number, sha256: row[15] as string },
+    database: { byteLength: row[16] as number, sha256: row[17] as string },
+  }));
+}
+
 export function removeWork(db: Database, code: string): void {
   db.run("BEGIN IMMEDIATE");
   try {
@@ -268,6 +296,7 @@ export function removeWork(db: Database, code: string): void {
       db.run(`DELETE FROM ${table} WHERE ${ownership[table]}`, [code]);
     }
     db.run("DELETE FROM works WHERE code = ?", [code]);
+    db.run("DELETE FROM library_source_identity WHERE code = ?", [code]);
     validateOwnership(db);
     db.run("COMMIT");
   } catch (error) {
@@ -277,7 +306,7 @@ export function removeWork(db: Database, code: string): void {
 }
 
 export function manifest(entries: readonly InstalledWork[]): Uint8Array {
-  const works = Object.fromEntries([...entries].sort((a, b) => a.code.localeCompare(b.code)).map(({ code, ...entry }) => [code, { code, ...entry }]));
+  const works = Object.fromEntries([...entries].sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0).map(({ code, ...entry }) => [code, { code, ...entry }]));
   return new TextEncoder().encode(JSON.stringify({ format: "BRMMultiWorkBibleLibrary", version: 1, works }, null, 2) + "\n");
 }
 

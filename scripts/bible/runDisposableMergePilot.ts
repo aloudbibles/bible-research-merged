@@ -18,7 +18,7 @@ import {
   type InstalledWork, type SourcePackage,
 } from "./mergedLibrary.js";
 
-const ROOTS = {
+export const ROOTS = {
   CUVS: "C:\\BibleResearch\\data\\CUVS Legacy Baseline v1",
   KJV: "C:\\BibleResearch\\data\\KJV Legacy Baseline v1",
 } as const;
@@ -40,7 +40,7 @@ type Code = keyof typeof ROOTS;
 type Snapshot = Record<Code, Record<string, string>>;
 const CHAPTERS = [[1, 1], [5, 13], [19, 116], [19, 119], [40, 5], [43, 7], [66, 22]] as const;
 
-async function sourceSnapshot(): Promise<Snapshot> {
+export async function sourceSnapshot(): Promise<Snapshot> {
   const result = {} as Snapshot;
   for (const code of ["CUVS", "KJV"] as const) {
     const files = Object.keys(EXPECTED[code]).sort();
@@ -57,7 +57,7 @@ async function sourceSnapshot(): Promise<Snapshot> {
   return result;
 }
 
-async function sourcePackage(code: Code): Promise<SourcePackage> {
+export async function sourcePackage(code: Code): Promise<SourcePackage> {
   const databaseBytes = await readFile(join(ROOTS[code], `${code}.db`));
   const contentBytes = await readFile(join(ROOTS[code], `${code}.txt`));
   const databaseSha256 = sha256(databaseBytes);
@@ -117,7 +117,7 @@ function legacyManifest(entries: readonly InstalledWork[]): Uint8Array {
   }));
 }
 
-async function verifyRepository(root: string, entries: readonly InstalledWork[], expectedCodes: readonly Code[]) {
+export async function verifyRepository(root: string, entries: readonly InstalledWork[], expectedCodes: readonly Code[]) {
   const bytes = await readFile(join(root, "bibles.sqlite"));
   const sql = await initializeSqlJs();
   const db = new sql.Database(bytes);
