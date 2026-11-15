@@ -33,6 +33,16 @@ publication helpers for existing callers; the lifecycle injects hashing,
 source-path resolution and SQL.js initialization instead of using those helpers
 directly. The SQLite row/manifest algorithms remain single-authority.
 
+D2-A2.2 tested the direct Windows PWA filesystem transport in Microsoft Edge
+157.0.4341.46 on Windows 11 Pro. The bounded disposable probe found that
+`getFileHandle({create:true})` gave both lock contenders success in 20/20 races,
+and directory handles exposed no move primitive for staging/sources/trash.
+Checked replacement was not proved race-safe. The decision is NO-GO for a
+direct browser `BibleLibraryPort` adapter in the tested environment; see
+`docs/architecture/BRM-BIBLE-VERSION-MANAGER-D2A2-WINDOWS-PWA-FEASIBILITY-V1.md`.
+Production Manager mutation remains transport-unavailable. A different
+transport requires a separate product decision and authorization.
+
 ## Node Bible library sql.js initialization
 
 The Node-only Bible library lifecycle uses `scripts/bible/initializeNodeSqlJs.ts`
