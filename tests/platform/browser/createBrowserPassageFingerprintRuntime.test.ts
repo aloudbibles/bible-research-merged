@@ -85,14 +85,18 @@ describe("lazy browser Passage Fingerprint runtime", () => {
     await runtime.dispose();
   });
 
-  it("validates requests before loading and retains exact WorkCode case", async () => {
+  it("validates requests and does not load CUVS Fingerprints for KJV or other Works", async () => {
     const runtime = createBrowserPassageFingerprintRuntime();
     await expect(runtime.capability.getForPassage({
       ...query, passage: { ...query.passage, startVerse: 0 },
     })).rejects.toMatchObject({ kind: "validation" });
     expect(fetchAsset).not.toHaveBeenCalled();
-    await runtime.capability.getForPassage({ ...query, workCode: "cuvs" });
-    expect(mocks.listRevisionsForPassage).toHaveBeenCalledWith({ ...query, workCode: "cuvs" });
+    expect(await runtime.capability.getForPassage({ ...query, workCode: "KJV" }))
+      .toEqual({ ...query, workCode: "KJV", fingerprints: [] });
+    expect(await runtime.capability.getForPassage({ ...query, workCode: "cuvs" }))
+      .toEqual({ ...query, workCode: "cuvs", fingerprints: [] });
+    expect(fetchAsset).not.toHaveBeenCalled();
+    expect(mocks.listRevisionsForPassage).not.toHaveBeenCalled();
     await runtime.dispose();
   });
 

@@ -1,5 +1,18 @@
 # Bible Research Workbench
 
+## MULTI-WORK-SCRIPTURE-UI-01 development default
+
+`npm run dev` opens the repository-relative `local-input/bible` read-only
+through a development-only Vite file bridge and the existing browser multi-Work
+Repository runtime. The current library contains CUVS and KJV; Work selector
+options come from runtime Work enumeration, and fresh physical panes prefer
+CUVS (left) and KJV (right) when both are installed. Missing or invalid
+development files are explicit startup failures with the existing manual
+directory selection available for recovery. Production builds do not include
+the development bridge or local Bible files and retain their separate
+user-authorized library selection. No install, remove, or download capability
+is added.
+
 ## Bible Version Manager D2-A1
 
 The toolbar's Manage Bible Versions dialog lists installed Scripture Works;

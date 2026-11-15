@@ -41,6 +41,9 @@ export function createBrowserPassageFingerprintRuntime(): BrowserPassageFingerpr
       async getForPassage(input) {
         assertOpen();
         const query = validateFingerprintPassageQuery(input);
+        if (query.workCode !== "CUVS") {
+          return Object.freeze({ ...query, fingerprints: Object.freeze([]) });
+        }
         initialization ??= initialize().catch((error: unknown) => {
           initialization = undefined;
           throw error;

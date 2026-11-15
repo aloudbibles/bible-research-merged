@@ -130,7 +130,7 @@ function BrowserApplication() {
     }
   };
 
-  const activateRuntime = (nextRuntime: BrowserBibleRepositoryRuntime, directory: RememberedBibleDirectory) => {
+  const activateRuntime = (nextRuntime: BrowserBibleRepositoryRuntime, directory: RememberedBibleDirectory | null) => {
     disposeActiveRuntime();
     activeRuntime = nextRuntime;
     setRuntime(nextRuntime);
@@ -142,6 +142,16 @@ function BrowserApplication() {
       return;
     }
     restoreStartedRef.current = true;
+    if (import.meta.env.DEV) {
+      void import("./platform/browser/openDevelopmentBibleLibrary.js")
+        .then(({ openDevelopmentBibleLibrary }) => openDevelopmentBibleLibrary())
+        .then((devRuntime) => activateRuntime(devRuntime, null))
+        .catch((error: unknown) => setOpenError(
+          `Could not open the development Bible library at local-input/bible: ${errorMessage(error)}`,
+        ))
+        .finally(() => setChecking(false));
+      return;
+    }
     void restoreRememberedBibleDirectory(store, async (directory) => {
       const restoredRuntime = await createVerifiedRuntime(directory);
       activateRuntime(restoredRuntime, directory);

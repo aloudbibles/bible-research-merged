@@ -1626,6 +1626,10 @@ export default function App({
     initializedHistoryAttempt.current = historyHydration.attempt;
     const initialWork = works[0];
     if (!initialWork) return;
+    const cuvs = works.find((work) => work.code === "CUVS");
+    const kjv = works.find((work) => work.code === "KJV");
+    const leftWork = cuvs && kjv ? cuvs : initialWork;
+    const rightWork = cuvs && kjv ? kjv : initialWork;
     const locationResult = absoluteChapterToBookChapter(
       INITIAL_ABSOLUTE_CHAPTER,
     );
@@ -1648,13 +1652,13 @@ export default function App({
     }
     void loadPane(
       "left",
-      initialWork.code,
+      leftWork.code,
       locationResult.value,
       null,
     );
     void loadPane(
       "right",
-      initialWork.code,
+      rightWork.code,
       locationResult.value,
       null,
     );

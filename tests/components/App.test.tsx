@@ -858,6 +858,57 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
 });
 
 describe("Repository-backed dual-pane UI", () => {
+  it.each(["CUVS", "KJV"])("uses the only installed %s Work in both panes", async (code) => {
+    renderApp(new SyntheticBibleRepository({ works: [{ ...WORKS[0], code }] }));
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue(code));
+    await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue(code));
+  });
+
+  it("uses enumerated CUVS/KJV for the initial pair and independently changes both panes", async () => {
+    const works = WORKS.map((work, index) => ({
+      ...work, code: index === 0 ? "CUVS" : "KJV",
+    }));
+    const repository = new SyntheticBibleRepository({ works });
+    const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+    renderApp(repository, history);
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue("KJV"));
+    expect(within(screen.getByLabelText("left Work")).getAllByRole("option").map((option) => (option as HTMLOptionElement).value))
+      .toEqual(["CUVS", "KJV"]);
+    await screen.findByRole("button", { name: "Verse 1: KJV John 1:1 actual text" });
+    fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "KJV" } });
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("KJV"));
+    expect(screen.getByLabelText("right Work")).toHaveValue("KJV");
+    fireEvent.change(screen.getByLabelText("right Work"), { target: { value: "CUVS" } });
+    await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue("CUVS"));
+    expect(screen.getByLabelText("left Work")).toHaveValue("KJV");
+    await waitFor(() => expect(history.saved.at(-1)?.entries.at(-1)?.right.workCode).toBe("CUVS"));
+    fireEvent.click(screen.getByRole("button", { name: /交换/ }));
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    expect(screen.getByLabelText("right Work")).toHaveValue("KJV");
+    await waitFor(() => expect(history.saved.at(-1)?.entries.at(-1)?.left.workCode).toBe("CUVS"));
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("KJV"));
+    expect(screen.getByLabelText("right Work")).toHaveValue("CUVS");
+  });
+
+  it("keeps KJV Scripture visible with no CUVS Fingerprint projection", async () => {
+    const works = WORKS.map((work, index) => ({
+      ...work, code: index === 0 ? "CUVS" : "KJV",
+    }));
+    const capability: PassageFingerprintCapability = {
+      getForPassage: vi.fn(async (query) => ({ ...query, fingerprints: [] })),
+    };
+    renderApp(new SyntheticBibleRepository({ works }), NO_HISTORY, undefined, capability);
+    await screen.findByRole("button", { name: "Verse 1: KJV John 1:1 actual text" });
+    expect(within(screen.getByLabelText("right Scripture passage"))
+      .getByRole("button", { name: "Verse 1: KJV John 1:1 actual text" })).toBeVisible();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "right Fingerprint analysis panel" }))
+      .getByText("No Fingerprint available for this Work and passage.")).toBeInTheDocument());
+    expect(vi.mocked(capability.getForPassage).mock.calls.some(([query]) => query.workCode === "KJV")).toBe(true);
+  });
+
   it("shows loading while Repository initialization is pending", async () => {
     const pending = deferred<readonly BibleWork[]>();
     const repository = new SyntheticBibleRepository();
