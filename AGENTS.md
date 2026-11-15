@@ -1,5 +1,16 @@
 # Bible Research Workbench
 
+## CUVS-to-KJV Fingerprint structure projection UI-01
+
+KJV Scripture uses the reviewed CUVS Fingerprint guide for display-only
+structure coloring: same canonical Chapter and Verse by default, with three
+reviewed explicit Verse mappings (Deuteronomy 13, Psalm 116 and 3 John 1).
+Cross-Chapter projection is disabled; unmatched KJV Verses remain visible and
+uncolored. The read model and Analysis identify CUVS as the Fingerprint source,
+not a native KJV Fingerprint. CUVS native reads remain unchanged, and no native
+KJV Fingerprint asset was published. The guide is the versioned product asset
+under `assets/fingerprint-projection/cuvs-to-kjv/`.
+
 ## MULTI-WORK-SCRIPTURE-UI-01 development default
 
 `npm run dev` opens the repository-relative `local-input/bible` read-only

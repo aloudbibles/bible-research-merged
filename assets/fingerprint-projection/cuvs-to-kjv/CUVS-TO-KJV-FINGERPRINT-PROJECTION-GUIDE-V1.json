@@ -1,0 +1,139 @@
+{
+  "format": "BRMFingerprintProjectionGuide",
+  "version": "1.0.0",
+  "sourceWorkCode": "CUVS",
+  "targetWorkCode": "KJV",
+  "purpose": "Project CUVS Fingerprint Step coloring onto KJV Scripture by Verse coordinates.",
+  "policy": {
+    "defaultRule": "SAME_CHAPTER_SAME_VERSE",
+    "nativeChapterIdentityRequired": true,
+    "crossChapterProjection": false,
+    "unmappedTargetVerseRule": "LEAVE_UNCOLORED",
+    "unmappedSourceVerseRule": "IGNORE_FOR_TARGET_RENDERING",
+    "fingerprintProvenanceLabelRequired": true,
+    "fingerprintProvenance": {
+      "sourceFingerprintWorkCode": "CUVS",
+      "displayedScriptureWorkCode": "KJV",
+      "projectionMode": "VERSE_COORDINATE"
+    }
+  },
+  "reviewBasis": {
+    "manualReviewFile": "CUVS-KJV-6-CHAPTER-MANUAL-REVIEW-V1.xlsx",
+    "reviewStatusRequired": "REVIEWED",
+    "mechanicalComparison": {
+      "pairedChapterCount": 1189,
+      "sameVerseCoverageChapterCount": 1183,
+      "differentVerseCoverageChapterCount": 6,
+      "sourceStructureSha256": "21a5541185ac206b6f156abc5b89ee3e15d0c346972591efa057e100f41413d7",
+      "targetStructureSha256": "cee8ee212dfef2ed4758e55c953944e68cda17d264a2a1e989da08915b494445"
+    }
+  },
+  "explicitMappings": [
+    {
+      "bookCode": "Deut",
+      "chapterNumber": 13,
+      "mappingType": "ONE_TO_MANY",
+      "source": {
+        "startVerse": 17,
+        "endVerse": 17
+      },
+      "target": [
+        {
+          "startVerse": 17,
+          "endVerse": 18
+        }
+      ],
+      "reviewDecision": "MAP_CONFIRMED",
+      "reviewStatus": "REVIEWED",
+      "note": "CUVS 17 maps to KJV 17-18; reviewed as the same final Step span."
+    },
+    {
+      "bookCode": "Ps",
+      "chapterNumber": 116,
+      "mappingType": "ONE_TO_MANY",
+      "source": {
+        "startVerse": 18,
+        "endVerse": 18
+      },
+      "target": [
+        {
+          "startVerse": 18,
+          "endVerse": 19
+        }
+      ],
+      "reviewDecision": "MAP_CONFIRMED",
+      "reviewStatus": "REVIEWED",
+      "note": "CUVS 18 maps to KJV 18-19; reviewed as the same final Step span."
+    },
+    {
+      "bookCode": "3John",
+      "chapterNumber": 1,
+      "mappingType": "MANY_TO_ONE",
+      "source": {
+        "startVerse": 14,
+        "endVerse": 15
+      },
+      "target": [
+        {
+          "startVerse": 14,
+          "endVerse": 14
+        }
+      ],
+      "reviewDecision": "MAP_CONFIRMED",
+      "reviewStatus": "REVIEWED",
+      "note": "CUVS 14-15 maps to KJV 14; reviewed as the same final Step span."
+    }
+  ],
+  "chapterBoundaryVariants": [
+    {
+      "sourceChapter": {
+        "bookCode": "1Chr",
+        "chapterNumber": 21
+      },
+      "targetChapter": {
+        "bookCode": "1Chr",
+        "chapterNumber": 22
+      },
+      "observedRelation": "CUVS 1Chr 21:31 corresponds across the chapter boundary to KJV 1Chr 22:1.",
+      "policy": "NO_CROSS_CHAPTER_PROJECTION",
+      "uncoloredTargetVerses": [
+        {
+          "bookCode": "1Chr",
+          "chapterNumber": 22,
+          "verse": 1
+        }
+      ],
+      "reviewDecision": "NO_MAPPING_NEEDED",
+      "reviewStatus": "REVIEWED"
+    },
+    {
+      "sourceChapter": {
+        "bookCode": "John",
+        "chapterNumber": 8
+      },
+      "targetChapter": {
+        "bookCode": "John",
+        "chapterNumber": 7
+      },
+      "observedRelation": "Reviewed as a chapter-boundary shift involving CUVS John 8:1a and KJV John 7:53.",
+      "policy": "NO_CROSS_CHAPTER_PROJECTION",
+      "uncoloredTargetVerses": [
+        {
+          "bookCode": "John",
+          "chapterNumber": 7,
+          "verse": 53
+        }
+      ],
+      "reviewDecision": "NO_MAPPING_NEEDED",
+      "reviewStatus": "REVIEWED"
+    }
+  ],
+  "renderingRules": [
+    "Apply each CUVS Step to same-numbered KJV Verses within the same canonical Chapter by default.",
+    "Apply explicitMappings before the default identity rule for the affected source ranges.",
+    "Never project a CUVS Step across a Chapter boundary.",
+    "Leave target Verses listed in chapterBoundaryVariants.uncoloredTargetVerses without projected Fingerprint color.",
+    "If a target Verse has neither a same-Chapter identity source nor an explicit mapping, leave it uncolored.",
+    "Projection changes display coloring only; it does not create or relabel a native KJV Fingerprint."
+  ]
+}

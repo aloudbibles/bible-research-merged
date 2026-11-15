@@ -13,14 +13,23 @@ import {
   projectPassageFingerprintStructure,
   type PassageFingerprintStructureStep,
 } from "../application/fingerprint/projectPassageFingerprintStructure.js";
+import type { ProjectedPassageFingerprintReadModel } from "../application/fingerprint/crossWorkFingerprintProjection.js";
 
 export interface PassageFingerprintCapability {
-  getForPassage(input: FingerprintPassageQuery): Promise<PassageFingerprintReadModel>;
+  getForPassage(
+    input: FingerprintPassageQuery, availableTargetVerses?: readonly number[],
+  ): Promise<PassageFingerprintReadModel | ProjectedPassageFingerprintReadModel>;
+}
+
+function hasProjection(
+  model: PassageFingerprintReadModel | ProjectedPassageFingerprintReadModel,
+): model is ProjectedPassageFingerprintReadModel {
+  return "projection" in model && model.projection !== undefined;
 }
 
 type ReadState =
   | { readonly status: "loading" }
-  | { readonly status: "ready"; readonly model: PassageFingerprintReadModel;
+  | { readonly status: "ready"; readonly model: PassageFingerprintReadModel | ProjectedPassageFingerprintReadModel;
       readonly steps: readonly PassageFingerprintStructureStep[]; readonly structureError: string | null;
       readonly capability: PassageFingerprintCapability; readonly requestKey: string }
   | { readonly status: "failed"; readonly message: string; readonly invalid: boolean;
@@ -133,11 +142,12 @@ function PassageFingerprintResult({ model, presentation }: {
 }
 
 export function PassageFingerprintPanel({
-  side, workCode, query, requestIdentity, capability, presentationControls, children,
+  side, workCode, query, targetVerseNumbers, requestIdentity, capability, presentationControls, children,
 }: {
   readonly side: "left" | "right";
   readonly workCode: string | null;
   readonly query: FingerprintPassageQuery | null;
+  readonly targetVerseNumbers?: readonly number[];
   readonly requestIdentity: string;
   readonly capability?: PassageFingerprintCapability;
   readonly presentationControls?: {
@@ -163,7 +173,7 @@ export function PassageFingerprintPanel({
   useEffect(() => {
     if (!open || !structurePreference) setInteraction(null);
   }, [open, structurePreference]);
-  const requestKey = JSON.stringify([requestIdentity, query, attempt]);
+  const requestKey = JSON.stringify([requestIdentity, query, targetVerseNumbers, attempt]);
   useEffect(() => {
     let active = true;
     setState({ status: "loading" });
@@ -171,10 +181,20 @@ export function PassageFingerprintPanel({
     if (capability && query) {
       void (async () => {
         try {
-          const model = await capability.getForPassage(query);
+          const model = query.workCode === "KJV"
+            ? await capability.getForPassage(query, targetVerseNumbers)
+            : await capability.getForPassage(query);
+          if (query.workCode === "KJV"
+            ? !hasProjection(model) || model.workCode !== "CUVS" ||
+              model.projection.scriptureTargetWorkCode !== "KJV"
+            : model.workCode !== query.workCode || hasProjection(model)) {
+            throw new Error("Fingerprint source does not match the requested Work.");
+          }
           let steps: readonly PassageFingerprintStructureStep[] = [];
           let structureError: string | null = null;
-          try { steps = projectPassageFingerprintStructure(model); }
+          try {
+            steps = hasProjection(model) ? model.projection.steps : projectPassageFingerprintStructure(model);
+          }
           catch (error) { structureError = error instanceof Error ? error.message : String(error); }
           if (active) setState({ status: "ready", model, steps, structureError, capability, requestKey });
         } catch (error) {
@@ -275,6 +295,10 @@ export function PassageFingerprintPanel({
           <p>{workCode ?? "No Work selected"}{query && <> · Requested:{" "}
             {query.passage.bookCode}.{query.passage.startChapter}.{query.passage.startVerse}-
             {query.passage.bookCode}.{query.passage.endChapter}.{query.passage.endVerse}</>}</p>
+          {current?.status === "ready" && hasProjection(current.model) && (
+            <p>Structure source: CUVS Fingerprint · Projected onto KJV by Verse coordinates.
+              Analysis below describes the CUVS source, not a native KJV Fingerprint.</p>
+          )}
           {!capability ? <p role="status">Fingerprint capability unavailable.</p> :
             !query ? <p role="status">Select a Verse or wait for a loaded chapter with actual verse boundaries.</p> :
             !current ? <p role="status">Loading Fingerprint analysis…</p> :

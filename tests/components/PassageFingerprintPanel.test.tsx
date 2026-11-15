@@ -6,6 +6,10 @@ import { PassageFingerprintPanel, type PassageFingerprintCapability } from "../.
 import { FingerprintPersistenceError, type FingerprintPassageQuery } from "../../src/core/fingerprint/FingerprintPersistence.js";
 import type { PassageFingerprintReadModel } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
 import { genesisQuery, passageFingerprintModel } from "./passageFingerprintFixture.js";
+import {
+  parseCrossWorkFingerprintGuide, projectCrossWorkFingerprint,
+  type ProjectedPassageFingerprintReadModel,
+} from "../../src/application/fingerprint/crossWorkFingerprintProjection.js";
 
 afterEach(cleanup);
 const open = () => fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
@@ -17,8 +21,9 @@ function setup(capability?: PassageFingerprintCapability, query: FingerprintPass
   return { ...rendered, getForPassage, props };
 }
 function pendingRead() {
-  let resolve!: (model: PassageFingerprintReadModel) => void;
-  const promise = new Promise<PassageFingerprintReadModel>((settle) => { resolve = settle; });
+  let resolve!: (model: PassageFingerprintReadModel | ProjectedPassageFingerprintReadModel) => void;
+  const promise = new Promise<PassageFingerprintReadModel | ProjectedPassageFingerprintReadModel>(
+    (settle) => { resolve = settle; });
   return { promise, resolve };
 }
 
@@ -119,6 +124,14 @@ describe("Passage Fingerprint disclosure", () => {
     expect(await screen.findByText("No Fingerprint available for this Work and passage.")).toBeVisible();
     expect(getForPassage).toHaveBeenCalledWith({ ...genesisQuery, workCode: "cuvs" });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("never presents a CUVS-only result as native KJV Structure", async () => {
+    setup({ getForPassage: async () => passageFingerprintModel() }, { ...genesisQuery, workCode: "KJV" });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Fingerprint source does not match");
+    open();
+    expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
+      .not.toHaveTextContent("Synthetic source summary");
   });
 
   it.each([
@@ -231,6 +244,42 @@ describe("Passage Fingerprint disclosure", () => {
       await act(async () => old.resolve(passageFingerprintModel()));
       expect(screen.queryByText("Gen.1.1-Gen.1.31")).not.toBeInTheDocument();
       expect(getForPassage).toHaveBeenLastCalledWith(query);
+    },
+  );
+
+  it.each(["KJV", "CUVS"] as const)(
+    "rejects a stale %s result after a physical pane switches Fingerprint source", async (initial) => {
+      const old = pendingRead();
+      const guide = parseCrossWorkFingerprintGuide({
+        format: "BRMFingerprintProjectionGuide", version: "1.0.0",
+        sourceWorkCode: "CUVS", targetWorkCode: "KJV",
+        policy: {
+          defaultRule: "SAME_CHAPTER_SAME_VERSE", nativeChapterIdentityRequired: true,
+          crossChapterProjection: false, unmappedTargetVerseRule: "LEAVE_UNCOLORED",
+          unmappedSourceVerseRule: "IGNORE_FOR_TARGET_RENDERING",
+          fingerprintProvenanceLabelRequired: true,
+          fingerprintProvenance: {
+            sourceFingerprintWorkCode: "CUVS", displayedScriptureWorkCode: "KJV",
+            projectionMode: "VERSE_COORDINATE",
+          },
+        }, explicitMappings: [], chapterBoundaryVariants: [],
+      });
+      const projected = projectCrossWorkFingerprint(passageFingerprintModel(), "KJV", [1, 2], guide);
+      const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+        .mockReturnValueOnce(old.promise)
+        .mockResolvedValueOnce(initial === "KJV" ? passageFingerprintModel() : projected);
+      const first = { ...genesisQuery, workCode: initial };
+      const { rerender } = setup({ getForPassage }, first);
+      open();
+      const next = { ...first, workCode: initial === "KJV" ? "CUVS" : "KJV" };
+      rerender(<PassageFingerprintPanel side="left" workCode={next.workCode} query={next}
+        targetVerseNumbers={[1, 2]} requestIdentity="2" capability={{ getForPassage }} />);
+      await screen.findByText("Gen.1.1-Gen.1.31");
+      await act(async () => old.resolve(initial === "KJV" ? projected : passageFingerprintModel()));
+      const panel = screen.getByRole("region", { name: "left Fingerprint analysis panel" });
+      expect(panel.textContent?.includes("Structure source: CUVS Fingerprint"))
+        .toBe(initial === "CUVS");
+      expect(getForPassage).toHaveBeenCalledTimes(2);
     },
   );
 

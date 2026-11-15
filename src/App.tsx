@@ -276,6 +276,7 @@ function Passage({
         side={side}
         workCode={pane.workCode}
         capability={fingerprintCapability}
+        targetVerseNumbers={pane.workCode === "KJV" ? pane.verses.map((verse) => verse.verseNumber) : undefined}
         presentationControls={presentationControls}
         requestIdentity={fingerprintRequestIdentity}
         query={

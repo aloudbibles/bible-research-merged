@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import App from "../../src/App.js";
 import { ResearchService } from "../../src/application/research/ResearchService.js";
 import type { HistoryPersistencePort } from "../../src/application/comparison-history/historyPersistence.js";
@@ -16,12 +17,16 @@ import { CANONICAL_BOOKS } from "../../src/core/scripture/standardBookStructure.
 import { absoluteChapterToBookChapter, bookChapterToAbsoluteChapter } from "../../src/core/scripture/chapterCoordinates.js";
 import { loadAbFingerprintOverlayPreview } from "../../src/dev/abFingerprintOverlayPreview.js";
 import { passageFingerprintModel } from "./passageFingerprintFixture.js";
+import { parseCrossWorkFingerprintGuide, projectCrossWorkFingerprint } from "../../src/application/fingerprint/crossWorkFingerprintProjection.js";
 
 class OverlayTestRepository implements BibleRepository {
-  readonly works: readonly BibleWork[] = ["CUVS", "OTHER"].map((code) => ({
+  readonly works: readonly BibleWork[];
+  constructor(projected = false) {
+    this.works = (projected ? ["CUVS", "KJV", "OTHER"] : ["CUVS", "OTHER"]).map((code) => ({
     code, name: code, locale: "zh-Hans", charset: "utf-8", version: "synthetic",
     bookCount: 66, chapterCount: 1189, sectionCount: 0, verseCount: 32, compatibility: "66/1189",
-  }));
+    }));
+  }
   async getWorks() { return this.works; }
   async getWork(code: string) { return this.works.find((item) => item.code === code) ?? null; }
   async getBooks(workCode: string): Promise<readonly Book[]> {
@@ -72,37 +77,77 @@ function passage(side: Side) { return screen.getByLabelText(`${side} Scripture p
 function row(side: Side, number: number) {
   return within(passage(side)).getByRole("button", { name: new RegExp(`^Verse ${number}:`) });
 }
-async function setup(enabled = true, production = false) {
-  const repository = new OverlayTestRepository();
+async function setup(enabled = true, production = false, projected = false, failProjection = false) {
+  const repository = new OverlayTestRepository(projected);
   const getVerses = vi.spyOn(repository, "getVerses");
   const getChapter = vi.spyOn(repository, "getChapter");
   const getBooks = vi.spyOn(repository, "getBooks");
   const resolveVerse = vi.spyOn(repository, "resolveVerse");
   const history: HistoryPersistencePort = { load: async () => ({ status: "missing" }), save: vi.fn(async () => {}) };
+  const saveResearch = vi.fn(async () => ({ status: "saved" as const }));
   const researchService = new ResearchService({
-    load: async () => ({ status: "no-data" }), save: async () => ({ status: "saved" }),
+    load: async () => ({ status: "no-data" }), save: saveResearch,
   }, () => crypto.randomUUID());
+  const guide = projected ? parseCrossWorkFingerprintGuide(JSON.parse(readFileSync(
+    "assets\\fingerprint-projection\\cuvs-to-kjv\\CUVS-TO-KJV-FINGERPRINT-PROJECTION-GUIDE-V1.json",
+    "utf8",
+  ))) : null;
   render(<App repository={repository} historyPersistence={history} researchService={researchService}
     fingerprintOverlayPreview={enabled ? preview : undefined}
-    fingerprintCapability={production ? { getForPassage: async (query) =>
-      query.passage.bookCode === "Luke" ? passageFingerprintModel(query) : { ...query, fingerprints: [] },
+    fingerprintCapability={production ? { getForPassage: async (query, targetVerses) => {
+      if (query.workCode === "KJV" && failProjection) throw new Error("Fingerprint projection guide unavailable.");
+      if (query.passage.bookCode !== "Luke" || (projected && !["CUVS", "KJV"].includes(query.workCode)))
+        return { ...query, fingerprints: [] };
+      const source = passageFingerprintModel({ ...query, workCode: "CUVS" });
+      return query.workCode === "KJV" && guide && targetVerses
+        ? projectCrossWorkFingerprint(source, "KJV", targetVerses, guide) : source;
+    },
     } : undefined} />);
   await waitFor(() => expect(within(passage("left")).getAllByRole("button")).toHaveLength(32));
   await waitFor(() => expect(history.save).toHaveBeenCalled());
-  return { repository, history, getVerses, getChapter, getBooks, resolveVerse };
+  return { repository, history, saveResearch, getVerses, getChapter, getBooks, resolveVerse };
 }
-async function navigate(side: Side, book: number, chapter: number) {
+async function navigate(side: Side, book: number, chapter: number, workCode = "CUVS") {
   const absolute = bookChapterToAbsoluteChapter(book, chapter);
   if (!absolute.valid) throw new Error(absolute.error);
   fireEvent.change(screen.getByLabelText(`${side} Absolute chapter`), { target: { value: String(absolute.value) } });
   const osis = CANONICAL_BOOKS.find((item) => item.bookNumber === book)!.osisId;
-  await waitFor(() => expect(row(side, 1)).toHaveAccessibleName(`Verse 1: CUVS ${osis} ${chapter}:1 synthetic text`));
+  await waitFor(() => expect(row(side, 1)).toHaveAccessibleName(`Verse 1: ${workCode} ${osis} ${chapter}:1 synthetic text`));
 }
 function mode(side: Side, value: string) {
   fireEvent.click(screen.getByRole("radio", { name: `${side} overlay ${value}` }));
 }
 
 describe("Scripture-first A/B development overlay integration", () => {
+  it("keeps CUVS native and KJV projected Structure independent without presentation History writes", async () => {
+    const { history, saveResearch } = await setup(false, true, true);
+    await navigate("left", 42, 15);
+    await navigate("right", 42, 15, "KJV");
+    await waitFor(() => expect(passage("left").querySelectorAll("[data-structure-step]")).toHaveLength(6));
+    await waitFor(() => expect(passage("right").querySelectorAll("[data-structure-step]")).toHaveLength(6));
+    expect(row("right", 1)).toHaveAccessibleName("Verse 1: KJV Luke 15:1 synthetic text");
+    expect(row("right", 7).closest(".structure-verse")).toBeNull();
+    const writes = vi.mocked(history.save).mock.calls.length;
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    const right = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
+    expect(right).toHaveTextContent("Structure source: CUVS Fingerprint");
+    expect(right).toHaveTextContent("not a native KJV Fingerprint");
+    expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
+      .not.toHaveTextContent("Projected onto KJV");
+    fireEvent.click(screen.getByRole("button", { name: "Close right Fingerprint analysis" }));
+    expect(vi.mocked(history.save).mock.calls.length).toBe(writes);
+    expect(saveResearch).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("right Work"), { target: { value: "OTHER" } });
+    await waitFor(() => expect(row("right", 1)).toHaveAccessibleName("Verse 1: OTHER Luke 15:1 synthetic text"));
+    await waitFor(() => expect(passage("right").querySelector("[data-structure-step]")).toBeNull());
+  });
+  it("keeps KJV Scripture readable and uncolored when the reviewed guide cannot load", async () => {
+    await setup(false, true, true, true);
+    await navigate("right", 42, 15, "KJV");
+    expect(row("right", 1)).toHaveAccessibleName("Verse 1: KJV Luke 15:1 synthetic text");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Fingerprint projection guide unavailable");
+    expect(passage("right").querySelector("[data-structure-step]")).toBeNull();
+  });
   it("suspends historical decoration only while production Structure is effective, independently of Analysis", async () => {
     await setup(true, true);
     await navigate("left", 42, 15);

@@ -46,4 +46,21 @@ describe("production structural Verse decoration", () => {
       ...verse(1), reference: { ...verse(1).reference, osisId: "Num" },
     }, null, null)).toBeUndefined();
   });
+
+  it("uses projected KJV segments and the original CUVS Step token without coloring gaps", () => {
+    const source = projected[0]!;
+    const step = { ...source, startVerse: 1, endVerse: 3,
+      targetSegments: [{ startVerse: 1, endVerse: 2 }, { startVerse: 4, endVerse: 4 }] };
+    const target = (number: number): Verse => ({
+      ...verse(number), workCode: "KJV", reference: { ...verse(number).reference, workCode: "KJV" },
+    });
+    expect(decoratePassageFingerprintVerse([step], "KJV", target(1), null, null))
+      .toMatchObject({ isStart: true, isEnd: false, token: 0 });
+    expect(decoratePassageFingerprintVerse([step], "KJV", target(2), null, null))
+      .toMatchObject({ isStart: false, isEnd: true, token: 0 });
+    expect(decoratePassageFingerprintVerse([step], "KJV", target(3), null, null)).toBeUndefined();
+    expect(decoratePassageFingerprintVerse([step], "KJV", target(4), null, null))
+      .toMatchObject({ isStart: true, isEnd: true, token: 0 });
+    expect(decoratePassageFingerprintVerse([step], "CUVS", target(1), null, null)).toBeUndefined();
+  });
 });
