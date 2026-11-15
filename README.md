@@ -16,6 +16,10 @@ The reusable comparator lives in `src/core/deep-delta/`. Bible-domain modules ma
 
 Run `npm test` for comparator tests and `npm run check` for build + tests.
 
+## Disposable multi-Work Bible merge pilot
+
+The Node-only pilot under `scripts/bible/` validates the [V1 data model](docs/architecture/BRM-MULTI-WORK-BIBLE-LIBRARY-SPEC-V1.docx) against the fixed, read-only CUVS and KJV legacy roots. Run `npx vite-node --script scripts/bible/runDisposableMergePilot.ts <absolute-session-report-path>` only when both protected packages are available. The pilot creates and removes a unique OS-temp library; it never installs a production library or changes the browser runtime. Physical IDs and parent IDs are shifted once at installation using current per-table `MAX(_id)`, while `scripturePath` is a validated library-relative locator and Scripture bytes remain separate TXT files. Removing a trailing Work can safely reuse its freed range under the V1 current-MAX rule; a middle hole cannot be reused while a later Work remains. The durable installer, mutation lock, crash reconciliation, catalog and UI are future units.
+
 ## FP-MVP-01: Fingerprint comparison
 `src/core/fingerprint/fingerprintCompare.ts` is a pure TypeScript core API.
 Fingerprint Schema V0.1 is a derived product representation, not MICRO,

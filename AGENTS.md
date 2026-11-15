@@ -1,5 +1,9 @@
 # Bible Research Workbench
 
+## Disposable multi-Work Bible merge pilot
+
+The V1 specification in `docs/architecture/BRM-MULTI-WORK-BIBLE-LIBRARY-SPEC-V1.docx` governs a bounded Node-only pilot in `scripts/bible/`. It validates read-only CUVS/KJV source packages and a temporary merged metadata SQLite, materializes physical and parent IDs at install from actual per-table MAX(_id), and routes whole TXT bytes by a safe Work-specific relative `scripturePath`. Deletion does not renumber survivors. A deleted trailing range can be reused by the current-MAX rule; a middle hole below a surviving later Work cannot. The pilot does not publish `local-input/bible`, change the production/browser runtime, store Scripture text in SQLite, implement UI/downloads, or change Fingerprint/History data. Permanent library lifecycle and locking belong to a later authorization.
+
 ## UI Compact Controls Pass
 
 The desktop landscape comparison toolbar owns separate left/right Work selectors,
