@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { rename, writeFile } from "node:fs/promises";
 import { basename, isAbsolute, resolve, sep } from "node:path";
-import type { Database, SqlValue } from "sql.js";
+import type { Database, SqlJsStatic, SqlValue } from "sql.js";
 import { initializeNodeSqlJs } from "./initializeNodeSqlJs.js";
 import {
   installedLibraryEntries, libraryManifest, validateLibraryOwnership,
@@ -83,8 +83,10 @@ function tableSchema(db: Database, table: string): string {
   return sql;
 }
 
-export async function createLibrary(source: SourcePackage): Promise<Database> {
-  const sql = await initializeNodeSqlJs();
+export async function createLibrary(
+  source: SourcePackage, initialize: () => Promise<SqlJsStatic> = initializeNodeSqlJs,
+): Promise<Database> {
+  const sql = await initialize();
   const legacy = new sql.Database(source.databaseBytes);
   const target = new sql.Database();
   try {
@@ -117,8 +119,8 @@ function insert(db: Database, table: keyof typeof COLUMNS, values: SqlValue[]): 
   db.run(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`, values);
 }
 
-function validateSource(db: Database, source: SourcePackage): { work: SqlValue[]; counts: Offsets } {
-  if (source.databaseSha256 !== sha256(source.databaseBytes) || source.contentSha256 !== sha256(source.contentBytes)) {
+function validateSource(db: Database, source: SourcePackage, hash: (bytes: Uint8Array) => string): { work: SqlValue[]; counts: Offsets } {
+  if (source.databaseSha256 !== hash(source.databaseBytes) || source.contentSha256 !== hash(source.contentBytes)) {
     throw new Error("SOURCE_IDENTITY_MISMATCH");
   }
   for (const table of Object.keys(COLUMNS)) {
@@ -153,10 +155,13 @@ function validateSource(db: Database, source: SourcePackage): { work: SqlValue[]
   return { work, counts: inventory };
 }
 
-export function installWork(target: Database, source: SourcePackage, prior?: InstalledWork): { status: "installed" | "already-installed"; entry: InstalledWork } {
+export function installWork(
+  target: Database, source: SourcePackage, prior?: InstalledWork,
+  hash: (bytes: Uint8Array) => string = sha256,
+): { status: "installed" | "already-installed"; entry: InstalledWork } {
   const legacy = new (target.constructor as { new (bytes?: Uint8Array): Database })(source.databaseBytes);
   try {
-    const { work, counts: inventory } = validateSource(legacy, source);
+    const { work, counts: inventory } = validateSource(legacy, source, hash);
     const path = scripturePath(source.code, work[5] as string);
     const existing = rows(target, "SELECT code FROM works WHERE code = ?", [source.code]);
     if (existing.length) {

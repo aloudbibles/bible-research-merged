@@ -21,8 +21,17 @@ platform-specific adapters, starting with a behavior-preserving Node extraction.
 The existing Node CLI is the only available mutation transport: the browser
 remains read-only and Capacitor has no filesystem bridge. Each future platform
 adapter must independently prove exclusive mutation, publication and
-interruption recovery before product mutation can be enabled. D2-A2 is a
-decision only; no mutation transport was implemented.
+interruption recovery before product mutation can be enabled. D2-A2.1 extracts
+the Unit B filesystem/runtime operations into `scripts/bible/bibleLibraryPort.ts`
+and the behavior-preserving Node adapter in `scripts/bible/nodeBibleLibraryPort.ts`.
+The lifecycle still owns its journal phases, result codes and recovery rules;
+the Node adapter retains root/source guards, exclusive synced writes, checked
+replacement and cwd-independent sql.js initialization. No browser or Capacitor
+mutation adapter or production mutation wiring is implemented.
+`scripts/bible/mergedLibrary.ts` retains Node hash, path and pilot-only
+publication helpers for existing callers; the lifecycle injects hashing,
+source-path resolution and SQL.js initialization instead of using those helpers
+directly. The SQLite row/manifest algorithms remain single-authority.
 
 ## Node Bible library sql.js initialization
 

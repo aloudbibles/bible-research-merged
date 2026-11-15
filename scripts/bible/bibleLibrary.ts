@@ -1,15 +1,14 @@
-import { randomUUID } from "node:crypto";
-import { open, mkdir, readFile, readdir, rename, rm, lstat } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { basename, join, resolve, sep } from "node:path";
 import type { Database } from "sql.js";
 import { parseLegacyContentManifest } from "../../src/platform/aloudbibles/LegacyContentManifestParser.js";
-import { initializeNodeSqlJs } from "./initializeNodeSqlJs.js";
+import { bytesEqual, LibraryError, type BibleLibraryPort } from "./bibleLibraryPort.js";
+import { nodeBibleLibraryPort } from "./nodeBibleLibraryPort.js";
 import {
   createLibrary, installWork, installedEntries, manifest, removeWork,
-  resolveScripturePath, sha256, validateOwnership,
+  validateOwnership,
   type InstalledWork, type SourcePackage,
 } from "./mergedLibrary.js";
+
+export { LibraryError } from "./bibleLibraryPort.js";
 
 type Phase = "STAGED" | "SOURCE_PUBLISHED" | "DATABASE_COMMITTED";
 type Kind = "bootstrap" | "install" | "remove";
@@ -24,71 +23,16 @@ interface Journal {
   phase: Phase;
 }
 
-export class LibraryError extends Error {
-  constructor(readonly code: string) { super(code); }
-}
-
 export class SimulatedInterruption extends Error {}
 
 const DATABASE = "bibles.sqlite";
 const MANIFEST = "bibles.manifest.json";
 const LOCK = ".brm-bible-library.lock";
-const PERMANENT = resolve("local-input", "bible");
-
-function libraryRoot(root: string): string {
-  const path = resolve(root);
-  const temp = resolve(tmpdir());
-  if (path !== PERMANENT && !path.startsWith(temp + sep)) {
-    throw new LibraryError("LIBRARY_ROOT_REJECTED");
-  }
-  return path;
-}
-
-async function safeDirectory(path: string): Promise<void> {
-  try {
-    if (!(await lstat(path)).isDirectory()) throw new LibraryError("LIBRARY_PATH_REJECTED");
-  } catch (error) {
-    if (!isMissing(error)) throw error;
-    await mkdir(path);
-  }
-}
-
-function isMissing(error: unknown): boolean {
-  return (error as NodeJS.ErrnoException)?.code === "ENOENT";
-}
-
-async function optionalBytes(path: string): Promise<Buffer | null> {
-  try { return await readFile(path); }
-  catch (error) { if (isMissing(error)) return null; throw error; }
-}
-
-async function atomicBytes(path: string, bytes: Uint8Array, previous: Buffer | null): Promise<void> {
-  const temporary = `${path}.${randomUUID()}.tmp`;
-  const file = await open(temporary, "wx");
-  try {
-    await file.writeFile(bytes);
-    await file.sync();
-  } finally { await file.close(); }
-  try {
-    const actual = await readFile(temporary);
-    if (!actual.equals(Buffer.from(bytes))) throw new LibraryError("PUBLICATION_VERIFICATION_FAILED");
-    const current = await optionalBytes(path);
-    if ((current === null) !== (previous === null) ||
-        (current !== null && previous !== null && !current.equals(previous))) {
-      throw new LibraryError("LIBRARY_CONCURRENT_CHANGE");
-    }
-    await rename(temporary, path);
-  } catch (error) {
-    await rm(temporary, { force: true });
-    throw error;
-  }
-}
-
-async function openDatabase(root: string): Promise<Database | null> {
-  const bytes = await optionalBytes(join(root, DATABASE));
+async function openDatabase(root: string, port: BibleLibraryPort): Promise<Database | null> {
+  const bytes = await port.optionalBytes(port.join(root, DATABASE));
   if (!bytes) return null;
   try {
-    const sql = await initializeNodeSqlJs();
+    const sql = await port.initializeSqlJs();
     const db = new sql.Database(bytes);
     try { validateOwnership(db); return db; }
     catch (error) { db.close(); throw error; }
@@ -97,45 +41,40 @@ async function openDatabase(root: string): Promise<Database | null> {
   }
 }
 
-async function checkedEntries(root: string, db: Database | null): Promise<InstalledWork[]> {
+async function checkedEntries(root: string, db: Database | null, port: BibleLibraryPort): Promise<InstalledWork[]> {
   const entries = db ? installedEntries(db) : [];
   for (const entry of entries) {
     let path: string;
-    try { path = resolveScripturePath(root, entry.code, entry.scripturePath); }
+    try { path = port.scripturePath(root, entry.code, entry.scripturePath); }
     catch { throw new LibraryError("DATABASE_INTEGRITY_FAILURE"); }
     try {
-      if (!(await lstat(join(root, "sources", entry.code))).isDirectory() ||
-          !(await lstat(path)).isFile()) throw new LibraryError("INSTALLED_SOURCE_IDENTITY_MISMATCH");
+      if (await port.kind(port.join(root, "sources", entry.code)) !== "directory" ||
+          await port.kind(path) !== "file") throw new LibraryError("INSTALLED_SOURCE_IDENTITY_MISMATCH");
     } catch (error) {
-      if (isMissing(error)) throw new LibraryError("INSTALLED_SOURCE_MISSING");
+      if (port.isMissing(error)) throw new LibraryError("INSTALLED_SOURCE_MISSING");
       throw error;
     }
-    const bytes = await optionalBytes(path);
+    const bytes = await port.optionalBytes(path);
     if (!bytes) throw new LibraryError("INSTALLED_SOURCE_MISSING");
-    if (bytes.length !== entry.source.byteLength || sha256(bytes) !== entry.source.sha256) {
+    if (bytes.length !== entry.source.byteLength || port.hash(bytes) !== entry.source.sha256) {
       throw new LibraryError("INSTALLED_SOURCE_IDENTITY_MISMATCH");
     }
   }
   return entries;
 }
 
-async function children(path: string): Promise<string[]> {
-  try { return await readdir(path); }
-  catch (error) { if (isMissing(error)) return []; throw error; }
+async function journalWrite(root: string, journal: Journal, port: BibleLibraryPort): Promise<void> {
+  const file = port.join(root, "staging", journal.operationId, "operation.json");
+  await port.atomicBytes(file, port.encode(JSON.stringify(journal) + "\n"), await port.optionalBytes(file));
 }
 
-async function journalWrite(root: string, journal: Journal): Promise<void> {
-  const file = join(root, "staging", journal.operationId, "operation.json");
-  await atomicBytes(file, Buffer.from(JSON.stringify(journal) + "\n"), await optionalBytes(file));
-}
-
-async function journals(root: string): Promise<Journal[]> {
+async function journals(root: string, port: BibleLibraryPort): Promise<Journal[]> {
   const result: Journal[] = [];
-  for (const name of await children(join(root, "staging"))) {
-    const bytes = await optionalBytes(join(root, "staging", name, "operation.json"));
+  for (const name of await port.children(port.join(root, "staging"))) {
+    const bytes = await port.optionalBytes(port.join(root, "staging", name, "operation.json"));
     if (!bytes) throw new LibraryError("OPERATION_JOURNAL_INVALID");
     let value: Journal;
-    try { value = JSON.parse(bytes.toString()) as Journal; }
+    try { value = JSON.parse(port.decode(bytes)) as Journal; }
     catch { throw new LibraryError("OPERATION_JOURNAL_INVALID"); }
     if (value.format !== "BRMBibleLibraryOperation" || value.version !== 1 ||
         value.operationId !== name || !["bootstrap", "install", "remove"].includes(value.kind) ||
@@ -160,69 +99,73 @@ export interface LibraryInspection {
 
 export class BibleLibrary {
   readonly root: string;
-  constructor(root: string, private readonly checkpoint?: (phase: Phase, kind: Kind) => void) {
-    this.root = libraryRoot(root);
+  constructor(
+    root: string,
+    private readonly checkpoint?: (phase: Phase, kind: Kind) => void,
+    private readonly port: BibleLibraryPort = nodeBibleLibraryPort,
+  ) {
+    this.root = port.libraryRoot(root);
   }
   close(): void {}
 
   async inspectLibrary(): Promise<LibraryInspection> {
-    try { if (!(await lstat(this.root)).isDirectory()) throw new LibraryError("LIBRARY_PATH_REJECTED"); }
-    catch (error) { if (!isMissing(error)) throw error; }
-    const lock = await optionalBytes(join(this.root, LOCK));
+    try { if (await this.port.kind(this.root) !== "directory") throw new LibraryError("LIBRARY_PATH_REJECTED"); }
+    catch (error) { if (!this.port.isMissing(error)) throw error; }
+    const lock = await this.port.optionalBytes(this.port.join(this.root, LOCK));
     if (lock) return { status: "LOCKED", works: [] };
-    const db = await openDatabase(this.root);
+    const db = await openDatabase(this.root, this.port);
     try {
-      const works = await checkedEntries(this.root, db);
-      if (!db && (await children(join(this.root, "sources"))).length) {
+      const works = await checkedEntries(this.root, db, this.port);
+      if (!db && (await this.port.children(this.port.join(this.root, "sources"))).length) {
         throw new LibraryError("DATABASE_INTEGRITY_FAILURE");
       }
       const expected = manifest(works);
-      const saved = await optionalBytes(join(this.root, MANIFEST));
-      const orphan = (await children(join(this.root, "sources"))).some((code) =>
+      const saved = await this.port.optionalBytes(this.port.join(this.root, MANIFEST));
+      const orphan = (await this.port.children(this.port.join(this.root, "sources"))).some((code) =>
         !works.some((work) => work.code === code));
-      const pending = (await children(join(this.root, "staging"))).length > 0;
-      return { status: !orphan && !pending && (saved?.equals(Buffer.from(expected)) ?? false)
+      const pending = (await this.port.children(this.port.join(this.root, "staging"))).length > 0;
+      return { status: !orphan && !pending && (saved !== null && bytesEqual(saved, expected))
         ? "HEALTHY" : "RECONCILIATION_REQUIRED", works };
     } finally { db?.close(); }
   }
   verifyLibrary(): Promise<LibraryInspection> { return this.inspectLibrary(); }
 
   private async prepare(): Promise<void> {
-    await safeDirectory(this.root);
-    for (const name of ["sources", "staging", "trash"]) await safeDirectory(join(this.root, name));
+    await this.port.safeDirectory(this.root);
+    for (const name of ["sources", "staging", "trash"]) await this.port.safeDirectory(this.port.join(this.root, name));
   }
 
   private async lock(recover = false): Promise<{ release: () => Promise<void>; operationId: string }> {
     await this.prepare();
-    const path = join(this.root, LOCK);
-    if (recover && await optionalBytes(path)) {
-      const value = await optionalBytes(path);
+    const path = this.port.join(this.root, LOCK);
+    if (recover && await this.port.optionalBytes(path)) {
+      const value = await this.port.optionalBytes(path);
       let parsed: { format?: string; operationId?: string };
-      try { parsed = JSON.parse(value!.toString()) as typeof parsed; }
+      try { parsed = JSON.parse(this.port.decode(value!)) as typeof parsed; }
       catch { throw new LibraryError("LIBRARY_MUTATION_LOCKED"); }
       if (parsed.format !== "BRMBibleLibraryLock" || !parsed.operationId ||
-          !(await journals(this.root)).some((entry) => entry.operationId === parsed.operationId)) {
+          !(await journals(this.root, this.port)).some((entry) => entry.operationId === parsed.operationId)) {
         throw new LibraryError("LIBRARY_MUTATION_LOCKED");
       }
-      await rename(path, join(this.root, "staging", parsed.operationId, "recovered.lock"));
+      await this.port.move(path, this.port.join(this.root, "staging", parsed.operationId, "recovered.lock"));
     }
-    let handle;
-    try { handle = await open(path, "wx"); }
-    catch (error) { if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new LibraryError("LIBRARY_MUTATION_LOCKED"); throw error; }
-    const operationId = randomUUID();
+    const operationId = this.port.newOperationId();
     try {
-      await handle.writeFile(JSON.stringify({ format: "BRMBibleLibraryLock", version: 1, operationId }) + "\n");
-      await handle.sync();
-    } finally { await handle.close(); }
-    return { operationId, release: async () => { await rm(path); } };
+      await this.port.writeExclusiveSynced(path,
+        this.port.encode(JSON.stringify({ format: "BRMBibleLibraryLock", version: 1, operationId }) + "\n"));
+    } catch (error) {
+      if (this.port.isExists(error)) throw new LibraryError("LIBRARY_MUTATION_LOCKED");
+      throw error;
+    }
+    return { operationId, release: async () => { await this.port.remove(path); } };
   }
 
   private async reconcileLocked(): Promise<"NO_CHANGES" | "RECONCILED"> {
-    const db = await openDatabase(this.root);
+    const db = await openDatabase(this.root, this.port);
     try {
-      const works = await checkedEntries(this.root, db);
-      const active = await children(join(this.root, "sources"));
-      const pending = await journals(this.root);
+      const works = await checkedEntries(this.root, db, this.port);
+      const active = await this.port.children(this.port.join(this.root, "sources"));
+      const pending = await journals(this.root, this.port);
       if (!db && active.some((code) =>
         !pending.some((entry) => entry.workCode === code && entry.kind !== "remove"))) {
         throw new LibraryError("DATABASE_INTEGRITY_FAILURE");
@@ -231,18 +174,18 @@ export class BibleLibrary {
       for (const code of active) {
         if (works.some((work) => work.code === code)) continue;
         if (!/^[A-Z][A-Z0-9_]*$/.test(code) ||
-            !(await lstat(join(this.root, "sources", code))).isDirectory()) {
+            await this.port.kind(this.port.join(this.root, "sources", code)) !== "directory") {
           throw new LibraryError("ORPHAN_SOURCE_INVALID");
         }
-        await rename(join(this.root, "sources", code),
-          join(this.root, "trash", `${code}-${randomUUID()}`));
+        await this.port.move(this.port.join(this.root, "sources", code),
+          this.port.join(this.root, "trash", `${code}-${this.port.newOperationId()}`));
         changed = true;
       }
       const expected = manifest(works);
-      const file = join(this.root, MANIFEST);
-      const saved = await optionalBytes(file);
-      if (!saved?.equals(Buffer.from(expected))) {
-        try { await atomicBytes(file, expected, saved); }
+      const file = this.port.join(this.root, MANIFEST);
+      const saved = await this.port.optionalBytes(file);
+      if (saved === null || !bytesEqual(saved, expected)) {
+        try { await this.port.atomicBytes(file, expected, saved); }
         catch (error) {
           if (error instanceof LibraryError) throw error;
           throw new LibraryError("MANIFEST_RECONCILIATION_REQUIRED");
@@ -250,7 +193,7 @@ export class BibleLibrary {
         changed = true;
       }
       for (const entry of pending) {
-        await rm(join(this.root, "staging", entry.operationId), { recursive: true });
+        await this.port.remove(this.port.join(this.root, "staging", entry.operationId), true);
         changed = true;
       }
       return changed ? "RECONCILED" : "NO_CHANGES";
@@ -264,19 +207,16 @@ export class BibleLibrary {
   }
 
   private async loadPackage(sourceRoot: string): Promise<SourcePackage> {
-    const path = resolve(sourceRoot);
-    if (path === this.root || path.startsWith(this.root + sep)) throw new LibraryError("SOURCE_ROOT_REJECTED");
-    const code = basename(path).split(" ")[0].toUpperCase();
-    if (!/^[A-Z][A-Z0-9_]*$/.test(code)) throw new LibraryError("SOURCE_ROOT_REJECTED");
-    const databaseBytes = await readFile(join(path, `${code}.db`));
-    const contentBytes = await readFile(join(path, `${code}.txt`));
-    const parsed = parseLegacyContentManifest(await readFile(join(path, `${code}.manifest.json`)));
+    const { path, code } = this.port.sourceRoot(sourceRoot, this.root);
+    const databaseBytes = await this.port.read(this.port.join(path, `${code}.db`));
+    const contentBytes = await this.port.read(this.port.join(path, `${code}.txt`));
+    const parsed = parseLegacyContentManifest(await this.port.read(this.port.join(path, `${code}.manifest.json`)));
     const identity = parsed.valid ? parsed.works.get(`${code}.txt`) : undefined;
-    if (!identity || identity.byteLength !== contentBytes.length || identity.sha256 !== sha256(contentBytes)) {
+    if (!identity || identity.byteLength !== contentBytes.length || identity.sha256 !== this.port.hash(contentBytes)) {
       throw new LibraryError("SOURCE_IDENTITY_MISMATCH");
     }
     return { code, databaseBytes, contentBytes,
-      databaseSha256: sha256(databaseBytes), contentSha256: identity.sha256 };
+      databaseSha256: this.port.hash(databaseBytes), contentSha256: identity.sha256 };
   }
 
   async bootstrapFromLocalPackage(sourceRoot: string): Promise<string> {
@@ -290,8 +230,8 @@ export class BibleLibrary {
       await this.reconcileLocked();
       const source = await this.loadPackage(sourceRoot);
       if (bootstrap && source.code !== "CUVS") throw new LibraryError("BOOTSTRAP_REQUIRES_CUVS");
-      const previous = await optionalBytes(join(this.root, DATABASE));
-      const db = previous ? await openDatabase(this.root) : await createLibrary(source);
+      const previous = await this.port.optionalBytes(this.port.join(this.root, DATABASE));
+      const db = previous ? await openDatabase(this.root, this.port) : await createLibrary(source, () => this.port.initializeSqlJs());
       if (!db) throw new LibraryError("DATABASE_INTEGRITY_FAILURE");
       let candidate: Uint8Array;
       try {
@@ -303,21 +243,19 @@ export class BibleLibrary {
               installed.database.sha256 !== source.databaseSha256) throw new LibraryError("INSTALLED_WORK_CONFLICT");
           return "ALREADY_INSTALLED";
         }
-        installWork(db, source);
+        installWork(db, source, undefined, (bytes) => this.port.hash(bytes));
         candidate = db.export();
       } finally { db.close(); }
       await this.validateCandidate(candidate);
       const id = operationId;
-      const staging = join(this.root, "staging", id);
-      await mkdir(staging);
-      const stagedSource = join(staging, source.code);
-      await mkdir(stagedSource);
-      const text = join(stagedSource, `${source.code}.txt`);
-      const file = await open(text, "wx");
-      try { await file.writeFile(source.contentBytes); await file.sync(); }
-      finally { await file.close(); }
-      const copied = await readFile(text);
-      if (copied.length !== source.contentBytes.length || sha256(copied) !== source.contentSha256) {
+      const staging = this.port.join(this.root, "staging", id);
+      await this.port.mkdir(staging);
+      const stagedSource = this.port.join(staging, source.code);
+      await this.port.mkdir(stagedSource);
+      const text = this.port.join(stagedSource, `${source.code}.txt`);
+      await this.port.writeExclusiveSynced(text, source.contentBytes);
+      const copied = await this.port.read(text);
+      if (copied.length !== source.contentBytes.length || this.port.hash(copied) !== source.contentSha256) {
         throw new LibraryError("SOURCE_IDENTITY_MISMATCH");
       }
       journal = { format: "BRMBibleLibraryOperation", version: 1, operationId: id,
@@ -327,18 +265,18 @@ export class BibleLibrary {
           database: { byteLength: source.databaseBytes.length, sha256: source.databaseSha256 },
         },
         scripturePath: `sources/${source.code}/${source.code}.txt`, phase: "STAGED" };
-      await journalWrite(this.root, journal);
+      await journalWrite(this.root, journal, this.port);
       this.checkpoint?.(journal.phase, journal.kind);
-      await rename(stagedSource, join(this.root, "sources", source.code));
+      await this.port.move(stagedSource, this.port.join(this.root, "sources", source.code));
       journal.phase = "SOURCE_PUBLISHED";
-      await journalWrite(this.root, journal);
+      await journalWrite(this.root, journal, this.port);
       this.checkpoint?.(journal.phase, journal.kind);
-      await atomicBytes(join(this.root, DATABASE), candidate, previous);
+      await this.port.atomicBytes(this.port.join(this.root, DATABASE), candidate, previous);
       journal.phase = "DATABASE_COMMITTED";
-      await journalWrite(this.root, journal);
+      await journalWrite(this.root, journal, this.port);
       this.checkpoint?.(journal.phase, journal.kind);
-      const reopened = await openDatabase(this.root);
-      try { await checkedEntries(this.root, reopened); }
+      const reopened = await openDatabase(this.root, this.port);
+      try { await checkedEntries(this.root, reopened, this.port); }
       finally { reopened?.close(); }
       await this.reconcileLocked();
       return "INSTALLED";
@@ -356,8 +294,8 @@ export class BibleLibrary {
     let interrupted = false;
     try {
       await this.reconcileLocked();
-      const previous = await optionalBytes(join(this.root, DATABASE));
-      const db = await openDatabase(this.root);
+      const previous = await this.port.optionalBytes(this.port.join(this.root, DATABASE));
+      const db = await openDatabase(this.root, this.port);
       if (!db || !previous) throw new LibraryError("WORK_NOT_INSTALLED");
       let candidate: Uint8Array;
       let entry: InstalledWork;
@@ -370,27 +308,27 @@ export class BibleLibrary {
       } finally { db.close(); }
       await this.validateCandidate(candidate);
       const id = operationId;
-      await mkdir(join(this.root, "staging", id));
+      await this.port.mkdir(this.port.join(this.root, "staging", id));
       journal = { format: "BRMBibleLibraryOperation", version: 1, operationId: id,
         kind: "remove", workCode: code,
         sourceIdentity: { source: entry.source, database: entry.database },
         scripturePath: entry.scripturePath, phase: "STAGED" };
-      await journalWrite(this.root, journal);
+      await journalWrite(this.root, journal, this.port);
       this.checkpoint?.(journal.phase, journal.kind);
-      await atomicBytes(join(this.root, DATABASE), candidate, previous);
+      await this.port.atomicBytes(this.port.join(this.root, DATABASE), candidate, previous);
       journal.phase = "DATABASE_COMMITTED";
-      await journalWrite(this.root, journal);
+      await journalWrite(this.root, journal, this.port);
       this.checkpoint?.(journal.phase, journal.kind);
-      const reopened = await openDatabase(this.root);
-      try { await checkedEntries(this.root, reopened); }
+      const reopened = await openDatabase(this.root, this.port);
+      try { await checkedEntries(this.root, reopened, this.port); }
       finally { reopened?.close(); }
       try {
-        await rename(join(this.root, "sources", code), join(this.root, "trash", `${code}-${id}`));
+        await this.port.move(this.port.join(this.root, "sources", code), this.port.join(this.root, "trash", `${code}-${id}`));
       } catch {
         throw new LibraryError("SOURCE_CLEANUP_PENDING");
       }
       await this.reconcileLocked();
-      await rm(join(this.root, "trash", `${code}-${id}`), { recursive: true });
+      await this.port.remove(this.port.join(this.root, "trash", `${code}-${id}`), true);
       return "REMOVED";
     } catch (error) {
       interrupted = error instanceof SimulatedInterruption;
@@ -401,7 +339,7 @@ export class BibleLibrary {
   }
 
   private async validateCandidate(bytes: Uint8Array): Promise<void> {
-    const sql = await initializeNodeSqlJs();
+    const sql = await this.port.initializeSqlJs();
     const db = new sql.Database(bytes);
     try { validateOwnership(db); }
     finally { db.close(); }
