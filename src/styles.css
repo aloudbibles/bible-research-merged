@@ -107,6 +107,34 @@ button:disabled {
   opacity: 0.55;
 }
 
+.bible-version-manager {
+  width: min(580px, calc(100vw - 32px));
+  max-height: min(80vh, 700px);
+  overflow: auto;
+  border: 1px solid #dbe1e8;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 24px #17203324;
+}
+
+.bible-version-manager::backdrop {
+  background: #17203388;
+}
+
+.bible-version-manager li {
+  margin-bottom: 12px;
+}
+
+.bible-version-manager button {
+  margin-top: 8px;
+}
+
+.bible-version-manager :focus-visible,
+.toolbar-versions > button:focus-visible {
+  outline: 3px solid #464feb;
+  outline-offset: 2px;
+}
+
 .comparison-history-controls {
   display: flex;
   position: relative;

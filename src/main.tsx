@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.js";
 import { RepositoryStartup } from "./components/RepositoryStartup.js";
@@ -32,6 +32,7 @@ import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
 import { EvidenceWorkbench } from "./components/EvidenceWorkbench.js";
 import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayModel.js";
 import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
+import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
@@ -54,6 +55,10 @@ function BrowserApplication() {
   }, []);
   const [runtime, setRuntime] = useState<BrowserBibleRepositoryRuntime | null>(
     null,
+  );
+  const bibleLibraryManagement = useMemo(
+    () => runtime ? createUnavailableBibleLibraryManagement(runtime.repository) : null,
+    [runtime],
   );
   const [opening, setOpening] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -238,6 +243,7 @@ function BrowserApplication() {
         evidenceCapability={evidenceService}
         fingerprintOverlayPreview={overlayPreview}
         fingerprintCapability={fingerprintRuntime.capability}
+        bibleLibraryManagement={bibleLibraryManagement ?? undefined}
       />
       </>
     );

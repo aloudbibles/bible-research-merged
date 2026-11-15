@@ -1,5 +1,19 @@
 # Bible Research Workbench
 
+## Bible Version Manager D2-A1
+
+The toolbar's Manage Bible Versions dialog lists installed Scripture Works;
+Left/Right Work selectors remain selection-only. The Application management
+capability models inspect, verify, opaque local-package selection, install,
+remove, refresh and read-runtime reopen, including distinct lifecycle outcomes.
+Fake capability tests exercise mutations and deterministic pane fallback;
+production uses read-only inspection with explicit transport-unavailable status
+and disabled mutation controls. No approved browser-to-Node mutation transport
+exists, and browser production must not import `scripts/bible` or Node mutation
+APIs. This slice does not implement remote catalog/download, Fingerprint
+installation, or History/Research mutation. The supplied D2-A specification
+is `docs/architecture/BRM-BIBLE-VERSION-MANAGER-D2A-SPEC-V1.docx`.
+
 ## Node Bible library sql.js initialization
 
 The Node-only Bible library lifecycle uses `scripts/bible/initializeNodeSqlJs.ts`

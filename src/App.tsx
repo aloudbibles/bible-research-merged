@@ -34,6 +34,8 @@ import {
   type PaneSide,
 } from "./components/candidateChapterPanelModel.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
+import { BibleVersionManager } from "./components/BibleVersionManager.js";
+import type { BibleLibraryManagementCapability } from "./application/bible-library/bibleLibraryManagement.js";
 import { FingerprintOverlayPanel } from "./components/FingerprintOverlayPanel.js";
 import {
   PassageFingerprintPanel,
@@ -413,13 +415,14 @@ function Passage({
 }
 
 export default function App({
-  repository,
+  repository: initialRepository,
   historyPersistence,
   researchService,
   historyRead,
   evidenceCapability,
   fingerprintOverlayPreview,
   fingerprintCapability,
+  bibleLibraryManagement,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
@@ -428,7 +431,9 @@ export default function App({
   readonly evidenceCapability?: EvidenceWorkbenchCapability;
   readonly fingerprintOverlayPreview?: FingerprintOverlayPreview;
   readonly fingerprintCapability?: PassageFingerprintCapability;
+  readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
 }) {
+  const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
   const analysisControl = useRef<HTMLInputElement>(null);
@@ -517,6 +522,12 @@ export default function App({
   const pendingCapture = useRef<{
     readonly version: number;
     readonly cause: HistoryCause;
+  } | null>(null);
+  const libraryRefresh = useRef<{
+    readonly left: PaneState;
+    readonly right: PaneState;
+    readonly works: readonly BibleWork[];
+    readonly changedSide: PaneSide | null;
   } | null>(null);
 
   const loadHistory = useCallback(async () => {
@@ -636,6 +647,7 @@ export default function App({
       location: LocatedChapter,
       requestedVerseNumber: number | null,
       books?: readonly Book[],
+      sourceRepository: BibleRepository = repository,
     ) => {
       const requestVersion = ++requestVersions.current[side];
       resolutionVersions.current[side] += 1;
@@ -662,7 +674,7 @@ export default function App({
         requestVersions.current[side] === requestVersion;
 
       try {
-        const work = await repository.getWork(workCode);
+        const work = await sourceRepository.getWork(workCode);
         if (!isCurrent()) return;
         if (!work) {
           setPane(side, (pane) => ({
@@ -674,22 +686,22 @@ export default function App({
           return;
         }
 
-        const loadedBooks = books ?? (await repository.getBooks(workCode));
+        const loadedBooks = books ?? (await sourceRepository.getBooks(workCode));
         if (!isCurrent()) return;
         const [chapter, verses, resolution] = await Promise.all([
-          repository.getChapter(
+          sourceRepository.getChapter(
             workCode,
             location.bookNumber,
             location.chapterNumber,
           ),
-          repository.getVerses(
+          sourceRepository.getVerses(
             workCode,
             location.bookNumber,
             location.chapterNumber,
           ),
           requestedVerseNumber === null
             ? Promise.resolve(null)
-            : repository.resolveVerse({
+            : sourceRepository.resolveVerse({
                 workCode,
                 absoluteChapterNumber: location.absoluteChapterNumber,
                 requestedVerseNumber,
@@ -1291,6 +1303,45 @@ export default function App({
     }
   };
 
+  const refreshAfterLibraryMutation = async (
+    code: "INSTALLED" | "REMOVED",
+    removedWorkCode?: string,
+  ) => {
+    if (!bibleLibraryManagement) throw new Error("Bible library management is unavailable.");
+    const freshRepository = await bibleLibraryManagement.reopenRuntime();
+    const installed = (await freshRepository.getWorks()).filter(
+      (work) => work.compatibility === "66/1189",
+    );
+    if (!installed.length) throw new Error("The refreshed Bible library has no compatible Work.");
+    const removedLeft = code === "REMOVED" && leftPane.workCode === removedWorkCode;
+    const removedRight = code === "REMOVED" && rightPane.workCode === removedWorkCode;
+    replayVersion.current += 1;
+    transitionVersion.current += 1;
+    pendingCapture.current = null;
+    libraryRefresh.current = {
+      left: leftPane, right: rightPane, works: installed,
+      changedSide: removedLeft ? "left" : removedRight ? "right" : null,
+    };
+    setRepository(freshRepository);
+    setWorks(installed);
+  };
+
+  useEffect(() => {
+    const plan = libraryRefresh.current;
+    if (!plan) return;
+    libraryRefresh.current = null;
+    if (plan.changedSide) {
+      beginUserTransition({ type: "work-change", side: plan.changedSide });
+    }
+    const nextCode = (pane: PaneState) =>
+      plan.works.some((work) => work.code === pane.workCode)
+        ? pane.workCode! : plan.works[0].code;
+    void loadPane("left", nextCode(plan.left), plan.left.location,
+      plan.left.requestedVerseNumber);
+    void loadPane("right", nextCode(plan.right), plan.right.location,
+      plan.right.requestedVerseNumber);
+  }, [repository, loadPane]);
+
   const selectVerse = (side: PaneSide, verseNumber: number) => {
     const pane = side === "left" ? leftPane : rightPane;
     if (
@@ -1758,6 +1809,12 @@ export default function App({
                 </select>
               </label>
             ))}
+            {bibleLibraryManagement && <BibleVersionManager
+              capability={bibleLibraryManagement}
+              leftWorkCode={leftPane.workCode}
+              rightWorkCode={rightPane.workCode}
+              onMutation={refreshAfterLibraryMutation}
+            />}
           </div>
           <div className="toolbar-group toolbar-presentation" role="group" aria-label="Reading presentation">
             <label><input type="checkbox" checked={structureEnabled}

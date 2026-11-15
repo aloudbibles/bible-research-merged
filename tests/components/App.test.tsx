@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
   fireEvent,
@@ -10,6 +10,7 @@ import {
   within,
 } from "@testing-library/react";
 import App from "../../src/App.js";
+import type { BibleLibraryManagementCapability } from "../../src/application/bible-library/bibleLibraryManagement.js";
 import type { PassageFingerprintCapability } from "../../src/components/PassageFingerprintPanel.js";
 import type { PassageFingerprintReadModel } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
 import { passageFingerprintModel } from "./passageFingerprintFixture.js";
@@ -317,6 +318,7 @@ function renderApp(
   historyPersistence: HistoryPersistencePort = NO_HISTORY,
   researchService = new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
   fingerprintCapability?: PassageFingerprintCapability,
+  bibleLibraryManagement?: BibleLibraryManagementCapability,
 ) {
   return render(
     <App
@@ -324,6 +326,7 @@ function renderApp(
       historyPersistence={historyPersistence}
       researchService={researchService}
       fingerprintCapability={fingerprintCapability}
+      bibleLibraryManagement={bibleLibraryManagement}
     />,
   );
 }
@@ -380,6 +383,160 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
 }
 
 afterEach(() => cleanup());
+
+describe("Bible library management integration", () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+  });
+  function manager(initial: readonly BibleWork[] = WORKS) {
+    let installed = initial;
+    const inspect = vi.fn(async () => ({ status: "healthy" as const, works: installed }));
+    const reopenRuntime = vi.fn(async () => new SyntheticBibleRepository({ works: installed }));
+    const management: BibleLibraryManagementCapability = {
+      mutationAvailable: true,
+      inspect,
+      verify: inspect,
+      refresh: inspect,
+      selectLocalPackage: async () => ({ token: "package-token", label: "Local package" }),
+      installLocalPackage: async () => {
+        installed = WORKS;
+        return { code: "INSTALLED" };
+      },
+      removeWork: async (code) => {
+        installed = installed.filter((work) => work.code !== code);
+        return { code: "REMOVED" };
+      },
+      reopenRuntime,
+    };
+    return { management, reopenRuntime };
+  }
+
+  it("opens/closes without History or Research writes and leaves pane selection intact", async () => {
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
+    const { management } = manager();
+    renderApp(new SyntheticBibleRepository(), history,
+      new ResearchService(researchPersistence, () => crypto.randomUUID()),
+      undefined, management);
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.save).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    expect(await screen.findByText("Library status: healthy")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close version manager" }));
+    expect(history.save).toHaveBeenCalledOnce();
+    expect(researchPersistence.save).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("ONE");
+    expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("ONE");
+  });
+
+  it("installs without selecting the new Work or writing History", async () => {
+    const { management, reopenRuntime } = manager(WORKS.slice(0, 1));
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    renderApp(new SyntheticBibleRepository({ works: WORKS.slice(0, 1) }),
+      history, undefined, undefined, management);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    await screen.findByText("Library status: healthy");
+    fireEvent.click(screen.getByRole("button", { name: "Install local package" }));
+    await waitFor(() => expect(reopenRuntime).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("ONE"));
+    expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("ONE");
+    expect(history.save).toHaveBeenCalledOnce();
+  });
+
+  it("removes an unused Work without changing either pane or creating History", async () => {
+    const { management } = manager();
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    renderApp(new SyntheticBibleRepository(), history, undefined, undefined, management);
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.save).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    await screen.findByText("Library status: healthy");
+    fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
+    await waitFor(() => expect(screen.getByText("Bible version removed from the installed library.")).toBeInTheDocument());
+    expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("ONE");
+    expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("ONE");
+    expect(history.save).toHaveBeenCalledOnce();
+  });
+
+  it("removes a selected Work with fresh-runtime fallback, unchanged historical entry, and no Verse clamp", async () => {
+    const { management, reopenRuntime } = manager();
+    const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+    renderApp(new SyntheticBibleRepository(), history, undefined, undefined, management);
+    await waitForInitialVerses();
+    fireEvent.change(screen.getByRole("combobox", { name: "left Work" }), { target: { value: "TWO" } });
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("TWO"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Verse 3: TWO John 1:3 actual text/ }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "left Absolute chapter" }), { target: { value: "190" } });
+    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "left Absolute chapter" })).toHaveValue(190));
+    await screen.findByText("Verse 3 is unavailable in this Chapter.");
+    await waitFor(() => expect(history.saved.length).toBeGreaterThanOrEqual(3));
+    const before = history.saved.at(-1)!.entries.map((entry) => entry.left.workCode);
+    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    await screen.findByText("Library status: healthy");
+    fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
+    await waitFor(() => expect(reopenRuntime).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("ONE"));
+    expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("ONE");
+    expect(screen.getByRole("spinbutton", { name: "left Absolute chapter" })).toHaveValue(190);
+    expect(screen.getByText("Verse 3 is unavailable in this Chapter.")).toBeInTheDocument();
+    await waitFor(() => expect(history.saved.at(-1)?.entries.at(-1)?.left.workCode).toBe("ONE"));
+    expect(history.saved.at(-1)!.entries.length).toBeGreaterThan(before.length);
+    expect(history.saved.at(-1)!.entries.slice(0, before.length).map((entry) => entry.left.workCode)).toEqual(before);
+    fireEvent.click(screen.getByRole("button", { name: "Close version manager" }));
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    const oldEntry = within(screen.getByRole("group", { name: "Comparison history entries" }))
+      .getAllByRole("button", { name: /^History entry/ })
+      .find((button) => button.textContent?.includes("TWO 190"));
+    expect(oldEntry).toBeDefined();
+    fireEvent.click(oldEntry!);
+    await waitFor(() => expect(within(screen.getByLabelText("left Scripture passage"))
+      .getByText("This Work is unavailable.")).toBeInTheDocument());
+  });
+
+  it.each(["right", "both"] as const)(
+    "falls back only the affected panes when removing a Work selected in %s", async (selection) => {
+      const { management } = manager();
+      renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, undefined, management);
+      await waitForInitialVerses();
+      if (selection === "both") {
+        fireEvent.change(screen.getByRole("combobox", { name: "left Work" }), { target: { value: "TWO" } });
+      }
+      fireEvent.change(screen.getByRole("combobox", { name: "right Work" }), { target: { value: "TWO" } });
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("TWO"));
+      fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+      await screen.findByText("Library status: healthy");
+      fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
+      fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
+      await waitFor(() => expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("ONE"));
+      expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("ONE");
+    },
+  );
+
+  it("rejects a late read from the disposed runtime after removal refresh", async () => {
+    const lateRead = deferred<readonly Verse[]>();
+    let hold = false;
+    const old = new SyntheticBibleRepository({
+      beforeVerseRead: (chapter) => hold && chapter === 190 ? lateRead.promise : null,
+    });
+    const { management } = manager();
+    renderApp(old, NO_HISTORY, undefined, undefined, management);
+    await waitForInitialVerses();
+    hold = true;
+    fireEvent.change(screen.getByRole("spinbutton", { name: "left Absolute chapter" }), { target: { value: "190" } });
+    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "left Absolute chapter" })).toHaveValue(190));
+    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    await screen.findByText("Library status: healthy");
+    fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Verse 1: ONE Joshua 3:1 actual text/ })).toBeInTheDocument());
+    lateRead.resolve(makeVerses("ONE", 190, [99]));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Verse 99:/ })).not.toBeInTheDocument());
+  });
+});
 
 describe("per-physical-pane Passage Fingerprint integration", () => {
   it("places independent Works, shared presentation and exclusive Base in the desktop toolbar", async () => {

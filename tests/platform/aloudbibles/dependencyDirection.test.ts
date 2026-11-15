@@ -19,6 +19,20 @@ async function listTypeScriptFiles(directory: string): Promise<string[]> {
 }
 
 describe("Core dependency direction", () => {
+  it("keeps the Node Bible lifecycle and Node mutation APIs out of browser production code", async () => {
+    const files = await listTypeScriptFiles(resolve(process.cwd(), "src"));
+    const violations: string[] = [];
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      for (const match of source.matchAll(/(?:from\s*|import\s*(?:\(\s*)?)["']([^"']+)["']/gm)) {
+        if (/(?:^|\/)scripts\/bible(?:\/|$)|^node:(?:fs|path|child_process|module|crypto)(?:\/|$)/.test(match[1])) {
+          violations.push(`${relative(process.cwd(), file)} -> ${match[1]}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
   it("keeps Comparison History application orchestration independent of UI and Platform", async () => {
     const applicationDirectory = resolve(
       process.cwd(),
