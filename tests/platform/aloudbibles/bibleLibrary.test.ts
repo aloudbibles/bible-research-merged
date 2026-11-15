@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { execFile } from "node:child_process";
 import { BibleLibrary, SimulatedInterruption } from "../../../scripts/bible/bibleLibrary.js";
 import { sha256 } from "../../../scripts/bible/mergedLibrary.js";
 import { packages } from "./mergedLibraryPilot.test.js";
 
 const cleanup: Array<() => Promise<void>> = [];
+const run = promisify(execFile);
 afterEach(async () => { while (cleanup.length) await cleanup.pop()!(); });
 
 async function setup() {
@@ -42,6 +46,20 @@ async function fingerprint(root: string) {
 }
 
 describe("durable Bible library lifecycle", () => {
+  it("verifies and reconciles persisted SQLite in a fresh process outside the repository", async () => {
+    const { root, sources } = await setup();
+    await new BibleLibrary(root).installFromLocalPackage(sources[0]);
+    const before = await fingerprint(root);
+    const repositoryRoot = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+    const viteNode = join(repositoryRoot, "node_modules", "vite-node", "vite-node.mjs");
+    const probe = fileURLToPath(new URL("./fixtures/verifyFreshLibrary.ts", import.meta.url));
+    const { stdout } = await run(process.execPath, [
+      viteNode, "--root", repositoryRoot, "--script", probe, root,
+    ], { cwd: repositoryRoot });
+    expect(stdout).toContain("FRESH_LIBRARY_PROCESS_PASS");
+    expect(await fingerprint(root)).toEqual(before);
+  }, 20_000);
+
   it("installs, verifies without rewriting, removes and reinstalls", async () => {
     const { root, sources } = await setup();
     const library = new BibleLibrary(root);

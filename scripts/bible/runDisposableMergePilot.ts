@@ -2,7 +2,6 @@ import { deepStrictEqual, notDeepStrictEqual, strictEqual } from "node:assert";
 import { mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Database } from "sql.js";
 import { AloudBiblesReader } from "../../src/core/legacy/AloudBiblesReader.js";
 import { DefaultLegacyContentVerifier } from "../../src/core/legacy/LegacyContentVerifier.js";
@@ -10,7 +9,7 @@ import { AloudBiblesRepository } from "../../src/platform/aloudbibles/AloudBible
 import { SqliteAloudBiblesRepositorySource } from "../../src/platform/aloudbibles/SqliteAloudBiblesRepositorySource.js";
 import { TextDecoderLegacyTextDecoder } from "../../src/platform/encoding/TextDecoderLegacyTextDecoder.js";
 import { WebCryptoSha256Provider } from "../../src/platform/crypto/WebCryptoSha256Provider.js";
-import { initializeSqlJs } from "../../src/platform/sqlite/initializeSqlJs.js";
+import { initializeNodeSqlJs } from "./initializeNodeSqlJs.js";
 import type { RawByteFileReader } from "../../src/platform/files/RawByteFileReader.js";
 import {
   createLibrary, installWork, manifest, offsets, publishFile, removeWork,
@@ -119,7 +118,7 @@ function legacyManifest(entries: readonly InstalledWork[]): Uint8Array {
 
 export async function verifyRepository(root: string, entries: readonly InstalledWork[], expectedCodes: readonly Code[]) {
   const bytes = await readFile(join(root, "bibles.sqlite"));
-  const sql = await initializeSqlJs();
+  const sql = await initializeNodeSqlJs();
   const db = new sql.Database(bytes);
   try {
     validateOwnership(db);
@@ -217,9 +216,7 @@ async function stage(root: string, source: SourcePackage): Promise<void> {
 }
 
 export async function runPilot(reportPath: string): Promise<void> {
-  await initializeSqlJs(new Uint8Array(await readFile(
-    fileURLToPath(new URL("../../node_modules/sql.js/dist/sql-wasm.wasm", import.meta.url)),
-  )));
+  await initializeNodeSqlJs();
   const before = await sourceSnapshot();
   const assetPath = resolve("assets", "fingerprint", "cuvs", "brm-fingerprint-cuvs.sqlite");
   const assetEntries = (await readdir(resolve("assets", "fingerprint", "cuvs"))).sort();
@@ -279,7 +276,7 @@ export async function runPilot(reportPath: string): Promise<void> {
       if (!(error instanceof Error) || error.message !== "Unsafe or misbound scripturePath.") throw error;
     }
     notes.push("Cross-source misbinding: rejected; present-empty CUVS Deut.13:13 available; CUVS Ps.116:19 unavailable, KJV available.");
-    const sql = await initializeSqlJs();
+    const sql = await initializeNodeSqlJs();
     database = new sql.Database(await readFile(join(root, "bibles.sqlite")));
     const maxBefore = offsets(database);
     removeWork(database, "KJV");

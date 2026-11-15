@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { rename, writeFile } from "node:fs/promises";
 import { basename, isAbsolute, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Database, SqlValue } from "sql.js";
-import { initializeSqlJs } from "../../src/platform/sqlite/initializeSqlJs.js";
+import { initializeNodeSqlJs } from "./initializeNodeSqlJs.js";
 import {
   installedLibraryEntries, libraryManifest, validateLibraryOwnership,
   type InstalledLibraryWork,
@@ -85,9 +84,7 @@ function tableSchema(db: Database, table: string): string {
 }
 
 export async function createLibrary(source: SourcePackage): Promise<Database> {
-  const sql = await initializeSqlJs(new Uint8Array(await readFile(
-    fileURLToPath(new URL("../../node_modules/sql.js/dist/sql-wasm.wasm", import.meta.url)),
-  )));
+  const sql = await initializeNodeSqlJs();
   const legacy = new sql.Database(source.databaseBytes);
   const target = new sql.Database();
   try {

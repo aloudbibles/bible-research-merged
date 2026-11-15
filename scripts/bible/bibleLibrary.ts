@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
 import type { Database } from "sql.js";
 import { parseLegacyContentManifest } from "../../src/platform/aloudbibles/LegacyContentManifestParser.js";
-import { initializeSqlJs } from "../../src/platform/sqlite/initializeSqlJs.js";
+import { initializeNodeSqlJs } from "./initializeNodeSqlJs.js";
 import {
   createLibrary, installWork, installedEntries, manifest, removeWork,
   resolveScripturePath, sha256, validateOwnership,
@@ -88,7 +88,7 @@ async function openDatabase(root: string): Promise<Database | null> {
   const bytes = await optionalBytes(join(root, DATABASE));
   if (!bytes) return null;
   try {
-    const sql = await initializeSqlJs();
+    const sql = await initializeNodeSqlJs();
     const db = new sql.Database(bytes);
     try { validateOwnership(db); return db; }
     catch (error) { db.close(); throw error; }
@@ -401,7 +401,7 @@ export class BibleLibrary {
   }
 
   private async validateCandidate(bytes: Uint8Array): Promise<void> {
-    const sql = await initializeSqlJs();
+    const sql = await initializeNodeSqlJs();
     const db = new sql.Database(bytes);
     try { validateOwnership(db); }
     finally { db.close(); }
