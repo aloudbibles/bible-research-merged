@@ -402,6 +402,9 @@ export function assessGateOutcome(
   const realFirstAtLeastTwo = packets.filter((packet) => packet.realPairRank === 1).length >= 2;
   const noRealLast = packets.every((packet) => !packet.realPairRanksLast);
   const positiveMarginsAtLeastTwo = packets.filter((packet) => packet.realPairMargin > 0).length >= 2;
+  const conditionalPairwisePattern = packets.filter((packet) => packet.pairwiseWinStatus === "WIN").length === 1 &&
+    packets.filter((packet) => packet.pairwiseWinStatus === "TIE").length === 2 &&
+    packets.every((packet) => packet.pairwiseWinStatus !== "LOSS");
   const primaryAtLeastTwo = packets.filter((packet) => packet.realPrimaryQualifyingCount > 0).length >= 2;
   const winsUsePrimary = packets.filter((packet) => packet.pairwiseWinStatus === "WIN")
     .every((packet) => packet.realPrimaryQualifyingCount > 0);
@@ -454,12 +457,13 @@ export function assessGateOutcome(
   if (Object.values(checks).every(Boolean)) return Object.freeze({
     outcome: "PASS", checks, reviewRequiredReasons: Object.freeze([]),
   });
-  const oneShortOfRankRule = packets.filter((packet) => packet.realPairRank === 1).length === 1 &&
-    noRealLast && positiveMarginsAtLeastTwo && primaryAtLeastTwo && winsUsePrimary &&
-    decoysPlausible && unresolvedAvailableAndPreserved;
-  if (oneShortOfRankRule) return Object.freeze({
+  const conditionalPass = conditionalPairwisePattern && noRealLast && primaryAtLeastTwo &&
+    winsUsePrimary && decoysPlausible && unresolvedAvailableAndPreserved;
+  if (conditionalPass) return Object.freeze({
     outcome: "CONDITIONAL_PASS", checks,
-    reviewRequiredReasons: Object.freeze(["Exactly one of three real pairs ranks first; the other explicit PASS checks hold."]),
+    reviewRequiredReasons: Object.freeze([
+      "Exactly one real pair is a WIN and the other two are TIEs; all remaining conditional checks hold.",
+    ]),
   });
   return Object.freeze({
     outcome: "REVIEW_REQUIRED",

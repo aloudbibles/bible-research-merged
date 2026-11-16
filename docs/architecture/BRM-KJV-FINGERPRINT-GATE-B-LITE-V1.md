@@ -60,13 +60,19 @@ Matching uses symmetric relative differences. Starting constraints are:
 
 Two explicit bounded relaxations raise the respective relative thresholds to
 35/40/40/35/50 percent, then 50/50/50/45/65 percent. Failure after level 2 is
-explicit. `DECOY_A` minimizes all-field structural distance. `DECOY_B` minimizes
-the same structural components with additional emphasis on the frozen
-anchor-specific supported density fields. Candidate identity is never a
-matching feature; no canonical distance, Chapter-number arithmetic, Scripture
-text, vocabulary, title, embedding, or LLM is used. A stable SHA-256 tie key
-makes equal-score selection deterministic. A different seed preserves the
-selected coordinates but can change opaque ID assignment and candidate order.
+explicit. Both decoys must satisfy these hard constraints against the Real
+Target profile, which is the candidate-difficulty baseline. `DECOY_A` selects
+the eligible candidate with minimum Real Target structural distance.
+`DECOY_B` first uses the same Real Target hard constraints, then minimizes the
+sum of its difficulty distance from the Real Target and its separate
+anchor-confound distance. The latter is the mean absolute density difference
+on the packet's frozen emphasis fields, measured against the Anchor profile.
+The selection artifact identifies both references, each distance, the combined
+score, and the relaxation level. Candidate identity is never a matching
+feature; no canonical distance, Chapter-number arithmetic, Scripture text,
+vocabulary, title, embedding, or LLM is used. A stable SHA-256 tie key makes
+equal-score selection deterministic. A different seed preserves the selected
+coordinates but can change opaque ID assignment and candidate order.
 
 Decoys are controls, not proven unrelated Chapters. Their selection does not
 establish relationship probability.
@@ -161,12 +167,18 @@ all boundary attestations true, and valid frozen inputs.
 `CONDITIONAL_PASS` is limited to exactly one real first-place rank when every
 other explicit PASS condition holds. `FAIL_UNDERDETECTION` means fewer than
 two real pairs have mechanically qualifying primary findings.
-`FAIL_TRIVIAL_DECOYS` means a decoy has no non-rejected resolved finding.
+`FAIL_TRIVIAL_DECOYS` means a decoy has no non-rejected resolved finding;
+such content is non-trivial analyzable content, not evidence of a plausible
+relationship.
 `FAIL_NO_DISCRIMINATION` means all three real-vs-best-decoy margins are exactly
-zero. A declared failed boundary attestation yields `FAIL_RUBRIC_LEAKAGE`.
-Other outcomes not determined by the available mechanical evidence, including
-overgeneration, yield `REVIEW_REQUIRED` with exact reasons rather than an
-invented failure rule. `INVALID` represents an incomplete unblinded set.
+zero. `CONDITIONAL_PASS` requires exactly one real pairwise `WIN`, two `TIE`s,
+zero `LOSS`es, no real pair ranked last, mechanically qualifying primary
+findings in at least two real pairs, and all other non-conflicting PASS checks
+to hold; tied first-place ranks are not counted as outright wins. A declared
+failed boundary attestation yields `FAIL_RUBRIC_LEAKAGE`. Other outcomes not
+determined by the available mechanical evidence, including overgeneration,
+yield `REVIEW_REQUIRED` with exact reasons rather than an invented failure
+rule. `INVALID` represents an incomplete unblinded set.
 
 ## Limitations
 

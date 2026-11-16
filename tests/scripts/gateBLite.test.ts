@@ -8,7 +8,7 @@ import { CANONICAL_BOOKS, TOTAL_CHAPTERS } from "../../src/core/scripture/standa
 import { bookChapterToAbsoluteChapter } from "../../src/core/scripture/chapterCoordinates";
 import { deterministicJson } from "../../src/core/fingerprint/import/deterministicJson";
 import {
-  DEFAULT_SEED, EXPERIMENT_ID, FORMAT_VERSION, PRIMARY_FAMILIES,
+  DEFAULT_SEED, EXPERIMENT_ID, FORMAT_VERSION, PRIMARY_FAMILIES, REAL_PAIRS,
 } from "../../scripts/fingerprint/gateBLite/contract";
 import { ASSESSMENT_COUNT_KEYS } from "../../scripts/fingerprint/gateBLite/types";
 import {
@@ -23,7 +23,7 @@ import {
 import { unblindFrozenPackets, unblindPacket } from "../../scripts/fingerprint/gateBLite/unblind";
 import type {
   AssessmentCounts, AssessmentFinding, AssessmentResponse, ChapterCoordinate, ChapterProfile,
-  NativeChapterFingerprint, PrivateMapping, ScoredResult,
+  NativeChapterFingerprint, PrivateMapping, ScoredResult, UnblindedPacketResult,
 } from "../../scripts/fingerprint/gateBLite/types";
 
 const createdAt = "2026-01-01T00:00:00.000Z";
@@ -125,6 +125,105 @@ function allSyntheticProfiles(): ChapterProfile[] {
     if (!absolute.valid) throw new Error("Synthetic canonical coordinate failed.");
     return syntheticProfile(book.osisId, chapter, absolute.value);
   }));
+}
+
+function profileAt(profiles: readonly ChapterProfile[], bookCode: string, chapter: number): ChapterProfile {
+  const profile = profiles.find((entry) => entry.bookCode === bookCode && entry.chapter === chapter);
+  if (!profile) throw new Error(`Missing synthetic profile ${bookCode}.${chapter}.`);
+  return profile;
+}
+
+function shapedProfile(
+  profile: ChapterProfile,
+  stepCount: number,
+  density = 1,
+): ChapterProfile {
+  return {
+    ...profile,
+    stepCount,
+    representedVerseCount: stepCount,
+    serializedFingerprintBytes: stepCount * 1200,
+    nonEmptyFieldCounts: Object.fromEntries(Object.keys(profile.nonEmptyFieldCounts).map((field) =>
+      [field, Math.round(stepCount * density)])),
+    representationDensity: Object.fromEntries(Object.keys(profile.representationDensity).map((field) =>
+      [field, density])),
+  };
+}
+
+function p1SelectionFixture(options: {
+  readonly anchorSteps: number;
+  readonly targetSteps: number;
+  readonly candidateSteps: readonly [number, number, number];
+  readonly anchorDensity?: number;
+  readonly targetDensity?: number;
+  readonly emphasizedCandidateDensity?: number;
+}): { readonly profiles: readonly ChapterProfile[]; readonly exclusions: ReturnType<typeof buildExclusionArtifact> } {
+  const initial = allSyntheticProfiles();
+  const initialExclusions = buildExclusionArtifact(initial);
+  const excludedIds = new Set(initialExclusions.excluded.map((entry) =>
+    `${entry.coordinate.bookCode}.${entry.coordinate.chapter}`));
+  const referenceIds = new Set<string>();
+  const pairCoordinates = [
+    { anchor: ["1Kgs", 4], real: ["Job", 12] },
+    { anchor: ["Prov", 11], real: ["Lev", 14] },
+    { anchor: ["Ezek", 12], real: ["2Thess", 2] },
+  ] as const;
+  for (const pair of pairCoordinates) {
+    referenceIds.add(`${pair.anchor[0]}.${pair.anchor[1]}`);
+    referenceIds.add(`${pair.real[0]}.${pair.real[1]}`);
+  }
+  const candidateProfiles = initial.filter((profile) =>
+    !excludedIds.has(`${profile.bookCode}.${profile.chapter}`) &&
+    !referenceIds.has(`${profile.bookCode}.${profile.chapter}`),
+  ).slice(0, 5);
+  if (candidateProfiles.length !== 5) throw new Error("Insufficient synthetic decoy coordinates.");
+  const candidates = candidateProfiles.map((profile) =>
+    `${profile.bookCode}.${profile.chapter}`);
+  const updated = new Map(initial.map((profile) => [
+    `${profile.bookCode}.${profile.chapter}`,
+    shapedProfile(profile, 1000, 0),
+  ]));
+  const setShape = (bookCode: string, chapter: number, steps: number, density = 1) => {
+    const id = `${bookCode}.${chapter}`;
+    const original = profileAt(initial, bookCode, chapter);
+    updated.set(id, shapedProfile(original, steps, density));
+  };
+  for (const pair of pairCoordinates.slice(1)) {
+    setShape(pair.anchor[0], pair.anchor[1], 100, 0);
+    setShape(pair.real[0], pair.real[1], 100, 0);
+  }
+  for (const id of candidates.slice(3)) {
+    const [bookCode, chapter] = id.split(".");
+    setShape(bookCode!, Number(chapter), 100, 0);
+  }
+  const anchorDensity = options.anchorDensity ?? 1;
+  const targetDensity = options.targetDensity ?? 1;
+  setShape("1Kgs", 4, options.anchorSteps, anchorDensity);
+  setShape("Job", 12, options.targetSteps, targetDensity);
+  for (const [index, steps] of options.candidateSteps.entries()) {
+    const [bookCode, chapter] = candidates[index]!.split(".");
+    const profile = shapedProfile(
+      profileAt(initial, bookCode!, Number(chapter)),
+      steps,
+      targetDensity,
+    );
+    const emphasizedDensity = options.emphasizedCandidateDensity;
+    if (index === 2 && emphasizedDensity !== undefined) {
+      const emphasized = new Set([
+        "actorObservation", "targetObservation", "actionObservation", "resultingStateObservation",
+      ]);
+      updated.set(`${bookCode}.${chapter}`, {
+        ...profile,
+        representationDensity: Object.fromEntries(Object.entries(profile.representationDensity).map(([field, value]) =>
+          [field, emphasized.has(field) ? emphasizedDensity : value])),
+      });
+    } else {
+      updated.set(`${bookCode}.${chapter}`, profile);
+    }
+  }
+  const profiles = initial.map((profile) =>
+    updated.get(`${profile.bookCode}.${profile.chapter}`)!);
+  return { profiles, exclusions: buildExclusionArtifact(profiles) };
 }
 
 function selectedSyntheticChapters(mapping: PrivateMapping): NativeChapterFingerprint[] {
@@ -251,12 +350,82 @@ describe("KJV Fingerprint Gate B-lite V1", () => {
     const state = setup();
     const repeated = selectDecoys(state.profiles, state.exclusions, DEFAULT_SEED);
     expect(repeated).toEqual({ selection: state.selection, privateMap: state.privateMap });
+    expect(bytes(repeated.selection)).toEqual(bytes(state.selection));
+    const repeatedPackets = buildBlindPackets(repeated.selection, repeated.privateMap, state.chapters);
+    expect(repeatedPackets.map(bytes)).toEqual(state.packets.map(bytes));
     for (const packet of state.selection.packets) {
       expect(packet.decoys).toHaveLength(2);
       expect(new Set(packet.decoys.map((entry) => `${entry.coordinate.bookCode}.${entry.coordinate.chapter}`)).size).toBe(2);
       expect(packet.decoys.every((entry) => entry.relaxationLevel >= 0 && entry.relaxationLevel <= 2)).toBe(true);
       expect(packet.decoys.every((entry) => entry.constraintsPassed.length === 5)).toBe(true);
+      expect(packet.decoys.every((entry) =>
+        entry.candidateDifficultyBaseline === "REAL_TARGET" &&
+        entry.anchorConfoundReference === "ANCHOR")).toBe(true);
     }
+  });
+
+  it("matches DECOY_A to the Real Target rather than the Anchor", () => {
+    const fixture = p1SelectionFixture({
+      anchorSteps: 10, targetSteps: 12, candidateSteps: [10, 12, 13],
+    });
+    const selection = selectDecoys(fixture.profiles, fixture.exclusions, DEFAULT_SEED).selection;
+    const decoyA = selection.packets.find((packet) => packet.packetId === "PACKET-P1")!.decoys[0];
+    expect(profileAt(fixture.profiles, decoyA.coordinate.bookCode, decoyA.coordinate.chapter).stepCount).toBe(12);
+    expect(decoyA.structuralDistanceComponents.stepCountAbsolute).toBe(0);
+    expect(decoyA.difficultyDistanceFromRealTarget).toBe(0);
+    expect(decoyA.anchorConfoundDistance).toBeNull();
+    expect(decoyA.finalSelectionScore).toBe(decoyA.difficultyDistanceFromRealTarget);
+    expect(selection.generationConfiguration.decoyAObjective)
+      .toBe("MINIMUM_REAL_TARGET_STRUCTURAL_DISTANCE");
+  });
+
+  it("requires DECOY_B to pass Real Target hard constraints before anchor emphasis", () => {
+    const fixture = p1SelectionFixture({
+      anchorSteps: 100, targetSteps: 12, candidateSteps: [100, 12, 13],
+    });
+    const selection = selectDecoys(fixture.profiles, fixture.exclusions, DEFAULT_SEED).selection;
+    const decoys = selection.packets.find((packet) => packet.packetId === "PACKET-P1")!.decoys;
+    expect(decoys.map((decoy) =>
+      profileAt(fixture.profiles, decoy.coordinate.bookCode, decoy.coordinate.chapter).stepCount,
+    )).toEqual(expect.arrayContaining([12, 13]));
+    expect(decoys.every((decoy) => decoy.constraintsPassed.length === 5)).toBe(true);
+    expect(selection.generationConfiguration.decoyBEligibility).toBe("REAL_TARGET_HARD_CONSTRAINTS");
+  });
+
+  it("records separate Real Target difficulty and Anchor-confound distances for DECOY_B", () => {
+    const fixture = p1SelectionFixture({
+      anchorSteps: 12,
+      targetSteps: 12,
+      candidateSteps: [12, 12, 12],
+      anchorDensity: 1,
+      targetDensity: 0.5,
+      emphasizedCandidateDensity: 0.75,
+    });
+    const selection = selectDecoys(fixture.profiles, fixture.exclusions, DEFAULT_SEED).selection;
+    const packet = selection.packets.find((entry) => entry.packetId === "PACKET-P1")!;
+    const decoyA = packet.decoys[0];
+    const decoyB = packet.decoys[1];
+    expect(decoyB.difficultyDistanceFromRealTarget).toBe(0.125);
+    if (decoyB.anchorConfoundDistance === null) throw new Error("DECOY_B must record its Anchor distance.");
+    expect(decoyB.anchorConfoundDistance).toBe(0.25);
+    const exactDifficultyAlternative = fixture.profiles.find((profile) =>
+      profile.stepCount === 12 &&
+      profile.bookCode !== "Job" &&
+      !(profile.bookCode === decoyA.coordinate.bookCode && profile.chapter === decoyA.coordinate.chapter) &&
+      Object.values(profile.representationDensity).every((value) => value === 0.5));
+    expect(exactDifficultyAlternative).toBeDefined();
+    expect(decoyB.finalSelectionScore).toBeLessThan(0.5);
+    expect(decoyB.finalSelectionScore).toBe(
+      decoyB.difficultyDistanceFromRealTarget + decoyB.anchorConfoundDistance,
+    );
+    expect(decoyB.candidateDifficultyBaseline).toBe("REAL_TARGET");
+    expect(decoyB.anchorConfoundReference).toBe("ANCHOR");
+    expect(selection.generationConfiguration).toMatchObject({
+      decoyBEligibility: "REAL_TARGET_HARD_CONSTRAINTS",
+      decoyBObjective: "REAL_TARGET_DIFFICULTY_PLUS_ANCHOR_CONFOUND_EMPHASIS",
+      decoyBScoreFormula: "DIFFICULTY_DISTANCE_PLUS_ANCHOR_CONFOUND_DISTANCE",
+      noCanonicalDistance: true,
+    });
   });
 
   it("keeps selected coordinates stable across seeds while changing opaque IDs or candidate order", () => {
@@ -504,6 +673,36 @@ describe("KJV Fingerprint Gate B-lite V1", () => {
     expect(unblinded.packets).toHaveLength(3);
     expect(unblinded.packets.every((packet) => packet.pairwiseWinStatus === "WIN")).toBe(true);
     expect(unblinded.gateOutcome).toBe("PASS");
+    const conditionalPackets: UnblindedPacketResult[] = unblinded.packets.map((packet, index) => ({
+      ...packet,
+      pairwiseWinStatus: index === 0 ? "WIN" : "TIE",
+      realPairRank: 1,
+      realPairRanksLast: false,
+      realPairMargin: index === 0 ? 1 : 0,
+    }));
+    const conditional = assessGateOutcome(conditionalPackets, fixedArtifacts.map((entry) => entry.scored));
+    expect(conditional.outcome).toBe("CONDITIONAL_PASS");
+    expect(conditional.checks.atLeastTwoPositiveMargins).toBe(false);
+
+    const lossPackets: UnblindedPacketResult[] = conditionalPackets.map((packet, index) => ({
+      ...packet,
+      pairwiseWinStatus: index === 0 ? "WIN" : index === 1 ? "TIE" : "LOSS",
+      realPairRank: index === 2 ? 3 : 1,
+      realPairRanksLast: index === 2,
+      realPairMargin: index === 0 ? 1 : index === 2 ? -1 : 0,
+    }));
+    expect(assessGateOutcome(lossPackets, fixedArtifacts.map((entry) => entry.scored)).outcome)
+      .toBe("REVIEW_REQUIRED");
+
+    const twoWinPackets: UnblindedPacketResult[] = unblinded.packets.map((packet, index) => ({
+      ...packet,
+      pairwiseWinStatus: index < 2 ? "WIN" : "TIE",
+      realPairRank: 1,
+      realPairRanksLast: false,
+      realPairMargin: index < 2 ? 1 : 0,
+    }));
+    const twoWins = assessGateOutcome(twoWinPackets, fixedArtifacts.map((entry) => entry.scored));
+    expect(twoWins.outcome).toBe("PASS");
     expect(() => unblindFrozenPackets({
       privateMap: state.privateMap, privateMapBytes,
       selection: state.selection, selectionBytes,

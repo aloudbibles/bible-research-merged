@@ -30,7 +30,11 @@ export interface MatchComponents {
 export interface DecoySelection {
   readonly role: "DECOY_A" | "DECOY_B";
   readonly coordinate: ChapterCoordinate;
-  readonly matchingScore: number;
+  readonly candidateDifficultyBaseline: "REAL_TARGET";
+  readonly difficultyDistanceFromRealTarget: number;
+  readonly anchorConfoundReference: "ANCHOR";
+  readonly anchorConfoundDistance: number | null;
+  readonly finalSelectionScore: number;
   readonly relaxationLevel: number;
   readonly relaxationName: string;
   readonly constraintsPassed: readonly string[];
@@ -56,8 +60,10 @@ export interface SelectionArtifact {
     readonly stepCountRule: "ABSOLUTE_DIFFERENCE_LE_1_OR_RELATIVE_THRESHOLD";
     readonly densityFields: readonly string[];
     readonly relaxationLevels: typeof MATCH_RELAXATION_LEVELS;
-    readonly decoyAObjective: "MINIMUM_ALL_FIELD_STRUCTURAL_DISTANCE";
-    readonly decoyBObjective: "MINIMUM_ANCHOR_EMPHASIS_DISTANCE";
+    readonly decoyAObjective: "MINIMUM_REAL_TARGET_STRUCTURAL_DISTANCE";
+    readonly decoyBEligibility: "REAL_TARGET_HARD_CONSTRAINTS";
+    readonly decoyBObjective: "REAL_TARGET_DIFFICULTY_PLUS_ANCHOR_CONFOUND_EMPHASIS";
+    readonly decoyBScoreFormula: "DIFFICULTY_DISTANCE_PLUS_ANCHOR_CONFOUND_DISTANCE";
     readonly noCanonicalDistance: true;
   };
   readonly packets: readonly PacketSelection[];
@@ -147,18 +153,18 @@ function fieldCount(profile: ChapterProfile): number {
   return Object.values(profile.nonEmptyFieldCounts).filter((count) => count > 0).length;
 }
 
-function components(anchor: ChapterProfile, candidate: ChapterProfile): MatchComponents {
+function components(reference: ChapterProfile, candidate: ChapterProfile): MatchComponents {
   const densities = Object.fromEntries(DENSITY_FIELDS.map((field) => [
-    field, Math.abs((anchor.representationDensity[field] ?? 0) -
+    field, Math.abs((reference.representationDensity[field] ?? 0) -
       (candidate.representationDensity[field] ?? 0)),
   ]));
   const vals = Object.values(densities);
   return Object.freeze({
-    stepCountAbsolute: Math.abs(anchor.stepCount - candidate.stepCount),
-    stepCountRelative: relativeDifference(anchor.stepCount, candidate.stepCount),
-    representedVerseRelative: relativeDifference(anchor.representedVerseCount, candidate.representedVerseCount),
-    serializedSizeRelative: relativeDifference(anchor.serializedFingerprintBytes, candidate.serializedFingerprintBytes),
-    nonEmptyFieldCountRelative: relativeDifference(fieldCount(anchor), fieldCount(candidate)),
+    stepCountAbsolute: Math.abs(reference.stepCount - candidate.stepCount),
+    stepCountRelative: relativeDifference(reference.stepCount, candidate.stepCount),
+    representedVerseRelative: relativeDifference(reference.representedVerseCount, candidate.representedVerseCount),
+    serializedSizeRelative: relativeDifference(reference.serializedFingerprintBytes, candidate.serializedFingerprintBytes),
+    nonEmptyFieldCountRelative: relativeDifference(fieldCount(reference), fieldCount(candidate)),
     representationDensityRelative: Object.freeze(densities),
     meanRepresentationDensityRelative: vals.reduce((sum, value) => sum + value, 0) / vals.length,
   });
@@ -182,41 +188,56 @@ function stableTie(role: string, packetId: string, coordinate: ChapterCoordinate
     .digest("hex");
 }
 
-function score(match: MatchComponents, emphasized: readonly string[]): number {
-  const emphasizedValues = emphasized.map((field) => match.representationDensityRelative[field] ?? 0);
-  const emphasizedMean = emphasizedValues.length
-    ? emphasizedValues.reduce((sum, value) => sum + value, 0) / emphasizedValues.length : 0;
+function difficultyDistance(match: MatchComponents): number {
   return Number((
     match.stepCountRelative +
     match.representedVerseRelative +
     match.serializedSizeRelative +
     match.nonEmptyFieldCountRelative +
-    match.meanRepresentationDensityRelative +
-    emphasizedMean
+    match.meanRepresentationDensityRelative
   ).toFixed(12));
+}
+
+function anchorConfoundDistance(
+  anchor: ChapterProfile,
+  candidate: ChapterProfile,
+  packetId: string,
+): number {
+  const emphasized = EMPHASIS_FIELDS[packetId]!;
+  const distance = emphasized.reduce((sum, field) =>
+    sum + Math.abs((anchor.representationDensity[field] ?? 0) -
+      (candidate.representationDensity[field] ?? 0)), 0) / emphasized.length;
+  return Number(distance.toFixed(12));
 }
 
 function chooseDecoy(
   role: DecoySelection["role"],
   anchor: ChapterProfile,
+  realTarget: ChapterProfile,
   profiles: readonly ChapterProfile[],
   excluded: ReadonlySet<string>,
   alreadySelected: ReadonlySet<string>,
   packetId: string,
 ): DecoySelection {
-  const roleEmphasis = role === "DECOY_A"
-    ? DENSITY_FIELDS
-    : EMPHASIS_FIELDS[packetId]!;
   for (const level of MATCH_RELAXATION_LEVELS) {
     const viable = profiles.flatMap((candidate) => {
       const id = key(candidate);
-      if (id === key(anchor) || excluded.has(id) || alreadySelected.has(id)) return [];
-      const distance = components(anchor, candidate);
+      if (id === key(anchor) || id === key(realTarget) || excluded.has(id) || alreadySelected.has(id)) return [];
+      const distance = components(realTarget, candidate);
       const checks = passedConstraints(distance, level);
       if (checks.length !== 5) return [];
-      return [{ candidate, distance, checks, score: score(distance, roleEmphasis) }];
+      const candidateDifficultyDistance = difficultyDistance(distance);
+      const confoundDistance = role === "DECOY_B"
+        ? anchorConfoundDistance(anchor, candidate, packetId) : null;
+      const finalSelectionScore = Number((
+        candidateDifficultyDistance + (confoundDistance ?? 0)
+      ).toFixed(12));
+      return [{
+        candidate, distance, checks, candidateDifficultyDistance,
+        confoundDistance, finalSelectionScore,
+      }];
     }).sort((a, b) =>
-      a.score - b.score ||
+      a.finalSelectionScore - b.finalSelectionScore ||
       stableTie(role, packetId, a.candidate).localeCompare(stableTie(role, packetId, b.candidate)),
     );
     const selected = viable[0];
@@ -229,7 +250,11 @@ function chooseDecoy(
         chapter: selected.candidate.chapter,
         absoluteChapterNumber: selected.candidate.absoluteChapterNumber,
       }),
-      matchingScore: selected.score,
+      candidateDifficultyBaseline: "REAL_TARGET",
+      difficultyDistanceFromRealTarget: selected.candidateDifficultyDistance,
+      anchorConfoundReference: "ANCHOR",
+      anchorConfoundDistance: selected.confoundDistance,
+      finalSelectionScore: selected.finalSelectionScore,
       relaxationLevel: level.level,
       relaxationName: level.name,
       constraintsPassed: selected.checks,
@@ -261,9 +286,9 @@ export function selectDecoys(
     const real = profileByCoordinate.get(key(realCoordinate));
     assert(anchor && real, `Missing anchor or real-target profile for ${packetId}.`);
     const alreadySelected = new Set<string>();
-    const decoyA = chooseDecoy("DECOY_A", anchor, profiles, excluded, alreadySelected, packetId);
+    const decoyA = chooseDecoy("DECOY_A", anchor, real, profiles, excluded, alreadySelected, packetId);
     alreadySelected.add(key(decoyA.coordinate));
-    const decoyB = chooseDecoy("DECOY_B", anchor, profiles, excluded, alreadySelected, packetId);
+    const decoyB = chooseDecoy("DECOY_B", anchor, real, profiles, excluded, alreadySelected, packetId);
     packets.push(Object.freeze({
       packetId, anchor: anchorCoordinate, real: realCoordinate, decoys: [decoyA, decoyB] as const,
     }));
@@ -294,8 +319,10 @@ export function selectDecoys(
       stepCountRule: "ABSOLUTE_DIFFERENCE_LE_1_OR_RELATIVE_THRESHOLD",
       densityFields: DENSITY_FIELDS,
       relaxationLevels: MATCH_RELAXATION_LEVELS,
-      decoyAObjective: "MINIMUM_ALL_FIELD_STRUCTURAL_DISTANCE",
-      decoyBObjective: "MINIMUM_ANCHOR_EMPHASIS_DISTANCE",
+      decoyAObjective: "MINIMUM_REAL_TARGET_STRUCTURAL_DISTANCE",
+      decoyBEligibility: "REAL_TARGET_HARD_CONSTRAINTS",
+      decoyBObjective: "REAL_TARGET_DIFFICULTY_PLUS_ANCHOR_CONFOUND_EMPHASIS",
+      decoyBScoreFormula: "DIFFICULTY_DISTANCE_PLUS_ANCHOR_CONFOUND_DISTANCE",
       noCanonicalDistance: true,
     }),
     packets: Object.freeze(packets),
