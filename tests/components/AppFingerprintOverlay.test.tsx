@@ -77,7 +77,7 @@ function passage(side: Side) { return screen.getByLabelText(`${side} Scripture p
 function row(side: Side, number: number) {
   return within(passage(side)).getByRole("button", { name: new RegExp(`^Verse ${number}:`) });
 }
-async function setup(enabled = true, production = false, projected = false, failProjection = false) {
+async function setup(enabled = true, production = false, projected = false, failProjection = false, nativeKjv = false) {
   const repository = new OverlayTestRepository(projected);
   const getVerses = vi.spyOn(repository, "getVerses");
   const getChapter = vi.spyOn(repository, "getChapter");
@@ -98,8 +98,10 @@ async function setup(enabled = true, production = false, projected = false, fail
       if (query.workCode === "KJV" && failProjection) throw new Error("Fingerprint projection guide unavailable.");
       if (query.passage.bookCode !== "Luke" || (projected && !["CUVS", "KJV"].includes(query.workCode)))
         return { ...query, fingerprints: [] };
-      const source = passageFingerprintModel({ ...query, workCode: "CUVS" });
-      return query.workCode === "KJV" && guide && targetVerses
+      const source = passageFingerprintModel({
+        ...query, workCode: nativeKjv && query.workCode === "KJV" ? "KJV" : "CUVS",
+      });
+      return query.workCode === "KJV" && guide && targetVerses && !nativeKjv
         ? projectCrossWorkFingerprint(source, "KJV", targetVerses, guide) : source;
     },
     } : undefined} />);
@@ -119,6 +121,16 @@ function mode(side: Side, value: string) {
 }
 
 describe("Scripture-first A/B development overlay integration", () => {
+  it("renders native KJV structure and English observations without projected provenance", async () => {
+    await setup(false, true, true, false, true);
+    await navigate("right", 42, 15, "KJV");
+    await waitFor(() => expect(passage("right").querySelectorAll("[data-structure-step]")).toHaveLength(6));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    const right = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
+    expect(right).toHaveTextContent("Structure source: native KJV Fingerprint.");
+    expect(right).toHaveTextContent("Exact synthetic actor observation");
+    expect(right).not.toHaveTextContent("Projected onto KJV");
+  });
   it("keeps CUVS native and KJV projected Structure independent without presentation History writes", async () => {
     const { history, saveResearch } = await setup(false, true, true);
     await navigate("left", 42, 15);

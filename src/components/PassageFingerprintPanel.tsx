@@ -184,10 +184,9 @@ export function PassageFingerprintPanel({
           const model = query.workCode === "KJV"
             ? await capability.getForPassage(query, targetVerseNumbers)
             : await capability.getForPassage(query);
-          if (query.workCode === "KJV"
-            ? !hasProjection(model) || model.workCode !== "CUVS" ||
-              model.projection.scriptureTargetWorkCode !== "KJV"
-            : model.workCode !== query.workCode || hasProjection(model)) {
+          if (hasProjection(model)
+            ? model.workCode !== "CUVS" || model.projection.scriptureTargetWorkCode !== query.workCode
+            : model.workCode !== query.workCode) {
             throw new Error("Fingerprint source does not match the requested Work.");
           }
           let steps: readonly PassageFingerprintStructureStep[] = [];
@@ -298,6 +297,9 @@ export function PassageFingerprintPanel({
           {current?.status === "ready" && hasProjection(current.model) && (
             <p>Structure source: CUVS Fingerprint · Projected onto KJV by Verse coordinates.
               Analysis below describes the CUVS source, not a native KJV Fingerprint.</p>
+          )}
+          {current?.status === "ready" && !hasProjection(current.model) && current.model.workCode === "KJV" && (
+            <p>Structure source: native KJV Fingerprint.</p>
           )}
           {!capability ? <p role="status">Fingerprint capability unavailable.</p> :
             !query ? <p role="status">Select a Verse or wait for a loaded chapter with actual verse boundaries.</p> :

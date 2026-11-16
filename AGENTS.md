@@ -1,5 +1,17 @@
 # Bible Research Workbench
 
+## KJV native Fingerprint asset
+
+The independently supplied KJV Gate B corpus is imported deterministically as a
+separate native schema-v2 Fingerprint asset at
+`assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite` (66 Books, 1,189 Chapters,
+5,361 Steps). Browser Fingerprint reads select exact WorkCode: KJV uses native
+KJV, CUVS retains native CUVS, and unknown Works have no native asset. The
+CUVS-to-KJV projection guide remains experimental rather than default or
+automatic failure fallback. The read-only asset and English KJV observations
+do not alter Scripture, History or Research. Source identities and acceptance
+are recorded in `docs/architecture/BRM-KJV-NATIVE-FINGERPRINT-ASSET-V1.md`.
+
 ## CUVS-to-KJV Fingerprint structure projection UI-01
 
 KJV Scripture uses the reviewed CUVS Fingerprint guide for display-only

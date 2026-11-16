@@ -80,7 +80,7 @@ export interface PreparedProjectProjectionInput {
   readonly clock: () => string;
 }
 
-interface ProjectionChapter {
+export interface ProjectionChapter {
   readonly artifactKey: string;
   readonly passage: Omit<FingerprintRevisionDraft["passage"], "createdAt">;
   readonly generatorType: FingerprintRevisionDraft["generatorType"];
@@ -351,7 +351,7 @@ export async function projectPreparedFingerprintImport(
   return projectNormalizedImport(chapters, prepared.witness, importIdentity, input);
 }
 
-async function projectNormalizedImport(
+export async function projectNormalizedImport(
   chapters: readonly ProjectionChapter[],
   witness: Omit<FingerprintRevisionDraft["witness"], "createdAt">,
   importIdentity: string,

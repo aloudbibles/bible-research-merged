@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
 import assetUrl from "../../../assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite?url";
-import guideUrl from "../../../assets/fingerprint-projection/cuvs-to-kjv/CUVS-TO-KJV-FINGERPRINT-PROJECTION-GUIDE-V1.json?url";
+import kjvUrl from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite?url";
+import kjvManifest from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.manifest.json";
 import { createBrowserPassageFingerprintRuntime } from "../../../src/platform/browser/createBrowserPassageFingerprintRuntime.js";
+import { nativeFingerprintAsset } from "../../../src/platform/browser/nativeFingerprintAssets.js";
 
 const mocks = vi.hoisted(() => {
   const listRevisionsForPassage = vi.fn(async () => []);
@@ -10,9 +11,9 @@ const mocks = vi.hoisted(() => {
   return {
     listRevisionsForPassage, dispose,
     open: vi.fn(async (_options: { readonly databaseBytes: Uint8Array }) => ({ listRevisionsForPassage, dispose })),
-    digest: vi.fn(async (value: Uint8Array): Promise<string> => value.byteLength === 4303
-      ? "00ab2ca97b6342e34009107b5c77c4b6acf5391a9bee1e10c1d0120aa6e535db"
-      : "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f"),
+    digest: vi.fn(async (value: Uint8Array): Promise<string> => value.byteLength === 289927168
+      ? "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f"
+      : kjvManifest.sha256),
   };
 });
 vi.mock("../../../src/platform/sqlite/SqliteFingerprintRepository.js", () => ({
@@ -26,14 +27,10 @@ const query = {
   passage: { bookCode: "Gen", startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 1 },
 };
 const bytes = new Uint8Array(289927168);
-const guideBytes = readFileSync(new URL(
-  "../../../assets/fingerprint-projection/cuvs-to-kjv/CUVS-TO-KJV-FINGERPRINT-PROJECTION-GUIDE-V1.json",
-  import.meta.url,
-));
+const kjvBytes = new Uint8Array(kjvManifest.byteLength);
 const fetchAsset = vi.fn(async (url: string) => ({
   ok: true, status: 200, arrayBuffer: async () =>
-    url === guideUrl ? guideBytes.buffer.slice(guideBytes.byteOffset, guideBytes.byteOffset + guideBytes.byteLength)
-      : bytes.buffer,
+    url === kjvUrl ? kjvBytes.buffer : bytes.buffer,
 }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -95,35 +92,38 @@ describe("lazy browser Passage Fingerprint runtime", () => {
     await runtime.dispose();
   });
 
-  it("validates requests, reads CUVS for KJV projection, and leaves other Works unavailable", async () => {
+  it("selects exact native CUVS and KJV assets without loading a projection guide", async () => {
     const runtime = createBrowserPassageFingerprintRuntime();
     await expect(runtime.capability.getForPassage({
       ...query, passage: { ...query.passage, startVerse: 0 },
     })).rejects.toMatchObject({ kind: "validation" });
     expect(fetchAsset).not.toHaveBeenCalled();
+    expect(nativeFingerprintAsset("CUVS")?.url).toBe(assetUrl);
+    expect(nativeFingerprintAsset("KJV")?.url).toBe(kjvUrl);
+    expect(nativeFingerprintAsset("kjv")).toBeUndefined();
     expect(await runtime.capability.getForPassage({ ...query, workCode: "KJV" }, [1]))
-      .toMatchObject({ workCode: "CUVS", projection: {
-        fingerprintSourceWorkCode: "CUVS", scriptureTargetWorkCode: "KJV",
-        nativeFingerprint: false, steps: [],
-      } });
+      .toEqual({ ...query, workCode: "KJV", fingerprints: [] });
     expect(mocks.listRevisionsForPassage).toHaveBeenCalledWith({
-      workCode: "CUVS", passage: { ...query.passage, startVerse: 1 },
+      workCode: "KJV", passage: query.passage,
     });
-    expect(fetchAsset).toHaveBeenCalledWith(guideUrl);
+    expect(fetchAsset).toHaveBeenCalledExactlyOnceWith(kjvUrl);
+    expect(await runtime.capability.getForPassage(query))
+      .toEqual({ ...query, fingerprints: [] });
+    expect(fetchAsset).toHaveBeenCalledWith(assetUrl);
     expect(await runtime.capability.getForPassage({ ...query, workCode: "cuvs" }))
       .toEqual({ ...query, workCode: "cuvs", fingerprints: [] });
     expect(fetchAsset).toHaveBeenCalledTimes(2);
-    expect(mocks.listRevisionsForPassage).toHaveBeenCalledTimes(1);
+    expect(mocks.listRevisionsForPassage).toHaveBeenCalledTimes(2);
     await runtime.dispose();
   });
 
-  it("fails closed on a missing or invalid guide without losing native CUVS reads", async () => {
+  it("fails closed on missing native KJV bytes without losing native CUVS reads", async () => {
     fetchAsset.mockImplementation(async (url: string) => ({
-      ok: url !== guideUrl, status: 404, arrayBuffer: async () => bytes.buffer,
+      ok: url !== kjvUrl, status: 404, arrayBuffer: async () => bytes.buffer,
     }));
     const runtime = createBrowserPassageFingerprintRuntime();
     await expect(runtime.capability.getForPassage({ ...query, workCode: "KJV" }, [1]))
-      .rejects.toThrow("guide unavailable");
+      .rejects.toThrow("HTTP 404");
     expect((await runtime.capability.getForPassage(query)).workCode).toBe("CUVS");
     await runtime.dispose();
   });
