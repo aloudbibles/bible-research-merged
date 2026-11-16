@@ -1,0 +1,6 @@
+{
+  "expectedCode": "RESULT_INVALID",
+  "operation": "set",
+  "path": ["directedMatrix", 7, "matrixId"],
+  "value": "m-a1-b1"
+}

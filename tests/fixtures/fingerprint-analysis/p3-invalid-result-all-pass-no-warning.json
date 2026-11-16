@@ -1,0 +1,6 @@
+{
+  "expectedCode": "RESULT_INVALID",
+  "operation": "set",
+  "path": ["textReviewDecisions", "allPassReviewWarningTriggered"],
+  "value": false
+}

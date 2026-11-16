@@ -1,0 +1,6 @@
+{
+  "expectedCode": "UNKNOWN_STEP_ID",
+  "operation": "set",
+  "path": ["directedMatrix", 0, "sourceStepId"],
+  "value": "A999"
+}

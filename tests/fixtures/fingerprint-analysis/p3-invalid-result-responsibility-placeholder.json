@@ -1,0 +1,6 @@
+{
+  "expectedCode": "RESULT_INVALID",
+  "operation": "set",
+  "path": ["responsibilityAudit", "rows", 0, "dutyBearer"],
+  "value": "varies"
+}

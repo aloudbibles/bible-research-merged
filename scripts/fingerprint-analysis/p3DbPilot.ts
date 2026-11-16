@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
-import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getFingerprintsForPassage, type PassageFingerprintReadModel } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
@@ -21,6 +21,14 @@ import type {
   P3ChapterIdentity, P3InputPackage, P3InputPackageDependencies, P3RunManifest,
 } from "./p3DbPilotTypes.js";
 import { P3PilotError, validateP3RunManifest } from "./p3DbPilotValidation.js";
+import {
+  extractP3ResultContext,
+  generateP3ModelPrompt,
+  P3_BASE_INPUT_FILES,
+  P3_HASH_FILE_NAME,
+  P3_PROMPT_FILE_NAME,
+} from "./p3DbPilotPrompt.js";
+import { parseP3ModelResult } from "./p3DbPilotResultValidation.js";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FINGERPRINT_DATABASE = join(REPOSITORY_ROOT, "assets", "fingerprint", "kjv", "brm-fingerprint-kjv.sqlite");
@@ -437,6 +445,87 @@ async function writeInputFiles(files: Readonly<Record<string, Uint8Array>>): Pro
   }
 }
 
+async function readExistingSliceAInputs(): Promise<{
+  readonly files: Readonly<Record<string, Uint8Array>>;
+  readonly proof: unknown;
+  readonly inputDirectoryEntries: readonly string[];
+}> {
+  const inputDirectory = join(OUTPUT_DIRECTORY, "input");
+  const outputEntries = await readdir(OUTPUT_DIRECTORY, { withFileTypes: true });
+  if (outputEntries.some((entry) => entry.name !== "input" && entry.name !== "database-proof.json") ||
+      !outputEntries.some((entry) => entry.name === "input" && entry.isDirectory()) ||
+      !outputEntries.some((entry) => entry.name === "database-proof.json" && entry.isFile())) {
+    throw new P3PilotError(
+      "INPUT_BOUNDARY_CONTAMINATION",
+      "Slice A output must contain only input/ and database-proof.json.",
+    );
+  }
+  const inputEntries = await readdir(inputDirectory, { withFileTypes: true });
+  if (inputEntries.some((entry) => !entry.isFile() || entry.isSymbolicLink())) {
+    throw new P3PilotError("INPUT_BOUNDARY_CONTAMINATION", "Slice A input files must be regular files.");
+  }
+  const names = inputEntries.map((entry) => entry.name);
+  const expectedNames = [
+    ...P3_BASE_INPUT_FILES,
+    P3_HASH_FILE_NAME,
+    ...(names.includes(P3_PROMPT_FILE_NAME) ? [P3_PROMPT_FILE_NAME] : []),
+  ].sort();
+  if (names.length !== expectedNames.length ||
+      [...names].sort().some((name, index) => name !== expectedNames[index])) {
+    throw new P3PilotError(
+      "INPUT_BOUNDARY_CONTAMINATION",
+      "Slice A input directory has missing or unexpected files.",
+    );
+  }
+  const files: Record<string, Uint8Array> = {};
+  for (const name of expectedNames) {
+    files[name] = new Uint8Array(await readFile(join(inputDirectory, name)));
+  }
+  const proof = JSON.parse(await readFile(join(OUTPUT_DIRECTORY, "database-proof.json"), "utf8")) as unknown;
+  return Object.freeze({
+    files: Object.freeze(files),
+    proof,
+    inputDirectoryEntries: Object.freeze(names),
+  });
+}
+
+export async function prepareP3ModelPrompt(): Promise<{
+  readonly promptHash: string;
+  readonly inputHashes: Readonly<Record<string, string>>;
+}> {
+  const existing = await readExistingSliceAInputs();
+  const generated = generateP3ModelPrompt(existing.files, existing.proof, existing.inputDirectoryEntries);
+  const inputDirectory = join(OUTPUT_DIRECTORY, "input");
+  const promptPath = join(inputDirectory, P3_PROMPT_FILE_NAME);
+  if (existing.files[P3_PROMPT_FILE_NAME]) {
+    const savedPrompt = await readFile(promptPath);
+    if (!Buffer.from(savedPrompt).equals(Buffer.from(generated.prompt))) {
+      throw new P3PilotError("INPUT_IDENTITY_MISMATCH", "Existing model-prompt.md is not its deterministic regeneration.");
+    }
+  } else {
+    await writeFile(promptPath, generated.prompt, { flag: "wx" });
+  }
+  await writeFile(join(inputDirectory, P3_HASH_FILE_NAME), generated.inputHashes);
+  return Object.freeze({
+    promptHash: generated.hashes[P3_PROMPT_FILE_NAME]!,
+    inputHashes: generated.hashes,
+  });
+}
+
+export async function validateP3ModelResultFile(resultPath: string): Promise<{
+  readonly result: ReturnType<typeof parseP3ModelResult>;
+  readonly inputHashes: Readonly<Record<string, string>>;
+}> {
+  const existing = await readExistingSliceAInputs();
+  generateP3ModelPrompt(existing.files, existing.proof, existing.inputDirectoryEntries);
+  const context = extractP3ResultContext(existing.files);
+  const resultText = await readFile(resolve(process.cwd(), resultPath), "utf8");
+  return Object.freeze({
+    result: parseP3ModelResult(resultText, context),
+    inputHashes: context.inputHashes,
+  });
+}
+
 function readManifestArgument(args: readonly string[]): string {
   if (args.length !== 2 || args[0] !== "--manifest" || !args[1]) {
     throw new P3PilotError(
@@ -514,7 +603,28 @@ export async function runP3DbPilot(manifestInput: unknown): Promise<{
 }
 
 async function main(): Promise<void> {
-  const manifestPath = readManifestArgument(process.argv.slice(2).filter((argument) => argument !== "--"));
+  const args = process.argv.slice(2).filter((argument) => argument !== "--");
+  if (args.length === 1 && args[0] === "--prepare-prompt") {
+    const result = await prepareP3ModelPrompt();
+    console.log(JSON.stringify({
+      status: "P3_DB_PILOT_PROMPT_READY",
+      modelExecuted: false,
+      promptHash: result.promptHash,
+      inputHashes: result.inputHashes,
+    }, null, 2));
+    return;
+  }
+  if (args.length === 2 && args[0] === "--validate-result" && args[1]) {
+    const result = await validateP3ModelResultFile(args[1]);
+    console.log(JSON.stringify({
+      status: result.result.completion.status,
+      modelExecuted: false,
+      resultValidated: true,
+      inputHashes: result.inputHashes,
+    }, null, 2));
+    return;
+  }
+  const manifestPath = readManifestArgument(args);
   const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as unknown;
   const result = await runP3DbPilot(manifest);
   console.log(JSON.stringify({

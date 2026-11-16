@@ -4589,7 +4589,19 @@ the Fingerprint and Scripture SQLite sources are retained in
 `database-proof.json`; output publication occurs only after both source
 identities verify unchanged.
 
-This slice does not run a model, create an Agent prompt or process model
-results. Slices B, C and D remain out of scope. It does not modify
-production UI, schema v2, Scripture, History, Research or Fingerprint
-assets.
+This Slice A implementation does not run a model, create an Agent prompt or
+process model results. Slices B, C and D were out of scope at Slice A
+completion; Slice B is implemented below, while Slices C and D remain
+unauthorized. It does not modify production UI, schema v2, Scripture, History,
+Research or Fingerprint assets.
+
+### P3 database pilot — Slice B
+
+Slice B adds offline, deterministic `model-prompt.md` generation from the
+verified Slice A package, strict TypeScript model-result types and runtime
+validation, future metrics validation, and synthetic valid/invalid fixtures.
+Use `npm run fingerprint:p3-db-pilot -- --prepare-prompt` and
+`npm run fingerprint:p3-db-pilot -- --validate-result <result-path>`; neither
+mode executes a model or accesses a network. Slice C and Slice D remain
+unauthorized. Production UI, schema, Scripture, History, Research and
+Fingerprint data remain unchanged.

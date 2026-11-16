@@ -1,0 +1,6 @@
+{
+  "expectedCode": "CANONICAL_DECISION_COUNT_MISMATCH",
+  "operation": "set",
+  "path": ["counts", "confirmedUnchangedCount"],
+  "value": 0
+}
