@@ -4572,3 +4572,24 @@ implementation was AUTHORIZED only within the frozen V0.5-E phase
 definition and normative specification and is now COMPLETE / ACCEPTED
 / FROZEN. V0.6-A and Scripture Evidence Compiler implementation remain
 NOT AUTHORIZED.
+
+### P3 database pilot — Slice A only
+
+The bounded Slice A implementation is a Node-only, read-only dry-run
+input builder in `scripts/fingerprint-analysis/`. Run it with
+`npm run fingerprint:p3-db-pilot -- --manifest <manifest-path>`.
+It validates the fixed P3 KJV chapter identities, mapping and explicit
+Revision-selection policy, reads Fingerprint data through the existing
+Application passage query and Scripture through the existing
+`BibleRepository`, and writes deterministic JSON inputs plus input
+hashes under ignored `local-output/fingerprint-analysis/p3-gca-db-v1/`.
+The KJV Fingerprint asset is opened from an isolated in-memory copy.
+Before-and-after file size, modification time and SHA-256 snapshots for
+the Fingerprint and Scripture SQLite sources are retained in
+`database-proof.json`; output publication occurs only after both source
+identities verify unchanged.
+
+This slice does not run a model, create an Agent prompt or process model
+results. Slices B, C and D remain out of scope. It does not modify
+production UI, schema v2, Scripture, History, Research or Fingerprint
+assets.
