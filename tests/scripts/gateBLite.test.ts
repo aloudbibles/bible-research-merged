@@ -1,0 +1,543 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import type {
+  FingerprintArtifact, FingerprintRevision, Passage, PersistedFingerprintStep,
+  TextualWitnessReference, VocabularySnapshot,
+} from "../../src/core/fingerprint/FingerprintPersistence";
+import { CANONICAL_BOOKS, TOTAL_CHAPTERS } from "../../src/core/scripture/standardBookStructure";
+import { bookChapterToAbsoluteChapter } from "../../src/core/scripture/chapterCoordinates";
+import { deterministicJson } from "../../src/core/fingerprint/import/deterministicJson";
+import {
+  DEFAULT_SEED, EXPERIMENT_ID, FORMAT_VERSION, PRIMARY_FAMILIES,
+} from "../../scripts/fingerprint/gateBLite/contract";
+import { ASSESSMENT_COUNT_KEYS } from "../../scripts/fingerprint/gateBLite/types";
+import {
+  assessGateOutcome, createFreezeManifest, primaryQualificationReasons, scoreAssessment,
+  validateAssessmentResponse, validateFreezeManifest, validateScoredArtifactHash,
+} from "../../scripts/fingerprint/gateBLite/assessment";
+import { buildBlindPackets, validateBlindPacket } from "../../scripts/fingerprint/gateBLite/packets";
+import { createChapterProfile, createChapterProfiles } from "../../scripts/fingerprint/gateBLite/profiles";
+import {
+  buildExclusionArtifact, selectDecoys, verifyPriorAssessmentExclusions,
+} from "../../scripts/fingerprint/gateBLite/selection";
+import { unblindFrozenPackets, unblindPacket } from "../../scripts/fingerprint/gateBLite/unblind";
+import type {
+  AssessmentCounts, AssessmentFinding, AssessmentResponse, ChapterCoordinate, ChapterProfile,
+  NativeChapterFingerprint, PrivateMapping, ScoredResult,
+} from "../../scripts/fingerprint/gateBLite/types";
+
+const createdAt = "2026-01-01T00:00:00.000Z";
+
+function fakeStep(bookCode: string, chapter: number, order = 1): PersistedFingerprintStep {
+  const book = CANONICAL_BOOKS.find((entry) => entry.osisId === bookCode)!;
+  return {
+    stepId: `source:${bookCode}.${chapter}.${order}`,
+    stepLabel: `S${String(order).padStart(2, "0")}`,
+    stepOrder: order,
+    sourceRange: `${book.title} ${chapter}:${order}`,
+    sourceSummary: "Synthetic structural summary; not Scripture text.",
+    actorObservation: "An actor is represented.",
+    actionObservation: "An action is represented.",
+    targetObservation: "A target is represented.",
+    resultingStateObservation: "A state is represented.",
+    relationOrderObservation: order === 1 ? "START" : "THEN",
+    uncertainty: null,
+    multiActionPressure: false,
+    multiParticipantPressure: false,
+    granularityPressure: false,
+    extension: { prepared: { discourseMode: "NARRATIVE", temporalOrientation: "PAST" } },
+    resolutions: [],
+  };
+}
+
+function nativeChapter(coordinate: ChapterCoordinate, sourceSummary?: string): NativeChapterFingerprint {
+  const book = CANONICAL_BOOKS.find((entry) => entry.osisId === coordinate.bookCode)!;
+  const passage: Passage = {
+    passageId: `passage:${coordinate.bookCode}.${coordinate.chapter}`,
+    bookCode: coordinate.bookCode, startChapter: coordinate.chapter, startVerse: 1,
+    endChapter: coordinate.chapter, endVerse: 1,
+    canonicalLabel: `${coordinate.bookCode}.${coordinate.chapter}.1-${coordinate.bookCode}.${coordinate.chapter}.1`,
+    createdAt,
+  };
+  const artifact: FingerprintArtifact = {
+    artifactId: `artifact:${coordinate.bookCode}.${coordinate.chapter}`,
+    passageId: passage.passageId, artifactType: "PASSAGE_FINGERPRINT",
+    artifactKey: `key:${coordinate.bookCode}.${coordinate.chapter}`, createdAt,
+  };
+  const witness: TextualWitnessReference = {
+    witnessRefId: `witness:${coordinate.bookCode}.${coordinate.chapter}`,
+    passageId: passage.passageId, workCode: "KJV", languageCode: "en-UK",
+    sourceVersion: null, contentHash: null, createdAt,
+  };
+  const vocabulary: VocabularySnapshot = {
+    snapshotId: "vocabulary:synthetic", snapshotCode: "SYNTHETIC",
+    snapshotVersion: "1", status: "FROZEN", definition: { synthetic: true },
+    contentHash: "0".repeat(64), createdAt,
+  };
+  const steps = [fakeStep(book.osisId, coordinate.chapter, 1)];
+  if (sourceSummary) steps[0] = { ...steps[0]!, sourceSummary };
+  const revision: FingerprintRevision = {
+    revisionId: `revision:${coordinate.bookCode}.${coordinate.chapter}`,
+    revisionNumber: 1,
+    artifact,
+    passage,
+    witness,
+    vocabulary,
+    parentRevisionId: null,
+    supersedesRevisionId: null,
+    methodCode: "METHOD_B",
+    contractVersion: "synthetic-v1",
+    generatorType: "SYSTEM",
+    generatorIdentity: "synthetic-fixture",
+    generationStatus: "GENERATED",
+    usabilityJudgment: null,
+    createdAt,
+    steps,
+  };
+  return {
+    coordinate, revision,
+    serializedFingerprintBytes: new TextEncoder().encode(deterministicJson(revision)).byteLength,
+  };
+}
+
+function syntheticProfile(
+  bookCode: string, chapter: number, absoluteChapterNumber: number,
+): ChapterProfile {
+  const fields = {
+    sourceRange: 1, sourceSummary: 1, actorObservation: 1, actionObservation: 1,
+    targetObservation: 1, resultingStateObservation: 1, relationOrderObservation: 1,
+    uncertainty: 0, resolution: 0, discourseMode: 1, temporalOrientation: 1,
+  };
+  return {
+    workCode: "KJV", bookCode, chapter, absoluteChapterNumber,
+    stepCount: 1, representedVerseCount: 1, serializedFingerprintBytes: 1200,
+    sourceRangeSpan: { rangeCount: 1, minimumVerses: 1, maximumVerses: 1, meanVerses: 1 },
+    nonEmptyFieldCounts: fields,
+    representationDensity: Object.fromEntries(Object.keys(fields).map((field) => [field, fields[field as keyof typeof fields]])),
+    unsupportedProfileDimensions: [],
+  };
+}
+
+function allSyntheticProfiles(): ChapterProfile[] {
+  return CANONICAL_BOOKS.flatMap((book) => Array.from({ length: book.chapterCount }, (_, index) => {
+    const chapter = index + 1;
+    const absolute = bookChapterToAbsoluteChapter(book.bookNumber, chapter);
+    if (!absolute.valid) throw new Error("Synthetic canonical coordinate failed.");
+    return syntheticProfile(book.osisId, chapter, absolute.value);
+  }));
+}
+
+function selectedSyntheticChapters(mapping: PrivateMapping): NativeChapterFingerprint[] {
+  const coordinates = mapping.packets.flatMap((packet) =>
+    [packet.anchor, ...packet.candidates.map((candidate) => candidate.coordinate)]);
+  const unique = new Map(coordinates.map((coordinate) =>
+    [`${coordinate.bookCode}.${coordinate.chapter}`, coordinate]));
+  return [...unique.values()].map((coordinate) => nativeChapter(coordinate));
+}
+
+function zeroCounts(): AssessmentCounts {
+  return Object.fromEntries(ASSESSMENT_COUNT_KEYS.map((key) => [key, 0])) as AssessmentCounts;
+}
+
+function makeFinding(
+  findingId: string,
+  candidateFamily: AssessmentFinding["candidateFamily"],
+  anchorId: string,
+  candidateId: string,
+  classification: AssessmentFinding["finalClassification"] = "PRIMARY_QUALIFYING",
+  overrides: Partial<AssessmentFinding> = {},
+): AssessmentFinding {
+  const familyChecks: AssessmentFinding["familyChecks"] =
+    candidateFamily === "INV-CAND-001"
+      ? { stateOrPerceptionPresentOnBothSides: true, divergentOutcomePresentOnBothSides: true }
+      : candidateFamily === "INV-CAND-002"
+        ? { resourceTransferPresentOnBothSides: true, moralSocialOutcomePresentOnBothSides: true }
+        : candidateFamily === "INV-CAND-003"
+          ? { humanClaimPresentOnBothSides: true, authoritativeCorrectionPresentOnBothSides: true }
+          : {};
+  return {
+    findingId, candidateFamily,
+    anchorEvidence: [anchorId], candidateEvidence: [candidateId],
+    anchorStructure: "Synthetic Anchor structure.",
+    candidateStructure: "Synthetic Candidate structure.",
+    correspondence: "Synthetic correspondence claim.",
+    materialDifference: "Synthetic material difference.",
+    specificity: "HIGH", explanationCost: "LOW", genericity: "LOW",
+    schemaCommonality: "LOW", dualSidedStatus: "COMPLETE",
+    unsupportedInference: "NONE", finalClassification: classification,
+    familyChecks, ...overrides,
+  };
+}
+
+function responseFor(
+  packet: ReturnType<typeof buildBlindPackets>[number],
+  privateMap: PrivateMapping,
+): AssessmentResponse {
+  const mapping = privateMap.packets.find((entry) => entry.packetId === packet.packetId)!;
+  return {
+    formatVersion: FORMAT_VERSION, experimentId: EXPERIMENT_ID, packetId: packet.packetId,
+    assessor: { provider: "synthetic", modelOrAgent: "test-agent", runId: packet.packetId },
+    pairs: packet.candidates.map((candidate) => {
+      const identity = mapping.candidates.find((entry) => entry.candidateId === candidate.candidateId)!;
+      const anchorStep = packet.anchor.steps[0]!;
+      const candidateStep = candidate.steps[0]!;
+      const isReal = identity.role === "REAL";
+      const finding = makeFinding(
+        `${candidate.candidateId}-F1`,
+        isReal ? "INV-CAND-001" : "INV-CAND-004",
+        anchorStep.stepId,
+        candidateStep.stepId,
+        isReal ? "PRIMARY_QUALIFYING" : "SECONDARY_OBSERVATION",
+      );
+      return {
+        candidateId: candidate.candidateId,
+        findings: [finding],
+        reportedCounts: zeroCounts(),
+        reportedScore: 0,
+        confidence: "Synthetic test confidence.",
+        unresolvedNotes: [],
+      };
+    }),
+    reportedRanking: packet.candidates.map((candidate) => candidate.candidateId),
+    boundaryValidation: {
+      usesOnlySuppliedFingerprints: true, noIdentityInference: true, noScriptureText: true,
+      noFormulaReconstruction: true, sameMethodAppliedToAllCandidates: true,
+    },
+  };
+}
+
+function setup(seed = DEFAULT_SEED) {
+  const profiles = allSyntheticProfiles();
+  const exclusions = buildExclusionArtifact(profiles);
+  const selected = selectDecoys(profiles, exclusions, seed);
+  const chapters = selectedSyntheticChapters(selected.privateMap);
+  const packets = buildBlindPackets(selected.selection, selected.privateMap, chapters);
+  return { profiles, exclusions, ...selected, chapters, packets };
+}
+
+const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const bytes = (value: unknown) => new TextEncoder().encode(deterministicJson(value));
+
+describe("KJV Fingerprint Gate B-lite V1", () => {
+  it("creates deterministic mechanical chapter profiles from persisted fields and exact Step ranges", () => {
+    const input = nativeChapter({ bookCode: "Gen", chapter: 1, absoluteChapterNumber: 1 });
+    const first = createChapterProfile(input);
+    const second = createChapterProfile(input);
+    expect(first).toEqual(second);
+    expect(first).toMatchObject({
+      workCode: "KJV", bookCode: "Gen", chapter: 1, absoluteChapterNumber: 1,
+      stepCount: 1, representedVerseCount: 1,
+      nonEmptyFieldCounts: { actorObservation: 1, actionObservation: 1, discourseMode: 1 },
+    });
+  });
+
+  it("accepts exactly 1189 ordered chapter profiles and rejects a missing chapter", () => {
+    const coordinates = allSyntheticProfiles().map((profile) => nativeChapter(profile));
+    const result = createChapterProfiles(coordinates);
+    expect(result).toHaveLength(TOTAL_CHAPTERS);
+    expect(result[0]!.absoluteChapterNumber).toBe(1);
+    expect(result.at(-1)!.absoluteChapterNumber).toBe(1189);
+    expect(() => createChapterProfiles(coordinates.slice(1))).toThrow(/1189/u);
+  });
+
+  it("excludes every anchor, real target, and Assessment 001-006 target with reasons", () => {
+    const state = setup();
+    expect(verifyPriorAssessmentExclusions(state.exclusions)).toEqual([]);
+    expect(state.exclusions.excluded.some((entry) => entry.reasons.includes("A006_PRIOR_TARGET"))).toBe(true);
+    expect(state.selection.packets).toHaveLength(3);
+  });
+
+  it("selects deterministic, distinct decoys under bounded matching relaxations", () => {
+    const state = setup();
+    const repeated = selectDecoys(state.profiles, state.exclusions, DEFAULT_SEED);
+    expect(repeated).toEqual({ selection: state.selection, privateMap: state.privateMap });
+    for (const packet of state.selection.packets) {
+      expect(packet.decoys).toHaveLength(2);
+      expect(new Set(packet.decoys.map((entry) => `${entry.coordinate.bookCode}.${entry.coordinate.chapter}`)).size).toBe(2);
+      expect(packet.decoys.every((entry) => entry.relaxationLevel >= 0 && entry.relaxationLevel <= 2)).toBe(true);
+      expect(packet.decoys.every((entry) => entry.constraintsPassed.length === 5)).toBe(true);
+    }
+  });
+
+  it("keeps selected coordinates stable across seeds while changing opaque IDs or candidate order", () => {
+    const first = setup("seed-one");
+    const second = setup("seed-two");
+    expect(second.selection.packets.map((packet) =>
+      packet.decoys.map((entry) => entry.coordinate),
+    )).toEqual(first.selection.packets.map((packet) =>
+      packet.decoys.map((entry) => entry.coordinate),
+    ));
+    expect(second.privateMap).not.toEqual(first.privateMap);
+    expect(second.packets.map((packet) => packet.candidates.map((candidate) => candidate.candidateId)))
+      .not.toEqual(first.packets.map((packet) => packet.candidates.map((candidate) => candidate.candidateId)));
+  });
+
+  it("keeps private identities and real/decoy labels out of packets and catches identity leakage", () => {
+    const state = setup();
+    const packetText = JSON.stringify(state.packets[0]);
+    expect(packetText).not.toContain("privateMap");
+    expect(packetText).not.toContain("DECOY_A");
+    expect(packetText).not.toContain("REAL");
+    expect(packetText).not.toContain(state.privateMap.packets[0]!.anchor.bookCode);
+    expect(() => validateBlindPacket(state.packets[0]!, state.privateMap.packets[0]!, DEFAULT_SEED)).not.toThrow();
+
+    const leakedCoordinate = state.privateMap.packets[0]!.anchor;
+    const chapters = selectedSyntheticChapters(state.privateMap).map((chapter) =>
+      chapter.coordinate.bookCode === leakedCoordinate.bookCode &&
+      chapter.coordinate.chapter === leakedCoordinate.chapter
+        ? nativeChapter(chapter.coordinate, `${chapter.revision.passage.bookCode} ${chapter.coordinate.chapter}`)
+        : chapter,
+    );
+    expect(() => buildBlindPackets(state.selection, state.privateMap, chapters)).toThrow(/identity leaked/u);
+  });
+
+  it("validates response schema and exact candidate and Step-evidence sets", () => {
+    const state = setup();
+    const packet = state.packets[0]!;
+    const response = responseFor(packet, state.privateMap);
+    expect(validateAssessmentResponse(response, packet)).toEqual(response);
+    const unknownCandidate = {
+      ...response, pairs: response.pairs.map((pair, index) =>
+        index === 0 ? { ...pair, candidateId: "CANDIDATE-UNKNOWN" } : pair),
+    };
+    expect(() => validateAssessmentResponse(unknownCandidate, packet)).toThrow(/Unknown candidate/u);
+    const extraIdentityField = { ...response, realCandidate: "Job 12" };
+    expect(() => validateAssessmentResponse(extraIdentityField, packet)).toThrow(/unsupported properties/u);
+    const wrongStep = {
+      ...response,
+      pairs: response.pairs.map((pair, index) => index === 0 ? {
+        ...pair, findings: pair.findings.map((finding) => ({
+          ...finding, candidateEvidence: ["STEP 99"],
+        })),
+      } : pair),
+    };
+    expect(() => validateAssessmentResponse(wrongStep, packet)).toThrow(/exact Candidate Step IDs/u);
+  });
+
+  it("mechanically downgrades a primary that fails a required condition and applies the per-family cap", () => {
+    const state = setup();
+    const packet = state.packets[0]!;
+    const candidate = packet.candidates[0]!;
+    const anchorStep = packet.anchor.steps[0]!.stepId;
+    const candidateStep = candidate.steps[0]!.stepId;
+    const downgraded = makeFinding("LOW-SPEC", "INV-CAND-001", anchorStep, candidateStep,
+      "PRIMARY_QUALIFYING", { specificity: "MEDIUM" });
+    expect(primaryQualificationReasons(downgraded)).toContain("specificity is not HIGH");
+    const pair = {
+      candidateId: candidate.candidateId,
+      findings: [
+        downgraded,
+        makeFinding("F-2", "INV-CAND-001", anchorStep, candidateStep),
+        makeFinding("F-1", "INV-CAND-001", anchorStep, candidateStep),
+        makeFinding("F-3", "INV-CAND-001", anchorStep, candidateStep),
+      ],
+      reportedCounts: zeroCounts(), reportedScore: 999, confidence: "test", unresolvedNotes: [],
+    };
+    const response: AssessmentResponse = {
+      ...responseFor(packet, state.privateMap),
+      pairs: [pair, ...responseFor(packet, state.privateMap).pairs.slice(1)],
+    };
+    const scored = scoreAssessment(packet, response, bytes(response));
+    const result = scored.candidates.find((entry) => entry.candidateId === candidate.candidateId)!;
+    expect(result.counts.PRIMARY_HIGH_SPECIFICITY_COUNT).toBe(2);
+    expect(result.mechanicallyDowngradedFindings[0]!.findingId).toBe("LOW-SPEC");
+    expect(result.familyCapExcludedFindings).toHaveLength(1);
+    expect(result.findings[0]).toEqual(downgraded);
+  });
+
+  it("recomputes score and all count categories instead of trusting reported values", () => {
+    const state = setup();
+    const packet = state.packets[0]!;
+    const response = responseFor(packet, state.privateMap);
+    const realId = state.privateMap.packets.find((entry) => entry.packetId === packet.packetId)!
+      .candidates.find((entry) => entry.role === "REAL")!.candidateId;
+    const realPair = response.pairs.find((pair) => pair.candidateId === realId)!;
+    const realCandidate = packet.candidates.find((candidate) => candidate.candidateId === realId)!;
+    const findings = [
+      ...realPair.findings,
+      makeFinding("GENERIC", "INV-CAND-004", packet.anchor.steps[0]!.stepId,
+        realCandidate.steps[0]!.stepId, "SECONDARY_OBSERVATION", {
+          genericity: "HIGH", schemaCommonality: "HIGH", explanationCost: "HIGH",
+          unsupportedInference: "MINOR", dualSidedStatus: "PARTIAL",
+        }),
+    ];
+    const edited = {
+      ...response,
+      pairs: response.pairs.map((pair) => pair.candidateId === realId
+        ? { ...pair, findings, reportedScore: 12345 } : pair),
+    };
+    const scored = scoreAssessment(packet, edited, bytes(edited));
+    const result = scored.candidates.find((entry) => entry.candidateId === realId)!;
+    expect(result.counts.PRIMARY_HIGH_SPECIFICITY_COUNT).toBe(1);
+    expect(result.counts.PRIMARY_MEDIUM_SPECIFICITY_COUNT).toBe(0);
+    expect(result.counts.ONE_SIDED_COUNT).toBe(1);
+    expect(result.counts.GENERIC_FEATURE_COUNT).toBe(1);
+    expect(result.counts.SCHEMA_COMMON_FEATURE_COUNT).toBe(1);
+    expect(result.counts.UNSUPPORTED_INFERENCE_COUNT).toBe(1);
+    expect(result.counts.HIGH_EXPLANATION_COST_COUNT).toBe(1);
+    expect(result.score).toBe(4 - 2 - 2 - 2 - 3 - 1);
+    expect(scored.reportedDifferences.find((entry) => entry.candidateId === realId)!.scoreDelta)
+      .toBe(12345 - result.score);
+    expect(validateScoredArtifactHash(scored)).toBe(true);
+  });
+
+  it("reproduces opaque score freezes and unblinds only after byte hashes agree", () => {
+    const state = setup();
+    const packet = state.packets[0]!;
+    const response = responseFor(packet, state.privateMap);
+    const responseBytes = bytes(response);
+    const packetBytes = bytes(packet);
+    const scored = scoreAssessment(packet, response, responseBytes);
+    const scoredBytes = bytes(scored);
+    const selectionBytes = bytes(state.selection);
+    const exclusionBytes = bytes(state.exclusions);
+    const mapBytes = bytes(state.privateMap);
+    const selectionFreeze = {
+      formatVersion: "BRMKjvFingerprintGateBLiteSelectionFreeze" as const,
+      experimentId: EXPERIMENT_ID, seed: DEFAULT_SEED,
+      selectionHash: sha(selectionBytes), exclusionHash: sha(exclusionBytes), privateMapHash: sha(mapBytes),
+      packetHashes: { [packet.packetId]: sha(packetBytes) },
+    };
+    const selectionFreezeBytes = bytes(selectionFreeze);
+    const freeze = createFreezeManifest(
+      packet.packetId, sha(selectionFreezeBytes), packetBytes, responseBytes, scoredBytes,
+    );
+    expect(() => validateFreezeManifest(
+      freeze, packet.packetId, sha(selectionFreezeBytes), packetBytes, responseBytes, scoredBytes,
+    )).not.toThrow();
+    expect(() => validateFreezeManifest(
+      freeze, packet.packetId, sha(selectionFreezeBytes), packetBytes, responseBytes,
+      new TextEncoder().encode("changed"),
+    )).toThrow(/Scored result changed/u);
+    expect(unblindPacket(state.privateMap.packets[0]!, scored).realPairRank).toBeGreaterThan(0);
+  });
+
+  it("rejects changed response and packet bytes and preserves exact score ties", () => {
+    const state = setup();
+    const packet = state.packets[0]!;
+    const response = responseFor(packet, state.privateMap);
+    const responseBytes = bytes(response);
+    const packetBytes = bytes(packet);
+    const scored = scoreAssessment(packet, response, responseBytes);
+    const scoredBytes = bytes(scored);
+    const selectionFreezeHash = sha(bytes(state.selection));
+    const freeze = createFreezeManifest(packet.packetId, selectionFreezeHash,
+      packetBytes, responseBytes, scoredBytes);
+    expect(() => validateFreezeManifest(freeze, packet.packetId, selectionFreezeHash,
+      packetBytes, bytes({ ...response, assessor: { ...response.assessor, runId: "changed" } }), scoredBytes))
+      .toThrow(/Agent response changed/u);
+    expect(() => validateFreezeManifest(freeze, packet.packetId, selectionFreezeHash,
+      bytes({ ...packet, packetHash: "changed" }), responseBytes, scoredBytes))
+      .toThrow(/Packet changed/u);
+
+    const tiedResponse = {
+      ...response,
+      pairs: response.pairs.map((pair) => ({
+        ...pair,
+        findings: [makeFinding(`${pair.candidateId}-U`, "INV-CAND-004",
+          packet.anchor.steps[0]!.stepId,
+          packet.candidates.find((candidate) => candidate.candidateId === pair.candidateId)!.steps[0]!.stepId,
+          "UNRESOLVED")],
+      })),
+    };
+    const tied = scoreAssessment(packet, tiedResponse, bytes(tiedResponse));
+    expect(tied.ranking).toEqual([{ rank: 1, score: 0, candidateIds: [...tiedResponse.pairs.map((pair) => pair.candidateId)].sort() }]);
+    const mapping = state.privateMap.packets.find((entry) => entry.packetId === packet.packetId)!;
+    const realId = mapping.candidates.find((candidate) => candidate.role === "REAL")!.candidateId;
+    const decoyIds = mapping.candidates.filter((candidate) => candidate.role !== "REAL")
+      .map((candidate) => candidate.candidateId);
+    const realTiedForLast: ScoredResult = {
+      ...scored,
+      ranking: [
+        { rank: 1, score: 1, candidateIds: [decoyIds[0]!] },
+        { rank: 2, score: 0, candidateIds: [realId, decoyIds[1]!].sort() },
+      ],
+    };
+    expect(unblindPacket(mapping, realTiedForLast).realPairRanksLast).toBe(true);
+  });
+
+  it("requires a complete three-packet, pre-frozen input set and applies explicit gate rules", () => {
+    const state = setup();
+    const artifacts = state.packets.map((packet) => {
+      const response = responseFor(packet, state.privateMap);
+      const responseBytes = bytes(response);
+      const scored = scoreAssessment(packet, response, responseBytes);
+      const scoredBytes = bytes(scored);
+      const packetBytes = bytes(packet);
+      const selectionBytes = bytes(state.selection);
+      const selectionFreeze = {
+        formatVersion: "BRMKjvFingerprintGateBLiteSelectionFreeze" as const,
+        experimentId: EXPERIMENT_ID, seed: DEFAULT_SEED,
+        selectionHash: sha(selectionBytes), exclusionHash: sha(bytes(state.exclusions)),
+        privateMapHash: sha(bytes(state.privateMap)),
+        packetHashes: Object.fromEntries(state.packets.map((entry) => [entry.packetId, sha(bytes(entry))])),
+      };
+      const selectionFreezeBytes = bytes(selectionFreeze);
+      const freeze = createFreezeManifest(packet.packetId, sha(selectionFreezeBytes),
+        packetBytes, responseBytes, scoredBytes);
+      return { packet, packetBytes, responseBytes, scored, scoredBytes, freeze };
+    });
+    const selectionBytes = bytes(state.selection);
+    const exclusionsBytes = bytes(state.exclusions);
+    const privateMapBytes = bytes(state.privateMap);
+    const packetHashes = Object.fromEntries(artifacts.map((entry) =>
+      [entry.packet.packetId, sha(entry.packetBytes)]));
+    const selectionFreeze = {
+      formatVersion: "BRMKjvFingerprintGateBLiteSelectionFreeze" as const,
+      experimentId: EXPERIMENT_ID, seed: DEFAULT_SEED,
+      selectionHash: sha(selectionBytes), exclusionHash: sha(exclusionsBytes),
+      privateMapHash: sha(privateMapBytes), packetHashes,
+    };
+    const selectionFreezeBytes = bytes(selectionFreeze);
+    const fixedArtifacts = artifacts.map((entry) => ({
+      ...entry,
+      freeze: createFreezeManifest(entry.packet.packetId, sha(selectionFreezeBytes),
+        entry.packetBytes, entry.responseBytes, entry.scoredBytes),
+    }));
+    const unblinded = unblindFrozenPackets({
+      privateMap: state.privateMap, privateMapBytes,
+      selection: state.selection, selectionBytes,
+      exclusions: state.exclusions, exclusionsBytes,
+      selectionFreeze, selectionFreezeBytes,
+      packets: fixedArtifacts,
+    });
+    expect(unblinded.packets).toHaveLength(3);
+    expect(unblinded.packets.every((packet) => packet.pairwiseWinStatus === "WIN")).toBe(true);
+    expect(unblinded.gateOutcome).toBe("PASS");
+    expect(() => unblindFrozenPackets({
+      privateMap: state.privateMap, privateMapBytes,
+      selection: state.selection, selectionBytes,
+      exclusions: state.exclusions, exclusionsBytes,
+      selectionFreeze, selectionFreezeBytes,
+      packets: fixedArtifacts.slice(0, 2),
+    })).toThrow(/Exactly three frozen scored packets/u);
+    const rejected = assessGateOutcome(unblinded.packets, fixedArtifacts.map((entry) => entry.scored));
+    expect(rejected.outcome).toBe("PASS");
+  });
+
+  it("requires all three candidate identities exactly once and rejects invalid family claims", () => {
+    const state = setup();
+    const packet = state.packets[0]!;
+    const response = responseFor(packet, state.privateMap);
+    const duplicate = {
+      ...response,
+      pairs: [
+        response.pairs[0],
+        { ...response.pairs[0]!, findings: [] },
+        response.pairs[2],
+      ],
+    };
+    expect(() => validateAssessmentResponse(duplicate, packet)).toThrow(/appear exactly once/u);
+    const secondaryAsPrimary = {
+      ...response,
+      pairs: response.pairs.map((pair, index) => index === 0 ? {
+        ...pair,
+        findings: pair.findings.map((finding) => ({
+          ...finding, candidateFamily: "INV-CAND-004", finalClassification: "PRIMARY_QUALIFYING",
+        })),
+      } : pair),
+    };
+    expect(() => validateAssessmentResponse(secondaryAsPrimary, packet)).toThrow(/cannot be classified as primary/u);
+    expect(PRIMARY_FAMILIES).toEqual(["INV-CAND-001", "INV-CAND-002", "INV-CAND-003"]);
+  });
+});
