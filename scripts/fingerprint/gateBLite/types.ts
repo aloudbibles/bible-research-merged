@@ -232,6 +232,107 @@ export interface FreezeManifest {
   readonly scoredResultHash: string;
 }
 
+export type GateBLiteRunSetId = "copilot" | "grok";
+export type GateBLitePacketId = "PACKET-P1" | "PACKET-P2" | "PACKET-P3";
+export type GateBLiteGateOutcome =
+  | "PASS" | "CONDITIONAL_PASS" | "FAIL_NO_DISCRIMINATION" | "FAIL_TRIVIAL_DECOYS"
+  | "FAIL_RUBRIC_LEAKAGE" | "FAIL_OVERGENERATION" | "FAIL_UNDERDETECTION" | "INVALID"
+  | "REVIEW_REQUIRED";
+
+export interface RunSetFreezePacket {
+  readonly packetId: GateBLitePacketId;
+  readonly packetHash: string;
+  readonly responseHash: string;
+  readonly scoredResultHash: string;
+}
+
+export interface RunSetFreezeManifest {
+  readonly formatVersion: "BRMKjvFingerprintGateBLiteRunSetFreeze";
+  readonly experimentId: string;
+  readonly runSetId: GateBLiteRunSetId;
+  readonly packets: readonly RunSetFreezePacket[];
+}
+
+export interface RunSetCandidateSummary {
+  readonly candidateId: string;
+  readonly role: "REAL" | "DECOY_A" | "DECOY_B";
+  readonly score: number;
+  readonly qualifyingPrimaryFamilies: readonly string[];
+  readonly qualifyingPrimaryCount: number;
+  readonly genericFindingCount: number;
+  readonly backgroundFindingCount: number;
+  readonly unresolvedFindingCount: number;
+  readonly mechanicallyDowngradedCount: number;
+  readonly familyCapExcludedCount: number;
+}
+
+export interface RunSetPacketResult extends UnblindedPacketResult {
+  readonly packetId: GateBLitePacketId;
+  readonly candidateSummaries: readonly RunSetCandidateSummary[];
+  readonly mechanicalDowngradeCount: number;
+  readonly familyCapExcludedCount: number;
+}
+
+export interface RunSetUnblindedResult {
+  readonly formatVersion: "BRMKjvFingerprintGateBLiteRunSetUnblinded";
+  readonly experimentId: string;
+  readonly runSetId: GateBLiteRunSetId;
+  readonly scoreFreezeHash: string;
+  readonly gateOutcome: GateBLiteGateOutcome;
+  readonly packets: readonly RunSetPacketResult[];
+  readonly checks: Readonly<Record<string, boolean>>;
+  readonly reviewRequiredReasons: readonly string[];
+  readonly resultHash: string;
+}
+
+export type AssessorComparisonClassification =
+  | "MODEL_CONCORDANT_PASS" | "MODEL_CONCORDANT_CONDITIONAL"
+  | "MODEL_CONCORDANT_FAILURE" | "MODEL_PARTIAL_AGREEMENT"
+  | "MODEL_DISAGREEMENT" | "MODEL_INVALID" | "REVIEW_REQUIRED";
+
+export interface AssessorPacketComparison {
+  readonly packetId: GateBLitePacketId;
+  readonly copilot: {
+    readonly realPairRank: number;
+    readonly pairwiseWinStatus: UnblindedPacketResult["pairwiseWinStatus"];
+    readonly realPairScore: number;
+    readonly bestDecoyScore: number;
+    readonly realPairMargin: number;
+    readonly qualifyingPrimaryFamilies: readonly string[];
+    readonly qualifyingPrimaryCount: number;
+    readonly unresolvedCounts: Readonly<Record<string, number>>;
+    readonly mechanicalDowngradeCount: number;
+    readonly genericFindingCount: number;
+    readonly backgroundFindingCount: number;
+    readonly candidateSummaries: readonly RunSetCandidateSummary[];
+  };
+  readonly grok: AssessorPacketComparison["copilot"];
+  readonly rankAgreement: boolean;
+  readonly winnerAgreement: boolean;
+  readonly primaryFamilyAgreement: boolean;
+  readonly qualifyingPrimaryAgreement: boolean;
+  readonly scoreDirectionAgreement: boolean;
+  readonly marginSignAgreement: boolean;
+  readonly unresolvedBehaviorAgreement: boolean;
+  readonly mechanicalDowngradeCountAgreement: boolean;
+  readonly disagreementNotes: readonly string[];
+}
+
+export interface AssessorComparisonReport {
+  readonly formatVersion: "BRMKjvFingerprintGateBLiteAssessorComparison";
+  readonly experimentId: string;
+  readonly classification: AssessorComparisonClassification;
+  readonly runs: Readonly<Record<GateBLiteRunSetId, {
+    readonly gateOutcome: GateBLiteGateOutcome;
+    readonly resultHash: string;
+  }>>;
+  readonly packets: readonly AssessorPacketComparison[];
+  readonly mergedGateOutcome: null;
+  readonly mergedScore: null;
+  readonly findingsMerged: false;
+  readonly reviewRequiredReasons: readonly string[];
+}
+
 export interface SelectionFreezeManifest {
   readonly formatVersion: "BRMKjvFingerprintGateBLiteSelectionFreeze";
   readonly experimentId: string;

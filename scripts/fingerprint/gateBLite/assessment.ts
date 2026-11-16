@@ -4,6 +4,7 @@ import { CANONICAL_BOOKS } from "../../../src/core/scripture/standardBookStructu
 import {
   ASSESSMENT_COUNT_KEYS, type AssessmentCountKey, type AssessmentCounts,
   type AssessmentFinding, type AssessmentResponse, type BlindPacket, type FreezeManifest,
+  type GateBLiteGateOutcome,
   type ScoredCandidate, type ScoredResult, type UnblindedPacketResult,
 } from "./types.js";
 import {
@@ -373,10 +374,7 @@ export function validateFreezeManifest(
   assert(manifest.scoredResultHash === hash(scoredBytes), "Scored result changed after scoring.");
 }
 
-export type GateOutcome =
-  | "PASS" | "CONDITIONAL_PASS" | "FAIL_NO_DISCRIMINATION" | "FAIL_TRIVIAL_DECOYS"
-  | "FAIL_RUBRIC_LEAKAGE" | "FAIL_OVERGENERATION" | "FAIL_UNDERDETECTION" | "INVALID"
-  | "REVIEW_REQUIRED";
+export type GateOutcome = GateBLiteGateOutcome;
 
 export interface UnblindedResult {
   readonly formatVersion: "BRMKjvFingerprintGateBLiteUnblinded";

@@ -9,10 +9,10 @@ import {
   EXPERIMENT_ID, OUTPUT_DIRECTORY,
 } from "./contract.js";
 import {
-  createFreezeManifest, scoreAssessment, validateAssessmentResponse, validateFreezeManifest,
+  createFreezeManifest, primaryQualificationReasons, validateAssessmentResponse,
   validateScoredArtifactHash,
 } from "./assessment.js";
-import { buildBlindPackets, validateBlindPacket } from "./packets.js";
+import { buildBlindPackets } from "./packets.js";
 import { createChapterProfiles, readNativeKjvChapters } from "./profiles.js";
 import {
   buildExclusionArtifact, selectDecoys, verifyPriorAssessmentExclusions,
@@ -20,17 +20,34 @@ import {
 } from "./selection.js";
 import { unblindFrozenPackets } from "./unblind.js";
 import type {
-  BlindPacket, FreezeManifest, PrivateMapping, ScoredResult, SelectionFreezeManifest,
+  AssessorComparisonReport, AssessorPacketComparison, BlindPacket, GateBLiteGateOutcome,
+  GateBLitePacketId, GateBLiteRunSetId, FreezeManifest, PrivateMapping, RunSetCandidateSummary,
+  RunSetFreezePacket, RunSetPacketResult, RunSetUnblindedResult,
+  ScoredResult, SelectionFreezeManifest, UnblindedPacketResult,
 } from "./types.js";
 import { createHash } from "node:crypto";
-import { CANONICAL_BOOKS } from "../../../src/core/scripture/standardBookStructure.js";
-import { bookChapterToAbsoluteChapter } from "../../../src/core/scripture/chapterCoordinates.js";
+import {
+  assertRunSetFreezeIdentity, freezeRunSet as freezeRunSetStage,
+  scoreRunSet as scoreRunSetStage,
+  validateRunSetResponses, validateRunSetFreezeManifest,
+  type RunSetFreezeIO, type RunSetPublicInputReader, type RunSetScoreIO,
+  type RunSetValidationReport,
+} from "./runSetStages.js";
 
 const ROOT = process.cwd();
 const BASE = join(ROOT, ...OUTPUT_DIRECTORY);
+const RUN_SET_IDS = ["copilot", "grok"] as const satisfies readonly GateBLiteRunSetId[];
+const PACKET_IDS = ["PACKET-P1", "PACKET-P2", "PACKET-P3"] as const satisfies readonly GateBLitePacketId[];
+const RUN_SET_FREEZE_FORMAT = "BRMKjvFingerprintGateBLiteRunSetFreeze";
+const RUN_SET_RESULT_FORMAT = "BRMKjvFingerprintGateBLiteRunSetUnblinded";
+const COMPARISON_FORMAT = "BRMKjvFingerprintGateBLiteAssessorComparison";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(`KJV_GATE_B_LITE_INVALID: ${message}`);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function encode(value: unknown): Uint8Array {
@@ -41,12 +58,76 @@ function createHashSync(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function hashCanonical(value: unknown): string {
+  return createHash("sha256").update(canonicalFingerprintJson(value), "utf8").digest("hex");
+}
+
 function pathOf(...parts: string[]): string {
   const path = resolve(BASE, ...parts);
   const rel = relative(BASE, path);
   assert(rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".." && !resolve(rel).startsWith("..")),
     "Generated path escaped the disposable output root.");
   return path;
+}
+
+function runSetPath(runSetId: GateBLiteRunSetId, ...parts: string[]): string {
+  return pathOf("runs", runSetId, ...parts);
+}
+
+function packetLabel(packetId: GateBLitePacketId): "p1" | "p2" | "p3" {
+  return packetId.slice(-2).toLowerCase() as "p1" | "p2" | "p3";
+}
+
+export function runSetArtifactPaths(runSetId: GateBLiteRunSetId, packetId: GateBLitePacketId) {
+  const label = packetLabel(packetId);
+  return Object.freeze({
+    responseFileName: `${runSetId}-${label}.json`,
+    scoredFileName: `scored-${label}.json`,
+    scoredPath: join("runs", runSetId, "scored", `scored-${label}.json`),
+    runFreezePath: join("runs", runSetId, "freeze", "freeze-manifest.json"),
+    resultPath: join("runs", runSetId, "result", "unblinded-result.json"),
+  });
+}
+
+export function parseRunSet(args: readonly string[]): GateBLiteRunSetId | undefined {
+  const index = args.findIndex((argument) => argument === "--run-set" || argument.startsWith("--run-set="));
+  if (index < 0) {
+    if (args.length === 0) return undefined;
+    assert(args.length === 1 && RUN_SET_IDS.includes(args[0] as GateBLiteRunSetId),
+      "Use --run-set copilot or --run-set grok.");
+    return args[0] as GateBLiteRunSetId;
+  }
+  const raw = args[index] === "--run-set" ? args[index + 1] : args[index]!.slice("--run-set=".length);
+  assert(RUN_SET_IDS.includes(raw as GateBLiteRunSetId),
+    "Use --run-set copilot or --run-set grok.");
+  return raw as GateBLiteRunSetId;
+}
+
+export type RunSetCommandAction =
+  | { readonly kind: "run-set-validate" | "run-set-score" | "run-set-freeze" | "run-set-unblind"; readonly runSetId: GateBLiteRunSetId };
+
+export function resolveRunSetCommandAction(
+  command: "validate" | "score" | "freeze" | "unblind",
+  args: readonly string[],
+): RunSetCommandAction {
+  const runSetId = parseRunSet(args);
+  assert(runSetId, `${command} requires --run-set copilot or --run-set grok.`);
+  if (command === "validate") return { kind: "run-set-validate", runSetId };
+  if (command === "score") return { kind: "run-set-score", runSetId };
+  return command === "freeze"
+    ? { kind: "run-set-freeze", runSetId }
+    : { kind: "run-set-unblind", runSetId };
+}
+
+export function parseRunSetComparison(args: readonly string[]): "copilot,grok" {
+  const runsIndex = args.findIndex((argument) => argument === "--runs" || argument.startsWith("--runs="));
+  const values = runsIndex < 0
+    ? args
+    : args[runsIndex] === "--runs"
+      ? args.slice(runsIndex + 1) : [args[runsIndex]!.slice("--runs=".length)];
+  const raw = values.flatMap((value) => value.split(/[,\s]+/u).filter(Boolean)).join(",");
+  assert(raw === "copilot,grok", "Comparison requires --runs copilot,grok.");
+  return "copilot,grok";
 }
 
 async function ensureSafeDirectory(directory: string): Promise<void> {
@@ -137,41 +218,22 @@ function parseSeed(args: readonly string[]): string {
   return value ?? "gate-b-lite-v1-seed-001";
 }
 
-function assertProfileDataset(value: unknown): asserts value is Awaited<ReturnType<typeof createChapterProfiles>> {
-  assert(Array.isArray(value) && value.length === 1189, "Profile artifact must contain exactly 1189 Chapters.");
-  const ids = new Set<number>();
-  for (const entry of value) {
-    const book = CANONICAL_BOOKS.find((candidate) => candidate.osisId === entry?.bookCode);
-    const canonical = book && Number.isSafeInteger(entry?.chapter)
-      ? bookChapterToAbsoluteChapter(book.bookNumber, entry.chapter) : undefined;
-    assert(entry && entry.workCode === "KJV" && typeof entry.bookCode === "string" &&
-      Number.isSafeInteger(entry.chapter) && entry.chapter > 0 &&
-      Number.isSafeInteger(entry.absoluteChapterNumber) && entry.absoluteChapterNumber >= 1 &&
-      canonical?.valid && canonical.value === entry.absoluteChapterNumber &&
-      entry.stepCount > 0 && entry.representedVerseCount > 0 &&
-      entry.serializedFingerprintBytes > 0 && entry.sourceRangeSpan?.rangeCount === entry.stepCount,
-    "Profile artifact contains an invalid Chapter profile.");
-    assert(!ids.has(entry.absoluteChapterNumber), "Profile artifact contains a duplicate Chapter.");
-    ids.add(entry.absoluteChapterNumber);
-    for (const [field, count] of Object.entries(entry.nonEmptyFieldCounts)) {
-      assert(typeof count === "number" && Number.isSafeInteger(count) && count >= 0 && count <= entry.stepCount,
-        `Invalid profile field count: ${field}.`);
-    }
-    for (const [field, density] of Object.entries(entry.representationDensity)) {
-      assert(typeof density === "number" && Number.isFinite(density) && density >= 0 && density <= 1,
-        `Invalid profile density: ${field}.`);
+async function assertPreparationPrecedesResponses(): Promise<void> {
+  for (const runSetId of RUN_SET_IDS) {
+    for (const packetId of PACKET_IDS) {
+      const responsePath = pathOf("responses", runSetArtifactPaths(runSetId, packetId).responseFileName);
+      try {
+        await lstat(responsePath);
+        assert(false, "Packet preparation is forbidden after any run-set response exists.");
+      } catch (error) {
+        if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+      }
     }
   }
-  assert([...ids].sort((a, b) => a - b).every((id, index) => id === index + 1),
-    "Profile artifact has missing canonical chapters.");
-}
-
-function assertSelectionEqual(actual: unknown, expected: unknown, label: string): void {
-  assert(canonicalFingerprintJson(actual) === canonicalFingerprintJson(expected),
-    `${label} differs from deterministic recomputation.`);
 }
 
 async function prepare(seed: string): Promise<void> {
+  await assertPreparationPrecedesResponses();
   const { manifest, chapters } = await readNativeKjvChapters(ROOT);
   const profiles = createChapterProfiles(chapters);
   const exclusions = buildExclusionArtifact(profiles);
@@ -210,172 +272,542 @@ async function prepare(seed: string): Promise<void> {
   }, null, 2));
 }
 
-async function validate(): Promise<void> {
-  const [profilesFile, exclusionsFile, selectionFile, privateMapFile, selectionFreezeFile] = await Promise.all([
-    readJson<unknown>(pathOf("profiles", "kjv-chapter-profiles.json")),
-    readJson<ExclusionArtifact>(pathOf("selection", "exclusions.json")),
-    readJson<SelectionArtifact>(pathOf("selection", "decoy-selection.json")),
-    readJson<PrivateMapping>(pathOf("selection", "private-real-decoy-map.json")),
+function runSetPublicInputReader(): RunSetPublicInputReader {
+  return {
+    readSelectionFreeze: () => readJson<SelectionFreezeManifest>(
+      pathOf("selection", "freeze-manifest.json"),
+    ),
+    readPacket: (packetId) => readJson<BlindPacket>(
+      pathOf("packets", `${packetId.toLowerCase()}.json`),
+    ),
+    readResponse: (runSetId, packetId) => readJson<unknown>(
+      pathOf("responses", runSetArtifactPaths(runSetId, packetId).responseFileName),
+    ),
+  };
+}
+
+function runSetScoreIO(): RunSetScoreIO {
+  return {
+    ...runSetPublicInputReader(),
+    writeValidation: (runSetId, bytes) =>
+      writeFrozen(runSetPath(runSetId, "validation", "response-validation.json"), bytes),
+    writeScored: (runSetId, packetId, bytes) =>
+      writeFrozen(runSetPath(runSetId, "scored", runSetArtifactPaths(runSetId, packetId).scoredFileName), bytes),
+  };
+}
+
+function runSetFreezeIO(): RunSetFreezeIO {
+  return {
+    ...runSetPublicInputReader(),
+    readValidation: (runSetId) =>
+      readJson<RunSetValidationReport>(runSetPath(runSetId, "validation", "response-validation.json")),
+    readScored: (runSetId, packetId) =>
+      readJson<ScoredResult>(runSetPath(runSetId, "scored", runSetArtifactPaths(runSetId, packetId).scoredFileName)),
+    writeFreeze: (runSetId, bytes) =>
+      writeFrozen(runSetPath(runSetId, "freeze", "freeze-manifest.json"), bytes),
+  };
+}
+
+async function validateRunSet(runSetId: GateBLiteRunSetId): Promise<void> {
+  const report = await validateRunSetResponses(runSetId, runSetPublicInputReader());
+  await runSetScoreIO().writeValidation(runSetId, encode(report));
+  console.log(JSON.stringify(report, null, 2));
+  assert(report.status === "VALID", `${runSetId} response run set is invalid; see its validation report.`);
+}
+
+async function scoreRunSet(runSetId: GateBLiteRunSetId): Promise<void> {
+  const result = await scoreRunSetStage(runSetId, runSetScoreIO());
+  console.log(JSON.stringify({
+    status: result.scoringPerformed ? "SCORED_OPAQUELY" : "INVALID",
+    runSetId,
+    suppliedResponsesValidated: result.report.suppliedResponsesValidated,
+    scoringPerformed: result.scoringPerformed,
+    scoredArtifacts: result.scoredArtifacts,
+    privateMappingReadForValidation: result.report.privateMappingReadForValidation,
+    privateMappingReadForScoring: result.privateMappingReadForScoring,
+    outputDirectory: relative(ROOT, runSetPath(runSetId)),
+  }, null, 2));
+  assert(result.scoringPerformed, `${runSetId} response validation failed; scoring was not performed.`);
+}
+
+async function freezeRunSetCommand(runSetId: GateBLiteRunSetId): Promise<void> {
+  const result = await freezeRunSetStage(runSetId, runSetFreezeIO());
+  console.log(JSON.stringify({
+    status: "SCORES_FROZEN",
+    runSetId,
+    packets: result.manifest.packets.length,
+    privateMappingReadForFreeze: result.privateMappingReadForFreeze,
+    freezePath: relative(ROOT, runSetPath(runSetId, "freeze", "freeze-manifest.json")),
+  }, null, 2));
+}
+
+interface FrozenRunSetPacket {
+  readonly packet: BlindPacket;
+  readonly packetBytes: Uint8Array;
+  readonly responseBytes: Uint8Array;
+  readonly scored: ScoredResult;
+  readonly scoredBytes: Uint8Array;
+  readonly freeze: FreezeManifest;
+}
+
+async function loadFrozenRunSet(runSetId: GateBLiteRunSetId): Promise<{
+  readonly freezeBytes: Uint8Array;
+  readonly packets: readonly FrozenRunSetPacket[];
+}> {
+  const [runFreezeFile, selectionFreezeFile, validationFile] = await Promise.all([
+    readJson<unknown>(runSetPath(runSetId, "freeze", "freeze-manifest.json")),
     readJson<SelectionFreezeManifest>(pathOf("selection", "freeze-manifest.json")),
+    readJson<RunSetValidationReport>(runSetPath(runSetId, "validation", "response-validation.json")),
   ]);
-  assertProfileDataset(profilesFile.value);
-  const profiles = profilesFile.value;
-  const expectedExclusions = buildExclusionArtifact(profiles);
-  assertSelectionEqual(exclusionsFile.value, expectedExclusions, "Exclusion artifact");
-  assert(verifyPriorAssessmentExclusions(exclusionsFile.value).length === 0,
-    "Prior Assessment target exclusions are incomplete.");
-  const recomputed = selectDecoys(profiles, exclusionsFile.value, selectionFile.value.seed);
-  assertSelectionEqual(selectionFile.value, recomputed.selection, "Decoy selection");
-  assertSelectionEqual(privateMapFile.value, recomputed.privateMap, "Private mapping");
+  assertRunSetFreezeIdentity(runFreezeFile.value, runSetId);
+  assert(validationFile.value.runSetId === runSetId &&
+    validationFile.value.experimentId === EXPERIMENT_ID &&
+    validationFile.value.status === "VALID" &&
+    validationFile.value.suppliedResponsesValidated === PACKET_IDS.length &&
+    validationFile.value.privateMappingReadForValidation === false,
+  "Successful response-only validation is required before unblinding.");
+  assert(validationFile.value.packets.length === PACKET_IDS.length &&
+    PACKET_IDS.every((packetId, index) => validationFile.value.packets[index]?.packetId === packetId),
+  "Stage 1 validation must contain exactly PACKET-P1, PACKET-P2, and PACKET-P3.");
   assert(selectionFreezeFile.value.formatVersion === "BRMKjvFingerprintGateBLiteSelectionFreeze" &&
-    selectionFreezeFile.value.seed === selectionFile.value.seed &&
-    selectionFreezeFile.value.selectionHash === fileHash(selectionFile.bytes) &&
-    selectionFreezeFile.value.exclusionHash === fileHash(exclusionsFile.bytes) &&
-    selectionFreezeFile.value.privateMapHash === fileHash(privateMapFile.bytes),
-  "Pre-assessment selection freeze is missing or mismatched.");
-  let packetCount = 0;
-  let responseCount = 0;
-  const packetContractBytes: string[] = [];
-  const schemaBytes: string[] = [];
-  for (const packetMapping of privateMapFile.value.packets) {
-    const packetPath = pathOf("packets", `${packetMapping.packetId.toLowerCase()}.json`);
-    const packetFile = await readJson<BlindPacket>(packetPath);
-    validateBlindPacket(packetFile.value, packetMapping, selectionFile.value.seed);
-    assert(selectionFreezeFile.value.packetHashes[packetMapping.packetId] === fileHash(packetFile.bytes),
-      `Packet ${packetMapping.packetId} differs from its pre-assessment freeze.`);
-    packetContractBytes.push(canonicalFingerprintJson(packetFile.value.candidateFeatureContract));
-    schemaBytes.push(canonicalFingerprintJson(packetFile.value.responseJsonSchema));
-    packetCount++;
-    const responsePath = pathOf("responses", `response-${packetMapping.packetId.slice(-2).toLowerCase()}.json`);
-    try {
-      const responseFile = await readJson<unknown>(responsePath);
-      validateAssessmentResponse(responseFile.value, packetFile.value);
-      responseCount++;
-    } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
-    }
+    selectionFreezeFile.value.experimentId === EXPERIMENT_ID,
+  "Pre-assessment selection freeze is invalid.");
+  const packets: FrozenRunSetPacket[] = [];
+  const freezeEntries: RunSetFreezePacket[] = [];
+  for (const packetId of PACKET_IDS) {
+    const paths = runSetArtifactPaths(runSetId, packetId);
+    const [packetFile, responseFile, scoredFile] = await Promise.all([
+      readJson<BlindPacket>(pathOf("packets", `${packetId.toLowerCase()}.json`)),
+      readJson<unknown>(pathOf("responses", paths.responseFileName)),
+      readJson<ScoredResult>(runSetPath(runSetId, "scored", paths.scoredFileName)),
+    ]);
+    assert(packetFile.value.packetId === packetId &&
+      selectionFreezeFile.value.packetHashes[packetId] === fileHash(packetFile.bytes),
+    `${packetId} packet does not match the pre-assessment selection freeze.`);
+    validateAssessmentResponse(responseFile.value, packetFile.value);
+    const validationPacket = validationFile.value.packets.find((packet) => packet.packetId === packetId);
+    assert(validationPacket?.packetHash === fileHash(packetFile.bytes) &&
+      validationPacket.responseFileName === paths.responseFileName &&
+      validationPacket.responseHash === fileHash(responseFile.bytes),
+    `${packetId} packet or response differs from the validated Stage 1 input.`);
+    assert(scoredFile.value.packetId === packetId &&
+      scoredFile.value.experimentId === EXPERIMENT_ID &&
+      scoredFile.value.packetHash === packetFile.value.packetHash &&
+      scoredFile.value.responseHash === fileHash(responseFile.bytes) &&
+      validateScoredArtifactHash(scoredFile.value),
+    `${packetId} scored artifact is invalid or does not bind this run-set response.`);
+    const expectedCandidateIds = packetFile.value.candidates.map((candidate) => candidate.candidateId).sort();
+    const actualCandidateIds = scoredFile.value.candidates.map((candidate) => candidate.candidateId).sort();
+    assert(actualCandidateIds.length === expectedCandidateIds.length &&
+      actualCandidateIds.every((candidateId, index) => candidateId === expectedCandidateIds[index]),
+    `${packetId} scored candidate set differs from its frozen packet.`);
+    freezeEntries.push(Object.freeze({
+      packetId,
+      packetHash: fileHash(packetFile.bytes),
+      responseHash: fileHash(responseFile.bytes),
+      scoredResultHash: fileHash(scoredFile.bytes),
+    }));
+    packets.push(Object.freeze({
+      packet: packetFile.value,
+      packetBytes: packetFile.bytes,
+      responseBytes: responseFile.bytes,
+      scored: scoredFile.value,
+      scoredBytes: scoredFile.bytes,
+      freeze: createFreezeManifest(
+        packetId,
+        fileHash(selectionFreezeFile.bytes),
+        packetFile.bytes,
+        responseFile.bytes,
+        scoredFile.bytes,
+      ),
+    }));
   }
-  assert(packetCount === 3 && new Set(packetContractBytes).size === 1 && new Set(schemaBytes).size === 1,
-    "Packet set is incomplete or frozen contract/schema differs.");
-  console.log(JSON.stringify({
-    status: "VALID",
-    experimentId: EXPERIMENT_ID,
-    opaquePacketsValidated: packetCount,
-    suppliedResponsesValidated: responseCount,
-    priorAssessmentTargetsExcluded: PRIOR_TARGETS_COUNT,
-    privateMappingReadForValidation: true,
-  }, null, 2));
+  validateRunSetFreezeManifest(
+    runFreezeFile.value,
+    runSetId,
+    freezeEntries,
+  );
+  return Object.freeze({ freezeBytes: runFreezeFile.bytes, packets: Object.freeze(packets) });
 }
 
-const PRIOR_TARGETS_COUNT = 18;
-
-async function score(): Promise<void> {
-  const selectionFreezeFile = await readJson<SelectionFreezeManifest>(pathOf("selection", "freeze-manifest.json"));
-  const packets = ["P1", "P2", "P3"];
-  for (const label of packets) {
-    const packetId = `PACKET-${label}`;
-    const packetPath = pathOf("packets", `${packetId.toLowerCase()}.json`);
-    const responsePath = pathOf("responses", `response-${label.toLowerCase()}.json`);
-    const packetFile = await readJson<BlindPacket>(packetPath);
-    const responseFile = await readJson<unknown>(responsePath);
-    assert(packetFile.value.packetId === packetId, "Packet identity mismatch.");
-    const scored = scoreAssessment(packetFile.value, responseFile.value, responseFile.bytes);
-    const scoredBytes = encode(scored);
-    const freeze = createFreezeManifest(
-      packetId, fileHash(selectionFreezeFile.bytes), packetFile.bytes, responseFile.bytes, scoredBytes,
-    );
-    const scoredPath = pathOf("scored", `scored-${label.toLowerCase()}.json`);
-    const freezePath = pathOf("scored", `freeze-${label.toLowerCase()}.json`);
-    await writeFrozen(scoredPath, scoredBytes);
-    await writeFrozen(freezePath, encode(freeze));
-  }
-  console.log(JSON.stringify({
-    status: "SCORED_OPAQUELY",
-    experimentId: EXPERIMENT_ID,
-    packets: 3,
-    privateMappingRead: false,
-    selectionFreezeBound: true,
-  }, null, 2));
+function candidateSummary(
+  candidate: ScoredResult["candidates"][number],
+  role: RunSetCandidateSummary["role"],
+): RunSetCandidateSummary {
+  const downgraded = new Set(candidate.mechanicallyDowngradedFindings.map((entry) => entry.findingId));
+  const capped = new Set(candidate.familyCapExcludedFindings);
+  const qualifying = candidate.findings.filter((finding) =>
+    finding.finalClassification === "PRIMARY_QUALIFYING" &&
+    primaryQualificationReasons(finding).length === 0 &&
+    !downgraded.has(finding.findingId) &&
+    !capped.has(finding.findingId),
+  );
+  return Object.freeze({
+    candidateId: candidate.candidateId,
+    role,
+    score: candidate.score,
+    qualifyingPrimaryFamilies: Object.freeze([...new Set(qualifying.map((finding) =>
+      finding.candidateFamily))].sort()),
+    qualifyingPrimaryCount: candidate.counts.PRIMARY_HIGH_SPECIFICITY_COUNT,
+    genericFindingCount: candidate.counts.GENERIC_FEATURE_COUNT,
+    backgroundFindingCount: candidate.counts.BACKGROUND_CONFOUND_COUNT,
+    unresolvedFindingCount: candidate.counts.UNRESOLVED_COUNT,
+    mechanicallyDowngradedCount: candidate.mechanicallyDowngradedFindings.length,
+    familyCapExcludedCount: candidate.familyCapExcludedFindings.length,
+  });
 }
 
-async function unblind(): Promise<void> {
+function runSetPacketResult(
+  packet: UnblindedPacketResult,
+  scored: ScoredResult,
+): RunSetPacketResult {
+  const packetId = PACKET_IDS.find((candidate) => candidate === packet.packetId);
+  assert(packetId, `Unsupported unblinded packet identity ${packet.packetId}.`);
+  const candidateSummaries = scored.candidates.map((candidate) => {
+    const role: RunSetCandidateSummary["role"] = candidate.candidateId === packet.realCandidateId
+      ? "REAL"
+      : packet.decoyIdentities.find((identity) => identity.candidateId === candidate.candidateId)?.role ?? "REAL";
+    assert(role !== "REAL" || candidate.candidateId === packet.realCandidateId,
+      `Could not establish the unblinded role of ${candidate.candidateId}.`);
+    return candidateSummary(candidate, role);
+  });
+  return Object.freeze({
+    ...packet,
+    packetId,
+    candidateSummaries: Object.freeze(candidateSummaries),
+    mechanicalDowngradeCount: candidateSummaries.reduce((sum, candidate) =>
+      sum + candidate.mechanicallyDowngradedCount, 0),
+    familyCapExcludedCount: candidateSummaries.reduce((sum, candidate) =>
+      sum + candidate.familyCapExcludedCount, 0),
+  });
+}
+
+export function sealRunSetUnblindedResult(
+  result: Omit<RunSetUnblindedResult, "resultHash">,
+): RunSetUnblindedResult {
+  return Object.freeze({ ...result, resultHash: hashCanonical(result) });
+}
+
+export function validateRunSetUnblindedResult(
+  value: unknown,
+  expectedRunSetId: GateBLiteRunSetId,
+): asserts value is RunSetUnblindedResult {
+  assert(isRecord(value) && value.formatVersion === RUN_SET_RESULT_FORMAT &&
+    value.experimentId === EXPERIMENT_ID && value.runSetId === expectedRunSetId &&
+    typeof value.scoreFreezeHash === "string" &&
+    typeof value.resultHash === "string" && Array.isArray(value.packets),
+  `A completed ${expectedRunSetId} unblinded run result is required.`);
+  const packets = value.packets;
+  assert(packets.length === PACKET_IDS.length &&
+    PACKET_IDS.every((packetId, index) =>
+      isRecord(packets[index]) && packets[index]!.packetId === packetId),
+  "Unblinded run result must contain PACKET-P1, PACKET-P2, and PACKET-P3 exactly once and in order.");
+  assert(packets.every((packet) => isRecord(packet) && Array.isArray(packet.candidateSummaries)),
+    "Unblinded run result is missing per-candidate analysis summaries.");
+  const { resultHash, ...base } = value;
+  assert(resultHash === hashCanonical(base), `${expectedRunSetId} unblinded result integrity hash is invalid.`);
+}
+
+function runSetResultMarkdown(result: RunSetUnblindedResult): string {
+  return [
+    `# KJV Fingerprint Gate B-lite V1 — ${result.runSetId} run`,
+    "",
+    `Independent Gate outcome: **${result.gateOutcome}**`,
+    "",
+    ...result.packets.flatMap((packet) => [
+      `## ${packet.packetId}`,
+      "",
+      `- Real: ${packet.realCandidateIdentity.bookCode} ${packet.realCandidateIdentity.chapter}`,
+      `- Rank: ${packet.realPairRank}; pairwise: ${packet.pairwiseWinStatus}; real score: ${packet.realPairScore}; best decoy: ${packet.bestDecoyScore}; margin: ${packet.realPairMargin}`,
+      `- Real primary findings: ${packet.realPrimaryQualifyingCount}; best-decoy primary findings: ${packet.bestDecoyPrimaryQualifyingCount}`,
+      `- Mechanical downgrades: ${packet.mechanicalDowngradeCount}; family-cap exclusions: ${packet.familyCapExcludedCount}`,
+      ...packet.candidateSummaries.map((candidate) =>
+        `- ${candidate.role} (${candidate.candidateId}): score ${candidate.score}; qualifying primary families ${candidate.qualifyingPrimaryFamilies.join(", ") || "none"}; generic ${candidate.genericFindingCount}; background ${candidate.backgroundFindingCount}; unresolved ${candidate.unresolvedFindingCount}; mechanical downgrades ${candidate.mechanicallyDowngradedCount}`,
+      ),
+      "",
+    ]),
+    "## Automatic checks",
+    "",
+    ...Object.entries(result.checks).map(([name, passed]) => `- ${name}: ${passed ? "PASS" : "FAIL"}`),
+    "",
+    "## Review notes",
+    "",
+    ...(result.reviewRequiredReasons.length
+      ? result.reviewRequiredReasons.map((reason) => `- ${reason}`)
+      : ["- None."]),
+    "",
+  ].join("\n");
+}
+
+async function unblindRunSet(runSetId: GateBLiteRunSetId): Promise<void> {
+  const frozen = await loadFrozenRunSet(runSetId);
   const [privateMapFile, selectionFile, exclusionsFile, selectionFreezeFile] = await Promise.all([
     readJson<PrivateMapping>(pathOf("selection", "private-real-decoy-map.json")),
     readJson<SelectionArtifact>(pathOf("selection", "decoy-selection.json")),
     readJson<ExclusionArtifact>(pathOf("selection", "exclusions.json")),
     readJson<SelectionFreezeManifest>(pathOf("selection", "freeze-manifest.json")),
   ]);
-  const artifacts = [];
-  for (const label of ["P1", "P2", "P3"]) {
-    const packetId = `PACKET-${label}`;
-    const packetFile = await readJson<BlindPacket>(pathOf("packets", `${packetId.toLowerCase()}.json`));
-    const responseFile = await readJson<unknown>(pathOf("responses", `response-${label.toLowerCase()}.json`));
-    const scoredFile = await readJson<ScoredResult>(pathOf("scored", `scored-${label.toLowerCase()}.json`));
-    const freezeFile = await readJson<FreezeManifest>(pathOf("scored", `freeze-${label.toLowerCase()}.json`));
-    validateFreezeManifest(
-      freezeFile.value, packetId, fileHash(selectionFreezeFile.bytes),
-      packetFile.bytes, responseFile.bytes, scoredFile.bytes,
-    );
-    assert(validateScoredArtifactHash(scoredFile.value), `Scored result hash invalid for ${packetId}.`);
-    artifacts.push({
-      packet: packetFile.value, packetBytes: packetFile.bytes,
-      responseBytes: responseFile.bytes, scored: scoredFile.value,
-      scoredBytes: scoredFile.bytes, freeze: freezeFile.value,
-    });
-  }
-  const mapBytes = privateMapFile.bytes;
-  const result = unblindFrozenPackets({
+  const unblinded = unblindFrozenPackets({
     privateMap: privateMapFile.value,
-    privateMapBytes: mapBytes,
+    privateMapBytes: privateMapFile.bytes,
     selection: selectionFile.value,
     selectionBytes: selectionFile.bytes,
     exclusions: exclusionsFile.value,
     exclusionsBytes: exclusionsFile.bytes,
     selectionFreeze: selectionFreezeFile.value,
     selectionFreezeBytes: selectionFreezeFile.bytes,
-    packets: artifacts,
+    packets: frozen.packets,
   });
-  const jsonBytes = encode(result);
-  const report = [
-    "# KJV Fingerprint Gate B-lite V1 result",
+  const packets = unblinded.packets.map((packet) => {
+    const scored = frozen.packets.find((entry) => entry.packet.packetId === packet.packetId)!.scored;
+    return runSetPacketResult(packet, scored);
+  });
+  const result = sealRunSetUnblindedResult({
+    formatVersion: RUN_SET_RESULT_FORMAT,
+    experimentId: EXPERIMENT_ID,
+    runSetId,
+    scoreFreezeHash: fileHash(frozen.freezeBytes),
+    gateOutcome: unblinded.gateOutcome,
+    packets: Object.freeze(packets),
+    checks: unblinded.checks,
+    reviewRequiredReasons: unblinded.reviewRequiredReasons,
+  });
+  const paths = runSetPath(runSetId, "result");
+  await writeFrozen(join(paths, "unblinded-result.json"), encode(result));
+  await writeFrozen(join(paths, "unblinded-result.md"),
+    new TextEncoder().encode(runSetResultMarkdown(result)));
+  console.log(JSON.stringify({
+    status: "UNBLINDED",
+    runSetId,
+    gateOutcome: result.gateOutcome,
+    packets: result.packets.length,
+    scoreFreezeHash: result.scoreFreezeHash,
+    outputDirectory: relative(ROOT, paths),
+  }, null, 2));
+}
+
+function candidateSummariesByRole(packet: RunSetPacketResult): ReadonlyMap<string, RunSetCandidateSummary> {
+  return new Map(packet.candidateSummaries.map((candidate) => [candidate.role, candidate]));
+}
+
+function comparisonPacket(
+  copilot: RunSetPacketResult,
+  grok: RunSetPacketResult,
+): AssessorPacketComparison {
+  const copilotSummary = candidateSummariesByRole(copilot);
+  const grokSummary = candidateSummariesByRole(grok);
+  const candidateRoles = ["REAL", "DECOY_A", "DECOY_B"] as const;
+  const primaryFamilyAgreement = candidateRoles.every((role) =>
+    JSON.stringify(copilotSummary.get(role)?.qualifyingPrimaryFamilies) ===
+    JSON.stringify(grokSummary.get(role)?.qualifyingPrimaryFamilies));
+  const qualifyingPrimaryAgreement = candidateRoles.every((role) =>
+    copilotSummary.get(role)?.qualifyingPrimaryCount === grokSummary.get(role)?.qualifyingPrimaryCount);
+  const unresolvedBehaviorAgreement = candidateRoles.every((role) =>
+    copilotSummary.get(role)?.unresolvedFindingCount === grokSummary.get(role)?.unresolvedFindingCount);
+  const mechanicalDowngradeCountAgreement = candidateRoles.every((role) =>
+    copilotSummary.get(role)?.mechanicallyDowngradedCount ===
+      grokSummary.get(role)?.mechanicallyDowngradedCount);
+  const scoreDirectionAgreement = copilot.pairwiseWinStatus === grok.pairwiseWinStatus;
+  const marginSignAgreement = Math.sign(copilot.realPairMargin) === Math.sign(grok.realPairMargin);
+  const disagreementNotes = [
+    ...(copilot.realPairRank !== grok.realPairRank ? ["REAL_PAIR_RANK_DIFFERS"] : []),
+    ...(!scoreDirectionAgreement ? ["PAIRWISE_WIN_STATUS_DIFFERS"] : []),
+    ...(!primaryFamilyAgreement ? ["QUALIFYING_PRIMARY_FAMILY_SET_DIFFERS"] : []),
+    ...(!qualifyingPrimaryAgreement ? ["QUALIFYING_PRIMARY_COUNT_DIFFERS"] : []),
+    ...(!marginSignAgreement ? ["REAL_MARGIN_SIGN_DIFFERS"] : []),
+    ...(!unresolvedBehaviorAgreement ? ["UNRESOLVED_COUNTS_DIFFER"] : []),
+    ...(!mechanicalDowngradeCountAgreement ? ["MECHANICAL_DOWNGRADE_COUNTS_DIFFER"] : []),
+  ];
+  return Object.freeze({
+    packetId: copilot.packetId,
+    copilot: Object.freeze({
+      realPairRank: copilot.realPairRank,
+      pairwiseWinStatus: copilot.pairwiseWinStatus,
+      realPairScore: copilot.realPairScore,
+      bestDecoyScore: copilot.bestDecoyScore,
+      realPairMargin: copilot.realPairMargin,
+      qualifyingPrimaryFamilies: copilotSummary.get("REAL")?.qualifyingPrimaryFamilies ?? Object.freeze([]),
+      qualifyingPrimaryCount: copilot.realPrimaryQualifyingCount,
+      unresolvedCounts: copilot.unresolvedCounts,
+      mechanicalDowngradeCount: copilot.mechanicalDowngradeCount,
+      genericFindingCount: copilotSummary.get("REAL")?.genericFindingCount ?? 0,
+      backgroundFindingCount: copilotSummary.get("REAL")?.backgroundFindingCount ?? 0,
+      candidateSummaries: copilot.candidateSummaries,
+    }),
+    grok: Object.freeze({
+      realPairRank: grok.realPairRank,
+      pairwiseWinStatus: grok.pairwiseWinStatus,
+      realPairScore: grok.realPairScore,
+      bestDecoyScore: grok.bestDecoyScore,
+      realPairMargin: grok.realPairMargin,
+      qualifyingPrimaryFamilies: grokSummary.get("REAL")?.qualifyingPrimaryFamilies ?? Object.freeze([]),
+      qualifyingPrimaryCount: grok.realPrimaryQualifyingCount,
+      unresolvedCounts: grok.unresolvedCounts,
+      mechanicalDowngradeCount: grok.mechanicalDowngradeCount,
+      genericFindingCount: grokSummary.get("REAL")?.genericFindingCount ?? 0,
+      backgroundFindingCount: grokSummary.get("REAL")?.backgroundFindingCount ?? 0,
+      candidateSummaries: grok.candidateSummaries,
+    }),
+    rankAgreement: copilot.realPairRank === grok.realPairRank,
+    winnerAgreement: scoreDirectionAgreement,
+    primaryFamilyAgreement,
+    qualifyingPrimaryAgreement,
+    scoreDirectionAgreement,
+    marginSignAgreement,
+    unresolvedBehaviorAgreement,
+    mechanicalDowngradeCountAgreement,
+    disagreementNotes: Object.freeze(disagreementNotes),
+  });
+}
+
+function isPositiveOutcome(outcome: GateBLiteGateOutcome): boolean {
+  return outcome === "PASS" || outcome === "CONDITIONAL_PASS";
+}
+
+function isFailureOutcome(outcome: GateBLiteGateOutcome): boolean {
+  return [
+    "FAIL_NO_DISCRIMINATION", "FAIL_TRIVIAL_DECOYS", "FAIL_RUBRIC_LEAKAGE",
+    "FAIL_OVERGENERATION", "FAIL_UNDERDETECTION",
+  ].includes(outcome);
+}
+
+function classifyAssessorOutcomes(
+  copilot: GateBLiteGateOutcome,
+  grok: GateBLiteGateOutcome,
+): { classification: AssessorComparisonReport["classification"]; reasons: readonly string[] } {
+  if (copilot === "INVALID" || grok === "INVALID") {
+    return { classification: "MODEL_INVALID", reasons: Object.freeze(["At least one run result is INVALID."]) };
+  }
+  if (copilot === "PASS" && grok === "PASS") {
+    return { classification: "MODEL_CONCORDANT_PASS", reasons: Object.freeze([]) };
+  }
+  if (copilot === "CONDITIONAL_PASS" && grok === "CONDITIONAL_PASS") {
+    return { classification: "MODEL_CONCORDANT_CONDITIONAL", reasons: Object.freeze([]) };
+  }
+  if (isFailureOutcome(copilot) && copilot === grok) {
+    return { classification: "MODEL_CONCORDANT_FAILURE", reasons: Object.freeze([]) };
+  }
+  const outcomes = [copilot, grok];
+  if (outcomes.some(isPositiveOutcome) &&
+    outcomes.some((outcome) => outcome === "REVIEW_REQUIRED" || outcome === "FAIL_UNDERDETECTION")) {
+    return {
+      classification: "MODEL_PARTIAL_AGREEMENT",
+      reasons: Object.freeze(["One assessor has a positive outcome while the other requires review or reports under-detection."]),
+    };
+  }
+  if (outcomes.some(isPositiveOutcome) && outcomes.some(isFailureOutcome)) {
+    return {
+      classification: "MODEL_DISAGREEMENT",
+      reasons: Object.freeze(["Assessors differ between a positive outcome and a defined failure outcome."]),
+    };
+  }
+  return {
+    classification: "REVIEW_REQUIRED",
+    reasons: Object.freeze(["The independent outcomes do not fit a defined cross-assessor classification."]),
+  };
+}
+
+export function compareUnblindedRunSets(
+  copilot: unknown,
+  grok: unknown,
+): AssessorComparisonReport {
+  validateRunSetUnblindedResult(copilot, "copilot");
+  validateRunSetUnblindedResult(grok, "grok");
+  const packetComparisons = PACKET_IDS.map((packetId) => {
+    const copilotPacket = copilot.packets.find((packet) => packet.packetId === packetId);
+    const grokPacket = grok.packets.find((packet) => packet.packetId === packetId);
+    assert(copilotPacket && grokPacket, `Both unblinded results must contain ${packetId}.`);
+    return comparisonPacket(copilotPacket, grokPacket);
+  });
+  const classification = classifyAssessorOutcomes(copilot.gateOutcome, grok.gateOutcome);
+  const disagreementReasons = packetComparisons.flatMap((packet) =>
+    packet.disagreementNotes.map((note) => `${packet.packetId}: ${note}`));
+  const reviewRequiredReasons = Object.freeze([
+    ...classification.reasons,
+    ...disagreementReasons,
+  ]);
+  return Object.freeze({
+    formatVersion: COMPARISON_FORMAT,
+    experimentId: EXPERIMENT_ID,
+    classification: classification.classification,
+    runs: Object.freeze({
+      copilot: Object.freeze({ gateOutcome: copilot.gateOutcome, resultHash: copilot.resultHash }),
+      grok: Object.freeze({ gateOutcome: grok.gateOutcome, resultHash: grok.resultHash }),
+    }),
+    packets: Object.freeze(packetComparisons),
+    mergedGateOutcome: null,
+    mergedScore: null,
+    findingsMerged: false,
+    reviewRequiredReasons,
+  });
+}
+
+function comparisonMarkdown(report: AssessorComparisonReport): string {
+  return [
+    "# KJV Fingerprint Gate B-lite V1 — independent assessor comparison",
     "",
-    `Outcome: **${result.gateOutcome}**`,
+    `Comparison classification: **${report.classification}**`,
     "",
-    ...result.packets.flatMap((packet) => [
+    "This report compares two already-unblinded independent runs. It contains no merged findings, score, or Gate outcome.",
+    "",
+    ...report.packets.flatMap((packet) => [
       `## ${packet.packetId}`,
       "",
-      `- Real: ${packet.realCandidateIdentity.bookCode} ${packet.realCandidateIdentity.chapter} (${packet.realCandidateId})`,
-      `- Rank: ${packet.realPairRank}; score: ${packet.realPairScore}; best-decoy score: ${packet.bestDecoyScore}; margin: ${packet.realPairMargin}`,
-      `- Decoys: ${packet.decoyIdentities.map((entry) =>
-        `${entry.role}: ${entry.coordinate.bookCode} ${entry.coordinate.chapter} (${entry.candidateId})`,
-      ).join("; ")}`,
+      `- Copilot: rank ${packet.copilot.realPairRank}, ${packet.copilot.pairwiseWinStatus}, score ${packet.copilot.realPairScore}, best decoy ${packet.copilot.bestDecoyScore}, margin ${packet.copilot.realPairMargin}`,
+      `- Grok: rank ${packet.grok.realPairRank}, ${packet.grok.pairwiseWinStatus}, score ${packet.grok.realPairScore}, best decoy ${packet.grok.bestDecoyScore}, margin ${packet.grok.realPairMargin}`,
+      `- Agreement: rank ${packet.rankAgreement}; winner ${packet.winnerAgreement}; primary families ${packet.primaryFamilyAgreement}; qualifying-primary counts ${packet.qualifyingPrimaryAgreement}; score direction ${packet.scoreDirectionAgreement}; margin sign ${packet.marginSignAgreement}; unresolved ${packet.unresolvedBehaviorAgreement}; downgrades ${packet.mechanicalDowngradeCountAgreement}`,
+      ...packet.disagreementNotes.map((note) => `- Disagreement: ${note}`),
       "",
     ]),
     "## Review notes",
     "",
-    ...(result.reviewRequiredReasons.length ? result.reviewRequiredReasons.map((reason) => `- ${reason}`) : ["- None."]),
+    ...(report.reviewRequiredReasons.length
+      ? report.reviewRequiredReasons.map((reason) => `- ${reason}`)
+      : ["- No mechanical disagreement was detected. This is not evidence that a hidden formula is true."]),
     "",
   ].join("\n");
-  await writeFrozen(pathOf("result", "calibration-result.json"), jsonBytes);
-  await writeFrozen(pathOf("result", "calibration-result.md"), new TextEncoder().encode(report));
+}
+
+async function compareRunSets(): Promise<void> {
+  const [copilotFile, grokFile] = await Promise.all([
+    readJson<unknown>(runSetPath("copilot", "result", "unblinded-result.json")),
+    readJson<unknown>(runSetPath("grok", "result", "unblinded-result.json")),
+  ]);
+  const report = compareUnblindedRunSets(copilotFile.value, grokFile.value);
+  const comparisonDirectory = pathOf("comparison");
+  await writeFrozen(join(comparisonDirectory, "assessor-comparison.json"), encode(report));
+  await writeFrozen(
+    join(comparisonDirectory, "assessor-comparison.md"),
+    new TextEncoder().encode(comparisonMarkdown(report)),
+  );
   console.log(JSON.stringify({
-    status: "UNBLINDED",
-    gateOutcome: result.gateOutcome,
-    packets: result.packets.length,
-    outputDirectory: relative(ROOT, BASE),
+    status: "COMPARED_INDEPENDENT_RUNS",
+    classification: report.classification,
+    packets: report.packets.length,
+    mergedGateOutcome: null,
+    mergedScore: null,
+    outputDirectory: relative(ROOT, comparisonDirectory),
   }, null, 2));
 }
 
 export async function runGateBLiteCli(argv: readonly string[]): Promise<void> {
   const commandIndex = argv.findIndex((argument) =>
-    ["prepare", "validate", "score", "unblind"].includes(argument));
+    ["prepare", "validate", "score", "freeze", "unblind", "compare"].includes(argument));
   const command = argv[commandIndex];
   const args = commandIndex < 0 ? [] : argv.slice(commandIndex + 1).filter((argument) => argument !== "--");
   if (command === "prepare") return prepare(parseSeed(args));
-  if (command === "validate") return validate();
-  if (command === "score") return score();
-  if (command === "unblind") return unblind();
-  throw new Error("Usage: gateBLite <prepare|validate|score|unblind> [--seed=VALUE]");
+  if (command === "compare") {
+    parseRunSetComparison(args);
+    return compareRunSets();
+  }
+  assert(command === "validate" || command === "score" || command === "freeze" || command === "unblind",
+    "Usage: gateBLite <prepare|validate|score|freeze|unblind|compare> [--run-set copilot|grok]");
+  const action = resolveRunSetCommandAction(command, args);
+  if (action.kind === "run-set-validate") return validateRunSet(action.runSetId);
+  if (action.kind === "run-set-score") return scoreRunSet(action.runSetId);
+  if (action.kind === "run-set-freeze") return freezeRunSetCommand(action.runSetId);
+  if (action.kind === "run-set-unblind") return unblindRunSet(action.runSetId);
+  throw new Error("Usage: gateBLite <prepare|validate|score|freeze|unblind|compare> [--run-set copilot|grok]");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {

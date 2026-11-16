@@ -15,6 +15,16 @@ import {
   assessGateOutcome, createFreezeManifest, primaryQualificationReasons, scoreAssessment,
   validateAssessmentResponse, validateFreezeManifest, validateScoredArtifactHash,
 } from "../../scripts/fingerprint/gateBLite/assessment";
+import {
+  compareUnblindedRunSets, parseRunSet, parseRunSetComparison,
+  resolveRunSetCommandAction, runSetArtifactPaths,
+  sealRunSetUnblindedResult, validateRunSetUnblindedResult,
+} from "../../scripts/fingerprint/gateBLite/cli";
+import {
+  assertRunSetFreezeIdentity, freezeRunSet, scoreRunSet,
+  validateRunSetFreezeManifest, validateRunSetResponses,
+  type RunSetFreezeIO, type RunSetScoreIO, type RunSetStageFile,
+} from "../../scripts/fingerprint/gateBLite/runSetStages";
 import { buildBlindPackets, validateBlindPacket } from "../../scripts/fingerprint/gateBLite/packets";
 import { createChapterProfile, createChapterProfiles } from "../../scripts/fingerprint/gateBLite/profiles";
 import {
@@ -22,11 +32,62 @@ import {
 } from "../../scripts/fingerprint/gateBLite/selection";
 import { unblindFrozenPackets, unblindPacket } from "../../scripts/fingerprint/gateBLite/unblind";
 import type {
-  AssessmentCounts, AssessmentFinding, AssessmentResponse, ChapterCoordinate, ChapterProfile,
-  NativeChapterFingerprint, PrivateMapping, ScoredResult, UnblindedPacketResult,
+  AssessmentCounts, AssessmentFinding, AssessmentResponse,
+  ChapterCoordinate, ChapterProfile, GateBLitePacketId, GateBLiteRunSetId,
+  NativeChapterFingerprint, PrivateMapping, RunSetCandidateSummary, RunSetFreezeManifest,
+  RunSetPacketResult, RunSetUnblindedResult, ScoredResult, SelectionFreezeManifest,
+  UnblindedPacketResult,
 } from "../../scripts/fingerprint/gateBLite/types";
+import type { RunSetValidationReport } from "../../scripts/fingerprint/gateBLite/runSetStages";
 
 const createdAt = "2026-01-01T00:00:00.000Z";
+const packetIds = ["PACKET-P1", "PACKET-P2", "PACKET-P3"] as const satisfies readonly GateBLitePacketId[];
+
+function runSetCandidate(
+  candidateId: string,
+  role: RunSetCandidateSummary["role"],
+): RunSetCandidateSummary {
+  return {
+    candidateId, role, score: 5, qualifyingPrimaryFamilies: ["ACTOR"],
+    qualifyingPrimaryCount: 1, genericFindingCount: 0, backgroundFindingCount: 0,
+    unresolvedFindingCount: 0, mechanicallyDowngradedCount: 0, familyCapExcludedCount: 0,
+  };
+}
+
+function runSetPacket(packetId: GateBLitePacketId): RunSetPacketResult {
+  return {
+    packetId,
+    realCandidateId: `${packetId}-real`,
+    realCandidateIdentity: { bookCode: "Gen", chapter: 1, absoluteChapterNumber: 1 },
+    decoyCandidateIds: [`${packetId}-a`, `${packetId}-b`],
+    decoyIdentities: [
+      { candidateId: `${packetId}-a`, role: "DECOY_A", coordinate: { bookCode: "Exod", chapter: 1, absoluteChapterNumber: 51 } },
+      { candidateId: `${packetId}-b`, role: "DECOY_B", coordinate: { bookCode: "Lev", chapter: 1, absoluteChapterNumber: 91 } },
+    ],
+    realPairRank: 1, realPairRanksLast: false, realPairScore: 5, bestDecoyScore: 3,
+    realPairMargin: 2, realPrimaryQualifyingCount: 1, bestDecoyPrimaryQualifyingCount: 0,
+    bestDecoyGenericRates: [], realGenericRate: 0, unresolvedCounts: {}, pairwiseWinStatus: "WIN",
+    candidateSummaries: [
+      runSetCandidate(`${packetId}-real`, "REAL"),
+      runSetCandidate(`${packetId}-a`, "DECOY_A"),
+      runSetCandidate(`${packetId}-b`, "DECOY_B"),
+    ],
+    mechanicalDowngradeCount: 0, familyCapExcludedCount: 0,
+  };
+}
+
+function runSetResult(runSetId: GateBLiteRunSetId): RunSetUnblindedResult {
+  return sealRunSetUnblindedResult({
+    formatVersion: "BRMKjvFingerprintGateBLiteRunSetUnblinded",
+    experimentId: EXPERIMENT_ID,
+    runSetId,
+    scoreFreezeHash: "a".repeat(64),
+    gateOutcome: "PASS",
+    packets: packetIds.map(runSetPacket),
+    checks: { gate: true },
+    reviewRequiredReasons: [],
+  });
+}
 
 function fakeStep(bookCode: string, chapter: number, order = 1): PersistedFingerprintStep {
   const book = CANONICAL_BOOKS.find((entry) => entry.osisId === bookCode)!;
@@ -316,6 +377,89 @@ function setup(seed = DEFAULT_SEED) {
 
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const bytes = (value: unknown) => new TextEncoder().encode(deterministicJson(value));
+
+function runSetStageHarness(runSetId: GateBLiteRunSetId = "copilot") {
+  const state = setup();
+  const packetFiles = new Map(state.packets.map((packet) =>
+    [packet.packetId, { value: packet, bytes: bytes(packet) }] as const));
+  const responseFiles = new Map(state.packets.map((packet) => {
+    const response = responseFor(packet, state.privateMap);
+    return [packet.packetId, { value: response, bytes: bytes(response) }] as const;
+  }));
+  const packetHashes = Object.fromEntries([...packetFiles].map(([packetId, file]) => [packetId, sha(file.bytes)]));
+  const selectionFreeze: SelectionFreezeManifest = {
+    formatVersion: "BRMKjvFingerprintGateBLiteSelectionFreeze",
+    experimentId: EXPERIMENT_ID,
+    seed: DEFAULT_SEED,
+    selectionHash: sha(bytes(state.selection)),
+    exclusionHash: sha(bytes(state.exclusions)),
+    privateMapHash: sha(bytes(state.privateMap)),
+    packetHashes,
+  };
+  const selectionFreezeFile = { value: selectionFreeze, bytes: bytes(selectionFreeze) };
+  const accessLog: string[] = [];
+  const scoredFiles = new Map<GateBLitePacketId, RunSetStageFile<ScoredResult>>();
+  let validationFile: RunSetStageFile<unknown> | undefined;
+  let freezeFile: RunSetStageFile<RunSetFreezeManifest> | undefined;
+  let privateMapOpenAttempts = 0;
+  const forbiddenReadCapability = (): never => {
+    privateMapOpenAttempts++;
+    throw new Error("Private mapping access is forbidden in this test stage.");
+  };
+  const publicInputReader = {
+    readSelectionFreeze: async () => {
+      accessLog.push("selection-freeze");
+      return selectionFreezeFile;
+    },
+    readPacket: async (packetId: GateBLitePacketId) => {
+      accessLog.push(`packet:${packetId}`);
+      return packetFiles.get(packetId)!;
+    },
+    readResponse: async (requestedRunSetId: GateBLiteRunSetId, packetId: GateBLitePacketId) => {
+      accessLog.push(`response:${requestedRunSetId}:${packetId}`);
+      if (requestedRunSetId !== runSetId) throw new Error("Unexpected run-set response request.");
+      return responseFiles.get(packetId)!;
+    },
+  };
+  const scoreIO: RunSetScoreIO & { readPrivateMap: () => never } = Object.assign({
+    ...publicInputReader,
+    writeValidation: async (requestedRunSetId: GateBLiteRunSetId, value: Uint8Array) => {
+      accessLog.push(`write-validation:${requestedRunSetId}`);
+      validationFile = { value: JSON.parse(new TextDecoder().decode(value)), bytes: value };
+    },
+    writeScored: async (
+      requestedRunSetId: GateBLiteRunSetId,
+      packetId: GateBLitePacketId,
+      value: Uint8Array,
+    ) => {
+      accessLog.push(`write-scored:${requestedRunSetId}:${packetId}`);
+      scoredFiles.set(packetId, { value: JSON.parse(new TextDecoder().decode(value)), bytes: value });
+    },
+  }, { readPrivateMap: forbiddenReadCapability });
+  const freezeIO: RunSetFreezeIO & { readPrivateMap: () => never } = Object.assign({
+    ...publicInputReader,
+    readValidation: async (requestedRunSetId: GateBLiteRunSetId) => {
+      accessLog.push(`read-validation:${requestedRunSetId}`);
+      if (requestedRunSetId !== runSetId || !validationFile) throw new Error("Validation report unavailable.");
+      return validationFile as RunSetStageFile<RunSetValidationReport>;
+    },
+    readScored: async (requestedRunSetId: GateBLiteRunSetId, packetId: GateBLitePacketId) => {
+      accessLog.push(`read-scored:${requestedRunSetId}:${packetId}`);
+      if (requestedRunSetId !== runSetId || !scoredFiles.has(packetId)) throw new Error("Scored artifact unavailable.");
+      return scoredFiles.get(packetId)!;
+    },
+    writeFreeze: async (requestedRunSetId: GateBLiteRunSetId, value: Uint8Array) => {
+      accessLog.push(`write-freeze:${requestedRunSetId}`);
+      freezeFile = { value: JSON.parse(new TextDecoder().decode(value)), bytes: value };
+    },
+  }, { readPrivateMap: forbiddenReadCapability });
+  return {
+    state, accessLog, scoreIO, freezeIO, scoredFiles, get validationFile() { return validationFile; },
+    get freezeFile() { return freezeFile; }, get privateMapOpenAttempts() { return privateMapOpenAttempts; },
+    forbiddenReadCapability,
+    getSourceHashes: () => [...packetFiles.values(), ...responseFiles.values()].map((file) => sha(file.bytes)),
+  };
+}
 
 describe("KJV Fingerprint Gate B-lite V1", () => {
   it("creates deterministic mechanical chapter profiles from persisted fields and exact Step ranges", () => {
@@ -738,5 +882,109 @@ describe("KJV Fingerprint Gate B-lite V1", () => {
     };
     expect(() => validateAssessmentResponse(secondaryAsPrimary, packet)).toThrow(/cannot be classified as primary/u);
     expect(PRIMARY_FAMILIES).toEqual(["INV-CAND-001", "INV-CAND-002", "INV-CAND-003"]);
+  });
+
+  it("keeps assessor artifacts in separate run-set paths and rejects cross-run freezes", () => {
+    const copilotPaths = runSetArtifactPaths("copilot", packetIds[0]);
+    const grokPaths = runSetArtifactPaths("grok", packetIds[0]);
+    expect(copilotPaths.responseFileName).not.toBe(grokPaths.responseFileName);
+    expect(copilotPaths.scoredPath).not.toBe(grokPaths.scoredPath);
+    expect(copilotPaths.runFreezePath).not.toBe(grokPaths.runFreezePath);
+
+    const packets = packetIds.map((packetId) => {
+      return {
+        packetId,
+        packetHash: "a".repeat(64),
+        responseHash: "b".repeat(64),
+        scoredResultHash: "c".repeat(64),
+      };
+    });
+    const manifest: RunSetFreezeManifest = {
+      formatVersion: "BRMKjvFingerprintGateBLiteRunSetFreeze",
+      experimentId: EXPERIMENT_ID,
+      runSetId: "copilot",
+      packets,
+    };
+    expect(() => validateRunSetFreezeManifest(manifest, "copilot", packets)).not.toThrow();
+    expect(() => validateRunSetFreezeManifest(manifest, "grok", packets))
+      .toThrow(/freeze identity is invalid/u);
+    expect(() => validateRunSetFreezeManifest(manifest, "copilot", packets.slice(1)))
+      .toThrow(/exactly once and in order/u);
+    expect(() => assertRunSetFreezeIdentity(undefined, "copilot"))
+      .toThrow(/complete score freeze/u);
+    const crossedResponse = packets.map((packet, index) => ({
+      ...packet,
+      responseHash: index === 0 ? "f".repeat(64) : packet.responseHash,
+    }));
+    expect(() => validateRunSetFreezeManifest(manifest, "copilot", crossedResponse))
+      .toThrow(/does not match current run artifacts/u);
+  });
+
+  it("validates and scores exactly three responses using only the response-only capability", async () => {
+    const harness = runSetStageHarness("copilot");
+    const originalHashes = harness.getSourceHashes();
+    const validation = await validateRunSetResponses("copilot", harness.scoreIO);
+    expect(validation.status).toBe("VALID");
+    expect(validation.suppliedResponsesValidated).toBe(3);
+    expect(validation.privateMappingReadForValidation).toBe(false);
+    expect(harness.accessLog.filter((entry) => entry.startsWith("response:"))).toHaveLength(3);
+    expect(harness.privateMapOpenAttempts).toBe(0);
+
+    harness.accessLog.length = 0;
+    const score = await scoreRunSet("copilot", harness.scoreIO);
+    expect(score.scoringPerformed).toBe(true);
+    expect(score.scoredArtifacts).toBe(3);
+    expect(score.report.suppliedResponsesValidated).toBe(3);
+    expect(score.report.privateMappingReadForValidation).toBe(false);
+    expect(score.privateMappingReadForScoring).toBe(false);
+    expect(harness.accessLog.filter((entry) => entry.startsWith("response:"))).toHaveLength(3);
+    expect([...harness.scoredFiles.keys()]).toEqual(packetIds);
+    expect(harness.freezeFile).toBeUndefined();
+    expect(harness.privateMapOpenAttempts).toBe(0);
+
+    harness.accessLog.length = 0;
+    const freeze = await freezeRunSet("copilot", harness.freezeIO);
+    expect(freeze.privateMappingReadForFreeze).toBe(false);
+    expect(freeze.manifest.packets).toHaveLength(3);
+    expect(Object.keys(freeze.manifest).sort()).toEqual(["experimentId", "formatVersion", "packets", "runSetId"]);
+    expect(Object.keys(freeze.manifest.packets[0]!).sort())
+      .toEqual(["packetHash", "packetId", "responseHash", "scoredResultHash"]);
+    expect(harness.accessLog.filter((entry) => entry.startsWith("response:"))).toHaveLength(3);
+    expect(harness.privateMapOpenAttempts).toBe(0);
+    expect(harness.getSourceHashes()).toEqual(originalHashes);
+  });
+
+  it("fails closed on missing run sets and prevents legacy validation fallback", () => {
+    expect(parseRunSet(["--run-set", "copilot"])).toBe("copilot");
+    expect(parseRunSet(["--run-set=grok"])).toBe("grok");
+    expect(() => parseRunSet(["--run-set", "unknown"])).toThrow(/Use --run-set/u);
+    expect(() => parseRunSet(["--run-set"])).toThrow(/Use --run-set/u);
+    expect(resolveRunSetCommandAction("validate", ["--run-set", "copilot"]))
+      .toEqual({ kind: "run-set-validate", runSetId: "copilot" });
+    expect(() => resolveRunSetCommandAction("validate", [])).toThrow(/requires --run-set/u);
+    expect(() => resolveRunSetCommandAction("freeze", [])).toThrow(/requires --run-set/u);
+    expect(() => resolveRunSetCommandAction("unblind", ["--run-set", "unknown"]))
+      .toThrow(/Use --run-set/u);
+    expect(parseRunSetComparison(["copilot", "grok"])).toBe("copilot,grok");
+    expect(parseRunSetComparison(["copilot grok"])).toBe("copilot,grok");
+    expect(parseRunSetComparison(["--runs", "copilot,grok"])).toBe("copilot,grok");
+    expect(parseRunSetComparison(["--runs", "copilot", "grok"])).toBe("copilot,grok");
+    expect(() => parseRunSetComparison(["copilot"])).toThrow(/Comparison requires/u);
+  });
+
+  it("compares only integrity-checked unblinded results without merging findings or outcomes", () => {
+    const copilot = runSetResult("copilot");
+    const grok = runSetResult("grok");
+    const comparison = compareUnblindedRunSets(copilot, grok);
+    expect(comparison.packets).toHaveLength(3);
+    expect(comparison.classification).toBe("MODEL_CONCORDANT_PASS");
+    expect(comparison.mergedGateOutcome).toBeNull();
+    expect(comparison.mergedScore).toBeNull();
+    expect(comparison.findingsMerged).toBe(false);
+    expect(comparison.packets[0]!.primaryFamilyAgreement).toBe(true);
+    expect(() => validateRunSetUnblindedResult(
+      { ...copilot, gateOutcome: "INVALID" }, "copilot",
+    )).toThrow(/integrity hash/u);
+    expect(() => compareUnblindedRunSets({}, grok)).toThrow(/completed copilot unblinded run result/u);
   });
 });
