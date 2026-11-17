@@ -445,19 +445,42 @@ async function writeInputFiles(files: Readonly<Record<string, Uint8Array>>): Pro
   }
 }
 
-async function readExistingSliceAInputs(): Promise<{
+export type P3RunInputBoundaryStage = "prompt-preparation" | "result-validation";
+
+export async function readExistingP3RunInputs(
+  runRoot: string,
+  stage: P3RunInputBoundaryStage,
+): Promise<{
   readonly files: Readonly<Record<string, Uint8Array>>;
   readonly proof: unknown;
   readonly inputDirectoryEntries: readonly string[];
 }> {
-  const inputDirectory = join(OUTPUT_DIRECTORY, "input");
-  const outputEntries = await readdir(OUTPUT_DIRECTORY, { withFileTypes: true });
-  if (outputEntries.some((entry) => entry.name !== "input" && entry.name !== "database-proof.json") ||
-      !outputEntries.some((entry) => entry.name === "input" && entry.isDirectory()) ||
-      !outputEntries.some((entry) => entry.name === "database-proof.json" && entry.isFile())) {
+  const resolvedRunRoot = resolve(runRoot);
+  const inputDirectory = join(resolvedRunRoot, "input");
+  const outputEntries = await readdir(resolvedRunRoot, { withFileTypes: true });
+  const allowedRootEntries = stage === "prompt-preparation"
+    ? new Set(["input", "database-proof.json"])
+    : new Set(["input", "database-proof.json", "slice-b-acceptance.json", "slice-c-acceptance.json", "output"]);
+  const rootEntry = (name: string) => outputEntries.find((entry) => entry.name === name);
+  const rootInfo = await lstat(resolvedRunRoot);
+  const inputRootEntry = rootEntry("input");
+  const proofRootEntry = rootEntry("database-proof.json");
+  const optionalAcceptanceEntries = ["slice-b-acceptance.json", "slice-c-acceptance.json"]
+    .map(rootEntry)
+    .filter((entry) => entry !== undefined);
+  const resultOutputEntry = rootEntry("output");
+  if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink() ||
+      outputEntries.some((entry) => !allowedRootEntries.has(entry.name)) ||
+      !inputRootEntry?.isDirectory() || inputRootEntry.isSymbolicLink() ||
+      !proofRootEntry?.isFile() || proofRootEntry.isSymbolicLink() ||
+      optionalAcceptanceEntries.some((entry) => !entry.isFile() || entry.isSymbolicLink()) ||
+      (stage === "result-validation" &&
+        (!resultOutputEntry?.isDirectory() || resultOutputEntry.isSymbolicLink()))) {
     throw new P3PilotError(
       "INPUT_BOUNDARY_CONTAMINATION",
-      "Slice A output must contain only input/ and database-proof.json.",
+      stage === "prompt-preparation"
+        ? "Slice A output must contain only input/ and database-proof.json."
+        : "Slice C run root contains an unexpected entry or a non-regular boundary path.",
     );
   }
   const inputEntries = await readdir(inputDirectory, { withFileTypes: true });
@@ -468,7 +491,7 @@ async function readExistingSliceAInputs(): Promise<{
   const expectedNames = [
     ...P3_BASE_INPUT_FILES,
     P3_HASH_FILE_NAME,
-    ...(names.includes(P3_PROMPT_FILE_NAME) ? [P3_PROMPT_FILE_NAME] : []),
+    ...(stage === "result-validation" || names.includes(P3_PROMPT_FILE_NAME) ? [P3_PROMPT_FILE_NAME] : []),
   ].sort();
   if (names.length !== expectedNames.length ||
       [...names].sort().some((name, index) => name !== expectedNames[index])) {
@@ -481,19 +504,54 @@ async function readExistingSliceAInputs(): Promise<{
   for (const name of expectedNames) {
     files[name] = new Uint8Array(await readFile(join(inputDirectory, name)));
   }
-  const proof = JSON.parse(await readFile(join(OUTPUT_DIRECTORY, "database-proof.json"), "utf8")) as unknown;
+  const proofAtRunRoot = JSON.parse(await readFile(join(resolvedRunRoot, "database-proof.json"), "utf8")) as unknown;
   return Object.freeze({
     files: Object.freeze(files),
-    proof,
+    proof: proofAtRunRoot,
     inputDirectoryEntries: Object.freeze(names),
   });
+}
+
+export async function resolveP3ModelResultFilePath(runRoot: string, resultPath: string): Promise<string> {
+  if (!resultPath || resultPath.split(/[\\/]/u).includes("..")) {
+    throw new P3PilotError("INPUT_BOUNDARY_CONTAMINATION", "Model result paths cannot use traversal segments.");
+  }
+  const outputDirectory = join(resolve(runRoot), "output");
+  const resolvedResultPath = resolve(process.cwd(), resultPath);
+  const relativeResultPath = relative(outputDirectory, resolvedResultPath);
+  if (!relativeResultPath || relativeResultPath === ".." ||
+      relativeResultPath.startsWith(`..${sep}`) || isAbsolute(relativeResultPath)) {
+    throw new P3PilotError(
+      "INPUT_BOUNDARY_CONTAMINATION",
+      "Model result must be inside the Slice C output/ directory.",
+    );
+  }
+  const outputInfo = await lstat(outputDirectory);
+  if (!outputInfo.isDirectory() || outputInfo.isSymbolicLink()) {
+    throw new P3PilotError("INPUT_BOUNDARY_CONTAMINATION", "Slice C output/ must be a regular directory.");
+  }
+  let currentPath = outputDirectory;
+  const pathParts = relativeResultPath.split(sep);
+  for (const [index, part] of pathParts.entries()) {
+    currentPath = join(currentPath, part);
+    const info = await lstat(currentPath);
+    if (info.isSymbolicLink() ||
+        (index < pathParts.length - 1 && !info.isDirectory()) ||
+        (index === pathParts.length - 1 && !info.isFile())) {
+      throw new P3PilotError(
+        "INPUT_BOUNDARY_CONTAMINATION",
+        "Model result must resolve through regular directories to a regular, non-symlink file.",
+      );
+    }
+  }
+  return resolvedResultPath;
 }
 
 export async function prepareP3ModelPrompt(): Promise<{
   readonly promptHash: string;
   readonly inputHashes: Readonly<Record<string, string>>;
 }> {
-  const existing = await readExistingSliceAInputs();
+  const existing = await readExistingP3RunInputs(OUTPUT_DIRECTORY, "prompt-preparation");
   const generated = generateP3ModelPrompt(existing.files, existing.proof, existing.inputDirectoryEntries);
   const inputDirectory = join(OUTPUT_DIRECTORY, "input");
   const promptPath = join(inputDirectory, P3_PROMPT_FILE_NAME);
@@ -516,10 +574,11 @@ export async function validateP3ModelResultFile(resultPath: string): Promise<{
   readonly result: ReturnType<typeof parseP3ModelResult>;
   readonly inputHashes: Readonly<Record<string, string>>;
 }> {
-  const existing = await readExistingSliceAInputs();
+  const existing = await readExistingP3RunInputs(OUTPUT_DIRECTORY, "result-validation");
   generateP3ModelPrompt(existing.files, existing.proof, existing.inputDirectoryEntries);
   const context = extractP3ResultContext(existing.files);
-  const resultText = await readFile(resolve(process.cwd(), resultPath), "utf8");
+  const resolvedResultPath = await resolveP3ModelResultFilePath(OUTPUT_DIRECTORY, resultPath);
+  const resultText = await readFile(resolvedResultPath, "utf8");
   return Object.freeze({
     result: parseP3ModelResult(resultText, context),
     inputHashes: context.inputHashes,

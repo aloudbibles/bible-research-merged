@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   generateP3ModelPrompt,
+  extractP3ResultContext,
   P3_BASE_INPUT_FILES,
   P3_HASH_FILE_NAME,
   P3_PROMPT_FILE_NAME,
@@ -202,6 +203,48 @@ describe("P3 deterministic model prompt", () => {
     const changedPrompt = generateP3ModelPrompt(changed, proof, Object.keys(changed));
     expect(changedPrompt.prompt).not.toEqual(first.prompt);
     expect(changedPrompt.hashes[P3_PROMPT_FILE_NAME]).not.toBe(first.hashes[P3_PROMPT_FILE_NAME]);
+  });
+
+  it("extracts result identity only from hash-verified input and its frozen prompt", () => {
+    const files = makeInputs();
+    const generated = generateP3ModelPrompt(files, proof, Object.keys(files));
+    const frozenInputs = {
+      ...files,
+      [P3_PROMPT_FILE_NAME]: generated.prompt,
+      [P3_HASH_FILE_NAME]: generated.inputHashes,
+    };
+    const context = extractP3ResultContext(frozenInputs);
+
+    expect(context.selectedRevisionIds).toEqual({
+      chapterA: "revision-a",
+      chapterB: "revision-b",
+    });
+    expect(context.chapterASteps.map((step) => step.stepId)).toEqual(["A1", "A2"]);
+    expect(context.chapterBSteps.map((step) => step.stepId)).toEqual(["B1", "B2"]);
+    const withoutPrompt = {
+      ...files,
+      [P3_HASH_FILE_NAME]: files[P3_HASH_FILE_NAME]!,
+    };
+    expect(() => extractP3ResultContext(withoutPrompt))
+      .toThrow(/model-prompt.md must be present and hash-verified/u);
+    expect(() => extractP3ResultContext({
+      ...frozenInputs,
+      "chapter-a-fingerprint.json": new TextEncoder().encode("{}"),
+    })).toThrow(/does not match input-hashes.json/u);
+    expect(() => extractP3ResultContext({
+      ...frozenInputs,
+      [P3_PROMPT_FILE_NAME]: new TextEncoder().encode("changed prompt"),
+    })).toThrow(/does not match input-hashes.json/u);
+    expect(() => generateP3ModelPrompt(
+      frozenInputs,
+      {
+        ...proof,
+        databases: proof.databases.map((database, index) => index === 0
+          ? { ...database, bytesUnchanged: false }
+          : database),
+      },
+      Object.keys(frozenInputs),
+    )).toThrow(/source databases remained byte- and hash-identical/u);
   });
 
   it("fails closed on database-proof, stale input hash, and unexpected model-context files", () => {
