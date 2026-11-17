@@ -88,20 +88,34 @@ function chapterIdentity(value: unknown, field: string): {
   readonly absoluteChapter: number;
 } {
   const identity = object(value, field);
-  exactKeys(identity, ["workCode", "bookCode", "chapter", "absoluteChapter"], field);
-  if (identity.workCode !== "KJV" ||
-      (identity.bookCode !== "Ezek" && identity.bookCode !== "2Thess") ||
-      (identity.bookCode === "Ezek" && identity.chapter !== 12) ||
-      (identity.bookCode === "2Thess" && identity.chapter !== 2) ||
-      typeof identity.absoluteChapter !== "number" || !Number.isSafeInteger(identity.absoluteChapter)) {
-    fail(`${field} does not match the fixed P3 chapter identities.`);
+  exactKeys(identity, ["bookCode", "chapter", "absoluteChapter"], field);
+  if (identity.bookCode === "Ezek") {
+    if (identity.chapter !== 12 ||
+        typeof identity.absoluteChapter !== "number" ||
+        !Number.isSafeInteger(identity.absoluteChapter)) {
+      fail(`${field} does not match the fixed P3 chapter identities.`);
+    }
+    return {
+      workCode: "KJV",
+      bookCode: "Ezek",
+      chapter: 12,
+      absoluteChapter: identity.absoluteChapter,
+    };
   }
-  return identity as {
-    readonly workCode: "KJV";
-    readonly bookCode: "Ezek" | "2Thess";
-    readonly chapter: 12 | 2;
-    readonly absoluteChapter: number;
-  };
+  if (identity.bookCode === "2Thess") {
+    if (identity.chapter !== 2 ||
+        typeof identity.absoluteChapter !== "number" ||
+        !Number.isSafeInteger(identity.absoluteChapter)) {
+      fail(`${field} does not match the fixed P3 chapter identities.`);
+    }
+    return {
+      workCode: "KJV",
+      bookCode: "2Thess",
+      chapter: 2,
+      absoluteChapter: identity.absoluteChapter,
+    };
+  }
+  fail(`${field} does not match the fixed P3 chapter identities.`);
 }
 
 function validateInputHashes(

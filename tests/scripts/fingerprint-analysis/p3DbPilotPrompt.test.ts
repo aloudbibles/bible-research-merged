@@ -60,8 +60,8 @@ function makeInputs(): Record<string, Uint8Array> {
   const manifest = {
     runId: "p3-gca-db-v1",
     workCode: "KJV",
-    chapterA: { workCode: "KJV", bookCode: "Ezek", chapter: 12, absoluteChapter: 814 },
-    chapterB: { workCode: "KJV", bookCode: "2Thess", chapter: 2, absoluteChapter: 1118 },
+    chapterA: { bookCode: "Ezek", chapter: 12, absoluteChapter: 814 },
+    chapterB: { bookCode: "2Thess", chapter: 2, absoluteChapter: 1118 },
     mapping: {
       formula: "(1932-n)%1189",
       inputAbsoluteChapter: 814,
