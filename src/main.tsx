@@ -1,4 +1,5 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.js";
 import { RepositoryStartup } from "./components/RepositoryStartup.js";
@@ -40,6 +41,18 @@ const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
 function BrowserApplication() {
   const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
   const [overlayError, setOverlayError] = useState<string | null>(null);
+  const [ResearchSnapshotExportControl, setResearchSnapshotExportControl] =
+    useState<ComponentType | null>(null);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    let disposed = false;
+    void import("./dev/ResearchSnapshotExportControl.js").then((module) => {
+      if (!disposed) setResearchSnapshotExportControl(() => module.ResearchSnapshotExportControl);
+    }).catch((error: unknown) => {
+      if (!disposed) setOverlayError(`Research snapshot exporter failed to load: ${errorMessage(error)}`);
+    });
+    return () => { disposed = true; };
+  }, []);
   useEffect(() => {
     if (import.meta.env.DEV &&
         new URLSearchParams(window.location.search).get("fingerprintOverlay") === "ab") {
@@ -100,6 +113,9 @@ function BrowserApplication() {
     );
   }
   const evidenceService = evidenceServiceRef.current;
+  const snapshotExportControl = ResearchSnapshotExportControl
+    ? <ResearchSnapshotExportControl />
+    : null;
 
   useEffect(() => {
     void researchService.hydrate();
@@ -241,6 +257,7 @@ function BrowserApplication() {
     return (
       <>
       {overlayError && <p role="alert">{overlayError}</p>}
+      {snapshotExportControl}
       <button type="button" onClick={() => {
         disposeActiveRuntime();
         setRuntime(null);
@@ -274,6 +291,7 @@ function BrowserApplication() {
         onForgetPrevious={forgetPreviousDirectory}
       />
       <aside>
+        {snapshotExportControl}
         <ResearchWorkbench
           researchService={researchService}
           historyRead={historyRead}

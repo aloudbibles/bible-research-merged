@@ -452,6 +452,7 @@ describe("Research dependency and authority boundaries", () => {
     );
     expect(resolved).toContain("application/research/researchpersistence.ts");
     expect(resolved).toContain("core/research/researchvalidation.ts");
+    expect(resolved).toContain("platform/browser/openexistingindexeddb.ts");
     expect(
       graph.references.filter((reference) =>
         ["fs", "path", "crypto", "os"].includes(
@@ -463,6 +464,7 @@ describe("Research dependency and authority boundaries", () => {
       resolved.filter(
         (path) =>
           path !== "platform/browser/indexeddbresearchpersistence.ts" &&
+          path !== "platform/browser/openexistingindexeddb.ts" &&
           !path.startsWith("application/research/") &&
           !path.startsWith("core/research/") &&
           !path.startsWith("core/scripture/"),

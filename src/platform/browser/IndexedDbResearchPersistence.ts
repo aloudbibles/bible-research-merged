@@ -7,6 +7,7 @@ import type {
   ResearchPersistencePort,
   ResearchSaveResult,
 } from "../../application/research/researchPersistence.js";
+import { openExistingIndexedDb } from "./openExistingIndexedDb.js";
 
 const DATABASE_NAME = "bible-research-research";
 const DATABASE_VERSION = 1;
@@ -34,41 +35,24 @@ export class IndexedDbResearchPersistence implements ResearchPersistencePort {
         error: `Research storage is unavailable: ${errorMessage(error)}`,
       };
     }
+    return readResearchState(database);
+  }
 
-    let value: unknown;
-    let readAttempted = false;
+  async loadExistingOnly(): Promise<ResearchLoadResult> {
+    let database: IDBDatabase | null;
     try {
-      const transaction = database.transaction(STORE_NAME, "readonly");
-      const completed = transactionCompletion(transaction);
-      const request = transaction.objectStore(STORE_NAME).get(RESEARCH_KEY);
-      readAttempted = true;
-      [value] = await Promise.all([requestResult(request), completed]);
+      database = await openExistingIndexedDb(
+        this.factory ?? getIndexedDbFactory(),
+        DATABASE_NAME,
+        DATABASE_VERSION,
+      );
     } catch (error) {
       return {
-        status: readAttempted ? "read-failure" : "storage-unavailable",
-        error: `Could not read Research storage: ${errorMessage(error)}`,
-      };
-    } finally {
-      database.close();
-    }
-
-    if (value === undefined) return { status: "no-data" };
-
-    const envelopeResult = parseEnvelope(value);
-    if (!envelopeResult.valid) return envelopeResult.failure;
-
-    const validation = validateResearchState(envelopeResult.envelope.state);
-    if (!validation.valid) {
-      return {
-        status: "malformed-or-invalid",
-        error: `Persisted Research is invalid: ${validation.error}`,
+        status: "storage-unavailable",
+        error: `Research storage is unavailable: ${errorMessage(error)}`,
       };
     }
-
-    return validation.value.runs.length === 0 &&
-      validation.value.observations.length === 0
-      ? { status: "loaded-empty", state: validation.value }
-      : { status: "loaded-non-empty", state: validation.value };
+    return database === null ? { status: "no-data" } : readResearchState(database);
   }
 
   async save(state: ResearchState): Promise<ResearchSaveResult> {
@@ -132,6 +116,43 @@ export class IndexedDbResearchPersistence implements ResearchPersistencePort {
       database.close();
     }
   }
+}
+
+async function readResearchState(database: IDBDatabase): Promise<ResearchLoadResult> {
+    let value: unknown;
+    let readAttempted = false;
+    try {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const completed = transactionCompletion(transaction);
+      const request = transaction.objectStore(STORE_NAME).get(RESEARCH_KEY);
+      readAttempted = true;
+      [value] = await Promise.all([requestResult(request), completed]);
+    } catch (error) {
+      return {
+        status: readAttempted ? "read-failure" : "storage-unavailable",
+        error: `Could not read Research storage: ${errorMessage(error)}`,
+      };
+    } finally {
+      database.close();
+    }
+
+    if (value === undefined) return { status: "no-data" };
+
+    const envelopeResult = parseEnvelope(value);
+    if (!envelopeResult.valid) return envelopeResult.failure;
+
+    const validation = validateResearchState(envelopeResult.envelope.state);
+    if (!validation.valid) {
+      return {
+        status: "malformed-or-invalid",
+        error: `Persisted Research is invalid: ${validation.error}`,
+      };
+    }
+
+    return validation.value.runs.length === 0 &&
+      validation.value.observations.length === 0
+      ? { status: "loaded-empty", state: validation.value }
+      : { status: "loaded-non-empty", state: validation.value };
 }
 
 function parseEnvelope(

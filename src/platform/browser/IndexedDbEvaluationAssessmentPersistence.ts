@@ -13,6 +13,7 @@ import type {
 } from "../../application/research/evaluationAssessmentPersistence.js";
 import { validateResearchState } from "../../core/research/index.js";
 import type { ResearchState } from "../../core/research/index.js";
+import { openExistingIndexedDb } from "./openExistingIndexedDb.js";
 
 const DATABASE_NAME = "bible-research-evaluation-assessment";
 const STORE_NAME = "evaluation-assessment";
@@ -33,22 +34,18 @@ export class IndexedDbEvaluationAssessmentPersistence implements EvaluationAsses
     } catch (error) {
       return { status: "storage-unavailable", error: errorMessage(error) };
     }
+    return readDataset(database);
+  }
+
+  async loadExistingOnly(): Promise<EvaluationAssessmentPersistenceLoadResult> {
+    let database: IDBDatabase | null;
     try {
-      const transaction = database.transaction(STORE_NAME, "readonly");
-      const completion = observeTransaction(transaction);
-      let result: EvaluationAssessmentPersistenceLoadResult | undefined;
-      const request = transaction.objectStore(STORE_NAME).get(DATASET_KEY);
-      request.onsuccess = () => { result = decodeStored(request.result); };
-      const outcome = await completion;
-      if (outcome.status !== "committed") {
-        return { status: "read-failure", error: outcome.error };
-      }
-      return result ?? { status: "read-failure", error: "Dataset read completion was not observed." };
+      const factory = this.factory ?? getIndexedDbFactory();
+      database = await openExistingIndexedDb(factory, DATABASE_NAME, 1);
     } catch (error) {
-      return { status: "read-failure", error: errorMessage(error) };
-    } finally {
-      database.close();
+      return { status: "storage-unavailable", error: errorMessage(error) };
     }
+    return database === null ? { status: "no-data" } : readDataset(database);
   }
 
   async save(
@@ -71,6 +68,27 @@ export class IndexedDbEvaluationAssessmentPersistence implements EvaluationAsses
       database.close();
     }
   }
+}
+
+async function readDataset(
+  database: IDBDatabase,
+): Promise<EvaluationAssessmentPersistenceLoadResult> {
+    try {
+      const transaction = database.transaction(STORE_NAME, "readonly");
+      const completion = observeTransaction(transaction);
+      let result: EvaluationAssessmentPersistenceLoadResult | undefined;
+      const request = transaction.objectStore(STORE_NAME).get(DATASET_KEY);
+      request.onsuccess = () => { result = decodeStored(request.result); };
+      const outcome = await completion;
+      if (outcome.status !== "committed") {
+        return { status: "read-failure", error: outcome.error };
+      }
+      return result ?? { status: "read-failure", error: "Dataset read completion was not observed." };
+    } catch (error) {
+      return { status: "read-failure", error: errorMessage(error) };
+    } finally {
+      database.close();
+    }
 }
 
 async function writeCompleteDataset(
@@ -209,6 +227,13 @@ function openDatabase(factory?: IDBFactory): Promise<IDBDatabase> {
       reject(new Error("Evaluation storage opening is blocked."));
     };
   });
+}
+
+function getIndexedDbFactory(): IDBFactory {
+  if (typeof indexedDB === "undefined") {
+    throw new Error("This browser does not support IndexedDB.");
+  }
+  return indexedDB;
 }
 
 function observeTransaction(transaction: IDBTransaction): Promise<TransactionOutcome> {
