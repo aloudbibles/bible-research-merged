@@ -1,0 +1,20 @@
+{
+  "format": "BRMP3QuestionHintImportReview",
+  "version": 1,
+  "sourceValidatedResultSha256": "d6daa0d373dffd786c48a4769dd2bb4f9c499c17100fd34d418dca5e004aa824",
+  "researchRunId": "research-run:p3-gca-db-v1",
+  "evaluationId": "evaluation:p3-gca-db-v1:question-hints-v1",
+  "assessmentId": "assessment:p3-gca-db-v1:human-review-v1",
+  "review": {
+    "decision": "ACCEPT_AS_WRITTEN",
+    "readerUsefulness": "LOW",
+    "publicationDisposition": "RESEARCH_ONLY",
+    "note": "字面相关性成立，但目前看不出能够帮助经文读者解决实际阅读或解释困难的明显用途。"
+  },
+  "expectedResultLocalIds": [
+    "question-hint:sign-wonders",
+    "question-hint:timing-claims"
+  ],
+  "authoritativeContentSource": "model-result.validated.json",
+  "productionPersistenceAuthorized": false
+}
