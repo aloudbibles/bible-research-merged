@@ -43,6 +43,8 @@ function BrowserApplication() {
   const [overlayError, setOverlayError] = useState<string | null>(null);
   const [ResearchSnapshotExportControl, setResearchSnapshotExportControl] =
     useState<ComponentType | null>(null);
+  const [P3FirstDatasetApplyControl, setP3FirstDatasetApplyControl] =
+    useState<ComponentType | null>(null);
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     let disposed = false;
@@ -50,6 +52,16 @@ function BrowserApplication() {
       if (!disposed) setResearchSnapshotExportControl(() => module.ResearchSnapshotExportControl);
     }).catch((error: unknown) => {
       if (!disposed) setOverlayError(`Research snapshot exporter failed to load: ${errorMessage(error)}`);
+    });
+    return () => { disposed = true; };
+  }, []);
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    let disposed = false;
+    void import("./dev/P3FirstDatasetApplyControl.js").then((module) => {
+      if (!disposed) setP3FirstDatasetApplyControl(() => module.P3FirstDatasetApplyControl);
+    }).catch((error: unknown) => {
+      if (!disposed) setOverlayError(`P3 Apply control failed to load: ${errorMessage(error)}`);
     });
     return () => { disposed = true; };
   }, []);
@@ -115,6 +127,9 @@ function BrowserApplication() {
   const evidenceService = evidenceServiceRef.current;
   const snapshotExportControl = ResearchSnapshotExportControl
     ? <ResearchSnapshotExportControl />
+    : null;
+  const p3FirstDatasetApplyControl = P3FirstDatasetApplyControl
+    ? <P3FirstDatasetApplyControl />
     : null;
 
   useEffect(() => {
@@ -258,6 +273,7 @@ function BrowserApplication() {
       <>
       {overlayError && <p role="alert">{overlayError}</p>}
       {snapshotExportControl}
+      {p3FirstDatasetApplyControl}
       <button type="button" onClick={() => {
         disposeActiveRuntime();
         setRuntime(null);
@@ -292,6 +308,7 @@ function BrowserApplication() {
       />
       <aside>
         {snapshotExportControl}
+        {p3FirstDatasetApplyControl}
         <ResearchWorkbench
           researchService={researchService}
           historyRead={historyRead}
