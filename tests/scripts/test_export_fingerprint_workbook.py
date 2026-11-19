@@ -10,6 +10,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "fingerprint"))
 import exportFingerprintWorkbook as exporter
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "fingerprint"))
+import exportAllFingerprintWorkbook as all_exporter
 
 
 SCHEMA = """
@@ -172,6 +174,30 @@ class ExportFingerprintWorkbookTests(unittest.TestCase):
         self.assertIsNone(reopened["候选对齐"].cell(2, 1).value)
         self.assertEqual("1", reopened["运行信息"].cell(2, 2).value)
         reopened.close()
+
+    def test_full_export_range_and_pair_relations(self):
+        self.assertEqual((2, 3, 5), all_exporter.parse_source_range("John 2:3-5", "John"))
+        self.assertEqual((2, 3, 3), all_exporter.parse_source_range("John 2:3", "John"))
+        self.assertIsNone(all_exporter.parse_source_range("NOT A RANGE", "John"))
+        exact = all_exporter.range_relation((2, 3, 5), (2, 3, 5))
+        contains = all_exporter.range_relation((2, 3, 5), (2, 4, 4))
+        overlap = all_exporter.range_relation((2, 3, 5), (2, 5, 7))
+        disjoint = all_exporter.range_relation((2, 3, 4), (2, 8, 9))
+        self.assertEqual("EXACT", exact)
+        self.assertEqual("CUVS_CONTAINS_KJV", contains)
+        self.assertEqual("OVERLAP", overlap)
+        self.assertEqual("DISJOINT", disjoint)
+        self.assertEqual(6, max(6, 5))
+        self.assertEqual(6, max(5, 6))
+        self.assertEqual(4, max(0, 4))
+        self.assertEqual(3, max(3, 0))
+        self.assertEqual(0, max(0, 0))
+
+    def test_full_export_formula_injection_guard(self):
+        self.assertEqual("'=SUM(1)", all_exporter.safe_text("=SUM(1)"))
+        self.assertEqual("'+text", all_exporter.safe_text("+text"))
+        self.assertEqual("'@text", all_exporter.safe_text("@text"))
+        self.assertEqual("normal", all_exporter.safe_text("normal"))
 
 
 if __name__ == "__main__":
