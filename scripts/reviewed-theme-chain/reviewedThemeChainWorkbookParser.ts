@@ -22,7 +22,16 @@ import type {
 } from "./reviewedThemeChainPrepared.js";
 import { fail, normalizeChapterStatus, normalizeStrengthLabel, normalizeStepRowType, validatePreparedModel } from "./reviewedThemeChainValidation.js";
 
-export const IMPORTER_VERSION = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1";
+export const IMPORTER_VERSION_V1 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1";
+export const IMPORTER_VERSION_V2 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2";
+
+export function importerVersionForRevision(revisionNumber: number): string {
+  if (revisionNumber === 1) return IMPORTER_VERSION_V1;
+  if (revisionNumber === 2) return IMPORTER_VERSION_V2;
+  throw new Error(`Unsupported reviewed Theme Chain revision: ${revisionNumber}`);
+}
+
+export const IMPORTER_VERSION = IMPORTER_VERSION_V1;
 
 export interface WorkbookInspection {
   readonly sourceFile: string;
@@ -445,7 +454,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
       sourceFileName: "冻结开发版 Excel.xlsx",
       sourceFileHash: sourceSha256,
-      importerVersion: IMPORTER_VERSION,
+      importerVersion: importerVersionForRevision(revisionNumber),
       contentHash: "",
     },
     members: [

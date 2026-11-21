@@ -7,12 +7,15 @@ import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import { parseReviewedThemeReference } from "../../scripts/reviewed-theme-chain/reviewedThemeChainReferences.js";
 import { classifyReferenceKind, normalizeChapterStatus, normalizeStepRowType, normalizeStrengthLabel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
-import { APPLICATION_ID, SCHEMA_VERSION, appendReviewedThemeChainRevision, createReviewedThemeChainDatabase, importReviewedThemeChainWorkbook } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
+import { APPLICATION_ID, SCHEMA_VERSION, appendReviewedThemeChainRevision, createReviewedThemeChainDatabase, importReviewedThemeChainWorkbook, publishCheckedAssetPair } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
 import { parseReviewedThemeChainWorkbook, readReviewedThemeChainTableMetadata } from "../../scripts/reviewed-theme-chain/reviewedThemeChainWorkbookParser.js";
 import { createHash } from "node:crypto";
 import { hashReviewedThemeContent, serializeCanonicalReviewedThemeModel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
 
 describe("reviewed theme chain Slice B", () => {
+  const portableSourcePath = resolve("tests/fixtures/reviewed-theme-chain/冻结开发版 Excel.xlsx");
+  const frozenSourcePath = process.env.BRM_REVIEWED_THEME_CHAIN_SOURCE;
+
   it("normalizes chapter status and detailed row types without conflating them", () => {
     expect(normalizeChapterStatus("强候选", {})).toBe("STRONG_CANDIDATE");
     expect(normalizeChapterStatus("冻结候选", {})).toBe("FROZEN_CANDIDATE");
@@ -75,6 +78,21 @@ describe("reviewed theme chain Slice B", () => {
     const wasm = new Uint8Array(await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm")));
     const runtime = await initSqlJs({ wasmBinary: wasm.buffer });
     const bytes = new Uint8Array(await readFile(resolve("assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.sqlite")));
+    const manifest = JSON.parse(await readFile(resolve("assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.manifest.json"), "utf8")) as {
+      schemaVersion: number;
+      currentRevisionId: string;
+      revisionCount: number;
+      revisions: readonly { revisionNumber: number; importerVersion: string }[];
+      sqliteSha256: string;
+    };
+    expect(manifest.schemaVersion).toBe(2);
+    expect(manifest.revisionCount).toBe(2);
+    expect(manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:2");
+    expect(manifest.revisions.map((revision) => [revision.revisionNumber, revision.importerVersion])).toEqual([
+      [1, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"],
+      [2, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2"],
+    ]);
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(manifest.sqliteSha256);
     const database = new runtime.Database(bytes);
     try {
       expect(database.exec("PRAGMA application_id")[0]?.values[0]?.[0]).toBe(APPLICATION_ID);
@@ -91,13 +109,40 @@ describe("reviewed theme chain Slice B", () => {
         [1, null, null, "SUPERSEDED"],
         [2, "revision:mark-2kings-1-16:1", "revision:mark-2kings-1-16:1", "PUBLISHED"],
       ]);
+      expect(database.exec("SELECT revision_number,importer_version FROM reviewed_theme_revision ORDER BY revision_number")[0]?.values).toEqual([
+        [1, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"],
+        [2, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2"],
+      ]);
+
+      const rev1Id = "revision:mark-2kings-1-16:1";
+      const rev2Id = "revision:mark-2kings-1-16:2";
+      const rev1Chapters = database.exec(
+        "SELECT c.sequence_no,c.theme_name,c.theme_short_label,c.common_question,c.boundary_counterevidence,c.research_status FROM reviewed_theme_chapter c JOIN reviewed_theme_revision r ON r.revision_id=c.revision_id WHERE r.revision_id=? ORDER BY c.sequence_no",
+        [rev1Id],
+      )[0]?.values;
+      const rev2Chapters = database.exec(
+        "SELECT c.sequence_no,c.theme_name,c.theme_short_label,c.common_question,c.boundary_counterevidence,c.research_status FROM reviewed_theme_chapter c JOIN reviewed_theme_revision r ON r.revision_id=c.revision_id WHERE r.revision_id=? ORDER BY c.sequence_no",
+        [rev2Id],
+      )[0]?.values;
+      expect(rev2Chapters).toEqual(rev1Chapters);
+
+      const rev1Steps = database.exec(
+        "SELECT c.sequence_no,s.display_order,s.row_type,s.step_no,s.focus,s.correspondence,s.strength_code,s.strength_label,s.anomaly,s.interpretation FROM reviewed_theme_step s JOIN reviewed_theme_chapter c ON c.chapter_theme_id=s.chapter_theme_id WHERE c.revision_id=? ORDER BY c.sequence_no,s.display_order",
+        [rev1Id],
+      )[0]?.values;
+      const rev2Steps = database.exec(
+        "SELECT c.sequence_no,s.display_order,s.row_type,s.step_no,s.focus,s.correspondence,s.strength_code,s.strength_label,s.anomaly,s.interpretation FROM reviewed_theme_step s JOIN reviewed_theme_chapter c ON c.chapter_theme_id=s.chapter_theme_id WHERE c.revision_id=? ORDER BY c.sequence_no,s.display_order",
+        [rev2Id],
+      )[0]?.values;
+      expect(rev2Steps).toEqual(rev1Steps);
+
     } finally {
       database.close();
     }
   });
 
-  it("parses the frozen workbook deterministically when the authorized source is present", async () => {
-    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+  it.skipIf(!frozenSourcePath)("parses the frozen workbook deterministically when the authorized source is present", async () => {
+    const sourcePath = frozenSourcePath!;
     const sourceBytes = await readFile(sourcePath);
     const sha256 = createHash("sha256").update(sourceBytes).digest("hex");
     const parsed = await parseReviewedThemeChainWorkbook(sourcePath, sha256, sourceBytes.length);
@@ -110,7 +155,7 @@ describe("reviewed theme chain Slice B", () => {
   });
 
   it("publishes Revision 2 atomically in disposable copies and returns deterministic NO_OP", async () => {
-    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    const sourcePath = portableSourcePath;
     const temporaryDirectory = await mkdtemp(join(tmpdir(), "brm-reviewed-theme-revision-2-"));
     const temporarySqlite = join(temporaryDirectory, "brm-reviewed-theme-chain.sqlite");
     const temporaryManifest = join(temporaryDirectory, "brm-reviewed-theme-chain.manifest.json");
@@ -123,6 +168,18 @@ describe("reviewed theme chain Slice B", () => {
         datasetCode: "MARK_2KINGS_01_16",
       });
       expect(revision1.status).toBe("PUBLISHED");
+      const rev1Manifest = revision1.manifest as {
+        schemaVersion: number;
+        revisionCount: number;
+        currentRevisionId: string;
+        revisions: readonly { revisionNumber: number; importerVersion: string }[];
+      };
+      expect(rev1Manifest.schemaVersion).toBe(2);
+      expect(rev1Manifest.revisionCount).toBe(1);
+      expect(rev1Manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:1");
+      expect(rev1Manifest.revisions.map((revision) => [revision.revisionNumber, revision.importerVersion])).toEqual([
+        [1, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"],
+      ]);
       const first = await importReviewedThemeChainWorkbook({
         input: sourcePath,
         output: temporarySqlite,
@@ -131,6 +188,21 @@ describe("reviewed theme chain Slice B", () => {
         datasetCode: "MARK_2KINGS_01_16",
       });
       expect(first.status).toBe("PUBLISHED");
+      const rev2Manifest = first.manifest as {
+        schemaVersion: number;
+        revisionCount: number;
+        currentRevisionId: string;
+        revisions: readonly { revisionNumber: number; importerVersion: string }[];
+        sqliteSha256: string;
+      };
+      expect(rev2Manifest.schemaVersion).toBe(2);
+      expect(rev2Manifest.revisionCount).toBe(2);
+      expect(rev2Manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:2");
+      expect(rev2Manifest.revisions.map((revision) => [revision.revisionNumber, revision.importerVersion])).toEqual([
+        [1, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"],
+        [2, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2"],
+      ]);
+      expect(createHash("sha256").update(await readFile(temporarySqlite)).digest("hex")).toBe(rev2Manifest.sqliteSha256);
       const second = await importReviewedThemeChainWorkbook({
         input: sourcePath,
         output: temporarySqlite,
@@ -145,8 +217,33 @@ describe("reviewed theme chain Slice B", () => {
     }
   });
 
+  it("restores the previous SQLite and manifest pair after failed checked replacement", async () => {
+    const temporaryDirectory = await mkdtemp(join(tmpdir(), "brm-reviewed-theme-pair-"));
+    const sqliteTarget = join(temporaryDirectory, "asset.sqlite");
+    const manifestTarget = join(temporaryDirectory, "asset.manifest.json");
+    const sqliteTemp = join(temporaryDirectory, "asset.sqlite.next");
+    const manifestTemp = join(temporaryDirectory, "asset.manifest.json.next");
+    try {
+      await writeFile(sqliteTarget, Buffer.from("previous-sqlite"));
+      await writeFile(manifestTarget, JSON.stringify({ schemaVersion: 2, sqliteSha256: createHash("sha256").update("previous-sqlite").digest("hex") }));
+      await writeFile(sqliteTemp, Buffer.from("new-sqlite"));
+      await writeFile(manifestTemp, JSON.stringify({ schemaVersion: 2, sqliteSha256: createHash("sha256").update("new-sqlite").digest("hex") }));
+      await expect(publishCheckedAssetPair({
+        sqliteTemp,
+        manifestTemp,
+        sqliteTarget,
+        manifestTarget,
+        failAfterSqliteReplacement: true,
+      })).rejects.toThrow("PUBLICATION_INTERRUPTION_TEST");
+      expect(await readFile(sqliteTarget, "utf8")).toBe("previous-sqlite");
+      expect(JSON.parse(await readFile(manifestTarget, "utf8")).sqliteSha256).toBe(createHash("sha256").update("previous-sqlite").digest("hex"));
+    } finally {
+      await rm(temporaryDirectory, { recursive: true, force: true });
+    }
+  });
+
   it("appends an independently identified Revision 2 without rewriting Revision 1", async () => {
-    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    const sourcePath = portableSourcePath;
     const sourceBytes = await readFile(sourcePath);
     const revision1Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 1);
     const revision2Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 2);
@@ -165,8 +262,8 @@ describe("reviewed theme chain Slice B", () => {
     }
   });
 
-  it("reads real OOXML table names and refs and distinguishes metadata states", async () => {
-    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+  it.skipIf(!frozenSourcePath)("reads real OOXML table names and refs and distinguishes metadata states", async () => {
+    const sourcePath = frozenSourcePath!;
     const tableMetadata = await readReviewedThemeChainTableMetadata(sourcePath);
     expect(tableMetadata.status["01_第1章"]).toBe("DECLARED_TABLE_FOUND");
     expect(tableMetadata.metadata["01_第1章"]).toEqual([{ tableName: "TChapter01", ref: "A1:J3" }]);
@@ -174,7 +271,7 @@ describe("reviewed theme chain Slice B", () => {
   });
 
   it("keeps canonical IDs and hashes unchanged when workbook member columns are physically reversed", async () => {
-    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    const sourcePath = portableSourcePath;
     const sourceBytes = await readFile(sourcePath);
     const sha256 = createHash("sha256").update(sourceBytes).digest("hex");
     const parsed = await parseReviewedThemeChainWorkbook(sourcePath, sha256, sourceBytes.length);

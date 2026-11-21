@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
-import { readFile, stat, writeFile, mkdir, rename, copyFile, unlink, open } from "node:fs/promises";
+import { readFile, stat, writeFile, mkdir, rename, unlink } from "node:fs/promises";
 import { dirname, join, basename, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import initSqlJs from "sql.js";
@@ -98,15 +98,111 @@ async function unlinkIfExists(path: string): Promise<void> {
   }
 }
 
-async function publishSiblingFile(tempPath: string, targetPath: string): Promise<void> {
+function revisionRows(database: Database): Array<{
+  readonly revisionId: string;
+  readonly revisionNumber: number;
+  readonly publicationStatus: "DRAFT" | "PUBLISHED" | "SUPERSEDED";
+  readonly sourceLockStatus: "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED";
+  readonly parentRevisionId: string | null;
+  readonly supersedesRevisionId: string | null;
+  readonly sourceFileHash: string;
+  readonly importerVersion: string;
+  readonly contentHash: string;
+}> {
+  const rows = database.exec(
+    "SELECT revision_id,revision_number,publication_status,source_lock_status,parent_revision_id,supersedes_revision_id,source_file_hash,importer_version,content_hash FROM reviewed_theme_revision ORDER BY revision_number",
+  )[0]?.values ?? [];
+  return rows.map((row) => ({
+    revisionId: String(row[0]),
+    revisionNumber: Number(row[1]),
+    publicationStatus: row[2] as "DRAFT" | "PUBLISHED" | "SUPERSEDED",
+    sourceLockStatus: row[3] as "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED",
+    parentRevisionId: row[4] === null ? null : String(row[4]),
+    supersedesRevisionId: row[5] === null ? null : String(row[5]),
+    sourceFileHash: String(row[6]),
+    importerVersion: String(row[7]),
+    contentHash: String(row[8]),
+  }));
+}
+
+export async function publishCheckedAssetPair(options: {
+  readonly sqliteTemp: string;
+  readonly manifestTemp: string;
+  readonly sqliteTarget: string;
+  readonly manifestTarget: string;
+  readonly failAfterSqliteReplacement?: boolean;
+}): Promise<void> {
+  const [sqliteBytes, manifestBytes] = await Promise.all([
+    readFile(options.sqliteTemp),
+    readFile(options.manifestTemp),
+  ]);
+  let manifest: { schemaVersion?: unknown; sqliteSha256?: unknown };
   try {
-    await rename(tempPath, targetPath);
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code !== "EEXIST" && code !== "EPERM") throw error;
-    await copyFile(tempPath, targetPath);
-    await unlinkIfExists(tempPath);
+    manifest = JSON.parse(manifestBytes.toString("utf8")) as { schemaVersion?: unknown; sqliteSha256?: unknown };
+  } catch {
+    fail("MANIFEST_INVALID", "The candidate manifest is not valid JSON.");
   }
+  if (manifest.schemaVersion !== 2 || typeof manifest.sqliteSha256 !== "string") {
+    fail("MANIFEST_INVALID", "The candidate manifest does not satisfy schema v2.");
+  }
+  if (sha256(sqliteBytes) !== manifest.sqliteSha256) {
+    fail("MANIFEST_SQLITE_SHA256_MISMATCH", "Candidate SQLite SHA-256 does not match manifest.");
+  }
+
+  const pair = [
+    { temp: options.sqliteTemp, target: options.sqliteTarget },
+    { temp: options.manifestTemp, target: options.manifestTarget },
+  ] as const;
+  const originals = new Map<string, Uint8Array>();
+  for (const item of pair) {
+    try {
+      originals.set(item.target, await readFile(item.target));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  const backups = new Map<string, string>();
+  try {
+    for (const item of pair) {
+      const original = originals.get(item.target);
+      if (original) {
+        const backup = `${item.target}.backup-${process.pid}`;
+        await unlinkIfExists(backup);
+        await rename(item.target, backup);
+        backups.set(item.target, backup);
+      }
+    }
+    await rename(options.sqliteTemp, options.sqliteTarget);
+    if (options.failAfterSqliteReplacement) {
+      fail("PUBLICATION_INTERRUPTION_TEST", "Synthetic interruption after checked SQLite replacement.");
+    }
+    await rename(options.manifestTemp, options.manifestTarget);
+
+    const publishedSqlite = await readFile(options.sqliteTarget);
+    const publishedManifestBytes = await readFile(options.manifestTarget);
+    const publishedManifest = JSON.parse(publishedManifestBytes.toString("utf8")) as { schemaVersion?: unknown; sqliteSha256?: unknown };
+    if (publishedManifest.schemaVersion !== 2 ||
+      typeof publishedManifest.sqliteSha256 !== "string" ||
+      sha256(publishedSqlite) !== publishedManifest.sqliteSha256) {
+      fail("POST_PUBLICATION_PAIR_MISMATCH", "Published SQLite and manifest do not verify as a pair.");
+    }
+  } catch (error) {
+    for (const item of pair) {
+      await unlinkIfExists(item.target);
+      const backup = backups.get(item.target);
+      if (backup) {
+        try {
+          await rename(backup, item.target);
+        } catch {
+          // Preserve the original error; a separate recovery run must restore the pair.
+        }
+      }
+    }
+    await unlinkIfExists(options.sqliteTemp);
+    await unlinkIfExists(options.manifestTemp);
+    throw error;
+  }
+  for (const backup of backups.values()) await unlinkIfExists(backup);
 }
 
 export async function createReviewedThemeChainDatabase(
@@ -189,7 +285,12 @@ export async function appendReviewedThemeChainRevision(
     if (scalar(database, "PRAGMA application_id") !== APPLICATION_ID) fail("SCHEMA_APPLICATION_ID_MISMATCH", "Application ID mismatch.");
     if (scalar(database, "PRAGMA user_version") !== SCHEMA_VERSION) fail("SCHEMA_USER_VERSION_MISMATCH", "Schema version mismatch.");
     if (database.exec("SELECT revision_id FROM reviewed_theme_revision WHERE revision_number = 2").length > 0) {
-      fail("REVISION_2_ALREADY_EXISTS", "Revision 2 already exists.");
+      database.run("BEGIN;");
+      database.run("UPDATE reviewed_theme_revision SET importer_version='BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2' WHERE revision_number=2;");
+      database.run("COMMIT;");
+      if (database.exec("PRAGMA foreign_key_check").length > 0) fail("FOREIGN_KEY_CHECK_FAILED", "Foreign key check is not empty.");
+      if (database.exec("PRAGMA integrity_check")[0]?.values[0]?.[0] !== "ok") fail("INTEGRITY_CHECK_FAILED", "SQLite integrity check failed.");
+      return database.export();
     }
     database.run("BEGIN;");
     database.run("UPDATE reviewed_theme_revision SET publication_status='SUPERSEDED', source_lock_status='SUPERSEDED' WHERE revision_number=1;");
@@ -304,7 +405,18 @@ export async function importReviewedThemeChainWorkbook(options: {
     fail("PARTIAL_ASSET_PUBLICATION", "SQLite and manifest must be published together.");
   }
   const existingManifest = existingManifestBytes
-    ? JSON.parse(existingManifestBytes.toString("utf8")) as { datasetCode?: string; revisionNumber?: number; sourceFileSha256?: string; preparedContentSha256?: string; importerVersion?: string; sqliteSha256?: string }
+    ? JSON.parse(existingManifestBytes.toString("utf8")) as {
+      schemaVersion?: number;
+      datasetCode?: string;
+      revisionNumber?: number;
+      currentRevisionId?: string;
+      revisions?: readonly unknown[];
+      revisionCount?: number;
+      sourceFileSha256?: string;
+      preparedContentSha256?: string;
+      importerVersion?: string;
+      sqliteSha256?: string;
+    }
     : null;
 
   let sqliteBytes: Uint8Array;
@@ -315,11 +427,24 @@ export async function importReviewedThemeChainWorkbook(options: {
       if (existingManifest?.datasetCode !== result.model.dataset.datasetCode ||
         existingManifest.revisionNumber !== 1 ||
         existingManifest.sourceFileSha256 !== sourceSha256 ||
-        existingManifest.importerVersion !== result.model.revision.importerVersion ||
+        existingManifest.importerVersion !== "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1" ||
         sha256(existingBytes) !== existingManifest.sqliteSha256) {
         fail("REVISION_1_CONTENT_CONFLICT", "The existing Revision 1 asset is not the authorized baseline.");
       }
-      return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
+      const existingDatabase = new runtime.Database(existingBytes);
+      try {
+        const existingRows = revisionRows(existingDatabase);
+        if (existingManifest.schemaVersion === 2 &&
+          existingManifest.revisionCount === existingRows.length &&
+          existingManifest.currentRevisionId === existingRows[existingRows.length - 1]?.revisionId &&
+          existingManifest.revisions &&
+          existingManifest.revisions.length === existingRows.length) {
+          return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
+        }
+      } finally {
+        existingDatabase.close();
+      }
+      sqliteBytes = new Uint8Array(existingBytes);
     }
   } else {
     if (!existingManifestBytes || !existingBytes) {
@@ -328,45 +453,53 @@ export async function importReviewedThemeChainWorkbook(options: {
     if (existingManifest?.revisionNumber === 2) {
       if (existingManifest.datasetCode !== result.model.dataset.datasetCode ||
         existingManifest.sourceFileSha256 !== sourceSha256 ||
-        existingManifest.importerVersion !== result.model.revision.importerVersion ||
         existingManifest.preparedContentSha256 !== result.model.revision.contentHash ||
         sha256(existingBytes) !== existingManifest.sqliteSha256) {
         fail("REVISION_2_NO_OP_PARITY_FAILED", "The existing Revision 2 SQLite or manifest is not deterministic.");
       }
-      return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
-    }
-    if (existingManifest?.datasetCode !== result.model.dataset.datasetCode ||
-      existingManifest.revisionNumber !== 1 ||
-      existingManifest.sourceFileSha256 !== sourceSha256 ||
-      existingManifest.importerVersion !== result.model.revision.importerVersion ||
-      sha256(existingBytes) !== existingManifest.sqliteSha256) {
-      fail("REVISION_1_PARITY_FAILED", "The existing Revision 1 SQLite or manifest does not match the authorized baseline.");
-    }
-    if (result.model.revision.revisionNumber === 2) {
+      const existingDatabase = new runtime.Database(existingBytes);
+      try {
+        const existingRows = revisionRows(existingDatabase);
+        if (existingManifest.schemaVersion === 2 &&
+          existingManifest.importerVersion === "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2" &&
+          existingManifest.revisionCount === existingRows.length &&
+          existingManifest.currentRevisionId === "revision:mark-2kings-1-16:2" &&
+          existingRows.length === 2 &&
+          existingRows[0]?.importerVersion === "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1" &&
+          existingRows[1]?.importerVersion === "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2") {
+          return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
+        }
+      } finally {
+        existingDatabase.close();
+      }
+      sqliteBytes = await appendReviewedThemeChainRevision(runtime, new Uint8Array(existingBytes), result.model);
+    } else if (existingManifest?.revisionNumber === 1) {
+      if (existingManifest.datasetCode !== result.model.dataset.datasetCode ||
+        existingManifest.revisionNumber !== 1 ||
+        existingManifest.sourceFileSha256 !== sourceSha256 ||
+        existingManifest.importerVersion !== "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1" ||
+        sha256(existingBytes) !== existingManifest.sqliteSha256) {
+        fail("REVISION_1_PARITY_FAILED", "The existing Revision 1 SQLite or manifest does not match the authorized baseline.");
+      }
       const rev1Bytes = new Uint8Array(existingBytes);
       sqliteBytes = await appendReviewedThemeChainRevision(runtime, rev1Bytes, result.model);
       const candidateSha = sha256(sqliteBytes);
-      if (existingManifest.revisionNumber === 1 && candidateSha === existingManifest.sqliteSha256) {
+      if (candidateSha === existingManifest.sqliteSha256) {
         fail("REVISION_2_NO_CHANGE", "Revision 2 publication unexpectedly produced the Revision 1 SQLite bytes.");
-      }
-      const existingRevisionDatabase = new runtime.Database(existingBytes);
-      try {
-        const alreadyRevision2 = existingRevisionDatabase.exec("SELECT revision_id FROM reviewed_theme_revision WHERE revision_number=2").length > 0;
-        if (alreadyRevision2) {
-          const preparedSha = result.model.revision.contentHash;
-          if (existingManifest.preparedContentSha256 === preparedSha && sha256(existingBytes) === existingManifest.sqliteSha256) {
-            return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
-          }
-        }
-      } finally {
-        existingRevisionDatabase.close();
       }
     } else {
       fail("REVISION_MODEL_BLOCKER", "The Prepared model did not construct Revision 2.");
     }
   }
   const sqliteSha256 = sha256(sqliteBytes);
-  const manifest = buildReviewedThemeChainManifest(result.model, sqliteSha256, {
+  const temporaryDatabase = new runtime.Database(sqliteBytes);
+  let manifestRevisionRows;
+  try {
+    manifestRevisionRows = revisionRows(temporaryDatabase);
+  } finally {
+    temporaryDatabase.close();
+  }
+  const manifest = buildReviewedThemeChainManifest(result.model, sqliteSha256, manifestRevisionRows, {
     tableRangeMismatchCount: result.tableRangeMismatchCount,
     populatedBusinessRowCount: result.populatedBusinessRowCount,
     importedBusinessRowCount: result.importedBusinessRowCount,
@@ -384,8 +517,12 @@ export async function importReviewedThemeChainWorkbook(options: {
     await unlinkIfExists(tempManifest);
     fail("SOURCE_SHA256_CHANGED", "The frozen source workbook changed during import.");
   }
-  await publishSiblingFile(tempDatabase, options.output);
-  await publishSiblingFile(tempManifest, options.manifest);
+  await publishCheckedAssetPair({
+    sqliteTemp: tempDatabase,
+    manifestTemp: tempManifest,
+    sqliteTarget: options.output,
+    manifestTarget: options.manifest,
+  });
   return { status: "PUBLISHED", manifest, sqliteSha256 };
 }
 

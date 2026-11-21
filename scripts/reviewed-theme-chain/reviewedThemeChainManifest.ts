@@ -2,13 +2,25 @@ import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrep
 
 export interface ReviewedThemeChainManifest {
   readonly assetType: "BRM_REVIEWED_THEME_CHAIN";
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly applicationId: number;
   readonly userVersion: 1;
   readonly datasetCode: string;
   readonly revisionNumber: number;
   readonly currentRevisionNumber: number;
+  readonly currentRevisionId: string;
   readonly revisionCount: number;
+  readonly revisions: readonly {
+    readonly revisionId: string;
+    readonly revisionNumber: number;
+    readonly publicationStatus: "DRAFT" | "PUBLISHED" | "SUPERSEDED";
+    readonly sourceLockStatus: "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED";
+    readonly parentRevisionId: string | null;
+    readonly supersedesRevisionId: string | null;
+    readonly sourceFileSha256: string;
+    readonly importerVersion: string;
+    readonly preparedContentSha256: string;
+  }[];
   readonly parentRevisionId: string | null;
   readonly supersedesRevisionId: string | null;
   readonly publicationStatus: "PUBLISHED";
@@ -39,6 +51,17 @@ export interface ReviewedThemeChainManifest {
 export function buildReviewedThemeChainManifest(
   model: PreparedReviewedThemeDatasetModel,
   sqliteSha256: string,
+  revisionRows: readonly {
+    readonly revisionId: string;
+    readonly revisionNumber: number;
+    readonly publicationStatus: "DRAFT" | "PUBLISHED" | "SUPERSEDED";
+    readonly sourceLockStatus: "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED";
+    readonly parentRevisionId: string | null;
+    readonly supersedesRevisionId: string | null;
+    readonly sourceFileHash: string;
+    readonly importerVersion: string;
+    readonly contentHash: string;
+  }[],
   diagnostics: {
     readonly tableRangeMismatchCount: number;
     readonly populatedBusinessRowCount: number;
@@ -68,13 +91,25 @@ export function buildReviewedThemeChainManifest(
   }
   return {
     assetType: "BRM_REVIEWED_THEME_CHAIN",
-    schemaVersion: 1,
+    schemaVersion: 2,
     applicationId,
     userVersion: 1,
     datasetCode: model.dataset.datasetCode,
     revisionNumber: model.revision.revisionNumber,
     currentRevisionNumber: model.revision.revisionNumber,
-    revisionCount: model.revision.revisionNumber,
+    currentRevisionId: model.revision.revisionId,
+    revisionCount: revisionRows.length,
+    revisions: revisionRows.map((revision) => ({
+      revisionId: revision.revisionId,
+      revisionNumber: revision.revisionNumber,
+      publicationStatus: revision.publicationStatus,
+      sourceLockStatus: revision.sourceLockStatus,
+      parentRevisionId: revision.parentRevisionId,
+      supersedesRevisionId: revision.supersedesRevisionId,
+      sourceFileSha256: revision.sourceFileHash,
+      importerVersion: revision.importerVersion,
+      preparedContentSha256: revision.contentHash,
+    })),
     parentRevisionId: model.revision.parentRevisionId,
     supersedesRevisionId: model.revision.supersedesRevisionId,
     publicationStatus: "PUBLISHED",
