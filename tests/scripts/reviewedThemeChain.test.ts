@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { parseReviewedThemeReference } from "../../scripts/reviewed-theme-chain/reviewedThemeChainReferences.js";
 import { classifyReferenceKind, normalizeChapterStatus, normalizeStepRowType, normalizeStrengthLabel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
 import { APPLICATION_ID, SCHEMA_VERSION } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
-import { parseReviewedThemeChainWorkbook } from "../../scripts/reviewed-theme-chain/reviewedThemeChainWorkbookParser.js";
+import { parseReviewedThemeChainWorkbook, readReviewedThemeChainTableMetadata } from "../../scripts/reviewed-theme-chain/reviewedThemeChainWorkbookParser.js";
 import { createHash } from "node:crypto";
 import { hashReviewedThemeContent, serializeCanonicalReviewedThemeModel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
 
@@ -36,14 +36,39 @@ describe("reviewed theme chain Slice B", () => {
   it("distinguishes multi-range, narrative, and unparseable references", () => {
     expect(classifyReferenceKind("王下4:1–7,42–44")).toBe("MULTI_RANGE");
     expect(classifyReferenceKind("可1→2")).toBe("NARRATIVE_SCOPE");
-    expect(classifyReferenceKind("可3；可7；可9")).toBe("UNPARSEABLE");
-    expect(classifyReferenceKind("王下15北国王权线")).toBe("UNPARSEABLE");
+    expect(classifyReferenceKind("可13:33–37→可14:32–42")).toBe("NARRATIVE_SCOPE");
+    expect(classifyReferenceKind("王下15北国主链")).toBe("NARRATIVE_SCOPE");
+    expect(classifyReferenceKind("可16:1–8；16:9–20另列观察")).toBe("NARRATIVE_SCOPE");
+    expect(classifyReferenceKind("可3；可7；可9")).toBe("MULTI_RANGE");
+    expect(classifyReferenceKind("—")).toBe("NONE");
+    expect(classifyReferenceKind(null)).toBe("NONE");
 
     const parsed = parseReviewedThemeReference("王下4:1–7,42–44", "SECOND_KINGS", 4, 2);
     expect(parsed.kind).toBe("MULTI_RANGE");
     expect(parsed.anchors).toHaveLength(2);
     expect(parsed.anchors[0]).toMatchObject({ startChapter: 4, startVerse: 1, endChapter: 4, endVerse: 7 });
     expect(parsed.anchors[1]).toMatchObject({ startChapter: 4, startVerse: 42, endChapter: 4, endVerse: 44 });
+
+    expect(parseReviewedThemeReference("王下11", "SECOND_KINGS", 11, 1)).toMatchObject({ kind: "WHOLE_CHAPTER", anchors: [{ startChapter: 11, startVerse: null, endVerse: null }] });
+    expect(parseReviewedThemeReference("可12", "MARK", 12, 1)).toMatchObject({ kind: "WHOLE_CHAPTER", anchors: [{ startChapter: 12, startVerse: null, endVerse: null }] });
+    const markTen = parseReviewedThemeReference("可10:35–40; 51–52", "MARK", 10, 1);
+    expect(markTen.kind).toBe("MULTI_RANGE");
+    expect(markTen.anchors).toHaveLength(2);
+    expect(markTen.anchors[0]).toMatchObject({ startChapter: 10, startVerse: 35, endVerse: 40 });
+    expect(markTen.anchors[1]).toMatchObject({ startChapter: 10, startVerse: 51, endVerse: 52 });
+    const kingsFifteen = parseReviewedThemeReference("王下15:8–15；23–30", "SECOND_KINGS", 15, 1);
+    expect(kingsFifteen.kind).toBe("MULTI_RANGE");
+    expect(kingsFifteen.anchors).toHaveLength(2);
+    expect(kingsFifteen.anchors[0]).toMatchObject({ startChapter: 15, startVerse: 8, endVerse: 15 });
+    expect(kingsFifteen.anchors[1]).toMatchObject({ startChapter: 15, startVerse: 23, endVerse: 30 });
+    const wholeChapters = parseReviewedThemeReference("可3；可7；可9", "MARK", 1, 1);
+    expect(wholeChapters.kind).toBe("MULTI_RANGE");
+    expect(wholeChapters.anchors).toHaveLength(3);
+    expect(parseReviewedThemeReference("可1→2、王下7→8→9", "MARK", 1, 1).kind).toBe("NARRATIVE_SCOPE");
+    expect(parseReviewedThemeReference("王下15北国主链", "SECOND_KINGS", 15, 1).kind).toBe("NARRATIVE_SCOPE");
+    const narrative = parseReviewedThemeReference("可16:1–8；16:9–20另列观察", "MARK", 16, 1);
+    expect(narrative.kind).toBe("NARRATIVE_SCOPE");
+    expect(narrative.sourceReference).toBe("可16:1–8；16:9–20另列观察");
   });
 
   it("publishes a valid independent SQLite asset with the frozen schema", async () => {
@@ -69,28 +94,28 @@ describe("reviewed theme chain Slice B", () => {
 
   it("parses the frozen workbook deterministically when the authorized source is present", async () => {
     const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
-    let sourceBytes: Uint8Array;
-    try {
-      sourceBytes = await readFile(sourcePath);
-    } catch {
-      return;
-    }
+    const sourceBytes = await readFile(sourcePath);
     const sha256 = createHash("sha256").update(sourceBytes).digest("hex");
     const parsed = await parseReviewedThemeChainWorkbook(sourcePath, sha256, sourceBytes.length);
     expect(parsed.model.chapters).toHaveLength(16);
     expect(parsed.model.members).toHaveLength(2);
     expect(parsed.populatedBusinessRowCount).toBe(parsed.importedBusinessRowCount);
     expect(parsed.inspection.statusConsistency).toHaveLength(16);
+    expect(parsed.tableRangeMismatchCount).toBe(8);
+    expect(parsed.inspection.tableMetadataStatus["01_第1章"]).toBe("DECLARED_TABLE_FOUND");
+  });
+
+  it("reads real OOXML table names and refs and distinguishes metadata states", async () => {
+    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    const tableMetadata = await readReviewedThemeChainTableMetadata(sourcePath);
+    expect(tableMetadata.status["01_第1章"]).toBe("DECLARED_TABLE_FOUND");
+    expect(tableMetadata.metadata["01_第1章"]).toEqual([{ tableName: "TChapter01", ref: "A1:J3" }]);
+    expect(tableMetadata.tables["01_第1章"]).toEqual(["A1:J3"]);
   });
 
   it("keeps canonical IDs and hashes unchanged when workbook member columns are physically reversed", async () => {
     const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
-    let sourceBytes: Uint8Array;
-    try {
-      sourceBytes = await readFile(sourcePath);
-    } catch {
-      return;
-    }
+    const sourceBytes = await readFile(sourcePath);
     const sha256 = createHash("sha256").update(sourceBytes).digest("hex");
     const parsed = await parseReviewedThemeChainWorkbook(sourcePath, sha256, sourceBytes.length);
 

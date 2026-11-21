@@ -61,11 +61,23 @@ export function normalizeStrengthLabel(label: string | null): { readonly code: R
 export function classifyReferenceKind(sourceReference: string | null): ReviewedThemeReferenceKind {
   if (!sourceReference || sourceReference.trim() === "") return "NONE";
   const text = sourceReference.trim();
-  if (/→|\u2192/u.test(text) || /北国主链/u.test(text) || /跨章/u.test(text) || /链/u.test(text)) return "NARRATIVE_SCOPE";
-  if (/全章/u.test(text) && !/[、,，]/u.test(text)) return "WHOLE_CHAPTER";
+  if (/^[—－\-]+$/u.test(text)) return "NONE";
+  if (/→|\u2192/u.test(text) ||
+    /北国主链/u.test(text) ||
+    /跨章/u.test(text) ||
+    /链/u.test(text) ||
+    /另列观察/u.test(text)) return "NARRATIVE_SCOPE";
+  if (/全章/u.test(text) && !/[、,，；;]/u.test(text)) return "WHOLE_CHAPTER";
   const coordinatePrefix = /^[可王][下]?[\d一二三四五六七八九十]+[:：]/u;
-  if (!coordinatePrefix.test(text) && !/[、,，]/u.test(text)) return "UNPARSEABLE";
-  if (/[、,，]/u.test(text)) return "MULTI_RANGE";
+  const chapterPrefix = /^[可王][下]?[\d一二三四五六七八九十]+(?:全章)?$/u;
+  if (chapterPrefix.test(text) && !/[:：]/u.test(text)) return "WHOLE_CHAPTER";
+  if (!coordinatePrefix.test(text) &&
+    !/^[可王][下]?[\d一二三四五六七八九十]+/u.test(text) &&
+    !/[、,，；;]/u.test(text)) return "UNPARSEABLE";
+  if (/[、,，；;]/u.test(text)) {
+    if (/另列观察/u.test(text)) return "NARRATIVE_SCOPE";
+    return "MULTI_RANGE";
+  }
   if (/[-–—－]\s*\d+/u.test(text)) return "VERSE_RANGE";
   if (/[:：]\s*\d+/u.test(text)) return "VERSE";
   return "UNPARSEABLE";

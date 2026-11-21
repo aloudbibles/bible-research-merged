@@ -38,12 +38,14 @@ export function parseReviewedThemeReference(
   displayOrder: number,
 ): ParsedReviewedThemeReference {
   const source = sourceReference?.trim() ?? "";
-  if (!source) return { kind: "NONE", anchors: [], sourceReference: "" };
+  if (!source || /^[—－\-]+$/u.test(source)) return { kind: "NONE", anchors: [], sourceReference: source === "—" ? "" : source };
   const kind = classifyReferenceKind(source);
   if (kind !== "VERSE" && kind !== "VERSE_RANGE" && kind !== "MULTI_RANGE" && kind !== "WHOLE_CHAPTER") {
     return { kind, anchors: [], sourceReference: source };
   }
-  const parts = kind === "MULTI_RANGE" ? source.split(/[、,，]/u).map((part) => part.trim()).filter(Boolean) : [source];
+  const parts = kind === "MULTI_RANGE" || kind === "WHOLE_CHAPTER"
+    ? source.split(/[、,，；;]/u).map((part) => part.trim()).filter(Boolean)
+    : [source];
   const anchors: PreparedReviewedThemeAnchor[] = [];
   let inheritedChapter: number | null = null;
   for (let index = 0; index < parts.length; index += 1) {

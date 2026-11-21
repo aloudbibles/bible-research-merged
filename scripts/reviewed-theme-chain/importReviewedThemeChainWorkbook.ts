@@ -199,7 +199,9 @@ export async function importReviewedThemeChainWorkbook(options: {
     await mkdir(dirname(options.inspection), { recursive: true });
     await writeFile(options.inspection, `${JSON.stringify(result.inspection, null, 2)}\n`);
   }
-  if (options.revisionNumber !== 1) fail("REVISION_NOT_AUTHORIZED", "This import authorizes revision 1 only.");
+  if (options.revisionNumber !== 1) {
+    fail("REVISION_MODEL_BLOCKER", "The current Prepared model and importer do not preserve Revision 1 while publishing an independently identified Revision 2.");
+  }
   if (result.model.revision.contentHash.length === 0) fail("PREPARED_CONTENT_HASH_MISSING", "Prepared content hash is missing.");
   const runtime = await initializeRuntime();
   const sqliteBytes = await createReviewedThemeChainDatabase(runtime, result.model);
@@ -242,8 +244,7 @@ export async function importReviewedThemeChainWorkbook(options: {
       existingManifest.revisionNumber === 1 &&
       existingManifest.sourceFileSha256 === sourceSha256 &&
       existingManifest.importerVersion === result.model.revision.importerVersion) {
-      // Same frozen source bytes and importer identity: Revision 1 may be republished
-      // when an implementation correction changes the prepared semantic model.
+      fail("REVISION_MODEL_BLOCKER", "The corrected semantic model requires Revision 2, but the current Revision model cannot preserve Revision 1 and publish Revision 2.");
     } else {
       fail("REVISION_1_CONTENT_CONFLICT", "Revision 1 would be overwritten with different content.");
     }

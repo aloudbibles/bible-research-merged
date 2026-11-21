@@ -30,6 +30,8 @@ export interface WorkbookInspection {
   readonly fileSize: number;
   readonly worksheets: unknown[];
   readonly tables: Record<string, readonly string[]>;
+  readonly tableMetadataStatus: Record<string, "DECLARED_TABLE_FOUND" | "NO_DECLARED_TABLE" | "TABLE_METADATA_UNAVAILABLE">;
+  readonly declaredTableMetadata: Record<string, readonly Array<{ readonly tableName: string; readonly ref: string }>>;
   readonly businessRanges: Record<string, { readonly startRow: number; readonly endRow: number }>;
   readonly tableRangeMismatches: Array<{ readonly sheet: string; readonly declared: readonly string[]; readonly populated: string }>;
   readonly headers: Record<string, readonly unknown[]>;
@@ -73,12 +75,31 @@ function getRows(workbook: XLSX.WorkBook, sheetName: string): unknown[][] {
   return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: null, blankrows: true }) as unknown[][];
 }
 
-async function readTableRefs(sourceFile: string): Promise<Record<string, readonly string[]>> {
+export type DeclaredTableMetadataStatus =
+  | "DECLARED_TABLE_FOUND"
+  | "NO_DECLARED_TABLE"
+  | "TABLE_METADATA_UNAVAILABLE";
+
+export interface DeclaredTableMetadata {
+  readonly tableName: string;
+  readonly ref: string;
+}
+
+export async function readReviewedThemeChainTableMetadata(sourceFile: string): Promise<{
+  readonly tables: Record<string, readonly string[]>;
+  readonly status: Record<string, DeclaredTableMetadataStatus>;
+  readonly metadata: Record<string, readonly DeclaredTableMetadata[]>;
+}> {
   const bytes = await readFile(sourceFile);
   const zip = await JSZip.loadAsync(bytes);
   const workbookXml = await zip.file("xl/workbook.xml")?.async("text");
   const relsXml = await zip.file("xl/_rels/workbook.xml.rels")?.async("text");
-  if (!workbookXml || !relsXml) return {};
+  const tables: Record<string, readonly string[]> = {};
+  const status: Record<string, DeclaredTableMetadataStatus> = {};
+  const metadata: Record<string, readonly DeclaredTableMetadata[]> = {};
+  if (!workbookXml || !relsXml) {
+    return { tables, status, metadata };
+  }
 
   const resolvePackagePath = (baseFile: string, target: string): string => {
     const cleanTarget = target.replace(/\\/gu, "/").replace(/^\/+/u, "");
@@ -99,18 +120,37 @@ async function readTableRefs(sourceFile: string): Promise<Record<string, readonl
     if (id && target) sheetTargets.set(id, target);
   }
   const result: Record<string, readonly string[]> = {};
-  for (const match of workbookXml.matchAll(/<sheet\b[^>]*\bname="([^"]*)"[^>]*\br:id="([^"]*)"[^>]*\/?>/gu)) {
-    const sheetName = match[1];
-    const relationshipId = match[2];
+  const statusResult: Record<string, DeclaredTableMetadataStatus> = {};
+  const metadataResult: Record<string, readonly DeclaredTableMetadata[]> = {};
+  const workbookSheetNames: string[] = [];
+  for (const match of workbookXml.matchAll(/<sheet\b[^>]*>/gu)) {
+    const tag = match[0];
+    const sheetName = /\bname="([^"]+)"/u.exec(tag)?.[1];
+    const relationshipId = /\br:id="([^"]+)"/u.exec(tag)?.[1];
+    if (!sheetName) continue;
+    workbookSheetNames.push(sheetName);
+    if (!relationshipId) {
+      statusResult[sheetName] = "TABLE_METADATA_UNAVAILABLE";
+      continue;
+    }
     const relationshipTarget = sheetTargets.get(relationshipId);
-    if (!relationshipTarget) continue;
+    if (!relationshipTarget) {
+      statusResult[sheetName] = "TABLE_METADATA_UNAVAILABLE";
+      continue;
+    }
     const sheetFile = resolvePackagePath("xl/workbook.xml", relationshipTarget);
     const sheetFileName = sheetFile.split("/").pop();
-    if (!sheetFileName) continue;
+    if (!sheetFileName) {
+      statusResult[sheetName] = "TABLE_METADATA_UNAVAILABLE";
+      continue;
+    }
     const worksheetRelsFile = `${sheetFile.slice(0, -sheetFileName.length)}_rels/${sheetFileName}.rels`;
     const worksheetRels = await zip.file(worksheetRelsFile)?.async("text");
     const refs: string[] = [];
-    if (worksheetRels) {
+    const found: DeclaredTableMetadata[] = [];
+    if (!worksheetRels) {
+      statusResult[sheetName] = "TABLE_METADATA_UNAVAILABLE";
+    } else {
       for (const rel of worksheetRels.matchAll(/<Relationship\b[^>]*\/?>/gu)) {
         const tag = rel[0];
         if (!/Type="[^"]*\/table"/u.test(tag)) continue;
@@ -118,13 +158,31 @@ async function readTableRefs(sourceFile: string): Promise<Record<string, readonl
         if (!tableTarget) continue;
         const tableFile = resolvePackagePath(sheetFile, tableTarget);
         const tableXml = await zip.file(tableFile)?.async("text");
-        const ref = tableXml?.match(/<table[^>]*ref="([^"]+)"/u)?.[1];
-        if (ref) refs.push(ref);
+        if (!tableXml) {
+          statusResult[sheetName] = "TABLE_METADATA_UNAVAILABLE";
+          continue;
+        }
+        const tableTag = /<table\b[^>]*>/u.exec(tableXml)?.[0];
+        const ref = tableTag?.match(/\bref="([^"]+)"/u)?.[1];
+        const tableName = tableTag?.match(/\bname="([^"]+)"/u)?.[1];
+        if (ref && tableName) {
+          refs.push(ref);
+          found.push({ tableName, ref });
+        } else {
+          statusResult[sheetName] = "TABLE_METADATA_UNAVAILABLE";
+        }
       }
     }
     result[sheetName] = refs;
+    metadataResult[sheetName] = found;
+    if (found.length > 0) statusResult[sheetName] = "DECLARED_TABLE_FOUND";
+    else if (refs.length === 0 && worksheetRels && !statusResult[sheetName]) statusResult[sheetName] = "NO_DECLARED_TABLE";
+    else if (!statusResult[sheetName]) statusResult[sheetName] = "NO_DECLARED_TABLE";
   }
-  return result;
+  for (const sheetName of workbookSheetNames) {
+    if (!statusResult[sheetName]) statusResult[sheetName] = "NO_DECLARED_TABLE";
+  }
+  return { tables: result, status: statusResult, metadata: metadataResult };
 }
 
 export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number): Promise<{ readonly workbook: XLSX.WorkBook; readonly inspection: WorkbookInspection }> {
@@ -144,7 +202,10 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
       hiddenColumns: (sheet["!cols"] ?? []).map((column, index) => column?.hidden ? index + 1 : null).filter((value): value is number => value !== null),
     };
   });
-  const tables = await readTableRefs(sourceFile);
+  const tableMetadata = await readReviewedThemeChainTableMetadata(sourceFile);
+  const tables = tableMetadata.tables;
+  const tableMetadataStatus = tableMetadata.status;
+  const declaredTableMetadata = tableMetadata.metadata;
   const businessRanges: Record<string, { startRow: number; endRow: number }> = {};
   const mismatches: Array<{ sheet: string; declared: readonly string[]; populated: string }> = [];
   const rowTypes: Array<{ sheet: string; row: number; value: string }> = [];
@@ -152,6 +213,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
   const referenceSamples: Array<{ sheet: string; row: number; member: string; reference: string }> = [];
   for (let sequence = 1; sequence <= 16; sequence += 1) {
     const sheetName = `${String(sequence).padStart(2, "0")}_第${sequence}章`;
+    if (!tableMetadataStatus[sheetName]) tableMetadataStatus[sheetName] = "TABLE_METADATA_UNAVAILABLE";
     const rows = getRows(workbook, sheetName);
     const chapterHeader = headerIndexes(rows[0] ?? [], ["类型", "焦点", "马可位置", "马可观察", "王下位置", "王下观察", "互补/呼应", "强度", "谜语/异常", "简要解读"], sheetName);
     let lastBusinessRow = 1;
@@ -175,7 +237,8 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
     businessRanges[sheetName] = { startRow: 2, endRow: lastBusinessRow };
     const declared = tables[sheetName] ?? [];
     const populated = `A1:J${lastBusinessRow}`;
-    if (declared.length === 0 || declared.some((range) => range !== populated)) {
+    if (tableMetadataStatus[sheetName] === "DECLARED_TABLE_FOUND" &&
+      (declared.length === 0 || declared.some((range) => range !== populated))) {
       mismatches.push({ sheet: sheetName, declared, populated });
     }
   }
@@ -187,6 +250,8 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
       fileSize,
       worksheets,
       tables,
+      tableMetadataStatus,
+      declaredTableMetadata,
       businessRanges,
       tableRangeMismatches: mismatches,
       headers: {
