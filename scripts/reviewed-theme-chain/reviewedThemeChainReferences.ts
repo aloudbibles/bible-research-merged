@@ -36,6 +36,7 @@ export function parseReviewedThemeReference(
   memberKey: "MARK" | "SECOND_KINGS",
   sequenceNo: number,
   displayOrder: number,
+  revisionNumber: number = 1,
 ): ParsedReviewedThemeReference {
   const source = sourceReference?.trim() ?? "";
   if (!source || /^[—－\-]+$/u.test(source)) return { kind: "NONE", anchors: [], sourceReference: source === "—" ? "" : source };
@@ -67,7 +68,7 @@ export function parseReviewedThemeReference(
       if (range) endVerse = Number(range[1]);
     }
     anchors.push({
-      anchorId: `anchor:mark-2kings-1-16:${String(sequenceNo).padStart(2, "0")}:${String(displayOrder).padStart(3, "0")}:${memberKey === "MARK" ? "mark" : "2kings"}:${index + 1}`,
+      anchorId: `anchor:mark-2kings-1-16:${String(sequenceNo).padStart(2, "0")}:${String(displayOrder).padStart(3, "0")}:${memberKey === "MARK" ? "mark" : "2kings"}:${index + 1}${revisionNumber === 1 ? "" : `:revision-${revisionNumber}`}`,
       anchorOrder: index + 1,
       workCode: base.workCode,
       bookCode: base.bookCode,

@@ -7,7 +7,7 @@ import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import { parseReviewedThemeReference } from "../../scripts/reviewed-theme-chain/reviewedThemeChainReferences.js";
 import { classifyReferenceKind, normalizeChapterStatus, normalizeStepRowType, normalizeStrengthLabel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
-import { APPLICATION_ID, SCHEMA_VERSION } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
+import { APPLICATION_ID, SCHEMA_VERSION, appendReviewedThemeChainRevision, createReviewedThemeChainDatabase, importReviewedThemeChainWorkbook } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
 import { parseReviewedThemeChainWorkbook, readReviewedThemeChainTableMetadata } from "../../scripts/reviewed-theme-chain/reviewedThemeChainWorkbookParser.js";
 import { createHash } from "node:crypto";
 import { hashReviewedThemeContent, serializeCanonicalReviewedThemeModel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
@@ -82,11 +82,15 @@ describe("reviewed theme chain Slice B", () => {
       expect(database.exec("PRAGMA integrity_check")[0]?.values[0]?.[0]).toBe("ok");
       expect(database.exec("PRAGMA foreign_key_check")).toEqual([]);
       expect(database.exec("SELECT count(*) FROM reviewed_theme_dataset")[0]?.values[0]?.[0]).toBe(1);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_revision")[0]?.values[0]?.[0]).toBe(1);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_member")[0]?.values[0]?.[0]).toBe(2);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_chapter")[0]?.values[0]?.[0]).toBe(16);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_step")[0]?.values[0]?.[0]).toBe(168);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_step_member")[0]?.values[0]?.[0]).toBe(336);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_revision")[0]?.values[0]?.[0]).toBe(2);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_member")[0]?.values[0]?.[0]).toBe(4);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_chapter")[0]?.values[0]?.[0]).toBe(32);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_step")[0]?.values[0]?.[0]).toBe(336);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_step_member")[0]?.values[0]?.[0]).toBe(672);
+      expect(database.exec("SELECT revision_number,parent_revision_id,supersedes_revision_id,publication_status FROM reviewed_theme_revision ORDER BY revision_number")[0]?.values).toEqual([
+        [1, null, null, "SUPERSEDED"],
+        [2, "revision:mark-2kings-1-16:1", "revision:mark-2kings-1-16:1", "PUBLISHED"],
+      ]);
     } finally {
       database.close();
     }
@@ -103,6 +107,62 @@ describe("reviewed theme chain Slice B", () => {
     expect(parsed.inspection.statusConsistency).toHaveLength(16);
     expect(parsed.tableRangeMismatchCount).toBe(8);
     expect(parsed.inspection.tableMetadataStatus["01_第1章"]).toBe("DECLARED_TABLE_FOUND");
+  });
+
+  it("publishes Revision 2 atomically in disposable copies and returns deterministic NO_OP", async () => {
+    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    const temporaryDirectory = await mkdtemp(join(tmpdir(), "brm-reviewed-theme-revision-2-"));
+    const temporarySqlite = join(temporaryDirectory, "brm-reviewed-theme-chain.sqlite");
+    const temporaryManifest = join(temporaryDirectory, "brm-reviewed-theme-chain.manifest.json");
+    try {
+      const revision1 = await importReviewedThemeChainWorkbook({
+        input: sourcePath,
+        output: temporarySqlite,
+        manifest: temporaryManifest,
+        revisionNumber: 1,
+        datasetCode: "MARK_2KINGS_01_16",
+      });
+      expect(revision1.status).toBe("PUBLISHED");
+      const first = await importReviewedThemeChainWorkbook({
+        input: sourcePath,
+        output: temporarySqlite,
+        manifest: temporaryManifest,
+        revisionNumber: 2,
+        datasetCode: "MARK_2KINGS_01_16",
+      });
+      expect(first.status).toBe("PUBLISHED");
+      const second = await importReviewedThemeChainWorkbook({
+        input: sourcePath,
+        output: temporarySqlite,
+        manifest: temporaryManifest,
+        revisionNumber: 2,
+        datasetCode: "MARK_2KINGS_01_16",
+      });
+      expect(second.status).toBe("NO_OP");
+      expect(second.sqliteSha256).toBe(first.sqliteSha256);
+    } finally {
+      await rm(temporaryDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("appends an independently identified Revision 2 without rewriting Revision 1", async () => {
+    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    const sourceBytes = await readFile(sourcePath);
+    const revision1Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 1);
+    const revision2Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 2);
+    const wasm = new Uint8Array(await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm")));
+    const runtime = await initSqlJs({ wasmBinary: wasm.buffer });
+    const revision1 = await createReviewedThemeChainDatabase(runtime, revision1Parsed.model);
+    const revision2 = await appendReviewedThemeChainRevision(runtime, revision1, revision2Parsed.model);
+    const database = new runtime.Database(revision2);
+    try {
+      expect(database.exec("PRAGMA integrity_check")[0]?.values[0]?.[0]).toBe("ok");
+      expect(database.exec("PRAGMA foreign_key_check")).toEqual([]);
+      expect(database.exec("SELECT revision_number FROM reviewed_theme_revision ORDER BY revision_number")[0]?.values).toEqual([[1], [2]]);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_chapter_member")[0]?.values[0]?.[0]).toBe(64);
+    } finally {
+      database.close();
+    }
   });
 
   it("reads real OOXML table names and refs and distinguishes metadata states", async () => {

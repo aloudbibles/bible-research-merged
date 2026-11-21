@@ -31,7 +31,7 @@ export interface WorkbookInspection {
   readonly worksheets: unknown[];
   readonly tables: Record<string, readonly string[]>;
   readonly tableMetadataStatus: Record<string, "DECLARED_TABLE_FOUND" | "NO_DECLARED_TABLE" | "TABLE_METADATA_UNAVAILABLE">;
-  readonly declaredTableMetadata: Record<string, readonly Array<{ readonly tableName: string; readonly ref: string }>>;
+  readonly declaredTableMetadata: Record<string, readonly { readonly tableName: string; readonly ref: string }[]>;
   readonly businessRanges: Record<string, { readonly startRow: number; readonly endRow: number }>;
   readonly tableRangeMismatches: Array<{ readonly sheet: string; readonly declared: readonly string[]; readonly populated: string }>;
   readonly headers: Record<string, readonly unknown[]>;
@@ -270,7 +270,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
   };
 }
 
-export async function parseReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number): Promise<{ readonly model: PreparedReviewedThemeDatasetModel; readonly inspection: WorkbookInspection; readonly tableRangeMismatchCount: number; readonly populatedBusinessRowCount: number; readonly importedBusinessRowCount: number }> {
+export async function parseReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number, revisionNumber: number = 1): Promise<{ readonly model: PreparedReviewedThemeDatasetModel; readonly inspection: WorkbookInspection; readonly tableRangeMismatchCount: number; readonly populatedBusinessRowCount: number; readonly importedBusinessRowCount: number }> {
   const { workbook, inspection } = await inspectReviewedThemeChainWorkbook(sourceFile, sourceSha256, fileSize);
   const themeRows = getRows(workbook, "01_主题总表");
   const compactRows = getRows(workbook, "01_复核总表_正序去重");
@@ -328,9 +328,9 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       }
       displayOrder += 1;
       const strength = normalizeStrengthLabel(text(row[chapterHeader["强度"]]));
-      const markReference = parseReviewedThemeReference(text(row[chapterHeader["马可位置"]]), "MARK", sequence, displayOrder);
-      const kingsReference = parseReviewedThemeReference(text(row[chapterHeader["王下位置"]]), "SECOND_KINGS", sequence, displayOrder);
-      const themeStepId = stepId(sequence, displayOrder);
+      const markReference = parseReviewedThemeReference(text(row[chapterHeader["马可位置"]]), "MARK", sequence, displayOrder, revisionNumber);
+      const kingsReference = parseReviewedThemeReference(text(row[chapterHeader["王下位置"]]), "SECOND_KINGS", sequence, displayOrder, revisionNumber);
+      const themeStepId = stepId(sequence, displayOrder, revisionNumber);
       steps.push({
         themeStepId,
         rowType: normalized.rowType,
@@ -347,16 +347,16 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
         sourceRow: rowIndex + 1,
         memberContent: [
           {
-            stepMemberId: stepMemberId(sequence, displayOrder, "MARK"),
-            memberId: memberId("MARK"),
+            stepMemberId: stepMemberId(sequence, displayOrder, "MARK", revisionNumber),
+            memberId: memberId("MARK", revisionNumber),
             sourceReference: markReference.sourceReference || null,
             observation: text(row[chapterHeader["马可观察"]]),
             referenceKind: markReference.kind,
             anchors: markReference.anchors,
           },
           {
-            stepMemberId: stepMemberId(sequence, displayOrder, "SECOND_KINGS"),
-            memberId: memberId("SECOND_KINGS"),
+            stepMemberId: stepMemberId(sequence, displayOrder, "SECOND_KINGS", revisionNumber),
+            memberId: memberId("SECOND_KINGS", revisionNumber),
             sourceReference: kingsReference.sourceReference || null,
             observation: text(row[chapterHeader["王下观察"]]),
             referenceKind: kingsReference.kind,
@@ -366,7 +366,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       });
     }
     chapters.push({
-      chapterThemeId: chapterThemeId(sequence),
+      chapterThemeId: chapterThemeId(sequence, revisionNumber),
       sequenceNo: sequence,
       themeName,
       themeShortLabel: shortLabel,
@@ -379,15 +379,15 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       sourceRow: sequence + 1,
       memberContent: [
         {
-          chapterMemberId: chapterMemberId(sequence, "MARK"),
-          memberId: memberId("MARK"),
+          chapterMemberId: chapterMemberId(sequence, "MARK", revisionNumber),
+          memberId: memberId("MARK", revisionNumber),
           chapterNumber: sequence,
           summary: text(themeRow[themeHeader["马可福音平行"]]) ?? "",
           actionChain: text(compactRow[compactHeader["马可正序动作链"]]),
         },
         {
-          chapterMemberId: chapterMemberId(sequence, "SECOND_KINGS"),
-          memberId: memberId("SECOND_KINGS"),
+          chapterMemberId: chapterMemberId(sequence, "SECOND_KINGS", revisionNumber),
+          memberId: memberId("SECOND_KINGS", revisionNumber),
           chapterNumber: sequence,
           summary: text(themeRow[themeHeader["列王纪下扣题"]]) ?? "",
           actionChain: text(compactRow[compactHeader["王下正序动作链"]]),
@@ -401,9 +401,9 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
     const themeRow = themeRows.find((row) => Number(row[themeHeader["章"]]) === sequence);
     const transition = text(themeRow?.[themeHeader["推进到下一章"]]);
     transitions.push({
-      transitionId: transitionId(sequence, sequence + 1),
-      fromChapterThemeId: chapterThemeId(sequence),
-      toChapterThemeId: chapterThemeId(sequence + 1),
+      transitionId: transitionId(sequence, sequence + 1, revisionNumber),
+      fromChapterThemeId: chapterThemeId(sequence, revisionNumber),
+      toChapterThemeId: chapterThemeId(sequence + 1, revisionNumber),
       transitionLabel: transition ?? `Chapter ${sequence} to Chapter ${sequence + 1}`,
       explanation: null,
       strengthLabel: null,
@@ -424,8 +424,9 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
     else if (upper === "LIMITATION" || title.includes("限制")) noteType = "LIMITATION";
     else if (upper === "CROSS_CHAPTER_CHAIN") noteType = "CROSS_CHAPTER_CHAIN";
     else if (upper === "SOURCE") noteType = "SOURCE";
+    const suffix = revisionNumber === 1 ? "" : `:revision-${revisionNumber}`;
     notes.push({
-      noteId: `note:mark-2kings-1-16:${String(rowIndex).padStart(3, "0")}`,
+      noteId: `note:mark-2kings-1-16:${String(rowIndex).padStart(3, "0")}${suffix}`,
       chapterThemeId: null,
       noteType,
       title,
@@ -436,8 +437,10 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   const model: PreparedReviewedThemeDatasetModel = {
     dataset: { datasetId: DATASET_ID, datasetCode: DATASET_CODE, title: "Mark 1–16 and 2 Kings 1–16 Reviewed Theme Chain" },
     revision: {
-      revisionId: revisionId(),
-      revisionNumber: 1,
+      revisionId: revisionId(revisionNumber),
+      revisionNumber,
+      parentRevisionId: revisionNumber === 1 ? null : revisionId(revisionNumber - 1),
+      supersedesRevisionId: revisionNumber === 1 ? null : revisionId(revisionNumber - 1),
       publicationStatus: "PUBLISHED",
       sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
       sourceFileName: "冻结开发版 Excel.xlsx",
@@ -446,8 +449,8 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       contentHash: "",
     },
     members: [
-      { memberId: memberId("MARK"), memberKey: "MARK", workCode: "Mark", bookCode: "Mark", bookLabel: "Mark", startChapter: 1, endChapter: 16, canonicalOrder: 1 },
-      { memberId: memberId("SECOND_KINGS"), memberKey: "SECOND_KINGS", workCode: "2Kgs", bookCode: "2Kgs", bookLabel: "2 Kings", startChapter: 1, endChapter: 16, canonicalOrder: 2 },
+      { memberId: memberId("MARK", revisionNumber), memberKey: "MARK", workCode: "Mark", bookCode: "Mark", bookLabel: "Mark", startChapter: 1, endChapter: 16, canonicalOrder: 1 },
+      { memberId: memberId("SECOND_KINGS", revisionNumber), memberKey: "SECOND_KINGS", workCode: "2Kgs", bookCode: "2Kgs", bookLabel: "2 Kings", startChapter: 1, endChapter: 16, canonicalOrder: 2 },
     ],
     chapters,
     transitions,

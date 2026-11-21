@@ -13,6 +13,10 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
     revision: {
       revisionId: model.revision.revisionId,
       revisionNumber: model.revision.revisionNumber,
+      ...(model.revision.revisionNumber === 1 ? {} : {
+        parentRevisionId: model.revision.parentRevisionId,
+        supersedesRevisionId: model.revision.supersedesRevisionId,
+      }),
       publicationStatus: model.revision.publicationStatus,
       sourceLockStatus: model.revision.sourceLockStatus,
       sourceFileName: model.revision.sourceFileName,

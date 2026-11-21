@@ -90,6 +90,25 @@ function tableRows(database: Database, table: string): unknown[][] {
   return database.exec(`SELECT * FROM "${table}"`)[0]?.values ?? [];
 }
 
+async function unlinkIfExists(path: string): Promise<void> {
+  try {
+    await unlink(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+}
+
+async function publishSiblingFile(tempPath: string, targetPath: string): Promise<void> {
+  try {
+    await rename(tempPath, targetPath);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "EEXIST" && code !== "EPERM") throw error;
+    await copyFile(tempPath, targetPath);
+    await unlinkIfExists(tempPath);
+  }
+}
+
 export async function createReviewedThemeChainDatabase(
   runtime: SqlJsStatic,
   model: PreparedReviewedThemeDatasetModel,
@@ -106,7 +125,7 @@ export async function createReviewedThemeChainDatabase(
     insert("INSERT INTO reviewed_theme_dataset (dataset_id,dataset_code,title) VALUES (?,?,?)",
       [model.dataset.datasetId, model.dataset.datasetCode, model.dataset.title]);
     insert("INSERT INTO reviewed_theme_revision (revision_id,dataset_id,revision_number,parent_revision_id,supersedes_revision_id,publication_status,source_lock_status,source_file_name,source_file_hash,importer_version,content_hash,change_summary,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-      [model.revision.revisionId, model.dataset.datasetId, model.revision.revisionNumber, null, null, model.revision.publicationStatus,
+      [model.revision.revisionId, model.dataset.datasetId, model.revision.revisionNumber, model.revision.parentRevisionId, model.revision.supersedesRevisionId, model.revision.publicationStatus,
         model.revision.sourceLockStatus, model.revision.sourceFileName, model.revision.sourceFileHash, model.revision.importerVersion,
         model.revision.contentHash, null, "2026-11-21T00:00:00Z"]);
     for (const member of model.members) {
@@ -159,6 +178,70 @@ export async function createReviewedThemeChainDatabase(
   }
 }
 
+export async function appendReviewedThemeChainRevision(
+  runtime: SqlJsStatic,
+  existingBytes: Uint8Array,
+  model: PreparedReviewedThemeDatasetModel,
+): Promise<Uint8Array> {
+  const database = new runtime.Database(existingBytes);
+  try {
+    database.run("PRAGMA foreign_keys = ON;");
+    if (scalar(database, "PRAGMA application_id") !== APPLICATION_ID) fail("SCHEMA_APPLICATION_ID_MISMATCH", "Application ID mismatch.");
+    if (scalar(database, "PRAGMA user_version") !== SCHEMA_VERSION) fail("SCHEMA_USER_VERSION_MISMATCH", "Schema version mismatch.");
+    if (database.exec("SELECT revision_id FROM reviewed_theme_revision WHERE revision_number = 2").length > 0) {
+      fail("REVISION_2_ALREADY_EXISTS", "Revision 2 already exists.");
+    }
+    database.run("BEGIN;");
+    database.run("UPDATE reviewed_theme_revision SET publication_status='SUPERSEDED', source_lock_status='SUPERSEDED' WHERE revision_number=1;");
+    const insert = (sql: string, values: readonly unknown[]) => database.run(sql, [...values]);
+    insert("INSERT INTO reviewed_theme_revision (revision_id,dataset_id,revision_number,parent_revision_id,supersedes_revision_id,publication_status,source_lock_status,source_file_name,source_file_hash,importer_version,content_hash,change_summary,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      [model.revision.revisionId, model.dataset.datasetId, model.revision.revisionNumber, model.revision.parentRevisionId, model.revision.supersedesRevisionId,
+        model.revision.publicationStatus, model.revision.sourceLockStatus, model.revision.sourceFileName, model.revision.sourceFileHash,
+        model.revision.importerVersion, model.revision.contentHash, "Reference classification and OOXML table metadata corrections.", "2026-11-21T00:00:00Z"]);
+    for (const member of model.members) {
+      insert("INSERT INTO reviewed_theme_member (member_id,revision_id,member_key,work_code,book_code,book_label,start_chapter,end_chapter,canonical_order) VALUES (?,?,?,?,?,?,?,?,?)",
+        [member.memberId, model.revision.revisionId, member.memberKey, member.workCode, member.bookCode, member.bookLabel, member.startChapter, member.endChapter, member.canonicalOrder]);
+    }
+    for (const chapter of model.chapters) {
+      insert("INSERT INTO reviewed_theme_chapter (chapter_theme_id,revision_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,display_order,source_sheet,source_row) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        [chapter.chapterThemeId, model.revision.revisionId, chapter.sequenceNo, chapter.themeName, chapter.themeShortLabel, chapter.commonQuestion,
+          chapter.compactQuestion, chapter.boundaryCounterevidence, chapter.researchStatus, chapter.displayOrder, chapter.sourceSheet, chapter.sourceRow]);
+      for (const member of chapter.memberContent) {
+        insert("INSERT INTO reviewed_theme_chapter_member (chapter_member_id,chapter_theme_id,member_id,chapter_number,summary,action_chain) VALUES (?,?,?,?,?,?)",
+          [member.chapterMemberId, chapter.chapterThemeId, member.memberId, member.chapterNumber, member.summary, member.actionChain]);
+      }
+      for (const step of chapter.steps) {
+        insert("INSERT INTO reviewed_theme_step (theme_step_id,chapter_theme_id,row_type,source_row_type,step_no,focus,correspondence,strength_code,strength_label,anomaly,interpretation,display_order,source_sheet,source_row) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+          [step.themeStepId, chapter.chapterThemeId, step.rowType, step.sourceRowType, step.stepNo, step.focus, step.correspondence,
+            step.strengthCode, step.strengthLabel, step.anomaly, step.interpretation, step.displayOrder, step.sourceSheet, step.sourceRow]);
+        for (const member of step.memberContent) {
+          insert("INSERT INTO reviewed_theme_step_member (step_member_id,theme_step_id,member_id,source_reference,observation,reference_kind) VALUES (?,?,?,?,?,?)",
+            [member.stepMemberId, step.themeStepId, member.memberId, member.sourceReference, member.observation, member.referenceKind]);
+          for (const anchor of member.anchors) {
+            insert("INSERT INTO reviewed_theme_anchor (anchor_id,step_member_id,anchor_order,work_code,book_code,start_chapter,start_verse,end_chapter,end_verse,source_reference) VALUES (?,?,?,?,?,?,?,?,?,?)",
+              [anchor.anchorId, member.stepMemberId, anchor.anchorOrder, anchor.workCode, anchor.bookCode, anchor.startChapter,
+                anchor.startVerse, anchor.endChapter, anchor.endVerse, anchor.sourceReference]);
+          }
+        }
+      }
+    }
+    for (const transition of model.transitions) {
+      insert("INSERT INTO reviewed_theme_transition (transition_id,revision_id,from_chapter_theme_id,to_chapter_theme_id,transition_label,explanation,strength_label) VALUES (?,?,?,?,?,?,?)",
+        [transition.transitionId, model.revision.revisionId, transition.fromChapterThemeId, transition.toChapterThemeId, transition.transitionLabel, transition.explanation, transition.strengthLabel]);
+    }
+    for (const note of model.notes) {
+      insert("INSERT INTO reviewed_theme_note (note_id,revision_id,chapter_theme_id,note_type,title,content,display_order) VALUES (?,?,?,?,?,?,?)",
+        [note.noteId, model.revision.revisionId, note.chapterThemeId, note.noteType, note.title, note.content, note.displayOrder]);
+    }
+    database.run("COMMIT;");
+    if (database.exec("PRAGMA foreign_key_check").length > 0) fail("FOREIGN_KEY_CHECK_FAILED", "Foreign key check is not empty.");
+    if (database.exec("PRAGMA integrity_check")[0]?.values[0]?.[0] !== "ok") fail("INTEGRITY_CHECK_FAILED", "SQLite integrity check failed.");
+    return database.export();
+  } finally {
+    database.close();
+  }
+}
+
 export async function verifyReviewedThemeChainDatabase(runtime: SqlJsStatic, bytes: Uint8Array, model: PreparedReviewedThemeDatasetModel): Promise<Record<string, number>> {
   const database = new runtime.Database(bytes);
   try {
@@ -172,8 +255,10 @@ export async function verifyReviewedThemeChainDatabase(runtime: SqlJsStatic, byt
       "reviewed_theme_transition", "reviewed_theme_note",
     ];
     const counts = Object.fromEntries(tables.map((table) => [table, scalar(database, `SELECT count(*) FROM ${table}`)]));
-    if (counts.reviewed_theme_dataset !== 1 || counts.reviewed_theme_revision !== 1 ||
-      counts.reviewed_theme_member !== model.members.length || counts.reviewed_theme_chapter !== model.chapters.length) {
+    const revisionCount = scalar(database, "SELECT count(*) FROM reviewed_theme_revision");
+    if (counts.reviewed_theme_dataset !== 1 ||
+      counts.reviewed_theme_member !== model.members.length * revisionCount ||
+      counts.reviewed_theme_chapter !== model.chapters.length * revisionCount) {
       fail("DATABASE_PARITY_FAILED", "Database table counts do not match Prepared model.");
     }
     return counts;
@@ -194,23 +279,16 @@ export async function importReviewedThemeChainWorkbook(options: {
   const beforeStat = await stat(options.input);
   const sourceBytes = await readFile(options.input);
   const sourceSha256 = hashReviewedThemeBytes(sourceBytes);
-  const result = await parseReviewedThemeChainWorkbook(options.input, sourceSha256, beforeStat.size);
+  if (options.revisionNumber !== 1 && options.revisionNumber !== 2) {
+    fail("REVISION_NOT_AUTHORIZED", "Only Revision 1 and Revision 2 are authorized.");
+  }
+  const result = await parseReviewedThemeChainWorkbook(options.input, sourceSha256, beforeStat.size, options.revisionNumber);
   if (options.inspection) {
     await mkdir(dirname(options.inspection), { recursive: true });
     await writeFile(options.inspection, `${JSON.stringify(result.inspection, null, 2)}\n`);
   }
-  if (options.revisionNumber !== 1) {
-    fail("REVISION_MODEL_BLOCKER", "The current Prepared model and importer do not preserve Revision 1 while publishing an independently identified Revision 2.");
-  }
   if (result.model.revision.contentHash.length === 0) fail("PREPARED_CONTENT_HASH_MISSING", "Prepared content hash is missing.");
   const runtime = await initializeRuntime();
-  const sqliteBytes = await createReviewedThemeChainDatabase(runtime, result.model);
-  const sqliteSha256 = sha256(sqliteBytes);
-  const manifest = buildReviewedThemeChainManifest(result.model, sqliteSha256, {
-    tableRangeMismatchCount: result.tableRangeMismatchCount,
-    populatedBusinessRowCount: result.populatedBusinessRowCount,
-    importedBusinessRowCount: result.importedBusinessRowCount,
-  }, APPLICATION_ID);
   await mkdir(dirname(options.output), { recursive: true });
   await mkdir(dirname(options.manifest), { recursive: true });
 
@@ -225,30 +303,74 @@ export async function importReviewedThemeChainWorkbook(options: {
   if ((existingManifestBytes === null) !== (existingBytes === null)) {
     fail("PARTIAL_ASSET_PUBLICATION", "SQLite and manifest must be published together.");
   }
-  if (existingManifestBytes && existingBytes) {
-    const existingManifest = JSON.parse(existingManifestBytes.toString("utf8")) as {
-      datasetCode?: string;
-      revisionNumber?: number;
-      sourceFileSha256?: string;
-      preparedContentSha256?: string;
-      importerVersion?: string;
-    };
-    if (existingManifest.datasetCode === result.model.dataset.datasetCode &&
-      existingManifest.revisionNumber === 1 &&
-      existingManifest.sourceFileSha256 === sourceSha256 &&
-      existingManifest.preparedContentSha256 === result.model.revision.contentHash &&
-      sha256(existingBytes) === sqliteSha256) {
-      return { status: "NO_OP", manifest: existingManifest, sqliteSha256 };
-    }
-    if (existingManifest.datasetCode === result.model.dataset.datasetCode &&
-      existingManifest.revisionNumber === 1 &&
-      existingManifest.sourceFileSha256 === sourceSha256 &&
-      existingManifest.importerVersion === result.model.revision.importerVersion) {
-      fail("REVISION_MODEL_BLOCKER", "The corrected semantic model requires Revision 2, but the current Revision model cannot preserve Revision 1 and publish Revision 2.");
+  const existingManifest = existingManifestBytes
+    ? JSON.parse(existingManifestBytes.toString("utf8")) as { datasetCode?: string; revisionNumber?: number; sourceFileSha256?: string; preparedContentSha256?: string; importerVersion?: string; sqliteSha256?: string }
+    : null;
+
+  let sqliteBytes: Uint8Array;
+  if (options.revisionNumber === 1) {
+    if (!existingManifestBytes || !existingBytes) {
+      sqliteBytes = await createReviewedThemeChainDatabase(runtime, result.model);
     } else {
-      fail("REVISION_1_CONTENT_CONFLICT", "Revision 1 would be overwritten with different content.");
+      if (existingManifest?.datasetCode !== result.model.dataset.datasetCode ||
+        existingManifest.revisionNumber !== 1 ||
+        existingManifest.sourceFileSha256 !== sourceSha256 ||
+        existingManifest.importerVersion !== result.model.revision.importerVersion ||
+        sha256(existingBytes) !== existingManifest.sqliteSha256) {
+        fail("REVISION_1_CONTENT_CONFLICT", "The existing Revision 1 asset is not the authorized baseline.");
+      }
+      return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
+    }
+  } else {
+    if (!existingManifestBytes || !existingBytes) {
+      fail("REVISION_2_REQUIRES_REVISION_1", "Revision 2 requires an existing published Revision 1 asset.");
+    }
+    if (existingManifest?.revisionNumber === 2) {
+      if (existingManifest.datasetCode !== result.model.dataset.datasetCode ||
+        existingManifest.sourceFileSha256 !== sourceSha256 ||
+        existingManifest.importerVersion !== result.model.revision.importerVersion ||
+        existingManifest.preparedContentSha256 !== result.model.revision.contentHash ||
+        sha256(existingBytes) !== existingManifest.sqliteSha256) {
+        fail("REVISION_2_NO_OP_PARITY_FAILED", "The existing Revision 2 SQLite or manifest is not deterministic.");
+      }
+      return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
+    }
+    if (existingManifest?.datasetCode !== result.model.dataset.datasetCode ||
+      existingManifest.revisionNumber !== 1 ||
+      existingManifest.sourceFileSha256 !== sourceSha256 ||
+      existingManifest.importerVersion !== result.model.revision.importerVersion ||
+      sha256(existingBytes) !== existingManifest.sqliteSha256) {
+      fail("REVISION_1_PARITY_FAILED", "The existing Revision 1 SQLite or manifest does not match the authorized baseline.");
+    }
+    if (result.model.revision.revisionNumber === 2) {
+      const rev1Bytes = new Uint8Array(existingBytes);
+      sqliteBytes = await appendReviewedThemeChainRevision(runtime, rev1Bytes, result.model);
+      const candidateSha = sha256(sqliteBytes);
+      if (existingManifest.revisionNumber === 1 && candidateSha === existingManifest.sqliteSha256) {
+        fail("REVISION_2_NO_CHANGE", "Revision 2 publication unexpectedly produced the Revision 1 SQLite bytes.");
+      }
+      const existingRevisionDatabase = new runtime.Database(existingBytes);
+      try {
+        const alreadyRevision2 = existingRevisionDatabase.exec("SELECT revision_id FROM reviewed_theme_revision WHERE revision_number=2").length > 0;
+        if (alreadyRevision2) {
+          const preparedSha = result.model.revision.contentHash;
+          if (existingManifest.preparedContentSha256 === preparedSha && sha256(existingBytes) === existingManifest.sqliteSha256) {
+            return { status: "NO_OP", manifest: existingManifest, sqliteSha256: sha256(existingBytes) };
+          }
+        }
+      } finally {
+        existingRevisionDatabase.close();
+      }
+    } else {
+      fail("REVISION_MODEL_BLOCKER", "The Prepared model did not construct Revision 2.");
     }
   }
+  const sqliteSha256 = sha256(sqliteBytes);
+  const manifest = buildReviewedThemeChainManifest(result.model, sqliteSha256, {
+    tableRangeMismatchCount: result.tableRangeMismatchCount,
+    populatedBusinessRowCount: result.populatedBusinessRowCount,
+    importedBusinessRowCount: result.importedBusinessRowCount,
+  }, APPLICATION_ID);
 
   const tempDatabase = `${options.output}.tmp-${process.pid}`;
   const tempManifest = `${options.manifest}.tmp-${process.pid}`;
@@ -258,22 +380,12 @@ export async function importReviewedThemeChainWorkbook(options: {
   const postSourceBytes = await readFile(options.input);
   const postSourceSha256 = hashReviewedThemeBytes(postSourceBytes);
   if (postSourceSha256 !== sourceSha256) {
-    await unlink(tempDatabase).catch(() => undefined);
-    await unlink(tempManifest).catch(() => undefined);
+    await unlinkIfExists(tempDatabase);
+    await unlinkIfExists(tempManifest);
     fail("SOURCE_SHA256_CHANGED", "The frozen source workbook changed during import.");
   }
-  try {
-    await rename(tempDatabase, options.output);
-  } catch {
-    await copyFile(tempDatabase, options.output);
-    await unlink(tempDatabase).catch(() => undefined);
-  }
-  try {
-    await rename(tempManifest, options.manifest);
-  } catch {
-    await copyFile(tempManifest, options.manifest);
-    await unlink(tempManifest).catch(() => undefined);
-  }
+  await publishSiblingFile(tempDatabase, options.output);
+  await publishSiblingFile(tempManifest, options.manifest);
   return { status: "PUBLISHED", manifest, sqliteSha256 };
 }
 

@@ -7,6 +7,10 @@ export interface ReviewedThemeChainManifest {
   readonly userVersion: 1;
   readonly datasetCode: string;
   readonly revisionNumber: number;
+  readonly currentRevisionNumber: number;
+  readonly revisionCount: number;
+  readonly parentRevisionId: string | null;
+  readonly supersedesRevisionId: string | null;
   readonly publicationStatus: "PUBLISHED";
   readonly sourceLockStatus: "FROZEN_FOR_DEVELOPMENT";
   readonly sourceFileName: string;
@@ -69,6 +73,10 @@ export function buildReviewedThemeChainManifest(
     userVersion: 1,
     datasetCode: model.dataset.datasetCode,
     revisionNumber: model.revision.revisionNumber,
+    currentRevisionNumber: model.revision.revisionNumber,
+    revisionCount: model.revision.revisionNumber,
+    parentRevisionId: model.revision.parentRevisionId,
+    supersedesRevisionId: model.revision.supersedesRevisionId,
     publicationStatus: "PUBLISHED",
     sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
     sourceFileName: model.revision.sourceFileName,

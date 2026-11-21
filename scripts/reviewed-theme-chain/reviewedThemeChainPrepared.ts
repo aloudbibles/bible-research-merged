@@ -44,8 +44,10 @@ export interface PreparedReviewedThemeDataset {
 export interface PreparedReviewedThemeRevision {
   readonly revisionId: string;
   readonly revisionNumber: number;
-  readonly publicationStatus: "PUBLISHED";
-  readonly sourceLockStatus: "FROZEN_FOR_DEVELOPMENT";
+  readonly parentRevisionId: string | null;
+  readonly supersedesRevisionId: string | null;
+  readonly publicationStatus: "DRAFT" | "PUBLISHED" | "SUPERSEDED";
+  readonly sourceLockStatus: "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED";
   readonly sourceFileName: string;
   readonly sourceFileHash: string;
   readonly importerVersion: string;
