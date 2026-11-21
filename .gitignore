@@ -27,3 +27,5 @@ Desktop.ini
 /local-output/fingerprint-provisioning/
 /local-output/fingerprint-assessment/
 /local-output/fingerprint-analysis/
+
+/local-output/reviewed-theme-chain/
