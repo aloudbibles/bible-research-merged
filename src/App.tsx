@@ -54,6 +54,8 @@ import {
   EvidenceWorkbench,
   type EvidenceWorkbenchCapability,
 } from "./components/EvidenceWorkbench.js";
+import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
+import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import {
   captureHistoryEntryDraft,
   candidateAfterBaseSideChange,
@@ -424,6 +426,7 @@ export default function App({
   fingerprintOverlayPreview,
   fingerprintCapability,
   bibleLibraryManagement,
+  themeChainReader,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
@@ -433,10 +436,13 @@ export default function App({
   readonly fingerprintOverlayPreview?: FingerprintOverlayPreview;
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
+  readonly themeChainReader?: ReviewedThemeChainReader;
 }) {
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
+  const [themeChainOpen, setThemeChainOpen] = useState(false);
+  const themeChainEntryRef = useRef<HTMLButtonElement>(null);
   const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
@@ -1832,6 +1838,17 @@ export default function App({
                 setAnalysisEnabled(event.target.checked);
                 if (event.target.checked) setStructureEnabled(true);
               }} />Fingerprint analysis</label>
+            {themeChainReader && (
+              <button
+                ref={themeChainEntryRef}
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={themeChainOpen}
+                onClick={() => setThemeChainOpen(true)}
+              >
+                Theme Chain
+              </button>
+            )}
           </div>
           <nav className="toolbar-group toolbar-navigation">
             <fieldset className="base-side">
@@ -1881,6 +1898,15 @@ export default function App({
             Retry History save
           </button>
         </p>
+      )}
+      {themeChainOpen && themeChainReader && (
+        <ReviewedThemeChainPanel
+          reader={themeChainReader}
+          onClose={() => {
+            setThemeChainOpen(false);
+            requestAnimationFrame(() => themeChainEntryRef.current?.focus({ preventScroll: true }));
+          }}
+        />
       )}
       <div className="layout">
         <Passage

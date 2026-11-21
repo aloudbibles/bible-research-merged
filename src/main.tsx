@@ -34,9 +34,11 @@ import { EvidenceWorkbench } from "./components/EvidenceWorkbench.js";
 import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayModel.js";
 import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
 import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
+import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/createBrowserReviewedThemeChainRuntime.js";
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
+const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
 
 function BrowserApplication() {
   const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
@@ -287,6 +289,7 @@ function BrowserApplication() {
         fingerprintOverlayPreview={overlayPreview}
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
+        themeChainReader={reviewedThemeChainRuntime.reader}
       />
       </>
     );
@@ -342,6 +345,12 @@ function disposeFingerprintRuntime() {
   });
 }
 window.addEventListener("pagehide", disposeFingerprintRuntime);
+function disposeReviewedThemeChainRuntime() {
+  void reviewedThemeChainRuntime.dispose().catch((error: unknown) => {
+    console.error("Could not dispose the browser Reviewed Theme Chain capability.", error);
+  });
+}
+window.addEventListener("pagehide", disposeReviewedThemeChainRuntime);
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 root.render(
