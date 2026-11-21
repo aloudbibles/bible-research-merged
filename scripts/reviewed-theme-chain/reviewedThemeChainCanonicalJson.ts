@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
 
 function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
+  const memberOrder = new Map(model.members.map((member) => [member.memberId, member.canonicalOrder]));
+  const orderedMembers = [...model.members].sort((left, right) => left.canonicalOrder - right.canonicalOrder);
   return {
     dataset: {
       datasetId: model.dataset.datasetId,
@@ -17,7 +19,7 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
       sourceFileHash: model.revision.sourceFileHash,
       importerVersion: model.revision.importerVersion,
     },
-    members: model.members.map((member) => ({
+    members: orderedMembers.map((member) => ({
       memberId: member.memberId,
       memberKey: member.memberKey,
       workCode: member.workCode,
@@ -39,7 +41,10 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
       displayOrder: chapter.displayOrder,
       sourceSheet: chapter.sourceSheet,
       sourceRow: chapter.sourceRow,
-      memberContent: chapter.memberContent.map((member) => ({
+      memberContent: [...chapter.memberContent].sort((left, right) =>
+        (memberOrder.get(left.memberId) ?? Number.MAX_SAFE_INTEGER) -
+        (memberOrder.get(right.memberId) ?? Number.MAX_SAFE_INTEGER)
+      ).map((member) => ({
         chapterMemberId: member.chapterMemberId,
         memberId: member.memberId,
         chapterNumber: member.chapterNumber,
@@ -60,7 +65,10 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
         displayOrder: step.displayOrder,
         sourceSheet: step.sourceSheet,
         sourceRow: step.sourceRow,
-        memberContent: step.memberContent.map((member) => ({
+        memberContent: [...step.memberContent].sort((left, right) =>
+          (memberOrder.get(left.memberId) ?? Number.MAX_SAFE_INTEGER) -
+          (memberOrder.get(right.memberId) ?? Number.MAX_SAFE_INTEGER)
+        ).map((member) => ({
           stepMemberId: member.stepMemberId,
           memberId: member.memberId,
           sourceReference: member.sourceReference,

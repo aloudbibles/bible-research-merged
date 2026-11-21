@@ -8,6 +8,7 @@ import { normalizeChapterStatus, normalizeStepRowType, normalizeStrengthLabel } 
 import { APPLICATION_ID, SCHEMA_VERSION } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
 import { parseReviewedThemeChainWorkbook } from "../../scripts/reviewed-theme-chain/reviewedThemeChainWorkbookParser.js";
 import { createHash } from "node:crypto";
+import { hashReviewedThemeContent, serializeCanonicalReviewedThemeModel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
 
 describe("reviewed theme chain Slice B", () => {
   it("normalizes chapter status and detailed row types without conflating them", () => {
@@ -65,5 +66,33 @@ describe("reviewed theme chain Slice B", () => {
     expect(parsed.model.members).toHaveLength(2);
     expect(parsed.populatedBusinessRowCount).toBe(parsed.importedBusinessRowCount);
     expect(parsed.inspection.statusConsistency).toHaveLength(16);
+  });
+
+  it("keeps canonical IDs and hashes unchanged when member arrays are physically reversed", async () => {
+    const sourcePath = "C:\\Works\\fingerprints\\Assessment\\冻结开发版 Excel.xlsx";
+    let sourceBytes: Uint8Array;
+    try {
+      sourceBytes = await readFile(sourcePath);
+    } catch {
+      return;
+    }
+    const sha256 = createHash("sha256").update(sourceBytes).digest("hex");
+    const parsed = await parseReviewedThemeChainWorkbook(sourcePath, sha256, sourceBytes.length);
+    const reversed = {
+      ...parsed.model,
+      members: [...parsed.model.members].reverse(),
+      chapters: parsed.model.chapters.map((chapter) => ({
+        ...chapter,
+        memberContent: [...chapter.memberContent].reverse(),
+        steps: chapter.steps.map((step) => ({
+          ...step,
+          memberContent: [...step.memberContent].reverse(),
+        })),
+      })),
+    };
+    expect(hashReviewedThemeContent(reversed)).toBe(hashReviewedThemeContent(parsed.model));
+    expect(serializeCanonicalReviewedThemeModel(reversed)).toBe(serializeCanonicalReviewedThemeModel(parsed.model));
+    expect(serializeCanonicalReviewedThemeModel(parsed.model)).not.toContain("left");
+    expect(serializeCanonicalReviewedThemeModel(parsed.model)).not.toContain("right");
   });
 });
