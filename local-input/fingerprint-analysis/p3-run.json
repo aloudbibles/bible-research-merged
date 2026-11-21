@@ -1,0 +1,29 @@
+{
+  "runId": "p3-gca-db-v1",
+  "workCode": "KJV",
+  "chapterA": {
+    "bookCode": "Ezek",
+    "chapter": 12,
+    "absoluteChapter": 814
+  },
+  "chapterB": {
+    "bookCode": "2Thess",
+    "chapter": 2,
+    "absoluteChapter": 1118
+  },
+  "mapping": {
+    "formula": "(1932-n)%1189",
+    "inputAbsoluteChapter": 814,
+    "expectedMappedChapter": 1118,
+    "resultZeroPolicy": "MAP_ZERO_TO_1189"
+  },
+  "protocolVersion": "V3.1+P2-C01-C06-PATCH-01",
+  "modelRequested": "GPT 6 Luna",
+  "modelActual": "MUST_BE_RECORDED_BY_RUNNER",
+  "mode": "READ_ONLY_BOUNDED_PILOT",
+  "revisionSelection": {
+    "strategy": "SINGLE_OR_EXPLICIT_ID",
+    "chapterARevisionId": null,
+    "chapterBRevisionId": null
+  }
+}

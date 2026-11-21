@@ -1,0 +1,94 @@
+[
+  {
+    "assessmentId": "assessment:p3-gca-db-v1:human-review-v1",
+    "correspondence": {
+      "bookCode": "2Thess",
+      "chapterNumber": 2,
+      "ranges": [
+        "2 Thessalonians 2:9-12"
+      ],
+      "stepIds": [
+        "step:40fe49ac210cbc48817459e393b768d94b6536fd447b3c5aa6ae9df20488fe59"
+      ],
+      "workCode": "KJV"
+    },
+    "format": "BRMScriptureQuestionHint",
+    "hint": "When returning to Ezekiel 12, 2 Thessalonians 2 may invite a reader to notice a possible comparison. Contrast the locally stated purpose/source of Ezekiel’s enacted sign with the Satan-associated deceptive wonders in 2 Thessalonians. Compare the stated source and function: Ezekiel is commanded to enact a sign and is given its captivity interpretation; the Thessalonian passage places lying wonders within Satan’s working and deception. Retain the contrast without identifying the phenomena. The text review reports: Ezekiel explicitly calls his commanded, performed action a sign and supplies its local captivity interpretation. Second Thessalonians calls the signs and lying wonders Satan-associated and places them in deception. Their stated functions contrast; no direct contradiction or shared mechanism is stated. The reviewed scope is: A distinct, verse-checkable contrast with evidence in Ezekiel 12:6-13 and 2 Thessalonians 2:9-10.",
+    "id": "question-hint:sign-wonders",
+    "interpretationLimit": "The semantic cluster does not show: No equivalence of events, general rule about signs, or final theological determination follows. The canonical comparison does not show: It does not equate the events, establish a general taxonomy of signs, map either passage to a later event, or state a universal theological rule. Limiting text noted by review: 2 Thessalonians 2:8 “whom the Lord shall consume with the spirit of his mouth”; 2 Thessalonians 2:10 “in them that perish; because they received not the love of the truth”. Missing expected evidence noted by review: No verse identifies the Ezekiel sign and the Thessalonian wonders as one event or says the sign explains the wonders. No event identity, shared chronology, typology, fulfilment, or universal theological principle is established. No accepted theological conclusion is established.",
+    "provenance": {
+      "canonicalCandidateIds": [
+        "CC-SIGN-WONDERS"
+      ],
+      "clusterId": "SC-SIGN-WONDERS",
+      "evaluationId": "evaluation:p3-gca-db-v1:question-hints-v1",
+      "sourceValidatedResultSha256": "d6daa0d373dffd786c48a4769dd2bb4f9c499c17100fd34d418dca5e004aa824"
+    },
+    "question": "How are the enacted exile sign and Satan-associated lying wonders assigned different stated sources and functions?",
+    "review": {
+      "decision": "ACCEPT_AS_WRITTEN",
+      "publicationDisposition": "RESEARCH_ONLY",
+      "readerUsefulness": "LOW"
+    },
+    "source": {
+      "bookCode": "Ezek",
+      "chapterNumber": 12,
+      "ranges": [
+        "Ezekiel 12:1-7",
+        "Ezekiel 12:8-16"
+      ],
+      "stepIds": [
+        "step:e43d3b0e246d048f4d322a3745070f4eaf32cc270e50a76780730198948c820d",
+        "step:8d3fba040de6b80d98cf8e4868c7a3b6db1d408e9d756e028bee72484e72c7e9"
+      ],
+      "workCode": "KJV"
+    },
+    "version": 1
+  },
+  {
+    "assessmentId": "assessment:p3-gca-db-v1:human-review-v1",
+    "correspondence": {
+      "bookCode": "2Thess",
+      "chapterNumber": 2,
+      "ranges": [
+        "2 Thessalonians 2:1-4"
+      ],
+      "stepIds": [
+        "step:6454c0284613fd6eaae9b43dbbae8c26be0ccb878a31a235b81968b73d56e050"
+      ],
+      "workCode": "KJV"
+    },
+    "format": "BRMScriptureQuestionHint",
+    "hint": "When returning to Ezekiel 12, 2 Thessalonians 2 may invite a reader to notice a possible comparison. Keep Ezekiel’s answer to delay claims distinct from Paul’s answer to an asserted imminence and his stated prerequisite. Identify the direction of each correction: Ezekiel rebuts delay claims about the LORD’s word, while Paul resists alarm over an asserted imminence and supplies a prerequisite. Keep each claim attached to its own passage and event referent. The text review reports: The chapter-specific text confirms two timing corrections but narrows their scope: Ezekiel answers delay claims about the burden concerning Jerusalem and Israel; Paul addresses a report that the day of Christ is at hand and states a prerequisite. The wording is not evidence that the referents or timelines are identical. The reviewed scope is: A separate comparison of opposing timing-error directions supported by A4/A5 and B1.",
+    "id": "question-hint:timing-claims",
+    "interpretationLimit": "The semantic cluster does not show: It does not identify a shared event, date, schedule, contradiction, or universal timing principle. The canonical comparison does not show: It does not establish that the passages describe the same event, chronology, audience error, or date, and it does not prove a contradiction. Limiting text noted by review: Ezekiel 12:10 “This burden concerneth the prince in Jerusalem”; 2 Thessalonians 2:5 “when I was yet with you, I told you these things?”; 2 Thessalonians 2:6 “what withholdeth”. Missing expected evidence noted by review: The text does not equate Ezekiel’s Jerusalem/Israel burden with the day of Christ, give dates for either, or identify a shared schedule. No event identity, shared chronology, typology, fulfilment, or universal theological principle is established. No accepted theological conclusion is established.",
+    "provenance": {
+      "canonicalCandidateIds": [
+        "CC-TIMING-CLAIMS"
+      ],
+      "clusterId": "SC-TIMING-CLAIMS",
+      "evaluationId": "evaluation:p3-gca-db-v1:question-hints-v1",
+      "sourceValidatedResultSha256": "d6daa0d373dffd786c48a4769dd2bb4f9c499c17100fd34d418dca5e004aa824"
+    },
+    "question": "How do Israel's proverb that days are prolonged and every vision fails and Israel's claim that Ezekiel's vision concerns distant times compare with Paul's warning against being shaken by a claim that the day of Christ is at hand, when each corrects a different timing claim?",
+    "review": {
+      "decision": "ACCEPT_AS_WRITTEN",
+      "publicationDisposition": "RESEARCH_ONLY",
+      "readerUsefulness": "LOW"
+    },
+    "source": {
+      "bookCode": "Ezek",
+      "chapterNumber": 12,
+      "ranges": [
+        "Ezekiel 12:21-25",
+        "Ezekiel 12:26-28"
+      ],
+      "stepIds": [
+        "step:471ec432c5e718a8583a5f5b016080ecf5ccd86a3ef6b19da9e03a611be49a86",
+        "step:79de5d1f93f4f3bab8dc08d1866b9ddb5ccaf25bf9ddca4748477f56cd10a6f2"
+      ],
+      "workCode": "KJV"
+    },
+    "version": 1
+  }
+]

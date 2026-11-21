@@ -1,0 +1,26 @@
+{
+  "format": "BRMP3ResearchBootstrapProof",
+  "version": 1,
+  "readonlyDiagnostics": {
+    "researchLoadOutcome": "no-data",
+    "evaluationAssessmentLoadOutcome": "no-data"
+  },
+  "initialResearchState": {
+    "runCount": 1,
+    "observationCount": 0,
+    "runIds": [
+      "research-run:p3-gca-db-v1"
+    ],
+    "validationStatus": "PASS"
+  },
+  "initialEvaluationAssessmentDataset": {
+    "format": "BibleResearchEvaluationAssessment",
+    "version": 2,
+    "evaluationCount": 0,
+    "assessmentCount": 0,
+    "validationStatus": "PASS"
+  },
+  "productionPersistenceWritten": false,
+  "indexedDbSaveCalled": false,
+  "result": "P3_FIRST_DATASET_BOOTSTRAP_CANDIDATE_READY"
+}
