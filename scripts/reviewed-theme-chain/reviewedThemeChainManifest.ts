@@ -1,0 +1,96 @@
+import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
+
+export interface ReviewedThemeChainManifest {
+  readonly assetType: "BRM_REVIEWED_THEME_CHAIN";
+  readonly schemaVersion: 1;
+  readonly applicationId: number;
+  readonly userVersion: 1;
+  readonly datasetCode: string;
+  readonly revisionNumber: number;
+  readonly publicationStatus: "PUBLISHED";
+  readonly sourceLockStatus: "FROZEN_FOR_DEVELOPMENT";
+  readonly sourceFileName: string;
+  readonly sourceFileSha256: string;
+  readonly importerVersion: string;
+  readonly preparedContentSha256: string;
+  readonly sqliteSha256: string;
+  readonly memberCount: number;
+  readonly chapterThemeCount: number;
+  readonly chapterMemberCount: number;
+  readonly stepCount: number;
+  readonly stepMemberCount: number;
+  readonly anchorCount: number;
+  readonly transitionCount: number;
+  readonly noteCount: number;
+  readonly tableRangeMismatchCount: number;
+  readonly populatedBusinessRowCount: number;
+  readonly importedBusinessRowCount: number;
+  readonly wholeChapterReferenceCount: number;
+  readonly narrativeScopeCount: number;
+  readonly unparseableReferenceCount: number;
+  readonly referenceKindCounts: Record<string, number>;
+  readonly generatedAt: string;
+}
+
+export function buildReviewedThemeChainManifest(
+  model: PreparedReviewedThemeDatasetModel,
+  sqliteSha256: string,
+  diagnostics: {
+    readonly tableRangeMismatchCount: number;
+    readonly populatedBusinessRowCount: number;
+    readonly importedBusinessRowCount: number;
+  },
+  applicationId: number,
+): ReviewedThemeChainManifest {
+  let stepCount = 0;
+  let stepMemberCount = 0;
+  let anchorCount = 0;
+  let wholeChapterReferenceCount = 0;
+  let narrativeScopeCount = 0;
+  let unparseableReferenceCount = 0;
+  const referenceKindCounts: Record<string, number> = {};
+  for (const chapter of model.chapters) {
+    stepCount += chapter.steps.length;
+    for (const step of chapter.steps) {
+      stepMemberCount += step.memberContent.length;
+      for (const member of step.memberContent) {
+        referenceKindCounts[member.referenceKind] = (referenceKindCounts[member.referenceKind] ?? 0) + 1;
+        if (member.referenceKind === "WHOLE_CHAPTER") wholeChapterReferenceCount += 1;
+        if (member.referenceKind === "NARRATIVE_SCOPE") narrativeScopeCount += 1;
+        if (member.referenceKind === "UNPARSEABLE") unparseableReferenceCount += 1;
+        anchorCount += member.anchors.length;
+      }
+    }
+  }
+  return {
+    assetType: "BRM_REVIEWED_THEME_CHAIN",
+    schemaVersion: 1,
+    applicationId,
+    userVersion: 1,
+    datasetCode: model.dataset.datasetCode,
+    revisionNumber: model.revision.revisionNumber,
+    publicationStatus: "PUBLISHED",
+    sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+    sourceFileName: model.revision.sourceFileName,
+    sourceFileSha256: model.revision.sourceFileHash,
+    importerVersion: model.revision.importerVersion,
+    preparedContentSha256: model.revision.contentHash,
+    sqliteSha256,
+    memberCount: model.members.length,
+    chapterThemeCount: model.chapters.length,
+    chapterMemberCount: model.chapters.reduce((count, chapter) => count + chapter.memberContent.length, 0),
+    stepCount,
+    stepMemberCount,
+    anchorCount,
+    transitionCount: model.transitions.length,
+    noteCount: model.notes.length,
+    tableRangeMismatchCount: diagnostics.tableRangeMismatchCount,
+    populatedBusinessRowCount: diagnostics.populatedBusinessRowCount,
+    importedBusinessRowCount: diagnostics.importedBusinessRowCount,
+    wholeChapterReferenceCount,
+    narrativeScopeCount,
+    unparseableReferenceCount,
+    referenceKindCounts,
+    generatedAt: new Date().toISOString(),
+  };
+}
