@@ -61,13 +61,13 @@ export function normalizeStrengthLabel(label: string | null): { readonly code: R
 export function classifyReferenceKind(sourceReference: string | null): ReviewedThemeReferenceKind {
   if (!sourceReference || sourceReference.trim() === "") return "NONE";
   const text = sourceReference.trim();
+  if (/→|\u2192/u.test(text) || /北国主链/u.test(text) || /跨章/u.test(text) || /链/u.test(text)) return "NARRATIVE_SCOPE";
   if (/全章/u.test(text) && !/[、,，]/u.test(text)) return "WHOLE_CHAPTER";
-  if (/[→→→\u2192]/u.test(text) || /北国主链/u.test(text) || /跨章/u.test(text) || /链/u.test(text)) return "NARRATIVE_SCOPE";
-  if (/全章/u.test(text) || /^[可王][下]?[\d一二三四五六七八九十]*[:：]/u.test(text)) {
-    if (/[、,，]/u.test(text)) return "MULTI_RANGE";
-    if (/[-–—－]/u.test(text)) return "VERSE_RANGE";
-    if (/[:：]\d+/u.test(text)) return "VERSE";
-  }
+  const coordinatePrefix = /^[可王][下]?[\d一二三四五六七八九十]+[:：]/u;
+  if (!coordinatePrefix.test(text) && !/[、,，]/u.test(text)) return "UNPARSEABLE";
+  if (/[、,，]/u.test(text)) return "MULTI_RANGE";
+  if (/[-–—－]\s*\d+/u.test(text)) return "VERSE_RANGE";
+  if (/[:：]\s*\d+/u.test(text)) return "VERSE";
   return "UNPARSEABLE";
 }
 

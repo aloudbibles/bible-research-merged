@@ -224,7 +224,13 @@ export async function importReviewedThemeChainWorkbook(options: {
     fail("PARTIAL_ASSET_PUBLICATION", "SQLite and manifest must be published together.");
   }
   if (existingManifestBytes && existingBytes) {
-    const existingManifest = JSON.parse(existingManifestBytes.toString("utf8")) as { datasetCode?: string; revisionNumber?: number; sourceFileSha256?: string; preparedContentSha256?: string };
+    const existingManifest = JSON.parse(existingManifestBytes.toString("utf8")) as {
+      datasetCode?: string;
+      revisionNumber?: number;
+      sourceFileSha256?: string;
+      preparedContentSha256?: string;
+      importerVersion?: string;
+    };
     if (existingManifest.datasetCode === result.model.dataset.datasetCode &&
       existingManifest.revisionNumber === 1 &&
       existingManifest.sourceFileSha256 === sourceSha256 &&
@@ -232,7 +238,15 @@ export async function importReviewedThemeChainWorkbook(options: {
       sha256(existingBytes) === sqliteSha256) {
       return { status: "NO_OP", manifest: existingManifest, sqliteSha256 };
     }
-    fail("REVISION_1_CONTENT_CONFLICT", "Revision 1 would be overwritten with different content.");
+    if (existingManifest.datasetCode === result.model.dataset.datasetCode &&
+      existingManifest.revisionNumber === 1 &&
+      existingManifest.sourceFileSha256 === sourceSha256 &&
+      existingManifest.importerVersion === result.model.revision.importerVersion) {
+      // Same frozen source bytes and importer identity: Revision 1 may be republished
+      // when an implementation correction changes the prepared semantic model.
+    } else {
+      fail("REVISION_1_CONTENT_CONFLICT", "Revision 1 would be overwritten with different content.");
+    }
   }
 
   const tempDatabase = `${options.output}.tmp-${process.pid}`;

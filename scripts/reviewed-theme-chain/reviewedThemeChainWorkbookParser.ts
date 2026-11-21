@@ -48,9 +48,23 @@ function text(value: unknown): string | null {
 }
 
 function exactHeader(actual: readonly unknown[], expected: readonly string[], sheet: string): void {
-  if (actual.length !== expected.length || actual.some((value, index) => text(value) !== expected[index])) {
+  const names = actual.slice(0, expected.length).map((value) => text(value));
+  if (actual.length !== expected.length ||
+    new Set(names).size !== expected.length ||
+    names.some((value) => value === null) ||
+    expected.some((value) => !names.includes(value))) {
     fail("HEADER_MISMATCH", "Workbook header does not match the frozen contract.", { sheet, actual, expected });
   }
+}
+
+function headerIndexes(actual: readonly unknown[], expected: readonly string[], sheet: string): Record<string, number> {
+  exactHeader(actual, expected, sheet);
+  const result: Record<string, number> = {};
+  for (let index = 0; index < actual.length; index += 1) {
+    const name = text(actual[index]);
+    if (name) result[name] = index;
+  }
+  return result;
 }
 
 function getRows(workbook: XLSX.WorkBook, sheetName: string): unknown[][] {
@@ -65,29 +79,44 @@ async function readTableRefs(sourceFile: string): Promise<Record<string, readonl
   const workbookXml = await zip.file("xl/workbook.xml")?.async("text");
   const relsXml = await zip.file("xl/_rels/workbook.xml.rels")?.async("text");
   if (!workbookXml || !relsXml) return {};
+
+  const resolvePackagePath = (baseFile: string, target: string): string => {
+    const cleanTarget = target.replace(/\\/gu, "/").replace(/^\/+/u, "");
+    if (cleanTarget.startsWith("xl/")) return cleanTarget;
+    const baseParts = baseFile.split("/").slice(0, -1);
+    for (const part of cleanTarget.split("/")) {
+      if (part === "..") baseParts.pop();
+      else if (part !== ".") baseParts.push(part);
+    }
+    return baseParts.join("/");
+  };
+
   const sheetTargets = new Map<string, string>();
-  for (const match of relsXml.matchAll(/<Relationship[^>]*Id="([^"]*)"[^>]*Target="([^"]*)"[^>]*/gu)) {
-    sheetTargets.set(match[1], match[2].replace(/^\.\.?\//u, ""));
+  for (const match of relsXml.matchAll(/<Relationship\b[^>]*\/?>/gu)) {
+    const tag = match[0];
+    const id = /\bId="([^"]+)"/u.exec(tag)?.[1];
+    const target = /\bTarget="([^"]+)"/u.exec(tag)?.[1];
+    if (id && target) sheetTargets.set(id, target);
   }
   const result: Record<string, readonly string[]> = {};
-  for (const match of workbookXml.matchAll(/<sheet[^>]*name="([^"]*)"[^>]*r:id="([^"]*)"[^>]*\/?>/gu)) {
+  for (const match of workbookXml.matchAll(/<sheet\b[^>]*\bname="([^"]*)"[^>]*\br:id="([^"]*)"[^>]*\/?>/gu)) {
     const sheetName = match[1];
     const relationshipId = match[2];
-    let target = sheetTargets.get(relationshipId);
-    if (!target) continue;
-    if (!target.startsWith("xl/")) target = `xl/${target}`;
-    const sheetNumberMatch = /sheet(\d+)\.xml$/u.exec(target);
-    if (!sheetNumberMatch) continue;
-    const sheetFile = `xl/worksheets/sheet${sheetNumberMatch[1]}.xml`;
-    const worksheetRelsFile = `xl/worksheets/_rels/sheet${sheetNumberMatch[1]}.xml.rels`;
+    const relationshipTarget = sheetTargets.get(relationshipId);
+    if (!relationshipTarget) continue;
+    const sheetFile = resolvePackagePath("xl/workbook.xml", relationshipTarget);
+    const sheetFileName = sheetFile.split("/").pop();
+    if (!sheetFileName) continue;
+    const worksheetRelsFile = `${sheetFile.slice(0, -sheetFileName.length)}_rels/${sheetFileName}.rels`;
     const worksheetRels = await zip.file(worksheetRelsFile)?.async("text");
     const refs: string[] = [];
     if (worksheetRels) {
-      for (const rel of worksheetRels.matchAll(/<Relationship[^>]*Type="[^"]*\/table"[^>]*Target="([^"]*)"[^>]*/gu)) {
-        const tableTarget = rel[1];
-        const tableFile = tableTarget.startsWith("../")
-          ? `xl/${tableTarget.slice(3)}`
-          : `xl/tables/${tableTarget}`;
+      for (const rel of worksheetRels.matchAll(/<Relationship\b[^>]*\/?>/gu)) {
+        const tag = rel[0];
+        if (!/Type="[^"]*\/table"/u.test(tag)) continue;
+        const tableTarget = /\bTarget="([^"]+)"/u.exec(tag)?.[1];
+        if (!tableTarget) continue;
+        const tableFile = resolvePackagePath(sheetFile, tableTarget);
         const tableXml = await zip.file(tableFile)?.async("text");
         const ref = tableXml?.match(/<table[^>]*ref="([^"]+)"/u)?.[1];
         if (ref) refs.push(ref);
@@ -124,7 +153,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
   for (let sequence = 1; sequence <= 16; sequence += 1) {
     const sheetName = `${String(sequence).padStart(2, "0")}_第${sequence}章`;
     const rows = getRows(workbook, sheetName);
-    exactHeader(rows[0] ?? [], ["类型", "焦点", "马可位置", "马可观察", "王下位置", "王下观察", "互补/呼应", "强度", "谜语/异常", "简要解读"], sheetName);
+    const chapterHeader = headerIndexes(rows[0] ?? [], ["类型", "焦点", "马可位置", "马可观察", "王下位置", "王下观察", "互补/呼应", "强度", "谜语/异常", "简要解读"], sheetName);
     let lastBusinessRow = 1;
     let populatedCount = 0;
     for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
@@ -133,11 +162,12 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
         lastBusinessRow = rowIndex + 1;
         populatedCount += 1;
       }
-      const rowType = text(row?.[0]);
+      const rowType = text(row?.[chapterHeader["类型"]]);
       if (rowType) rowTypes.push({ sheet: sheetName, row: rowIndex + 1, value: rowType });
-      const strength = text(row?.[7]);
+      const strength = text(row?.[chapterHeader["强度"]]);
       if (strength) strengthLabels.push({ sheet: sheetName, row: rowIndex + 1, label: strength });
-      for (const [index, member] of [[2, "MARK"], [4, "SECOND_KINGS"]] as const) {
+      for (const [headerName, member] of [["马可位置", "MARK"], ["王下位置", "SECOND_KINGS"]] as const) {
+        const index = chapterHeader[headerName];
         const reference = text(row?.[index]);
         if (reference) referenceSamples.push({ sheet: sheetName, row: rowIndex + 1, member, reference });
       }
@@ -179,11 +209,12 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   const { workbook, inspection } = await inspectReviewedThemeChainWorkbook(sourceFile, sourceSha256, fileSize);
   const themeRows = getRows(workbook, "01_主题总表");
   const compactRows = getRows(workbook, "01_复核总表_正序去重");
-  exactHeader(themeRows[0] ?? [], ["章", "共同主题词", "共同问题", "列王纪下扣题", "马可福音平行", "状态", "软件短标签", "推进到下一章"], "01_主题总表");
-  exactHeader(compactRows[0] ?? [], ["章", "冻结/候选主题", "共同问题", "王下正序动作链", "马可正序动作链", "去重边界/反证", "状态"], "01_复核总表_正序去重");
+  const themeHeader = headerIndexes(themeRows[0] ?? [], ["章", "共同主题词", "共同问题", "列王纪下扣题", "马可福音平行", "状态", "软件短标签", "推进到下一章"], "01_主题总表");
+  const compactHeader = headerIndexes(compactRows[0] ?? [], ["章", "冻结/候选主题", "共同问题", "王下正序动作链", "马可正序动作链", "去重边界/反证", "状态"], "01_复核总表_正序去重");
   const compactByChapter = new Map<number, unknown[]>();
   for (const row of compactRows.slice(1)) {
-    const chapter = typeof row[0] === "number" ? row[0] : Number(String(row[0] ?? "").trim());
+    const chapterValue = row[compactHeader["章"]];
+    const chapter = typeof chapterValue === "number" ? chapterValue : Number(String(chapterValue ?? "").trim());
     if (chapter >= 1 && chapter <= 16) compactByChapter.set(chapter, row);
   }
   const statusConsistency: Array<{ chapter: number; themeStatus: string; compactStatus: string }> = [];
@@ -192,11 +223,11 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   let populatedBusinessRowCount = 0;
   let importedBusinessRowCount = 0;
   for (let sequence = 1; sequence <= 16; sequence += 1) {
-    const themeRow = themeRows.find((row) => Number(row[0]) === sequence);
+    const themeRow = themeRows.find((row) => Number(row[themeHeader["章"]]) === sequence);
     const compactRow = compactByChapter.get(sequence);
     if (!themeRow || !compactRow) fail("CHAPTER_SUMMARY_MISSING", "Required chapter summary row is missing.", { chapter: sequence });
-    const themeStatus = normalizeChapterStatus(text(themeRow[5]), { sheet: "01_主题总表", row: sequence + 1 });
-    const compactStatus = normalizeChapterStatus(text(compactRow[6]), { sheet: "01_复核总表_正序去重", row: sequence + 1 });
+    const themeStatus = normalizeChapterStatus(text(themeRow[themeHeader["状态"]]), { sheet: "01_主题总表", row: sequence + 1 });
+    const compactStatus = normalizeChapterStatus(text(compactRow[compactHeader["状态"]]), { sheet: "01_复核总表_正序去重", row: sequence + 1 });
     if (themeStatus !== compactStatus) {
       fail("CHAPTER_STATUS_MISMATCH", "The two summary sheets disagree on chapter status.", {
         chapter: sequence,
@@ -208,14 +239,15 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
     }
     statusConsistency.push({ chapter: sequence, themeStatus, compactStatus });
     chapterResearchStatuses.push({ chapter: sequence, status: themeStatus });
-    const themeName = text(themeRow[1]);
-    const commonQuestion = text(themeRow[2]);
-    const shortLabel = text(themeRow[6]);
+    const themeName = text(themeRow[themeHeader["共同主题词"]]);
+    const commonQuestion = text(themeRow[themeHeader["共同问题"]]);
+    const shortLabel = text(themeRow[themeHeader["软件短标签"]]);
     if (!themeName || !commonQuestion || !shortLabel) {
       fail("CHAPTER_SUMMARY_FIELD_MISSING", "Required chapter summary field is missing.", { chapter: sequence });
     }
     const chapterSheet = `${String(sequence).padStart(2, "0")}_第${sequence}章`;
     const chapterRows = getRows(workbook, chapterSheet);
+    const chapterHeader = headerIndexes(chapterRows[0] ?? [], ["类型", "焦点", "马可位置", "马可观察", "王下位置", "王下观察", "互补/呼应", "强度", "谜语/异常", "简要解读"], chapterSheet);
     const steps: PreparedReviewedThemeDatasetModel["chapters"][number]["steps"] = [];
     let displayOrder = 0;
     const stepNumbers = new Set<number>();
@@ -224,27 +256,27 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       if (!row?.some((value) => text(value) !== null)) continue;
       populatedBusinessRowCount += 1;
       importedBusinessRowCount += 1;
-      const normalized = normalizeStepRowType(text(row[0]), { sheet: chapterSheet, row: rowIndex + 1, value: text(row[0]) });
+      const normalized = normalizeStepRowType(text(row[chapterHeader["类型"]]), { sheet: chapterSheet, row: rowIndex + 1, value: text(row[chapterHeader["类型"]]) });
       if (normalized.stepNo !== null) {
         if (stepNumbers.has(normalized.stepNo)) fail("DUPLICATE_STEP_NUMBER", "Repeated Step number must be reported.", { sheet: chapterSheet, row: rowIndex + 1, stepNo: normalized.stepNo });
         stepNumbers.add(normalized.stepNo);
       }
       displayOrder += 1;
-      const strength = normalizeStrengthLabel(text(row[7]));
-      const markReference = parseReviewedThemeReference(text(row[2]), "MARK", sequence, displayOrder);
-      const kingsReference = parseReviewedThemeReference(text(row[4]), "SECOND_KINGS", sequence, displayOrder);
+      const strength = normalizeStrengthLabel(text(row[chapterHeader["强度"]]));
+      const markReference = parseReviewedThemeReference(text(row[chapterHeader["马可位置"]]), "MARK", sequence, displayOrder);
+      const kingsReference = parseReviewedThemeReference(text(row[chapterHeader["王下位置"]]), "SECOND_KINGS", sequence, displayOrder);
       const themeStepId = stepId(sequence, displayOrder);
       steps.push({
         themeStepId,
         rowType: normalized.rowType,
         sourceRowType: text(row[0]) ?? "",
         stepNo: normalized.stepNo,
-        focus: text(row[1]) ?? "",
-        correspondence: text(row[6]),
+        focus: text(row[chapterHeader["焦点"]]) ?? "",
+        correspondence: text(row[chapterHeader["互补/呼应"]]),
         strengthCode: strength.code,
         strengthLabel: strength.label,
-        anomaly: text(row[8]),
-        interpretation: text(row[9]),
+        anomaly: text(row[chapterHeader["谜语/异常"]]),
+        interpretation: text(row[chapterHeader["简要解读"]]),
         displayOrder,
         sourceSheet: chapterSheet,
         sourceRow: rowIndex + 1,
@@ -253,7 +285,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
             stepMemberId: stepMemberId(sequence, displayOrder, "MARK"),
             memberId: memberId("MARK"),
             sourceReference: markReference.sourceReference || null,
-            observation: text(row[3]),
+            observation: text(row[chapterHeader["马可观察"]]),
             referenceKind: markReference.kind,
             anchors: markReference.anchors,
           },
@@ -261,7 +293,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
             stepMemberId: stepMemberId(sequence, displayOrder, "SECOND_KINGS"),
             memberId: memberId("SECOND_KINGS"),
             sourceReference: kingsReference.sourceReference || null,
-            observation: text(row[5]),
+            observation: text(row[chapterHeader["王下观察"]]),
             referenceKind: kingsReference.kind,
             anchors: kingsReference.anchors,
           },
@@ -274,8 +306,8 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       themeName,
       themeShortLabel: shortLabel,
       commonQuestion,
-      compactQuestion: text(compactRow[1]),
-      boundaryCounterevidence: text(compactRow[5]),
+      compactQuestion: text(compactRow[compactHeader["共同问题"]]),
+      boundaryCounterevidence: text(compactRow[compactHeader["去重边界/反证"]]),
       researchStatus: themeStatus,
       displayOrder: sequence,
       sourceSheet: "01_主题总表",
@@ -285,15 +317,15 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
           chapterMemberId: chapterMemberId(sequence, "MARK"),
           memberId: memberId("MARK"),
           chapterNumber: sequence,
-          summary: text(themeRow[4]) ?? "",
-          actionChain: text(compactRow[4]),
+          summary: text(themeRow[themeHeader["马可福音平行"]]) ?? "",
+          actionChain: text(compactRow[compactHeader["马可正序动作链"]]),
         },
         {
           chapterMemberId: chapterMemberId(sequence, "SECOND_KINGS"),
           memberId: memberId("SECOND_KINGS"),
           chapterNumber: sequence,
-          summary: text(themeRow[3]) ?? "",
-          actionChain: text(compactRow[3]),
+          summary: text(themeRow[themeHeader["列王纪下扣题"]]) ?? "",
+          actionChain: text(compactRow[compactHeader["王下正序动作链"]]),
         },
       ],
       steps,
@@ -301,8 +333,8 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   }
   const transitions: PreparedReviewedThemeTransition[] = [];
   for (let sequence = 1; sequence < 16; sequence += 1) {
-    const themeRow = themeRows.find((row) => Number(row[0]) === sequence);
-    const transition = text(themeRow?.[7]);
+    const themeRow = themeRows.find((row) => Number(row[themeHeader["章"]]) === sequence);
+    const transition = text(themeRow?.[themeHeader["推进到下一章"]]);
     transitions.push({
       transitionId: transitionId(sequence, sequence + 1),
       fromChapterThemeId: chapterThemeId(sequence),

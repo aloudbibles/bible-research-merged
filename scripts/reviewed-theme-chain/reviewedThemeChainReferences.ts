@@ -45,10 +45,16 @@ export function parseReviewedThemeReference(
   }
   const parts = kind === "MULTI_RANGE" ? source.split(/[、,，]/u).map((part) => part.trim()).filter(Boolean) : [source];
   const anchors: PreparedReviewedThemeAnchor[] = [];
+  let inheritedChapter: number | null = null;
   for (let index = 0; index < parts.length; index += 1) {
-    const part = parts[index];
+    let part = parts[index];
+    if (kind === "MULTI_RANGE" && !/^[可王][下]?[\d一二三四五六七八九十]+[:：]/u.test(part) && inheritedChapter !== null) {
+      const prefix = memberKey === "MARK" ? "可" : "王下";
+      part = `${prefix}${inheritedChapter}:${part}`;
+    }
     const base = parseCoordinates(part.replace(/全章/u, ""), memberKey);
     if (!base) return { kind: "UNPARSEABLE", anchors: [], sourceReference: source };
+    inheritedChapter = base.chapter;
     let startVerse = base.verse;
     let endVerse = base.verse;
     if (kind === "WHOLE_CHAPTER") {
