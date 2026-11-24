@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeftRight, Link2 } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
 import type { ResearchHistoryReadCapability } from "./application/research/ResearchHistoryReadService.js";
 import type { ResearchService } from "./application/research/ResearchService.js";
@@ -51,7 +51,6 @@ import {
 } from "./components/fingerprintOverlayModel.js";
 import type { EvidenceWorkbenchCapability } from "./components/EvidenceWorkbench.js";
 import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
-import { ReviewedThemeChainSidebar } from "./features/reviewedThemeChain/ReviewedThemeChainSidebar.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import {
   createStructureStepResearchCache,
@@ -974,6 +973,31 @@ export default function App({
       });
     return () => { disposed = true; };
   }, [themeChainReader]);
+
+  const toggleThemeChain = () => {
+    setThemeChainOpen((current) => {
+      if (current) {
+        setThemeChainStatus(null);
+        setThemeSelectedSequenceNo(null);
+        setThemeSelectedStepId(null);
+        setThemeStepMemberAnchors({});
+        setCrossPaneSession(null);
+        return false;
+      }
+      if (themeChainOverview) {
+        const { dataset } = themeChainOverview;
+        setThemeChainStatus({
+          datasetCode: dataset.datasetCode,
+          revisionNumber: dataset.currentRevision.revisionNumber,
+          publicationStatus: dataset.currentRevision.publicationStatus,
+          sourceProvider: dataset.currentRevision.sourceProvider,
+          revisionId: dataset.currentRevision.revisionId,
+        });
+      }
+      return true;
+    });
+  };
+
   const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
@@ -1573,11 +1597,6 @@ export default function App({
     }
   }, [scrollRevision]);
 
-  const pair = useMemo(
-    () =>
-      `${selectedReference(leftPane)}:${leftPane.requestedVerseNumber ?? "-"} ↔ ${selectedReference(rightPane)}:${rightPane.requestedVerseNumber ?? "-"}`,
-    [leftPane, rightPane],
-  );
   const basePane = baseSide === "left" ? leftPane : rightPane;
   const targetPane = baseSide === "left" ? rightPane : leftPane;
   const paneMemberIds = useMemo(() => {
@@ -2514,17 +2533,6 @@ export default function App({
           </div>
         </header>
         <p role="status">Loading comparison History…</p>
-        <aside className="theme-chain-sidebar">
-          {themeChainReader && (
-            <ReviewedThemeChainSidebar
-              reader={themeChainReader}
-              overview={themeChainOverview}
-              selectedSequenceNo={themeSelectedSequenceNo}
-              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
-              onOpenWorkspace={() => setThemeChainOpen(true)}
-            />
-          )}
-        </aside>
       </main>
     );
   }
@@ -2545,17 +2553,6 @@ export default function App({
         <button type="button" onClick={() => void loadHistory()}>
           Retry History loading
         </button>
-        <aside className="theme-chain-sidebar">
-          {themeChainReader && (
-            <ReviewedThemeChainSidebar
-              reader={themeChainReader}
-              overview={themeChainOverview}
-              selectedSequenceNo={themeSelectedSequenceNo}
-              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
-              onOpenWorkspace={() => setThemeChainOpen(true)}
-            />
-          )}
-        </aside>
       </main>
     );
   }
@@ -2570,17 +2567,6 @@ export default function App({
           </div>
         </header>
         <p role="status">Restoring comparison History…</p>
-        <aside className="theme-chain-sidebar">
-          {themeChainReader && (
-            <ReviewedThemeChainSidebar
-              reader={themeChainReader}
-              overview={themeChainOverview}
-              selectedSequenceNo={themeSelectedSequenceNo}
-              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
-              onOpenWorkspace={() => setThemeChainOpen(true)}
-            />
-          )}
-        </aside>
       </main>
     );
   }
@@ -2600,17 +2586,6 @@ export default function App({
           {startup === "no-compatible-work" &&
             "No compatible 66-book / 1189-chapter Work is available."}
         </p>
-        <aside className="theme-chain-sidebar">
-          {themeChainReader && (
-            <ReviewedThemeChainSidebar
-              reader={themeChainReader}
-              overview={themeChainOverview}
-              selectedSequenceNo={themeSelectedSequenceNo}
-              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
-              onOpenWorkspace={() => setThemeChainOpen(true)}
-            />
-          )}
-        </aside>
       </main>
     );
   }
@@ -2621,6 +2596,22 @@ export default function App({
         <div className="comparison-title">
           <small>RESEARCH WORKSPACE</small>
           <h1>经文双栏比较</h1>
+          <section
+            className="comparison-summary"
+            aria-label="当前比较"
+          >
+            <span>
+              <strong>Left</strong>
+              {leftPane.workCode ?? "—"} · {selectedReference(leftPane)}
+            </span>
+            <span>
+              <strong>Right</strong>
+              {rightPane.workCode ?? "—"} · {selectedReference(rightPane)}
+            </span>
+            <span className="comparison-base">
+              Base: {baseSide === "left" ? "Left" : "Right"}
+            </span>
+          </section>
           {themeChainOpen && themeChainStatus && (
             <div
               className="theme-chain-status-line"
@@ -2668,22 +2659,16 @@ export default function App({
                 setAnalysisEnabled(event.target.checked);
                 if (event.target.checked) setStructureEnabled(true);
               }} />Fingerprint analysis</label>
-            {themeChainReader && (
-              <button
-                type="button"
-                aria-expanded={themeChainOpen}
-                aria-controls="theme-chain-workspace"
-                aria-pressed={themeChainOpen}
-                onClick={() => {
-                  setThemeChainOpen((current) => {
-                    if (current) setThemeChainStatus(null);
-                    return !current;
-                  });
-                }}
-              >
-                Theme Chain
-              </button>
-            )}
+            <button
+              type="button"
+              className={themeChainOpen ? "toolbar-toggle active" : "toolbar-toggle"}
+              aria-expanded={themeChainOpen}
+              aria-controls="theme-chain-sidebar"
+              aria-pressed={themeChainOpen}
+              onClick={toggleThemeChain}
+            >
+              Theme Chain
+            </button>
           </fieldset>
           <fieldset className="toolbar-group toolbar-navigation">
             <legend>经文导航与布局</legend>
@@ -2763,6 +2748,20 @@ export default function App({
               });
             }}
           />
+        )}
+        {themeChainOpen && !themeChainReader && (
+          <aside
+            id="theme-chain-sidebar"
+            className="theme-chain-sidebar"
+            aria-label="Theme Chain"
+          >
+            <div className="theme-chain-sidebar-content">
+              <h3>Theme Chain</h3>
+              <p className="theme-chain-sidebar-error" role="status">
+                Theme Chain is unavailable.
+              </p>
+            </div>
+          </aside>
         )}
         <Passage
           pane={leftPane}
@@ -2852,17 +2851,8 @@ export default function App({
           onCrossPaneClose={closeCrossPaneSession}
           onCrossPaneDisconnect={closeCrossPaneSession}
         />
-        {!themeChainOpen && <aside className="theme-chain-sidebar">
+        {!themeChainOpen && <aside className="candidate-sidebar" aria-label="Comparison summary and candidates">
           <div className="theme-chain-sidebar-scroll">
-          {themeChainReader && (
-            <ReviewedThemeChainSidebar
-              reader={themeChainReader}
-              overview={themeChainOverview}
-              selectedSequenceNo={themeSelectedSequenceNo}
-              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
-              onOpenWorkspace={() => setThemeChainOpen(true)}
-            />
-          )}
           {import.meta.env.DEV && fingerprintOverlayPreview && (
             <div className="fp-preview">
               <h3>Development structure preview</h3>
@@ -2888,11 +2878,6 @@ export default function App({
               ))}
             </div>
           )}
-          <h3>
-            <Link2 size={15} />
-            当前比较
-          </h3>
-          <p>{pair}</p>
           <section
             className="candidate-panel"
             aria-labelledby="candidate-heading"

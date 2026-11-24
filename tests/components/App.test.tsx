@@ -384,6 +384,34 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
 
 afterEach(() => cleanup());
 
+describe("Theme Chain toggle and comparison summary", () => {
+  it("starts closed and closes the unavailable Theme Chain without affecting pane presentation controls", async () => {
+    renderApp();
+    await waitForInitialVerses();
+
+    const toggle = screen.getByRole("button", { name: "Theme Chain" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("region", { name: "Theme Chain" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Reviewed Theme Chain workspace" })).not.toBeInTheDocument();
+
+    const summary = screen.getByRole("region", { name: "当前比较" });
+    expect(summary.textContent).toContain("Left");
+    expect(summary.textContent).toContain("ONE · Work One John 1");
+    expect(summary.textContent).toContain("Right");
+    expect(within(summary).getByText("Base: Left")).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Theme Chain is unavailable.");
+    expect(screen.getByLabelText("Structure")).toBeChecked();
+    expect(screen.getByLabelText("Fingerprint analysis")).not.toBeChecked();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Theme Chain is unavailable.")).not.toBeInTheDocument();
+  });
+});
+
 describe("Bible library management integration", () => {
   beforeEach(() => {
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
