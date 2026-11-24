@@ -547,6 +547,9 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       { getForPassage: async (query) => structuredAppModel(query) });
     await waitForInitialVerses();
     const toolbar = document.querySelector(".comparison-toolbar")!;
+    expect(screen.getByRole("group", { name: "版本" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "显示" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "经文导航与布局" })).toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
     expect(within(toolbar as HTMLElement).getAllByRole("combobox")).toHaveLength(2);
     expect(within(screen.getByLabelText("left chapter locator")).queryByRole("combobox", { name: "left Work" }))

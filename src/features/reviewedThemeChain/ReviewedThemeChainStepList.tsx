@@ -22,11 +22,15 @@ export function ReviewedThemeChainStepList({
   leftMemberId,
   rightMemberId,
   members,
+  selectedStepId,
+  onStepSelect,
 }: {
   readonly steps: readonly ReviewedThemeStep[];
   readonly leftMemberId: string;
   readonly rightMemberId: string;
   readonly members: readonly ReviewedThemeMember[];
+  readonly selectedStepId?: string | null;
+  readonly onStepSelect?: (stepId: string, memberAnchors: Record<string, readonly import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeAnchor[]>) => void;
 }) {
   const ordered = [...steps].sort((a, b) => a.displayOrder - b.displayOrder);
   const memberById = new Map(members.map((member) => [member.memberId, member]));
@@ -39,12 +43,31 @@ export function ReviewedThemeChainStepList({
           const left = stepContentFor(step, leftMemberId);
           const right = stepContentFor(step, rightMemberId);
           return (
-            <li key={step.themeStepId} className={`theme-chain-step row-${step.rowType}`}>
+            <li
+              key={step.themeStepId}
+              className={[
+                "theme-chain-step",
+                `row-${step.rowType}`,
+                selectedStepId === step.themeStepId ? "selected" : "",
+              ].filter(Boolean).join(" ")}
+            >
               <div className="theme-chain-step-heading">
                 <strong>{step.sourceRowType}</strong>
                 {step.stepNo !== null && <span>步骤 {step.stepNo}</span>}
                 <span>{step.rowType}</span>
               </div>
+              <button
+                type="button"
+                className="theme-chain-step-select"
+                aria-pressed={selectedStepId === step.themeStepId}
+                aria-label={`选择步骤 ${step.stepNo ?? step.displayOrder}`}
+                onClick={() => onStepSelect?.(step.themeStepId, {
+                  [leftMemberId]: stepContentFor(step, leftMemberId)?.anchors ?? [],
+                  [rightMemberId]: stepContentFor(step, rightMemberId)?.anchors ?? [],
+                })}
+              >
+                聚焦此步骤
+              </button>
               {step.focus && <p><strong>焦点：</strong>{step.focus}</p>}
               {step.correspondence && <p><strong>对应：</strong>{step.correspondence}</p>}
               {step.strengthLabel && <p><strong>强度：</strong>{step.strengthLabel}</p>}

@@ -56,6 +56,10 @@ import {
 } from "./components/EvidenceWorkbench.js";
 import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type {
+  ReviewedThemeAnchor,
+  ReviewedThemeChainOverview,
+} from "./core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import {
   captureHistoryEntryDraft,
   candidateAfterBaseSideChange,
@@ -179,6 +183,8 @@ function Passage({
   pane,
   side,
   isBase,
+  themeStepAnchors,
+  selectedThemeStepId,
   presentationControls,
   onAbsoluteChange,
   onBookChange,
@@ -215,10 +221,32 @@ function Passage({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly fingerprintRequestIdentity: string;
   readonly replaying: boolean;
+  readonly themeStepAnchors: readonly ReviewedThemeAnchor[];
+  readonly selectedThemeStepId: string | null;
 }) {
   const book = selectedBook(pane);
   const [hoveredStepId, setHoveredStepId] = useState<string | null>(null);
   const [focusedStepId, setFocusedStepId] = useState<string | null>(null);
+  const passageScrollElement = useRef<HTMLDivElement | null>(null);
+  const combinedScrollRef = (element: HTMLDivElement | null) => {
+    passageScrollElement.current = element;
+    scrollRef(element);
+  };
+  useEffect(() => {
+    if (selectedThemeStepId === null || themeStepAnchors.length === 0) return;
+    const verseNumber = themeStepAnchors
+      .find((anchor) =>
+        anchor.bookCode === pane.location.book.osisId &&
+        anchor.startChapter === pane.location.chapterNumber &&
+        anchor.endChapter === pane.location.chapterNumber &&
+        anchor.startVerse !== null)
+      ?.startVerse;
+    if (verseNumber === null || verseNumber === undefined) return;
+    const verse = passageScrollElement.current?.querySelector<HTMLElement>(
+      `[data-verse-number="${verseNumber}"]`,
+    );
+    if (verse) verse.scrollIntoView({ block: "nearest" });
+  }, [selectedThemeStepId, themeStepAnchors, pane.location.chapterNumber, side]);
 
   return (
     <section className={isBase ? "pane base-pane" : "pane target-pane"}>
@@ -300,7 +328,7 @@ function Passage({
       >
       {(structure) => (
       <div
-        ref={scrollRef}
+        ref={combinedScrollRef}
         className="verses"
         aria-label={`${side} Scripture passage`}
       >
@@ -331,6 +359,14 @@ function Passage({
               pane.chapter && (
               <>
                 {pane.verses.map((verse) => {
+                  const themeAnchor = themeStepAnchors.find((anchor) =>
+                    anchor.bookCode === pane.location.book.osisId &&
+                    anchor.startChapter === pane.location.chapterNumber &&
+                    anchor.endChapter === pane.location.chapterNumber &&
+                    anchor.startVerse !== null &&
+                    verse.verseNumber >= anchor.startVerse &&
+                    verse.verseNumber <= (anchor.endVerse ?? anchor.startVerse),
+                  );
                   const decoration = decorateOverlayVerse(
                     overlayPassage, verse, structure.structureVisible ? "OFF" : overlayMode,
                     hoveredStepId ?? focusedStepId ?? selectedOverlayStepId,
@@ -370,6 +406,7 @@ function Passage({
                       "verse",
                       pane.selectedVerseNumber === verse.verseNumber ? "active" : "",
                       decoration ? `fp-overlay fp-${overlayMode.toLowerCase()} fp-token-${decoration.step.visualToken}` : "",
+                      themeAnchor ? "theme-step-verse theme-step-verse-active" : "",
                       decoration?.isStart ? "fp-start" : "",
                       decoration?.isEnd ? "fp-end" : "",
                       decoration?.isActive ? "fp-emphasis" : "",
@@ -442,7 +479,19 @@ export default function App({
   const [structureEnabled, setStructureEnabled] = useState(true);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
   const [themeChainOpen, setThemeChainOpen] = useState(false);
-  const themeChainEntryRef = useRef<HTMLButtonElement>(null);
+  const [themeChainOverview, setThemeChainOverview] =
+    useState<ReviewedThemeChainOverview | null>(null);
+  const [themeSelectedSequenceNo, setThemeSelectedSequenceNo] = useState(1);
+  const [themeSelectedStepId, setThemeSelectedStepId] = useState<string | null>(null);
+  const [themeStepMemberAnchors, setThemeStepMemberAnchors] =
+    useState<Record<string, readonly ReviewedThemeAnchor[]>>({});
+  const [themeChainStatus, setThemeChainStatus] = useState<{
+    readonly datasetCode: string;
+    readonly revisionNumber: number;
+    readonly publicationStatus: "PUBLISHED";
+    readonly sourceProvider: string;
+    readonly revisionId: string;
+  } | null>(null);
   const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
@@ -1075,6 +1124,18 @@ export default function App({
   );
   const basePane = baseSide === "left" ? leftPane : rightPane;
   const targetPane = baseSide === "left" ? rightPane : leftPane;
+  const paneMemberIds = useMemo(() => {
+    if (!themeChainOverview) return { left: null, right: null };
+    const memberForPane = (pane: PaneState) =>
+      themeChainOverview.members.find((member) =>
+        (pane.workCode !== null && member.workCode === pane.workCode) ||
+        member.bookCode === pane.location.book.osisId,
+      )?.memberId ?? null;
+    return {
+      left: memberForPane(leftPane),
+      right: memberForPane(rightPane),
+    };
+  }, [themeChainOverview, leftPane.workCode, rightPane.workCode]);
   const baseAbsoluteChapterNumber =
     basePane.validationError === null
       ? basePane.location.absoluteChapterNumber
@@ -1800,14 +1861,27 @@ export default function App({
   }
 
   return (
-    <main>
+    <main className="app-shell comparison-app">
       <header className="comparison-header">
-        <div>
+        <div className="comparison-title">
           <small>RESEARCH WORKSPACE</small>
           <h1>经文双栏比较</h1>
+          {themeChainOpen && themeChainStatus && (
+            <div
+              className="theme-chain-status-line"
+              aria-label="Theme Chain status"
+              title={`Revision ID: ${themeChainStatus.revisionId}`}
+            >
+              <span>{themeChainStatus.datasetCode}</span>
+              <span>Revision {themeChainStatus.revisionNumber}</span>
+              <span className="theme-chain-published-badge">{themeChainStatus.publicationStatus}</span>
+              <span>Provider: {themeChainStatus.sourceProvider}</span>
+            </div>
+          )}
         </div>
         <div className="comparison-toolbar" aria-label="Comparison controls">
-          <div className="toolbar-group toolbar-versions" role="group" aria-label="Scripture versions">
+          <fieldset className="toolbar-group toolbar-versions">
+            <legend>版本</legend>
             {(["left", "right"] as const).map((side) => (
               <label key={side}>
                 {side === "left" ? "Left version" : "Right version"}
@@ -1826,8 +1900,9 @@ export default function App({
               rightWorkCode={rightPane.workCode}
               onMutation={refreshAfterLibraryMutation}
             />}
-          </div>
-          <div className="toolbar-group toolbar-presentation" role="group" aria-label="Reading presentation">
+          </fieldset>
+          <fieldset className="toolbar-group toolbar-presentation">
+            <legend>显示</legend>
             <label><input type="checkbox" checked={structureEnabled}
               onChange={(event) => {
                 setStructureEnabled(event.target.checked);
@@ -1840,19 +1915,24 @@ export default function App({
               }} />Fingerprint analysis</label>
             {themeChainReader && (
               <button
-                ref={themeChainEntryRef}
                 type="button"
-                aria-haspopup="dialog"
                 aria-expanded={themeChainOpen}
-                onClick={() => setThemeChainOpen(true)}
+                aria-controls="theme-chain-workspace"
+                aria-pressed={themeChainOpen}
+                onClick={() => {
+                  setThemeChainOpen((current) => {
+                    if (current) setThemeChainStatus(null);
+                    return !current;
+                  });
+                }}
               >
                 Theme Chain
               </button>
             )}
-          </div>
-          <nav className="toolbar-group toolbar-navigation">
-            <fieldset className="base-side">
-              <legend>Base</legend>
+          </fieldset>
+          <fieldset className="toolbar-group toolbar-navigation">
+            <legend>经文导航与布局</legend>
+            <div className="base-side" role="group" aria-label="Physical comparison base">
               {(["left", "right"] as const).map((side) => (
                 <button key={side} type="button"
                   aria-label={`${side} comparison base`}
@@ -1861,7 +1941,7 @@ export default function App({
                   {side === "left" ? "Left" : "Right"}
                 </button>
               ))}
-            </fieldset>
+            </div>
           <ComparisonHistoryControls
             timeline={historyTimeline}
             labels={historyTimeline.entries.map((entry) =>
@@ -1877,7 +1957,7 @@ export default function App({
             <ArrowLeftRight size={16} />
             交换
           </button>
-          </nav>
+          </fieldset>
         </div>
       </header>
       {historyError && (
@@ -1899,19 +1979,44 @@ export default function App({
           </button>
         </p>
       )}
-      {themeChainOpen && themeChainReader && (
-        <ReviewedThemeChainPanel
-          reader={themeChainReader}
-          onClose={() => {
-            setThemeChainOpen(false);
-            requestAnimationFrame(() => themeChainEntryRef.current?.focus({ preventScroll: true }));
-          }}
-        />
-      )}
-      <div className="layout">
+      <div className={themeChainOpen ? "layout theme-chain-layout" : "layout"}>
+        {themeChainOpen && themeChainReader && (
+          <ReviewedThemeChainPanel
+            reader={themeChainReader}
+            paneMemberIds={paneMemberIds}
+            selectedSequenceNo={themeSelectedSequenceNo}
+            onSelectedSequenceNoChange={(sequenceNo) => {
+              setThemeSelectedSequenceNo(sequenceNo);
+              setThemeSelectedStepId(null);
+              setThemeStepMemberAnchors({});
+            }}
+            selectedStepId={themeSelectedStepId}
+            onStepSelect={(stepId, memberAnchors) => {
+              setThemeSelectedStepId(stepId);
+              setThemeStepMemberAnchors(memberAnchors);
+            }}
+            onDatasetLoaded={(overview: ReviewedThemeChainOverview) => {
+              setThemeChainOverview(overview);
+              const { dataset } = overview;
+              setThemeChainStatus({
+                datasetCode: dataset.datasetCode,
+                revisionNumber: dataset.currentRevision.revisionNumber,
+                publicationStatus: dataset.currentRevision.publicationStatus,
+                sourceProvider: dataset.currentRevision.sourceProvider,
+                revisionId: dataset.currentRevision.revisionId,
+              });
+            }}
+          />
+        )}
         <Passage
           pane={leftPane}
           side="left"
+          themeStepAnchors={
+            paneMemberIds.left
+              ? themeStepMemberAnchors[paneMemberIds.left] ?? []
+              : []
+          }
+          selectedThemeStepId={themeSelectedStepId}
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.left, resolutionVersions.current.left, replaying])}
           replaying={replaying}
@@ -1937,6 +2042,12 @@ export default function App({
         <Passage
           pane={rightPane}
           side="right"
+          themeStepAnchors={
+            paneMemberIds.right
+              ? themeStepMemberAnchors[paneMemberIds.right] ?? []
+              : []
+          }
+          selectedThemeStepId={themeSelectedStepId}
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.right, resolutionVersions.current.right, replaying])}
           replaying={replaying}
@@ -1959,7 +2070,7 @@ export default function App({
             rightScrollRef.current = element;
           }}
         />
-        <aside>
+        {!themeChainOpen && <aside>
           {import.meta.env.DEV && fingerprintOverlayPreview && (
             <div className="fp-preview">
               <h3>Development structure preview</h3>
@@ -2078,7 +2189,7 @@ export default function App({
             )}
           </section>
           {researchPanel}
-        </aside>
+        </aside>}
       </div>
     </main>
   );

@@ -33,11 +33,13 @@ export function ReviewedThemeChainOverview({
             type="button"
             className={selectedSequenceNo === chapter.sequenceNo ? "theme-chain-chapter selected" : "theme-chain-chapter"}
             aria-current={selectedSequenceNo === chapter.sequenceNo ? "true" : undefined}
+            aria-label={`第 ${chapter.sequenceNo} 章：${chapter.themeName}；摘要：${chapter.themeShortLabel}${selectedSequenceNo === chapter.sequenceNo ? "；当前选中" : ""}`}
+            title={`${chapter.themeName} - ${chapter.themeShortLabel}`}
             onClick={() => onSelect(chapter.sequenceNo)}
           >
             <span className="theme-chain-sequence">{chapter.sequenceNo}</span>
-            <strong>{chapter.themeShortLabel}</strong>
-            <span>{chapter.themeName}</span>
+            <strong className="theme-chain-card-title">{chapter.themeName}</strong>
+            <span className="theme-chain-card-summary">{chapter.themeShortLabel}</span>
             <span className={`theme-chain-status status-${chapter.researchStatus}`}>
               {statusLabel(chapter.researchStatus)}
             </span>

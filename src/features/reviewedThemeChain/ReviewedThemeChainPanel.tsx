@@ -9,7 +9,6 @@ import { ReviewedThemeChainOverview as ReviewedThemeChainOverviewView } from "./
 import { ReviewedThemeChainStatusFilter } from "./ReviewedThemeChainStatusFilter.js";
 import {
   defaultMemberProjection,
-  swapMemberProjection,
   type ReviewedThemeStatusFilter,
 } from "./reviewedThemeChainPresentation.js";
 
@@ -22,25 +21,41 @@ type LoadState =
 
 export function ReviewedThemeChainPanel({
   reader,
-  onClose,
+  onDatasetLoaded,
+  paneMemberIds,
+  selectedSequenceNo: controlledSequenceNo,
+  onSelectedSequenceNoChange,
+  selectedStepId,
+  onStepSelect,
 }: {
   readonly reader: ReviewedThemeChainReader;
-  readonly onClose: () => void;
+  readonly onDatasetLoaded?: (overview: ReviewedThemeChainOverview) => void;
+  readonly paneMemberIds?: {
+    readonly left: string | null;
+    readonly right: string | null;
+  };
+  readonly selectedSequenceNo?: number;
+  readonly onSelectedSequenceNoChange?: (sequenceNo: number) => void;
+  readonly selectedStepId?: string | null;
+  readonly onStepSelect?: (
+    stepId: string,
+    memberAnchors: Record<string, readonly import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeAnchor[]>,
+  ) => void;
 }) {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const [load, setLoad] = useState<LoadState>({ status: "idle" });
   const [attempt, setAttempt] = useState(0);
-  const [selectedSequenceNo, setSelectedSequenceNo] = useState(1);
+  const [localSelectedSequenceNo, setLocalSelectedSequenceNo] = useState(1);
+  const selectedSequenceNo = controlledSequenceNo ?? localSelectedSequenceNo;
+  const setSelectedSequenceNo = (sequenceNo: number) => {
+    if (controlledSequenceNo === undefined) setLocalSelectedSequenceNo(sequenceNo);
+    onSelectedSequenceNoChange?.(sequenceNo);
+  };
   const [detail, setDetail] = useState<ReviewedChapterThemeDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ReviewedThemeStatusFilter>("ALL");
-  const [projection, setProjection] = useState<readonly [string, string] | null>(null);
-
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
-  }, []);
+  const onDatasetLoadedRef = useRef(onDatasetLoaded);
+  onDatasetLoadedRef.current = onDatasetLoaded;
 
   useEffect(() => {
     let disposed = false;
@@ -64,8 +79,8 @@ export function ReviewedThemeChainPanel({
           setLoad({ status: "empty" });
           return;
         }
-        setProjection(defaultMemberProjection(overview.members));
         setLoad({ status: "loaded", overview });
+        onDatasetLoadedRef.current?.(overview);
       })
       .catch((error: unknown) => {
         if (!disposed) {
@@ -106,43 +121,32 @@ export function ReviewedThemeChainPanel({
     return () => { disposed = true; };
   }, [load, reader, selectedSequenceNo]);
 
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose]);
-
-  const datasetTitle = load.status === "loaded" ? load.overview.dataset.title : "";
-  const revision = load.status === "loaded" ? load.overview.dataset.currentRevision : null;
   const members = load.status === "loaded" ? load.overview.members : [];
+  const projection =
+    load.status === "loaded"
+      ? (() => {
+          const leftMemberId =
+            paneMemberIds?.left ??
+            paneMemberIds?.right ??
+            defaultMemberProjection(members)?.[0] ??
+            null;
+          const rightMemberId =
+            paneMemberIds?.right ??
+            paneMemberIds?.left ??
+            defaultMemberProjection(members)?.[1] ??
+            null;
+          return leftMemberId && rightMemberId
+            ? ([leftMemberId, rightMemberId] as const)
+            : null;
+        })()
+      : null;
 
   return (
     <section
-      ref={panelRef}
       className="theme-chain-panel"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="theme-chain-heading"
+      aria-label="Reviewed Theme Chain workspace"
+      id="theme-chain-workspace"
     >
-      <header className="theme-chain-header">
-        <div>
-          <small>只读公开预览</small>
-          <h2 id="theme-chain-heading">{datasetTitle || "Theme Chain"}</h2>
-          {revision && (<>
-            <p className="theme-chain-revision">
-              Revision {revision.revisionNumber} · PUBLISHED
-              {" · " + revision.revisionId}
-            </p>
-            <p className="theme-chain-revision">资料提供：{revision.sourceProvider}</p>
-          </>)}
-        </div>
-        <button ref={closeRef} type="button" aria-label="关闭 Theme Chain" onClick={onClose}>
-          关闭
-        </button>
-      </header>
-
       {load.status === "loading" && (
         <p className="theme-chain-status-message" role="status">正在加载主题链数据…</p>
       )}
@@ -197,9 +201,8 @@ export function ReviewedThemeChainPanel({
                   members={members}
                   leftMemberId={projection[0]}
                   rightMemberId={projection[1]}
-                  onSwap={() => setProjection((current) =>
-                    current ? swapMemberProjection(current) : current,
-                  )}
+                  selectedStepId={selectedStepId}
+                  onStepSelect={onStepSelect}
                 />
               )}
             </section>

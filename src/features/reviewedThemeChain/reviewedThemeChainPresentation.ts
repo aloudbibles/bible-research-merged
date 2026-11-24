@@ -28,11 +28,6 @@ export function defaultMemberProjection(
   return [ordered[0].memberId, ordered[1].memberId];
 }
 
-export function swapMemberProjection(
-  projection: readonly [string, string],
-): readonly [string, string] {
-  return [projection[1], projection[0]];
-}
 
 export function memberContentFor(
   chapter: ReviewedChapterThemeDetail | ReviewedChapterThemeSummary,

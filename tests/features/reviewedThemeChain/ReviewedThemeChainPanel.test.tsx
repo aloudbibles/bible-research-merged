@@ -134,13 +134,12 @@ afterEach(cleanup);
 
 describe("ReviewedThemeChainPanel", () => {
   it("loads on open, renders 16 chapters, and supports status filters", async () => {
-    const onClose = vi.fn();
-    render(<ReviewedThemeChainPanel reader={createReader()} onClose={onClose} />);
+    render(<ReviewedThemeChainPanel reader={createReader()} />);
 
     const cards = await screen.findAllByRole("button", { name: /短题/ });
     expect(cards).toHaveLength(16);
-    expect(screen.getAllByText(/Revision 3 · PUBLISHED · revision:mark-2kings-1-16:3/)).toHaveLength(1);
-    expect(screen.getAllByText("资料提供：AloudBibles")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /关闭 Theme Chain/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Reviewed Theme Chain workspace" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /短题/ }).map((card) =>
       card.querySelector(".theme-chain-sequence")?.textContent,
     )).toEqual(Array.from({ length: 16 }, (_, index) => String(index + 1)));
@@ -151,48 +150,53 @@ describe("ReviewedThemeChainPanel", () => {
     expect(screen.getAllByRole("button", { name: /短题/ })).toHaveLength(16);
   });
 
-  it("shows chapter details, transitions, and performs presentation-only Swap", async () => {
+  it("shows only selected chapter details and never exposes an internal swap", async () => {
     const reader = createReader();
-    const onClose = vi.fn();
-    render(<ReviewedThemeChainPanel reader={reader} onClose={onClose} />);
+    render(<ReviewedThemeChainPanel reader={reader} />);
 
-    await screen.findByRole("heading", { name: "主题 1" });
+    await screen.findByRole("heading", { name: "本章摘要" });
     fireEvent.click(screen.getByRole("button", { name: /短题 8/ }));
-    expect(await screen.findByRole("heading", { name: "主题 8" })).toBeInTheDocument();
+    expect(await screen.findByText("马可摘要8")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "主题 8" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "第 8 章" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "本章摘要" })).toBeInTheDocument();
     expect(screen.getByText("紧凑问题八")).toBeInTheDocument();
-    expect(screen.getByText("马可摘要8")).toBeInTheDocument();
     expect(screen.getByText("列王摘要8")).toBeInTheDocument();
-    expect(screen.getByText(/第八章边界反证/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "交换主题链两侧" }));
-    expect(screen.getByText("列王摘要8")).toBeInTheDocument();
-    expect(screen.getByText("马可摘要8")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /第 8 章：主题 8；摘要：短题 8；当前选中/ })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("查看章节转换说明").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("查看研究备注（1）").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText("查看详细研究步骤（2）").closest("details")).not.toHaveAttribute("open");
+    expect(screen.queryByRole("button", { name: /交换主题链两侧|交换两侧/ })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("查看详细研究步骤（2）"));
     expect(screen.getAllByText("叙事范围").length).toBeGreaterThan(0);
     expect(screen.getByText("2 Kings 1:1; 2:3")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("查看研究备注（1）"));
     expect(screen.getByText("第8章备注")).toBeInTheDocument();
     expect(screen.getByText("第8章研究限制说明")).toBeInTheDocument();
   });
 
-  it("supports chapters 1 and 16 boundaries and Escape close", async () => {
-    const onClose = vi.fn();
-    render(<ReviewedThemeChainPanel reader={createReader()} onClose={onClose} />);
+  it("supports chapters 1 and 16 boundaries without closing on Escape", async () => {
+    render(<ReviewedThemeChainPanel reader={createReader()} />);
 
-    await screen.findByRole("heading", { name: "主题 1" });
-    expect(screen.getByText("第1章无 incoming transition。")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "本章摘要" });
+    fireEvent.click(screen.getByText("查看章节转换说明"));
+    expect(await screen.findByText("第1章无 incoming transition。")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /短题 16/ }));
-    expect(await screen.findByRole("heading", { name: "主题 16" })).toBeInTheDocument();
+    expect(await screen.findByText("马可摘要16")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "主题 16" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("查看章节转换说明"));
     expect(screen.getByText("第16章无 outgoing transition。")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("region", { name: "Reviewed Theme Chain workspace" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /关闭 Theme Chain/i })).not.toBeInTheDocument();
   });
 
   it("distinguishes load error and exposes retry", async () => {
     const reader = createReader({ fail: true });
-    render(<ReviewedThemeChainPanel reader={reader} onClose={vi.fn()} />);
+    render(<ReviewedThemeChainPanel reader={reader} />);
     expect(await screen.findByText("主题链数据无法加载。")).toBeInTheDocument();
     expect(screen.queryByText("没有主题链数据。")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "重试" })).toBeInTheDocument();
