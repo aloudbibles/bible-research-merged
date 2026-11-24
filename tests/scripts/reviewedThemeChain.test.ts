@@ -6,11 +6,12 @@ import initSqlJs from "sql.js";
 import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import { parseReviewedThemeReference } from "../../scripts/reviewed-theme-chain/reviewedThemeChainReferences.js";
-import { classifyReferenceKind, normalizeChapterStatus, normalizeStepRowType, normalizeStrengthLabel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
-import { APPLICATION_ID, SCHEMA_VERSION, appendReviewedThemeChainRevision, createReviewedThemeChainDatabase, importReviewedThemeChainWorkbook, publishCheckedAssetPair } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
+import { classifyReferenceKind, normalizeChapterStatus, normalizeStepRowType, normalizeStrengthLabel, normalizeSourceProvider } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
+import { APPLICATION_ID, SCHEMA_VERSION, appendReviewedThemeChainRevision, createReviewedThemeChainDatabase, importReviewedThemeChainWorkbook, publishCheckedAssetPair, parseArguments, migrateReviewedThemeChainDatabase, reviewedThemeRevisionResearchRows } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
 import { parseReviewedThemeChainWorkbook, readReviewedThemeChainTableMetadata } from "../../scripts/reviewed-theme-chain/reviewedThemeChainWorkbookParser.js";
 import { createHash } from "node:crypto";
 import { hashReviewedThemeContent, serializeCanonicalReviewedThemeModel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
+import { summarizeReviewedThemeChainDiff } from "../../scripts/reviewed-theme-chain/reviewedThemeChainDiff.js";
 
 describe("reviewed theme chain Slice B", () => {
   const portableSourcePath = resolve("tests/fixtures/reviewed-theme-chain/冻结开发版 Excel.xlsx");
@@ -85,12 +86,13 @@ describe("reviewed theme chain Slice B", () => {
       revisions: readonly { revisionNumber: number; importerVersion: string }[];
       sqliteSha256: string;
     };
-    expect(manifest.schemaVersion).toBe(2);
-    expect(manifest.revisionCount).toBe(2);
-    expect(manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:2");
+    expect(manifest.schemaVersion).toBe(3);
+    expect(manifest.revisionCount).toBe(3);
+    expect(manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:3");
     expect(manifest.revisions.map((revision) => [revision.revisionNumber, revision.importerVersion])).toEqual([
       [1, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"],
       [2, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2"],
+      [3, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V3"],
     ]);
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(manifest.sqliteSha256);
     const database = new runtime.Database(bytes);
@@ -100,19 +102,28 @@ describe("reviewed theme chain Slice B", () => {
       expect(database.exec("PRAGMA integrity_check")[0]?.values[0]?.[0]).toBe("ok");
       expect(database.exec("PRAGMA foreign_key_check")).toEqual([]);
       expect(database.exec("SELECT count(*) FROM reviewed_theme_dataset")[0]?.values[0]?.[0]).toBe(1);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_revision")[0]?.values[0]?.[0]).toBe(2);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_member")[0]?.values[0]?.[0]).toBe(4);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_chapter")[0]?.values[0]?.[0]).toBe(32);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_step")[0]?.values[0]?.[0]).toBe(336);
-      expect(database.exec("SELECT count(*) FROM reviewed_theme_step_member")[0]?.values[0]?.[0]).toBe(672);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_revision")[0]?.values[0]?.[0]).toBe(3);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_member")[0]?.values[0]?.[0]).toBe(6);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_chapter")[0]?.values[0]?.[0]).toBe(48);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_step")[0]?.values[0]?.[0]).toBe(504);
+      expect(database.exec("SELECT count(*) FROM reviewed_theme_step_member")[0]?.values[0]?.[0]).toBe(1008);
       expect(database.exec("SELECT revision_number,parent_revision_id,supersedes_revision_id,publication_status FROM reviewed_theme_revision ORDER BY revision_number")[0]?.values).toEqual([
         [1, null, null, "SUPERSEDED"],
-        [2, "revision:mark-2kings-1-16:1", "revision:mark-2kings-1-16:1", "PUBLISHED"],
+        [2, "revision:mark-2kings-1-16:1", "revision:mark-2kings-1-16:1", "SUPERSEDED"],
+        [3, "revision:mark-2kings-1-16:2", "revision:mark-2kings-1-16:2", "PUBLISHED"],
       ]);
       expect(database.exec("SELECT revision_number,importer_version FROM reviewed_theme_revision ORDER BY revision_number")[0]?.values).toEqual([
         [1, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"],
         [2, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2"],
+        [3, "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V3"],
       ]);
+      expect(database.exec("SELECT revision_number,source_provider FROM reviewed_theme_revision ORDER BY revision_number")[0]?.values)
+        .toEqual([[1, "AloudBibles"], [2, "AloudBibles"], [3, "AloudBibles"]]);
+      expect(database.exec("SELECT revision_number,content_hash FROM reviewed_theme_revision WHERE revision_number<3 ORDER BY revision_number")[0]?.values)
+        .toEqual([
+          [1, "4c67f1798d95757285864b5c8717c732db031c7a882319354afbb07db40e0e71"],
+          [2, "771c4b303c7342ffbfee7f11409c4822e34278db7c485d21a63cfc1295e0f9b6"],
+        ]);
 
       const rev1Id = "revision:mark-2kings-1-16:1";
       const rev2Id = "revision:mark-2kings-1-16:2";
@@ -135,6 +146,13 @@ describe("reviewed theme chain Slice B", () => {
         [rev2Id],
       )[0]?.values;
       expect(rev2Steps).toEqual(rev1Steps);
+      const revisedThemes = database.exec("SELECT sequence_no,theme_name FROM reviewed_theme_chapter WHERE revision_id='revision:mark-2kings-1-16:3' AND sequence_no BETWEEN 7 AND 14 ORDER BY sequence_no")[0]?.values;
+      expect(revisedThemes).toEqual([
+        [7, "听辨"], [8, "定夺／顺服"], [9, "是，就说是／忠实输出"], [10, "获取还是领受"],
+        [11, "领受后的使用权"], [12, "领受后的处置权"], [13, "领受后的警醒"], [14, "价值的衡量"],
+      ]);
+      expect(database.exec("SELECT source_file_hash FROM reviewed_theme_revision WHERE revision_number=3")[0]?.values[0]?.[0])
+        .toBe("ea3c1f8bf8b73f3585aa7b420d1babbe0e2c231da2223be802feed44a7f9293f");
 
     } finally {
       database.close();
@@ -174,7 +192,7 @@ describe("reviewed theme chain Slice B", () => {
         currentRevisionId: string;
         revisions: readonly { revisionNumber: number; importerVersion: string }[];
       };
-      expect(rev1Manifest.schemaVersion).toBe(2);
+      expect(rev1Manifest.schemaVersion).toBe(3);
       expect(rev1Manifest.revisionCount).toBe(1);
       expect(rev1Manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:1");
       expect(rev1Manifest.revisions.map((revision) => [revision.revisionNumber, revision.importerVersion])).toEqual([
@@ -195,7 +213,7 @@ describe("reviewed theme chain Slice B", () => {
         revisions: readonly { revisionNumber: number; importerVersion: string }[];
         sqliteSha256: string;
       };
-      expect(rev2Manifest.schemaVersion).toBe(2);
+      expect(rev2Manifest.schemaVersion).toBe(3);
       expect(rev2Manifest.revisionCount).toBe(2);
       expect(rev2Manifest.currentRevisionId).toBe("revision:mark-2kings-1-16:2");
       expect(rev2Manifest.revisions.map((revision) => [revision.revisionNumber, revision.importerVersion])).toEqual([
@@ -225,9 +243,9 @@ describe("reviewed theme chain Slice B", () => {
     const manifestTemp = join(temporaryDirectory, "asset.manifest.json.next");
     try {
       await writeFile(sqliteTarget, Buffer.from("previous-sqlite"));
-      await writeFile(manifestTarget, JSON.stringify({ schemaVersion: 2, sqliteSha256: createHash("sha256").update("previous-sqlite").digest("hex") }));
+      await writeFile(manifestTarget, JSON.stringify({ schemaVersion: 3, sqliteSha256: createHash("sha256").update("previous-sqlite").digest("hex") }));
       await writeFile(sqliteTemp, Buffer.from("new-sqlite"));
-      await writeFile(manifestTemp, JSON.stringify({ schemaVersion: 2, sqliteSha256: createHash("sha256").update("new-sqlite").digest("hex") }));
+      await writeFile(manifestTemp, JSON.stringify({ schemaVersion: 3, sqliteSha256: createHash("sha256").update("new-sqlite").digest("hex") }));
       await expect(publishCheckedAssetPair({
         sqliteTemp,
         manifestTemp,
@@ -276,7 +294,7 @@ describe("reviewed theme chain Slice B", () => {
     const sha256 = createHash("sha256").update(sourceBytes).digest("hex");
     const parsed = await parseReviewedThemeChainWorkbook(sourcePath, sha256, sourceBytes.length);
 
-    const reversedWorkbook = XLSX.read(sourceBytes, { type: "buffer", cellFormula: true, defval: null, cellStyles: true });
+    const reversedWorkbook = XLSX.read(sourceBytes, { type: "buffer", cellFormula: true, cellStyles: true });
     const swapColumns = (sheetName: string, leftColumn: number, rightColumn: number, leftNeighbor?: number, rightNeighbor?: number) => {
       const sheet = reversedWorkbook.Sheets[sheetName];
       const range = XLSX.utils.decode_range(sheet["!ref"] ?? "A1");
@@ -322,5 +340,89 @@ describe("reviewed theme chain Slice B", () => {
     }
     expect(serializeCanonicalReviewedThemeModel(parsed.model)).not.toContain("left");
     expect(serializeCanonicalReviewedThemeModel(parsed.model)).not.toContain("right");
+  });
+
+  it("normalizes CLI providers without inferring authorship, case, or internal spaces", () => {
+    const args = ["--input", "source.xlsx", "--output", "asset.sqlite", "--manifest", "manifest.json"];
+    expect(parseArguments(args).sourceProvider).toBe("AloudBibles");
+    for (const [input, expected] of [
+      ["AloudBibles", "AloudBibles"], ["  AloudBibles  ", "AloudBibles"],
+      ["资料 提供者", "资料 提供者"], ["aLoUd  Bibles", "aLoUd  Bibles"],
+      ["界".repeat(120), "界".repeat(120)],
+    ]) expect(parseArguments([...args, "--source-provider", input]).sourceProvider).toBe(expected);
+    for (const invalid of ["   ", "x".repeat(121)]) {
+      expect(() => normalizeSourceProvider(invalid)).toThrow("SOURCE_PROVIDER_INVALID");
+    }
+  });
+
+  it("migrates two legacy revisions without changing hashes or any child rows and is repeat-safe", async () => {
+    const bytes = await readFile(portableSourcePath);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    const runtime = await initSqlJs({ wasmBinary: (await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm"))).buffer });
+    const first = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 1)).model;
+    const second = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 2)).model;
+    const database = new runtime.Database(await appendReviewedThemeChainRevision(runtime, await createReviewedThemeChainDatabase(runtime, first), second));
+    try {
+      database.run("ALTER TABLE reviewed_theme_revision DROP COLUMN source_provider; PRAGMA user_version=1");
+      const legacy = Buffer.from(database.export());
+      const originalBytes = Buffer.from(legacy);
+      const originalHashes = database.exec("SELECT revision_id,content_hash,importer_version FROM reviewed_theme_revision ORDER BY 1");
+      const originalResearch = [1, 2].map((number) => reviewedThemeRevisionResearchRows(database, `revision:mark-2kings-1-16:${number}`));
+      const migratedBytes = migrateReviewedThemeChainDatabase(runtime, legacy);
+      expect(legacy).toEqual(originalBytes);
+      const migrated = new runtime.Database(migratedBytes);
+      try {
+        expect(migrated.exec("PRAGMA user_version")[0].values[0][0]).toBe(2);
+        expect(migrated.exec("SELECT source_provider FROM reviewed_theme_revision ORDER BY revision_number")[0].values).toEqual([["AloudBibles"], ["AloudBibles"]]);
+        expect(migrated.exec("SELECT revision_id,content_hash,importer_version FROM reviewed_theme_revision ORDER BY 1")).toEqual(originalHashes);
+        expect([1, 2].map((number) => reviewedThemeRevisionResearchRows(migrated, `revision:mark-2kings-1-16:${number}`))).toEqual(originalResearch);
+        expect(migrateReviewedThemeChainDatabase(runtime, migratedBytes)).toEqual(migratedBytes);
+      } finally { migrated.close(); }
+    } finally { database.close(); }
+  });
+
+  it("publishes revised workbook provenance as Revision 3 and proves exact NO_OP and provider conflicts", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "brm-theme-provider-"));
+    const output = join(directory, "asset.sqlite");
+    const manifest = join(directory, "asset.json");
+    const input = join(directory, "下载更新后的冻结开发版 Excel.xlsx");
+    try {
+      const options = { input: portableSourcePath, output, manifest, datasetCode: "MARK_2KINGS_01_16" };
+      await importReviewedThemeChainWorkbook({ ...options, revisionNumber: 1 });
+      await importReviewedThemeChainWorkbook({ ...options, revisionNumber: 2 });
+      const workbook = XLSX.read(await readFile(portableSourcePath), { type: "buffer" });
+      workbook.Sheets["01_主题总表"].B2.v = "Updated test theme";
+      await writeFile(input, XLSX.write(workbook, { bookType: "xlsx", type: "buffer" }));
+      const bytes = await readFile(input);
+      const hash = createHash("sha256").update(bytes).digest("hex");
+      const prepared = (await parseReviewedThemeChainWorkbook(input, hash, bytes.length, 3, "资料提供者")).model;
+      const runtime = await initSqlJs({ wasmBinary: (await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm"))).buffer });
+      const previous = new runtime.Database(await readFile(output));
+      try {
+        const diff = summarizeReviewedThemeChainDiff(previous, "revision:mark-2kings-1-16:2", prepared);
+        expect(diff.chapters[0].themeName.changed).toBe(true);
+        expect(diff.chapters.slice(1).every((chapter) => !chapter.themeName.changed)).toBe(true);
+        expect(diff.chapters.every((chapter) => chapter.stepAddedCount === 0 && chapter.stepDeletedCount === 0 &&
+          chapter.stepModifiedCount === 0 && chapter.referenceChangeCount === 0 &&
+          !chapter.memberSummaryChanged && !chapter.actionChainChanged)).toBe(true);
+      } finally { previous.close(); }
+      const changedProvider = (await parseReviewedThemeChainWorkbook(input, hash, bytes.length, 3, "Other Provider")).model;
+      expect(changedProvider.chapters).toEqual(prepared.chapters);
+      expect(changedProvider.revision.contentHash).not.toBe(prepared.revision.contentHash);
+      const result = await importReviewedThemeChainWorkbook({ ...options, input, revisionNumber: 3, sourceProvider: "  资料提供者  " });
+      expect(result.status).toBe("PUBLISHED");
+      const published = JSON.parse(await readFile(manifest, "utf8"));
+      expect(published).toMatchObject({
+        schemaVersion: 3, userVersion: 2, currentRevisionNumber: 3, revisionCount: 3,
+        sourceProvider: "资料提供者", importerVersion: "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V3",
+        parentRevisionId: "revision:mark-2kings-1-16:2", supersedesRevisionId: "revision:mark-2kings-1-16:2",
+      });
+      expect(published.revisions.map((entry: { sourceProvider: string }) => entry.sourceProvider)).toEqual(["AloudBibles", "AloudBibles", "资料提供者"]);
+      const before = [await readFile(output), await readFile(manifest)];
+      expect((await importReviewedThemeChainWorkbook({ ...options, input, revisionNumber: 3, sourceProvider: "资料提供者" })).status).toBe("NO_OP");
+      expect([await readFile(output), await readFile(manifest)]).toEqual(before);
+      await expect(importReviewedThemeChainWorkbook({ ...options, input, revisionNumber: 3, sourceProvider: "Other Provider" })).rejects.toThrow("PARITY_FAILED");
+      expect([await readFile(output), await readFile(manifest)]).toEqual(before);
+    } finally { await rm(directory, { recursive: true, force: true }); }
   });
 });

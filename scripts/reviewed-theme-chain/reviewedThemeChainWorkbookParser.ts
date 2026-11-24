@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
 import JSZip from "jszip";
 import * as XLSX from "xlsx";
 import {
@@ -20,14 +21,18 @@ import type {
   PreparedReviewedThemeTransition,
   ReviewedThemeNoteType,
 } from "./reviewedThemeChainPrepared.js";
+import { prepareReviewedThemeRevision } from "./reviewedThemeChainPrepared.js";
+import { DEFAULT_SOURCE_PROVIDER } from "./reviewedThemeChainValidation.js";
 import { fail, normalizeChapterStatus, normalizeStrengthLabel, normalizeStepRowType, validatePreparedModel } from "./reviewedThemeChainValidation.js";
 
 export const IMPORTER_VERSION_V1 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1";
 export const IMPORTER_VERSION_V2 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2";
+export const IMPORTER_VERSION_V3 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V3";
 
 export function importerVersionForRevision(revisionNumber: number): string {
   if (revisionNumber === 1) return IMPORTER_VERSION_V1;
   if (revisionNumber === 2) return IMPORTER_VERSION_V2;
+  if (revisionNumber === 3) return IMPORTER_VERSION_V3;
   throw new Error(`Unsupported reviewed Theme Chain revision: ${revisionNumber}`);
 }
 
@@ -42,6 +47,7 @@ export interface WorkbookInspection {
   readonly tableMetadataStatus: Record<string, "DECLARED_TABLE_FOUND" | "NO_DECLARED_TABLE" | "TABLE_METADATA_UNAVAILABLE">;
   readonly declaredTableMetadata: Record<string, readonly { readonly tableName: string; readonly ref: string }[]>;
   readonly businessRanges: Record<string, { readonly startRow: number; readonly endRow: number }>;
+  readonly businessRowCounts: Record<string, number>;
   readonly tableRangeMismatches: Array<{ readonly sheet: string; readonly declared: readonly string[]; readonly populated: string }>;
   readonly headers: Record<string, readonly unknown[]>;
   readonly rowTypes: unknown[];
@@ -196,7 +202,7 @@ export async function readReviewedThemeChainTableMetadata(sourceFile: string): P
 
 export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number): Promise<{ readonly workbook: XLSX.WorkBook; readonly inspection: WorkbookInspection }> {
   const sourceBytes = await readFile(sourceFile);
-  const workbook = XLSX.read(sourceBytes, { type: "buffer", cellFormula: true, defval: null, cellStyles: true });
+  const workbook = XLSX.read(sourceBytes, { type: "buffer", cellFormula: true, cellStyles: true });
   const worksheets = workbook.SheetNames.map((name) => {
     const sheet = workbook.Sheets[name];
     const range = XLSX.utils.decode_range(sheet["!ref"] ?? "A1");
@@ -216,6 +222,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
   const tableMetadataStatus = tableMetadata.status;
   const declaredTableMetadata = tableMetadata.metadata;
   const businessRanges: Record<string, { startRow: number; endRow: number }> = {};
+  const businessRowCounts: Record<string, number> = {};
   const mismatches: Array<{ sheet: string; declared: readonly string[]; populated: string }> = [];
   const rowTypes: Array<{ sheet: string; row: number; value: string }> = [];
   const strengthLabels: Array<{ sheet: string; row: number; label: string }> = [];
@@ -244,6 +251,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
       }
     }
     businessRanges[sheetName] = { startRow: 2, endRow: lastBusinessRow };
+    businessRowCounts[sheetName] = populatedCount;
     const declared = tables[sheetName] ?? [];
     const populated = `A1:J${lastBusinessRow}`;
     if (tableMetadataStatus[sheetName] === "DECLARED_TABLE_FOUND" &&
@@ -262,6 +270,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
       tableMetadataStatus,
       declaredTableMetadata,
       businessRanges,
+      businessRowCounts,
       tableRangeMismatches: mismatches,
       headers: {
         themeSummary: getRows(workbook, "01_主题总表")[0],
@@ -279,7 +288,7 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
   };
 }
 
-export async function parseReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number, revisionNumber: number = 1): Promise<{ readonly model: PreparedReviewedThemeDatasetModel; readonly inspection: WorkbookInspection; readonly tableRangeMismatchCount: number; readonly populatedBusinessRowCount: number; readonly importedBusinessRowCount: number }> {
+export async function parseReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number, revisionNumber: number = 1, sourceProvider: string = DEFAULT_SOURCE_PROVIDER): Promise<{ readonly model: PreparedReviewedThemeDatasetModel; readonly inspection: WorkbookInspection; readonly tableRangeMismatchCount: number; readonly populatedBusinessRowCount: number; readonly importedBusinessRowCount: number }> {
   const { workbook, inspection } = await inspectReviewedThemeChainWorkbook(sourceFile, sourceSha256, fileSize);
   const themeRows = getRows(workbook, "01_主题总表");
   const compactRows = getRows(workbook, "01_复核总表_正序去重");
@@ -293,8 +302,8 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   }
   const statusConsistency: Array<{ chapter: number; themeStatus: string; compactStatus: string }> = [];
   const chapterResearchStatuses: Array<{ chapter: number; status: string }> = [];
-  const chapters: PreparedReviewedThemeDatasetModel["chapters"] = [];
-  let populatedBusinessRowCount = 0;
+  const chapters: Array<PreparedReviewedThemeDatasetModel["chapters"][number]> = [];
+  const populatedBusinessRowCount = Object.values(inspection.businessRowCounts).reduce((sum, count) => sum + count, 0);
   let importedBusinessRowCount = 0;
   for (let sequence = 1; sequence <= 16; sequence += 1) {
     const themeRow = themeRows.find((row) => Number(row[themeHeader["章"]]) === sequence);
@@ -322,13 +331,12 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
     const chapterSheet = `${String(sequence).padStart(2, "0")}_第${sequence}章`;
     const chapterRows = getRows(workbook, chapterSheet);
     const chapterHeader = headerIndexes(chapterRows[0] ?? [], ["类型", "焦点", "马可位置", "马可观察", "王下位置", "王下观察", "互补/呼应", "强度", "谜语/异常", "简要解读"], chapterSheet);
-    const steps: PreparedReviewedThemeDatasetModel["chapters"][number]["steps"] = [];
+    const steps: Array<PreparedReviewedThemeDatasetModel["chapters"][number]["steps"][number]> = [];
     let displayOrder = 0;
     const stepNumbers = new Set<number>();
     for (let rowIndex = 1; rowIndex < chapterRows.length; rowIndex += 1) {
       const row = chapterRows[rowIndex];
       if (!row?.some((value) => text(value) !== null)) continue;
-      populatedBusinessRowCount += 1;
       importedBusinessRowCount += 1;
       const normalized = normalizeStepRowType(text(row[chapterHeader["类型"]]), { sheet: chapterSheet, row: rowIndex + 1, value: text(row[chapterHeader["类型"]]) });
       if (normalized.stepNo !== null) {
@@ -445,18 +453,18 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   }
   const model: PreparedReviewedThemeDatasetModel = {
     dataset: { datasetId: DATASET_ID, datasetCode: DATASET_CODE, title: "Mark 1–16 and 2 Kings 1–16 Reviewed Theme Chain" },
-    revision: {
+    revision: prepareReviewedThemeRevision({
       revisionId: revisionId(revisionNumber),
       revisionNumber,
       parentRevisionId: revisionNumber === 1 ? null : revisionId(revisionNumber - 1),
       supersedesRevisionId: revisionNumber === 1 ? null : revisionId(revisionNumber - 1),
       publicationStatus: "PUBLISHED",
       sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
-      sourceFileName: "冻结开发版 Excel.xlsx",
+      sourceFileName: revisionNumber >= 3 ? basename(sourceFile) : "冻结开发版 Excel.xlsx",
       sourceFileHash: sourceSha256,
+      sourceProvider,
       importerVersion: importerVersionForRevision(revisionNumber),
-      contentHash: "",
-    },
+    }),
     members: [
       { memberId: memberId("MARK", revisionNumber), memberKey: "MARK", workCode: "Mark", bookCode: "Mark", bookLabel: "Mark", startChapter: 1, endChapter: 16, canonicalOrder: 1 },
       { memberId: memberId("SECOND_KINGS", revisionNumber), memberKey: "SECOND_KINGS", workCode: "2Kgs", bookCode: "2Kgs", bookLabel: "2 Kings", startChapter: 1, endChapter: 16, canonicalOrder: 2 },
@@ -468,6 +476,9 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   const contentHash = hashReviewedThemeContent(model);
   const prepared = { ...model, revision: { ...model.revision, contentHash } };
   validatePreparedModel(prepared);
+  if (populatedBusinessRowCount !== importedBusinessRowCount) {
+    fail("BUSINESS_ROW_PARITY_FAILED", "Independent inspection and imported business row counts differ.");
+  }
   return {
     model: prepared,
     inspection: {

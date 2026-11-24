@@ -22,6 +22,7 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
       sourceFileName: model.revision.sourceFileName,
       sourceFileHash: model.revision.sourceFileHash,
       importerVersion: model.revision.importerVersion,
+      ...(model.revision.revisionNumber >= 3 ? { sourceProvider: model.revision.sourceProvider } : {}),
     },
     members: orderedMembers.map((member) => ({
       memberId: member.memberId,

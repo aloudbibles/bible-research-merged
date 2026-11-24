@@ -59,6 +59,7 @@ export interface ReviewedThemeRevisionSummary {
   readonly sourceLockStatus: "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED";
   readonly sourceFileName: string;
   readonly sourceFileHash: string;
+  readonly sourceProvider: string;
   readonly importerVersion: string;
   readonly contentHash: string;
   readonly parentRevisionId: string | null;

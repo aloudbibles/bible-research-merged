@@ -54,14 +54,15 @@ const overview: ReviewedThemeChainOverview = {
       revisionId: "revision:mark-2kings-1-16:2",
       revisionNumber: 2,
       publicationStatus: "PUBLISHED",
-      sourceLockStatus: "FROZEN_FOR_DEV",
+      sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
       sourceFileName: "source.xlsx",
       sourceFileHash: "a".repeat(64),
+      sourceProvider: "AloudBibles",
       importerVersion: "1",
       contentHash: "b".repeat(64),
       parentRevisionId: null,
       supersedesRevisionId: null,
-    } as ReviewedThemeChainOverview["dataset"]["currentRevision"],
+    },
   },
   members,
   chapters,
@@ -131,6 +132,7 @@ describe("ReviewedThemeChainPanel", () => {
 
     const cards = await screen.findAllByRole("button", { name: /短题/ });
     expect(cards).toHaveLength(16);
+    expect(screen.getAllByText("资料提供：AloudBibles")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /短题/ }).map((card) =>
       card.querySelector(".theme-chain-sequence")?.textContent,
     )).toEqual(Array.from({ length: 16 }, (_, index) => String(index + 1)));

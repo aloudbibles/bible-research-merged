@@ -2,9 +2,9 @@ import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrep
 
 export interface ReviewedThemeChainManifest {
   readonly assetType: "BRM_REVIEWED_THEME_CHAIN";
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly applicationId: number;
-  readonly userVersion: 1;
+  readonly userVersion: 2;
   readonly datasetCode: string;
   readonly revisionNumber: number;
   readonly currentRevisionNumber: number;
@@ -18,6 +18,7 @@ export interface ReviewedThemeChainManifest {
     readonly parentRevisionId: string | null;
     readonly supersedesRevisionId: string | null;
     readonly sourceFileSha256: string;
+    readonly sourceProvider: string;
     readonly importerVersion: string;
     readonly preparedContentSha256: string;
   }[];
@@ -27,6 +28,7 @@ export interface ReviewedThemeChainManifest {
   readonly sourceLockStatus: "FROZEN_FOR_DEVELOPMENT";
   readonly sourceFileName: string;
   readonly sourceFileSha256: string;
+  readonly sourceProvider: string;
   readonly importerVersion: string;
   readonly preparedContentSha256: string;
   readonly sqliteSha256: string;
@@ -59,6 +61,7 @@ export function buildReviewedThemeChainManifest(
     readonly parentRevisionId: string | null;
     readonly supersedesRevisionId: string | null;
     readonly sourceFileHash: string;
+    readonly sourceProvider: string;
     readonly importerVersion: string;
     readonly contentHash: string;
   }[],
@@ -91,9 +94,9 @@ export function buildReviewedThemeChainManifest(
   }
   return {
     assetType: "BRM_REVIEWED_THEME_CHAIN",
-    schemaVersion: 2,
+    schemaVersion: 3,
     applicationId,
-    userVersion: 1,
+    userVersion: 2,
     datasetCode: model.dataset.datasetCode,
     revisionNumber: model.revision.revisionNumber,
     currentRevisionNumber: model.revision.revisionNumber,
@@ -107,6 +110,7 @@ export function buildReviewedThemeChainManifest(
       parentRevisionId: revision.parentRevisionId,
       supersedesRevisionId: revision.supersedesRevisionId,
       sourceFileSha256: revision.sourceFileHash,
+      sourceProvider: revision.sourceProvider,
       importerVersion: revision.importerVersion,
       preparedContentSha256: revision.contentHash,
     })),
@@ -116,6 +120,7 @@ export function buildReviewedThemeChainManifest(
     sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
     sourceFileName: model.revision.sourceFileName,
     sourceFileSha256: model.revision.sourceFileHash,
+    sourceProvider: model.revision.sourceProvider,
     importerVersion: model.revision.importerVersion,
     preparedContentSha256: model.revision.contentHash,
     sqliteSha256,

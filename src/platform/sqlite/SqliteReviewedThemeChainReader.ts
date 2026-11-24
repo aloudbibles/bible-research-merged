@@ -26,15 +26,16 @@ export interface ReviewedThemeChainManifestRevision {
   readonly parentRevisionId: string | null;
   readonly supersedesRevisionId: string | null;
   readonly sourceFileSha256: string;
+  readonly sourceProvider: string;
   readonly importerVersion: string;
   readonly preparedContentSha256: string;
 }
 
 export interface ReviewedThemeChainManifest {
   readonly assetType: "BRM_REVIEWED_THEME_CHAIN";
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly applicationId: number;
-  readonly userVersion: 1;
+  readonly userVersion: 2;
   readonly datasetCode: string;
   readonly revisionNumber: number;
   readonly currentRevisionNumber: number;
@@ -44,6 +45,7 @@ export interface ReviewedThemeChainManifest {
   readonly publicationStatus: "PUBLISHED";
   readonly sourceLockStatus: "FROZEN_FOR_DEVELOPMENT";
   readonly sourceFileSha256: string;
+  readonly sourceProvider: string;
   readonly preparedContentSha256: string;
   readonly sqliteSha256: string;
   readonly [key: string]: unknown;
@@ -56,7 +58,7 @@ export interface SqliteReviewedThemeChainReaderOptions {
 }
 
 const APPLICATION_ID = 1112691779;
-const USER_VERSION = 1;
+const USER_VERSION = 2;
 const SHA256 = /^[0-9a-f]{64}$/u;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -67,15 +69,19 @@ function manifestInvalid(message: string, cause?: unknown): never {
   throw new ReviewedThemeChainError("THEME_CHAIN_MANIFEST_INVALID", message, { cause });
 }
 
+function validSourceProvider(value: unknown): value is string {
+  return typeof value === "string" && value.trim() === value && value.length > 0 && [...value].length <= 120;
+}
+
 export function validateReviewedThemeChainManifest(value: unknown): ReviewedThemeChainManifest {
   if (!isObject(value)) manifestInvalid("Manifest must be a JSON object.");
   if (value.assetType !== "BRM_REVIEWED_THEME_CHAIN") manifestInvalid("assetType must be BRM_REVIEWED_THEME_CHAIN.");
-  if (value.schemaVersion !== 2) manifestInvalid("schemaVersion must be 2.");
+  if (value.schemaVersion !== 3) manifestInvalid("schemaVersion must be 3.");
   if (value.applicationId !== APPLICATION_ID) {
     throw new ReviewedThemeChainError("THEME_CHAIN_APPLICATION_ID_MISMATCH", "Manifest applicationId must be 1112691779.");
   }
   if (value.userVersion !== USER_VERSION) {
-    throw new ReviewedThemeChainError("THEME_CHAIN_USER_VERSION_MISMATCH", "Manifest userVersion must be 1.");
+    throw new ReviewedThemeChainError("THEME_CHAIN_USER_VERSION_MISMATCH", "Manifest userVersion must be 2.");
   }
   if (typeof value.datasetCode !== "string" || value.datasetCode.length === 0) manifestInvalid("datasetCode is invalid.");
   if (typeof value.currentRevisionId !== "string" || value.currentRevisionId.length === 0) manifestInvalid("currentRevisionId is invalid.");
@@ -88,6 +94,7 @@ export function validateReviewedThemeChainManifest(value: unknown): ReviewedThem
   if (typeof value.sqliteSha256 !== "string" || !SHA256.test(value.sqliteSha256)) manifestInvalid("sqliteSha256 is invalid.");
   if (typeof value.sourceFileSha256 !== "string" || !SHA256.test(value.sourceFileSha256)) manifestInvalid("sourceFileSha256 is invalid.");
   if (typeof value.preparedContentSha256 !== "string" || !SHA256.test(value.preparedContentSha256)) manifestInvalid("preparedContentSha256 is invalid.");
+  if (!validSourceProvider(value.sourceProvider)) manifestInvalid("sourceProvider is invalid.");
 
   const revisions: ReviewedThemeChainManifestRevision[] = [];
   for (const entry of value.revisions) {
@@ -99,10 +106,14 @@ export function validateReviewedThemeChainManifest(value: unknown): ReviewedThem
     if (typeof entry.sourceFileSha256 !== "string" || !SHA256.test(entry.sourceFileSha256)) manifestInvalid("Revision sourceFileSha256 is invalid.");
     if (typeof entry.preparedContentSha256 !== "string" || !SHA256.test(entry.preparedContentSha256)) manifestInvalid("Revision preparedContentSha256 is invalid.");
     if (typeof entry.importerVersion !== "string") manifestInvalid("Revision importerVersion is invalid.");
+    if (!validSourceProvider(entry.sourceProvider)) manifestInvalid("Revision sourceProvider is invalid.");
     revisions.push(entry as unknown as ReviewedThemeChainManifestRevision);
   }
   const current = revisions.find((revision) => revision.revisionId === value.currentRevisionId);
   if (!current) throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_MISSING", "currentRevisionId must exist in revisions.");
+  if (current.sourceProvider !== value.sourceProvider) {
+    throw new ReviewedThemeChainError("THEME_CHAIN_SOURCE_PROVIDER_MISMATCH", "Current revision sourceProvider does not match the manifest top level.");
+  }
   if (current.revisionNumber !== value.currentRevisionNumber) manifestInvalid("currentRevisionNumber must match the current revision.");
   if (current.publicationStatus !== "PUBLISHED") throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_NOT_PUBLISHED", "Current revision must be PUBLISHED.");
   if (current.sourceLockStatus !== "FROZEN_FOR_DEVELOPMENT") manifestInvalid("Current revision sourceLockStatus must be FROZEN_FOR_DEVELOPMENT.");
@@ -189,7 +200,17 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
       if (!dataset) throw new ReviewedThemeChainError("THEME_CHAIN_DATASET_MISSING", "Manifest dataset is missing from SQLite.");
       const datasetId = text(dataset, "dataset_id");
 
-      const revisionRows = rows(database, "SELECT revision_id,dataset_id,revision_number,publication_status,source_lock_status,source_file_hash,content_hash FROM reviewed_theme_revision");
+      const revisionRows = rows(database, "SELECT revision_id,dataset_id,revision_number,publication_status,source_lock_status,source_file_hash,source_provider,content_hash FROM reviewed_theme_revision");
+      if (revisionRows.length !== manifest.revisionCount) {
+        throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "SQLite revision count does not match manifest.");
+      }
+      for (const row of revisionRows) {
+        const entry = manifest.revisions.find((revision) => revision.revisionId === row.revision_id);
+        if (!entry) throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "SQLite revision is missing from manifest.");
+        if (!validSourceProvider(row.source_provider) || row.source_provider !== entry.sourceProvider) {
+          throw new ReviewedThemeChainError("THEME_CHAIN_SOURCE_PROVIDER_MISMATCH", "SQLite revision source_provider does not match manifest.");
+        }
+      }
       const current = revisionRows.find((row) => row.revision_id === manifest.currentRevisionId);
       if (!current) throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_MISSING", "Current revision is missing from SQLite.");
       if (current.dataset_id !== datasetId) throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "Current revision is not associated with the manifest dataset.");
@@ -263,7 +284,7 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
         [this.#datasetId])[0];
       if (!row) return [];
       const revisionRow = rows(this.#database,
-        "SELECT revision_id,revision_number,publication_status,source_lock_status,source_file_name,source_file_hash,importer_version,content_hash,parent_revision_id,supersedes_revision_id FROM reviewed_theme_revision WHERE revision_id=?",
+        "SELECT revision_id,revision_number,publication_status,source_lock_status,source_file_name,source_file_hash,source_provider,importer_version,content_hash,parent_revision_id,supersedes_revision_id FROM reviewed_theme_revision WHERE revision_id=?",
         [this.#currentRevisionId])[0];
       if (!revisionRow) throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_MISSING", "Current revision is missing.");
       return [Object.freeze({
@@ -283,6 +304,7 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
       sourceLockStatus: text(row, "source_lock_status") as ReviewedThemeRevisionSummary["sourceLockStatus"],
       sourceFileName: text(row, "source_file_name"),
       sourceFileHash: text(row, "source_file_hash"),
+      sourceProvider: text(row, "source_provider"),
       importerVersion: text(row, "importer_version"),
       contentHash: text(row, "content_hash"),
       parentRevisionId: nullableText(row, "parent_revision_id"),
@@ -334,7 +356,7 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
       const transitions: readonly ReviewedThemeTransition[] = Object.freeze(transitionRows.map((row) => this.#transition(row)));
       const datasetRow = datasetRows[0]!;
       const revisionRow = rows(this.#database,
-        "SELECT revision_id,revision_number,publication_status,source_lock_status,source_file_name,source_file_hash,importer_version,content_hash,parent_revision_id,supersedes_revision_id FROM reviewed_theme_revision WHERE revision_id=?",
+        "SELECT revision_id,revision_number,publication_status,source_lock_status,source_file_name,source_file_hash,source_provider,importer_version,content_hash,parent_revision_id,supersedes_revision_id FROM reviewed_theme_revision WHERE revision_id=?",
         [this.#currentRevisionId])[0]!;
       return Object.freeze({
         dataset: Object.freeze({

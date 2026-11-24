@@ -16,6 +16,7 @@ CREATE TABLE reviewed_theme_revision (
   source_lock_status TEXT NOT NULL CHECK(source_lock_status IN ('WORKING', 'FROZEN_FOR_DEVELOPMENT', 'SUPERSEDED')),
   source_file_name TEXT NOT NULL,
   source_file_hash TEXT NOT NULL,
+  source_provider TEXT NOT NULL,
   importer_version TEXT NOT NULL,
   content_hash TEXT NOT NULL,
   change_summary TEXT,

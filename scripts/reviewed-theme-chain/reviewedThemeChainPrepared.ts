@@ -1,3 +1,5 @@
+import { normalizeSourceProvider } from "./reviewedThemeChainValidation.js";
+
 export type ReviewedThemeResearchStatus =
   | "DRAFT"
   | "NEEDS_REFINEMENT"
@@ -50,8 +52,15 @@ export interface PreparedReviewedThemeRevision {
   readonly sourceLockStatus: "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED";
   readonly sourceFileName: string;
   readonly sourceFileHash: string;
+  readonly sourceProvider: string;
   readonly importerVersion: string;
   readonly contentHash: string;
+}
+
+export function prepareReviewedThemeRevision(
+  metadata: Omit<PreparedReviewedThemeRevision, "contentHash">,
+): PreparedReviewedThemeRevision {
+  return { ...metadata, sourceProvider: normalizeSourceProvider(metadata.sourceProvider), contentHash: "" };
 }
 
 export interface PreparedReviewedThemeMember {
@@ -163,3 +172,4 @@ export interface PreparedReviewedThemeDatasetModel {
   readonly transitions: readonly PreparedReviewedThemeTransition[];
   readonly notes: readonly PreparedReviewedThemeNote[];
 }
+

@@ -10,6 +10,16 @@ export function fail(code: string, message: string, details?: Record<string, unk
   throw new Error(JSON.stringify({ code, message, ...(details ?? {}) }));
 }
 
+export const DEFAULT_SOURCE_PROVIDER = "AloudBibles";
+
+export function normalizeSourceProvider(value: string = DEFAULT_SOURCE_PROVIDER): string {
+  const provider = value.trim();
+  if (provider.length === 0 || [...provider].length > 120) {
+    fail("SOURCE_PROVIDER_INVALID", "Source provider must contain 1 to 120 characters after trimming.");
+  }
+  return provider;
+}
+
 export function normalizeChapterStatus(value: unknown, details: Record<string, unknown>): ReviewedThemeResearchStatus {
   const map: Record<string, ReviewedThemeResearchStatus> = {
     初稿: "DRAFT",
@@ -84,6 +94,9 @@ export function classifyReferenceKind(sourceReference: string | null): ReviewedT
 }
 
 export function validatePreparedModel(model: PreparedReviewedThemeDatasetModel): void {
+  if (normalizeSourceProvider(model.revision.sourceProvider) !== model.revision.sourceProvider) {
+    fail("SOURCE_PROVIDER_INVALID", "Prepared source provider must already be normalized.");
+  }
   if (model.members.length !== 2) fail("VALIDATION_MEMBER_COUNT", "The initial dataset requires exactly two members.");
   if (model.chapters.length !== 16) fail("VALIDATION_CHAPTER_COUNT", "The initial dataset requires exactly sixteen chapters.");
   const chapterNumbers = new Set(model.chapters.map((chapter) => chapter.sequenceNo));

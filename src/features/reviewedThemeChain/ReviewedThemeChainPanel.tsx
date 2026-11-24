@@ -130,12 +130,13 @@ export function ReviewedThemeChainPanel({
         <div>
           <small>只读公开预览</small>
           <h2 id="theme-chain-heading">{datasetTitle || "Theme Chain"}</h2>
-          {revision && (
+          {revision && (<>
             <p className="theme-chain-revision">
               Revision {revision.revisionNumber} · PUBLISHED
               {revision.revisionId === "revision:mark-2kings-1-16:2" ? " · " + revision.revisionId : ""}
             </p>
-          )}
+            <p className="theme-chain-revision">资料提供：{revision.sourceProvider}</p>
+          </>)}
         </div>
         <button ref={closeRef} type="button" aria-label="关闭 Theme Chain" onClick={onClose}>
           关闭
