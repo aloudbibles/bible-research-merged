@@ -91,6 +91,19 @@ export function ReviewedThemeChainChapterDetail({
           </section>
         ))}
       </details>
+      {detail.notes.length > 0 && (
+        <section className="theme-chain-notes" aria-label="研究备注">
+          <h4>研究备注</h4>
+          {[...detail.notes]
+            .sort((a, b) => a.displayOrder - b.displayOrder)
+            .map((note) => (
+              <section key={note.noteId}>
+                <h5>{note.title}</h5>
+                <p>{note.content}</p>
+              </section>
+            ))}
+        </section>
+      )}
       <ReviewedThemeChainStepList
         steps={detail.steps}
         leftMemberId={leftMemberId}

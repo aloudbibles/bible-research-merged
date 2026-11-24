@@ -133,7 +133,7 @@ export function ReviewedThemeChainPanel({
           {revision && (<>
             <p className="theme-chain-revision">
               Revision {revision.revisionNumber} · PUBLISHED
-              {revision.revisionId === "revision:mark-2kings-1-16:2" ? " · " + revision.revisionId : ""}
+              {" · " + revision.revisionId}
             </p>
             <p className="theme-chain-revision">资料提供：{revision.sourceProvider}</p>
           </>)}

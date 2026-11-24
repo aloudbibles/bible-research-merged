@@ -51,8 +51,8 @@ const overview: ReviewedThemeChainOverview = {
     datasetCode: "MARK-2KINGS",
     title: "马可与列王纪下主题链",
     currentRevision: {
-      revisionId: "revision:mark-2kings-1-16:2",
-      revisionNumber: 2,
+      revisionId: "revision:mark-2kings-1-16:3",
+      revisionNumber: 3,
       publicationStatus: "PUBLISHED",
       sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
       sourceFileName: "source.xlsx",
@@ -99,7 +99,14 @@ function makeDetail(sequenceNo: number): ReviewedChapterThemeDetail {
     sourceSheet: "sheet",
     sourceRow: sequenceNo + 1,
     steps,
-    notes: [],
+    notes: [{
+      noteId: `note-${sequenceNo}`,
+      chapterThemeId: `chapter-${sequenceNo}`,
+      noteType: "LIMITATION",
+      title: `第${sequenceNo}章备注`,
+      content: `第${sequenceNo}章研究限制说明`,
+      displayOrder: 1,
+    }],
     incomingTransitions: sequenceNo === 1 ? [] : [{
       transitionId: `incoming-${sequenceNo}`, fromChapterThemeId: `chapter-${sequenceNo - 1}`,
       toChapterThemeId: `chapter-${sequenceNo}`, fromSequenceNo: sequenceNo - 1,
@@ -132,6 +139,7 @@ describe("ReviewedThemeChainPanel", () => {
 
     const cards = await screen.findAllByRole("button", { name: /短题/ });
     expect(cards).toHaveLength(16);
+    expect(screen.getAllByText(/Revision 3 · PUBLISHED · revision:mark-2kings-1-16:3/)).toHaveLength(1);
     expect(screen.getAllByText("资料提供：AloudBibles")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: /短题/ }).map((card) =>
       card.querySelector(".theme-chain-sequence")?.textContent,
@@ -163,6 +171,23 @@ describe("ReviewedThemeChainPanel", () => {
     fireEvent.click(screen.getByText("查看详细研究步骤（2）"));
     expect(screen.getAllByText("叙事范围").length).toBeGreaterThan(0);
     expect(screen.getByText("2 Kings 1:1; 2:3")).toBeInTheDocument();
+    expect(screen.getByText("第8章备注")).toBeInTheDocument();
+    expect(screen.getByText("第8章研究限制说明")).toBeInTheDocument();
+  });
+
+  it("supports chapters 1 and 16 boundaries and Escape close", async () => {
+    const onClose = vi.fn();
+    render(<ReviewedThemeChainPanel reader={createReader()} onClose={onClose} />);
+
+    await screen.findByRole("heading", { name: "主题 1" });
+    expect(screen.getByText("第1章无 incoming transition。")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /短题 16/ }));
+    expect(await screen.findByRole("heading", { name: "主题 16" })).toBeInTheDocument();
+    expect(screen.getByText("第16章无 outgoing transition。")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("distinguishes load error and exposes retry", async () => {
