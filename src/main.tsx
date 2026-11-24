@@ -1,5 +1,4 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.js";
 import { RepositoryStartup } from "./components/RepositoryStartup.js";
@@ -43,30 +42,6 @@ const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
 function BrowserApplication() {
   const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
   const [overlayError, setOverlayError] = useState<string | null>(null);
-  const [ResearchSnapshotExportControl, setResearchSnapshotExportControl] =
-    useState<ComponentType | null>(null);
-  const [P3FirstDatasetApplyControl, setP3FirstDatasetApplyControl] =
-    useState<ComponentType | null>(null);
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    let disposed = false;
-    void import("./dev/ResearchSnapshotExportControl.js").then((module) => {
-      if (!disposed) setResearchSnapshotExportControl(() => module.ResearchSnapshotExportControl);
-    }).catch((error: unknown) => {
-      if (!disposed) setOverlayError(`Research snapshot exporter failed to load: ${errorMessage(error)}`);
-    });
-    return () => { disposed = true; };
-  }, []);
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    let disposed = false;
-    void import("./dev/P3FirstDatasetApplyControl.js").then((module) => {
-      if (!disposed) setP3FirstDatasetApplyControl(() => module.P3FirstDatasetApplyControl);
-    }).catch((error: unknown) => {
-      if (!disposed) setOverlayError(`P3 Apply control failed to load: ${errorMessage(error)}`);
-    });
-    return () => { disposed = true; };
-  }, []);
   useEffect(() => {
     if (import.meta.env.DEV &&
         new URLSearchParams(window.location.search).get("fingerprintOverlay") === "ab") {
@@ -127,13 +102,6 @@ function BrowserApplication() {
     );
   }
   const evidenceService = evidenceServiceRef.current;
-  const snapshotExportControl = ResearchSnapshotExportControl
-    ? <ResearchSnapshotExportControl />
-    : null;
-  const p3FirstDatasetApplyControl = P3FirstDatasetApplyControl
-    ? <P3FirstDatasetApplyControl />
-    : null;
-
   useEffect(() => {
     void researchService.hydrate();
   }, [researchService]);
@@ -274,12 +242,6 @@ function BrowserApplication() {
     return (
       <>
       {overlayError && <p role="alert">{overlayError}</p>}
-      {snapshotExportControl}
-      {p3FirstDatasetApplyControl}
-      <button type="button" onClick={() => {
-        disposeActiveRuntime();
-        setRuntime(null);
-      }}>Close Bible directory</button>
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}
@@ -310,8 +272,6 @@ function BrowserApplication() {
         onForgetPrevious={forgetPreviousDirectory}
       />
       <aside>
-        {snapshotExportControl}
-        {p3FirstDatasetApplyControl}
         <ResearchWorkbench
           researchService={researchService}
           historyRead={historyRead}

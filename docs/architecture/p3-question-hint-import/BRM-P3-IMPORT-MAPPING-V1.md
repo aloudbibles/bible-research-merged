@@ -121,13 +121,11 @@ npm run research:import-p3-question-hints -- -- --dry-run --existing-dataset <pa
 命令不会从浏览器 IndexedDB 读取，也不会把缺少快照解释为空数据集；
 因此它不会以不完整基线声称保留了既有 History。
 
-开始 dry-run 前，必须先从开发版 Workbench 的
-“Development research snapshot export” 控件导出权威 IndexedDB 记录。
-选择仓库根目录后，控件只读取现有 Evaluation/Assessment 与 Research
-数据库中的 `active-dataset` 记录，使用只读事务和现有解码/校验逻辑，
-将 Research envelope 中已验证的 `state` 单独导出。缺少任一记录、无效或
-不支持的数据、不可用存储及重复读取不一致都会阻止所有快照文件发布。
-只有完整双读验证成功后才写入以下三个指定文件：
+开始 dry-run 前，权威 IndexedDB 快照必须通过已另行批准且不属于正常
+Workbench 启动路径的流程取得。正常应用不提供快照导出、P3 first-dataset
+apply 或浏览器装配入口；缺少任一记录、无效或不支持的数据、不可用存储及
+重复读取不一致都会阻止所有快照文件发布。只有完整双读验证成功后才写入
+以下三个指定文件：
 
 ```text
 local-output/research-snapshot/evaluation-assessment-dataset.v2.json
