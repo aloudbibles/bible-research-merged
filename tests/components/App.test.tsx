@@ -1039,6 +1039,145 @@ describe("Repository-backed dual-pane UI", () => {
     ).toEqual(["原位", "1176-n", "1162-n", "1190-n", "1200-n", "447+n"]);
   });
 
+  it("disables every candidate while the base pane is loading and restores them afterward", async () => {
+    const verseRead = deferred<readonly Verse[]>();
+    const repository = new SyntheticBibleRepository({
+      beforeVerseRead: (absoluteChapterNumber) =>
+        absoluteChapterNumber === 1000 ? verseRead.promise : null,
+    });
+    renderApp(repository);
+    await waitForInitialVerses();
+
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+
+    const candidatePanel = await screen.findByRole("region", {
+      name: "Candidate chapter panel",
+    });
+    await waitFor(() =>
+      {
+        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
+        expect(buttons).toHaveLength(6);
+        buttons.forEach((button) => expect(button).toBeDisabled());
+      });
+
+    verseRead.resolve(makeVerses("ONE", 1000, Array.from({ length: 16 }, (_, index) => index + 1)));
+    await waitFor(() =>
+      {
+        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
+        expect(buttons).toHaveLength(6);
+        buttons.forEach((button) => expect(button).toBeEnabled());
+      });
+  });
+
+  it("disables every candidate while the target pane is loading and restores them afterward", async () => {
+    const verseRead = deferred<readonly Verse[]>();
+    const repository = new SyntheticBibleRepository({
+      beforeVerseRead: (absoluteChapterNumber) =>
+        absoluteChapterNumber === 1000 ? verseRead.promise : null,
+    });
+    renderApp(repository);
+    await waitForInitialVerses();
+
+    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
+      target: { value: "1000" },
+    });
+
+    const candidatePanel = await screen.findByRole("region", {
+      name: "Candidate chapter panel",
+    });
+    await waitFor(() =>
+      {
+        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
+        expect(buttons).toHaveLength(6);
+        buttons.forEach((button) => expect(button).toBeDisabled());
+      });
+
+    verseRead.resolve(makeVerses("ONE", 1000, Array.from({ length: 16 }, (_, index) => index + 1)));
+    await waitFor(() =>
+      {
+        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
+        expect(buttons).toHaveLength(6);
+        buttons.forEach((button) => expect(button).toBeEnabled());
+      });
+  });
+
+  it("disables every candidate during History replay and restores them afterward", async () => {
+    const repository = new SyntheticBibleRepository();
+    renderApp(repository);
+    await waitForInitialVerses();
+    await waitForHistoryEntries(1);
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1000" },
+    });
+    await screen.findByRole("button", {
+      name: "Verse 1: ONE John 3:1 actual text",
+    });
+    await waitForHistoryEntries(2);
+
+    const replayChapter = deferred<Chapter>();
+    const originalGetChapter = repository.getChapter.bind(repository);
+    vi.spyOn(repository, "getChapter").mockImplementation(
+      async (workCode, bookNumber, chapterNumber) => {
+        const absolute = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
+        if (absolute.valid && absolute.value === 998) {
+          await replayChapter.promise;
+        }
+        return originalGetChapter(workCode, bookNumber, chapterNumber);
+      },
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    const candidatePanel = await screen.findByRole("region", {
+      name: "Candidate chapter panel",
+    });
+    await waitFor(() =>
+      {
+        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
+        expect(buttons).toHaveLength(6);
+        buttons.forEach((button) => expect(button).toBeDisabled());
+      });
+
+    const originalChapter = await originalGetChapter("ONE", 1, 1);
+    replayChapter.resolve(originalChapter as Chapter);
+    await waitFor(() =>
+      {
+        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
+        expect(buttons).toHaveLength(6);
+        buttons.forEach((button) => expect(button).toBeEnabled());
+      });
+  });
+
+  it("shows a compact invalid-candidate status and hides it when Theme Chain opens", async () => {
+    renderApp();
+    await waitForInitialVerses();
+
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "1190" },
+    });
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Candidate chapter panel" })).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Absolute chapter must be an integer between 1 and 1189.",
+    );
+    expect(screen.queryByText("Base chapter")).not.toBeInTheDocument();
+    expect(document.querySelector(".candidate-sidebar")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(document.querySelector(".candidate-bar-status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Candidate chapter panel" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    await waitFor(() => expect(document.querySelector(".candidate-bar-status")).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
+      target: { value: "998" },
+    });
+    await waitFor(() => expect(document.querySelector(".candidate-bar-status")).not.toBeInTheDocument());
+    expect(await screen.findByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
+  });
+
   it("does not create Research records from Scripture display, candidate navigation, or History capture", async () => {
     let saves = 0;
     const researchPersistence: ResearchPersistencePort = {
@@ -1419,20 +1558,48 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp();
     await waitForInitialVerses();
     fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "right comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true"),
+    );
     const rightChapterBeforeSwap = (
       screen.getByLabelText("right Absolute chapter") as HTMLInputElement
     ).value;
     fireEvent.click(screen.getByRole("button", { name: "交换" }));
-    expect(
-      screen.getByRole("button", { name: "right comparison base" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: /^1200-n:/ }));
-    await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(202),
-    );
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
-      Number(rightChapterBeforeSwap),
-    );
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "right comparison base" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
+        Number(rightChapterBeforeSwap),
+      );
+      const candidatePanel = screen.getByRole("region", {
+        name: "Candidate chapter panel",
+      });
+      const candidateButtons = within(candidatePanel).getAllByRole("button");
+      expect(candidateButtons).toHaveLength(6);
+      candidateButtons.forEach((button) => expect(button).toBeEnabled());
+      expect(
+        candidateButtons.filter((button) => button.getAttribute("aria-pressed") === "true"),
+      ).toHaveLength(0);
+    });
+    const candidatePanel = screen.getByRole("region", {
+      name: "Candidate chapter panel",
+    });
+    fireEvent.click(within(candidatePanel).getByRole("button", { name: /^1200-n:/ }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(202);
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
+        Number(rightChapterBeforeSwap),
+      );
+      const updatedPanel = screen.getByRole("region", {
+        name: "Candidate chapter panel",
+      });
+      expect(
+        within(updatedPanel).getByRole("button", { name: /^1200-n:.*abs/i }),
+      ).toHaveAttribute("aria-pressed", "true");
+    });
   });
 
   it("rejects an invalid absolute Chapter without normalizing it", async () => {

@@ -2792,6 +2792,12 @@ export default function App({
             ))}
           </div>
         )}
+        {!themeChainOpen && !candidateResult.valid && (
+          <p className="candidate-bar-status" role="status">
+            {candidateResult.error ||
+              "Candidates are unavailable until the base chapter is valid."}
+          </p>
+        )}
         {!themeChainOpen && candidateRows.length > 0 && candidateResult.valid && (() => {
           const candidateItems: CandidateChapterBarItem[] = candidateRows.map((candidate) => {
             const selected =
@@ -2829,7 +2835,11 @@ export default function App({
             <CandidateChapterBar
               candidates={candidateItems}
               activeCandidateIdentity={selectedTransform}
-              loading={false}
+              loading={
+                basePane.loading ||
+                targetPane.loading ||
+                replaying
+              }
               disabled={
                 basePane.validationError !== null ||
                 targetPane.validationError !== null

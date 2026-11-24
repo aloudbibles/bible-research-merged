@@ -339,6 +339,7 @@ button {
 }
 
 .comparison-layout > .candidate-bar,
+.comparison-layout > .candidate-bar-status,
 .comparison-layout > .fp-preview {
   grid-column: 1 / -1;
 }
@@ -929,6 +930,17 @@ aside label {
   margin: 0;
   font-size: 13px;
   line-height: 1.2;
+}
+
+.candidate-bar-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #f0c36d;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #73510d;
+  font-size: 0.8rem;
 }
 
 .base-side {
