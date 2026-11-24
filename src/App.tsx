@@ -35,6 +35,10 @@ import {
 } from "./components/candidateChapterPanelModel.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { BibleVersionManager } from "./components/BibleVersionManager.js";
+import {
+  CandidateChapterBar,
+  type CandidateChapterBarItem,
+} from "./components/CandidateChapterBar.js";
 import type { BibleLibraryManagementCapability } from "./application/bible-library/bibleLibraryManagement.js";
 import { FingerprintOverlayPanel } from "./components/FingerprintOverlayPanel.js";
 import {
@@ -2719,7 +2723,7 @@ export default function App({
           </button>
         </p>
       )}
-      <div className={themeChainOpen ? "layout theme-chain-layout" : "layout"}>
+      <div className={themeChainOpen ? "layout theme-chain-layout" : "layout comparison-layout"}>
         {themeChainOpen && themeChainReader && (
           <ReviewedThemeChainPanel
             reader={themeChainReader}
@@ -2763,6 +2767,80 @@ export default function App({
             </div>
           </aside>
         )}
+        {!themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview && (
+          <div className="fp-preview">
+            <h3>Development structure preview</h3>
+            {(["left", "right"] as const).map((side) => (
+              <FingerprintOverlayPanel
+                key={side}
+                side={side}
+                passage={overlayPassage(side)}
+                mode={overlayModes[side]}
+                selectedStepId={overlaySelections[side]}
+                provenance={fingerprintOverlayPreview.provenance}
+                onModeChange={(mode) => {
+                  overlayScroll.current = {
+                    left: leftScrollRef.current?.scrollTop ?? 0,
+                    right: rightScrollRef.current?.scrollTop ?? 0,
+                  };
+                  setOverlayModes((current) => ({ ...current, [side]: mode }));
+                  if (mode === "OFF") {
+                    setOverlaySelections((current) => ({ ...current, [side]: null }));
+                  }
+                }}
+              />
+            ))}
+          </div>
+        )}
+        {!themeChainOpen && candidateRows.length > 0 && candidateResult.valid && (() => {
+          const candidateItems: CandidateChapterBarItem[] = candidateRows.map((candidate) => {
+            const selected =
+              selectedTransform === candidate.label &&
+              targetPane.validationError === null &&
+              candidate.targetAbsoluteChapter ===
+                targetPane.location.absoluteChapterNumber &&
+              targetPane.requestedVerseNumber ===
+                basePane.requestedVerseNumber;
+            const shown =
+              selected &&
+              !targetPane.loading &&
+              targetPane.readError === null &&
+              (targetPane.availability === "available" ||
+                targetPane.availability === "verse-unavailable") &&
+              targetPane.chapter?.workCode === targetPane.workCode &&
+              targetPane.chapter.absoluteChapterNumber ===
+                candidate.targetAbsoluteChapter;
+            const title =
+              targetPane.books.find(
+                (book) => book.bookNumber === candidate.bookNumber,
+              )?.title ?? candidate.bookTitle;
+            return {
+              identity: candidate.label,
+              label: candidate.label,
+              bookTitle: title,
+              chapterNumber: candidate.chapterNumber,
+              targetAbsoluteChapter: candidate.targetAbsoluteChapter,
+              requestedVerseNumber: basePane.requestedVerseNumber,
+              selected,
+              shown,
+            };
+          });
+          return (
+            <CandidateChapterBar
+              candidates={candidateItems}
+              activeCandidateIdentity={selectedTransform}
+              loading={false}
+              disabled={
+                basePane.validationError !== null ||
+                targetPane.validationError !== null
+              }
+              onSelect={(identity) => {
+                const candidate = candidateRows.find((row) => row.label === identity);
+                if (candidate) selectCandidate(candidate);
+              }}
+            />
+          );
+        })()}
         <Passage
           pane={leftPane}
           side="left"
@@ -2851,123 +2929,6 @@ export default function App({
           onCrossPaneClose={closeCrossPaneSession}
           onCrossPaneDisconnect={closeCrossPaneSession}
         />
-        {!themeChainOpen && <aside className="candidate-sidebar" aria-label="Comparison summary and candidates">
-          <div className="theme-chain-sidebar-scroll">
-          {import.meta.env.DEV && fingerprintOverlayPreview && (
-            <div className="fp-preview">
-              <h3>Development structure preview</h3>
-              {(["left", "right"] as const).map((side) => (
-                <FingerprintOverlayPanel
-                  key={side}
-                  side={side}
-                  passage={overlayPassage(side)}
-                  mode={overlayModes[side]}
-                  selectedStepId={overlaySelections[side]}
-                  provenance={fingerprintOverlayPreview.provenance}
-                  onModeChange={(mode) => {
-                    overlayScroll.current = {
-                      left: leftScrollRef.current?.scrollTop ?? 0,
-                      right: rightScrollRef.current?.scrollTop ?? 0,
-                    };
-                    setOverlayModes((current) => ({ ...current, [side]: mode }));
-                    if (mode === "OFF") {
-                      setOverlaySelections((current) => ({ ...current, [side]: null }));
-                    }
-                  }}
-                />
-              ))}
-            </div>
-          )}
-          <section
-            className="candidate-panel"
-            aria-labelledby="candidate-heading"
-          >
-            <h3 id="candidate-heading">Candidate chapter panel</h3>
-            <div className="base-chapter">
-              <strong>Base chapter</strong>
-              <span>{selectedReference(basePane)}</span>
-              <small>
-                Absolute{" "}
-                {baseAbsoluteChapterNumber ??
-                  (basePane.absoluteChapterInput || "—")}
-              </small>
-              {basePane.readError && (
-                <span className="validation-error" role="alert">
-                  Base Scripture read failed.
-                </span>
-              )}
-              {!candidateResult.valid && (
-                <span className="validation-error" role="status">
-                  {candidateResult.error}
-                </span>
-              )}
-            </div>
-            <div
-              className="candidate-list"
-              role="group"
-              aria-label="Chapter candidates"
-            >
-              {candidateRows.map((candidate) => {
-                const selected =
-                  selectedTransform === candidate.label &&
-                  targetPane.validationError === null &&
-                  candidate.targetAbsoluteChapter ===
-                    targetPane.location.absoluteChapterNumber &&
-                  targetPane.requestedVerseNumber ===
-                    basePane.requestedVerseNumber;
-                const shown =
-                  selected &&
-                  !targetPane.loading &&
-                  targetPane.readError === null &&
-                  (targetPane.availability === "available" ||
-                    targetPane.availability === "verse-unavailable") &&
-                  targetPane.chapter?.workCode === targetPane.workCode &&
-                  targetPane.chapter.absoluteChapterNumber ===
-                    candidate.targetAbsoluteChapter;
-                const title =
-                  targetPane.books.find(
-                    (book) => book.bookNumber === candidate.bookNumber,
-                  )?.title ?? `Book ${candidate.bookNumber}`;
-                return (
-                  <button
-                    key={candidate.label}
-                    type="button"
-                    className={[
-                      "candidate-row",
-                      selected ? "selected" : "",
-                      shown ? "shown" : "",
-                      candidate.label === "原位" ? "in-place" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                    aria-pressed={selected}
-                    aria-label={`${candidate.label}: absolute ${candidate.targetAbsoluteChapter}, ${title} ${candidate.chapterNumber}, verse ${basePane.requestedVerseNumber ?? "not selected"} requested${shown ? ", currently shown in target pane" : ""}`}
-                    onClick={() => selectCandidate(candidate)}
-                  >
-                    <strong>{candidate.label}</strong>
-                    <span>Absolute {candidate.targetAbsoluteChapter}</span>
-                    <span>
-                      {title} {candidate.chapterNumber}
-                    </span>
-                    <small>
-                      Verse {basePane.requestedVerseNumber ?? "—"} requested
-                    </small>
-                    {shown && (
-                      <small className="candidate-shown">Shown in target</small>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {!candidateResult.valid && (
-              <p className="candidate-invalid">
-                Candidates are unavailable until the base chapter is valid.
-              </p>
-            )}
-          </section>
-
-          </div>
-        </aside>}
       </div>
     </main>
   );

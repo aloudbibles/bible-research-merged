@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -393,6 +394,7 @@ describe("Theme Chain toggle and comparison summary", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("region", { name: "Theme Chain" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Reviewed Theme Chain workspace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
 
     const summary = screen.getByRole("region", { name: "当前比较" });
     expect(summary.textContent).toContain("Left");
@@ -403,12 +405,14 @@ describe("Theme Chain toggle and comparison summary", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("status")).toHaveTextContent("Theme Chain is unavailable.");
+    expect(screen.queryByRole("region", { name: "Candidate chapter panel" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Structure")).toBeChecked();
     expect(screen.getByLabelText("Fingerprint analysis")).not.toBeChecked();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByText("Theme Chain is unavailable.")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
   });
 });
 
@@ -1005,12 +1009,29 @@ describe("Repository-backed dual-pane UI", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("defines compact desktop, medium, and narrow candidate grids", () => {
+    const css = readFileSync(
+      `${process.cwd()}/src/styles.css`,
+      "utf8",
+    );
+    expect(css).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+  });
+
   it("keeps candidate order frozen", async () => {
     renderApp();
     await waitForInitialVerses();
-    const rows = screen.getAllByRole("group", {
+    const candidatePanel = screen.getByRole("region", {
+      name: "Candidate chapter panel",
+    });
+    expect(screen.queryByText("Base chapter")).not.toBeInTheDocument();
+    expect(document.querySelector(".candidate-sidebar")).not.toBeInTheDocument();
+    expect(candidatePanel.closest(".comparison-layout")).not.toBeNull();
+    expect(candidatePanel.closest(".pane")).toBeNull();
+    const rows = within(candidatePanel).getByRole("group", {
       name: "Chapter candidates",
-    })[0];
+    });
     expect(
       Array.from(rows.querySelectorAll("button strong")).map(
         (node) => node.textContent,
