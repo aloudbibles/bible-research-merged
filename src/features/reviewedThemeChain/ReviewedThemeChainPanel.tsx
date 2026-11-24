@@ -21,6 +21,7 @@ type LoadState =
 
 export function ReviewedThemeChainPanel({
   reader,
+  initialOverview,
   onDatasetLoaded,
   paneMemberIds,
   selectedSequenceNo: controlledSequenceNo,
@@ -29,6 +30,7 @@ export function ReviewedThemeChainPanel({
   onStepSelect,
 }: {
   readonly reader: ReviewedThemeChainReader;
+  readonly initialOverview?: ReviewedThemeChainOverview;
   readonly onDatasetLoaded?: (overview: ReviewedThemeChainOverview) => void;
   readonly paneMemberIds?: {
     readonly left: string | null;
@@ -42,7 +44,11 @@ export function ReviewedThemeChainPanel({
     memberAnchors: Record<string, readonly import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeAnchor[]>,
   ) => void;
 }) {
-  const [load, setLoad] = useState<LoadState>({ status: "idle" });
+  const [load, setLoad] = useState<LoadState>(
+    initialOverview
+      ? { status: "loaded", overview: initialOverview }
+      : { status: "idle" },
+  );
   const [attempt, setAttempt] = useState(0);
   const [localSelectedSequenceNo, setLocalSelectedSequenceNo] = useState(1);
   const selectedSequenceNo = controlledSequenceNo ?? localSelectedSequenceNo;
@@ -58,6 +64,11 @@ export function ReviewedThemeChainPanel({
   onDatasetLoadedRef.current = onDatasetLoaded;
 
   useEffect(() => {
+    if (initialOverview) {
+      setLoad({ status: "loaded", overview: initialOverview });
+      onDatasetLoadedRef.current?.(initialOverview);
+      return;
+    }
     let disposed = false;
     setLoad({ status: "loading" });
     setDetail(null);
@@ -125,16 +136,27 @@ export function ReviewedThemeChainPanel({
   const projection =
     load.status === "loaded"
       ? (() => {
-          const leftMemberId =
-            paneMemberIds?.left ??
-            paneMemberIds?.right ??
-            defaultMemberProjection(members)?.[0] ??
-            null;
-          const rightMemberId =
-            paneMemberIds?.right ??
-            paneMemberIds?.left ??
-            defaultMemberProjection(members)?.[1] ??
-            null;
+            const fallback = defaultMemberProjection(members);
+            const leftCandidate =
+              paneMemberIds?.left ??
+              paneMemberIds?.right ??
+              fallback?.[0] ??
+              null;
+            const rightCandidate =
+              paneMemberIds?.right ??
+              paneMemberIds?.left ??
+              fallback?.[1] ??
+              null;
+            const leftMemberId =
+              leftCandidate && members.some((member) => member.memberId === leftCandidate)
+                ? leftCandidate
+                : fallback?.[0] ?? null;
+            const rightMemberId =
+              rightCandidate && rightCandidate !== leftMemberId &&
+              members.some((member) => member.memberId === rightCandidate)
+                ? rightCandidate
+                : fallback?.find((memberId) => memberId !== leftMemberId) ??
+                  null;
           return leftMemberId && rightMemberId
             ? ([leftMemberId, rightMemberId] as const)
             : null;

@@ -40,6 +40,7 @@ export interface PassageFingerprintPresentation {
   readonly structureVisible: boolean;
   readonly workCode: string | null;
   readonly steps: readonly PassageFingerprintStructureStep[];
+  readonly model: PassageFingerprintReadModel | ProjectedPassageFingerprintReadModel | null;
   readonly activeKey: string | null;
   readonly focusedKey: string | null;
   focusStep(key: string | null): void;
@@ -215,6 +216,7 @@ export function PassageFingerprintPanel({
     open, workCode,
     structureVisible: structurePreference && current?.status === "ready" && current.steps.length > 0,
     steps: structurePreference && current?.status === "ready" ? current.steps : [],
+    model: current?.status === "ready" ? current.model : null,
     activeKey: selection?.activeKey ?? null, focusedKey: selection?.focusedKey ?? selection?.hoveredKey ?? null,
     focusStep(key) {
       if (current?.status === "ready" && current.steps.some((step) => step.key === key)) {

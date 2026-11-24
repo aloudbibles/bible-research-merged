@@ -49,17 +49,44 @@ import {
   type FingerprintOverlayPreview,
   type OverlayMode,
 } from "./components/fingerprintOverlayModel.js";
-import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
-import {
-  EvidenceWorkbench,
-  type EvidenceWorkbenchCapability,
-} from "./components/EvidenceWorkbench.js";
+import type { EvidenceWorkbenchCapability } from "./components/EvidenceWorkbench.js";
 import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
+import { ReviewedThemeChainSidebar } from "./features/reviewedThemeChain/ReviewedThemeChainSidebar.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import {
+  createStructureStepResearchCache,
+  resolveStructureStepResearchWithReader,
+} from "./application/reviewedThemeChain/structureStepResearchCache.js";
+import type { StructureStepResearchResult } from "./application/reviewedThemeChain/resolveStructureStepResearch.js";
 import type {
+  ReviewedChapterThemeDetail,
   ReviewedThemeAnchor,
   ReviewedThemeChainOverview,
 } from "./core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import {
+  resolveCrossPaneRelation,
+  type CrossPaneRelationCandidate,
+  type CrossPaneRelationResolution,
+  type ThemeChainCrossPaneRelation,
+} from "./application/reviewedThemeChain/themeChainCrossPaneRelation.js";
+import type { ThemeChainMatchedStep } from "./application/reviewedThemeChain/resolveStructureStepResearch.js";
+import { buildStepInsightSources } from "./application/stepInsightSource.js";
+
+interface CrossPaneResearchSession {
+  readonly sessionId: string;
+  readonly revisionId: string;
+  readonly sourceSide: PaneSide;
+  readonly targetSide: PaneSide;
+  readonly sourceStepKey: string;
+  readonly sourceMemberId: string;
+  readonly targetMemberId: string | null;
+  readonly matchStep: ThemeChainMatchedStep;
+  readonly sourceResult: StructureStepResearchResult;
+  readonly candidate: CrossPaneRelationCandidate | null;
+  readonly relation: ThemeChainCrossPaneRelation | null;
+  readonly resolution: CrossPaneRelationResolution;
+  readonly selectedCandidateId: string | null;
+}
 import {
   captureHistoryEntryDraft,
   candidateAfterBaseSideChange,
@@ -179,12 +206,222 @@ function historyLabel(
   return `${entry.sequence}. ${workName(entry.left.workCode)} ${entry.left.absoluteChapterNumber} ↔ ${workName(entry.right.workCode)} ${entry.right.absoluteChapterNumber}`;
 }
 
+export function StructureStepResearchCard({
+  side,
+  paneElement,
+  anchorElement,
+  stepKey,
+  stepOrder,
+  result,
+  fingerprintStep,
+  chapterTheme,
+  onClose,
+  relation,
+  candidate,
+  relationStatus,
+  onSelectCandidate,
+  onOpenCandidate,
+  onDisconnect,
+}: {
+  readonly side: PaneSide;
+  readonly paneElement: HTMLDivElement;
+  readonly anchorElement: HTMLElement;
+  readonly stepKey: string;
+  readonly stepOrder: number;
+  readonly result: StructureStepResearchResult;
+  readonly fingerprintStep: import("./application/fingerprint/getFingerprintsForPassage.js").PassageFingerprintStep | null;
+  readonly chapterTheme: string | null;
+  readonly onClose: () => void;
+  readonly relation?: ThemeChainCrossPaneRelation | null;
+  readonly candidate?: CrossPaneRelationCandidate | null;
+  readonly relationStatus?: CrossPaneRelationResolution | null;
+  readonly onSelectCandidate?: (candidate: CrossPaneRelationCandidate) => void;
+  readonly onOpenCandidate?: (candidate: CrossPaneRelationCandidate) => void;
+  readonly onDisconnect?: () => void;
+}) {
+  const cardRef = useRef<HTMLElement>(null);
+  const insightSources = buildStepInsightSources({
+    themeChainResult: result,
+    fingerprintStep,
+  });
+  const [position, setPosition] = useState<{ top: number; left: number; width: number }>(
+    { top: 8, left: 8, width: 260 },
+  );
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    function place() {
+      const paneRect = paneElement.getBoundingClientRect();
+      const anchorRect = anchorElement.getBoundingClientRect();
+      const card = cardRef.current;
+      const cardHeight = card?.getBoundingClientRect().height ?? 220;
+      const width = Math.min(360, Math.max(220, paneRect.width - 24));
+      const left = Math.max(8, Math.min(paneRect.width - width - 8, anchorRect.left - paneRect.left));
+      const above = anchorRect.top - paneRect.top - cardHeight - 8;
+      const top = above >= 8
+        ? above
+        : Math.min(paneRect.height - cardHeight - 8, anchorRect.bottom - paneRect.top + 8);
+      setPosition({ top: Math.max(8, top), left, width });
+    }
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(paneElement);
+    observer?.observe(anchorElement);
+    paneElement.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      observer?.disconnect();
+      paneElement.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [paneElement, anchorElement]);
+
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [onClose]);
+
+  const selectedCandidate = result.kind === "THEME_CHAIN_AMBIGUOUS"
+    ? result.candidates.find((candidate) => candidate.themeStepId === selectedCandidateId) ?? null
+    : null;
+
+  return (
+    <aside
+      ref={cardRef}
+      className={`structure-step-card structure-step-card-${result.kind.toLowerCase().replaceAll("_", "-")}`}
+      role="region"
+      aria-label={`${side} Step ${stepOrder} research details`}
+      style={{ top: position.top, left: position.left, width: position.width }}
+      data-step-key={stepKey}
+      data-insight-sources={insightSources.map((source) => source.kind).join(" ")}
+    >
+      <div className="structure-step-card-heading">
+        <strong>Step {stepOrder}</strong>
+        <button type="button" aria-label={`Close Step ${stepOrder} research card`} onClick={onClose}>Close</button>
+      </div>
+      {chapterTheme && <p><strong>当前章主题：</strong>{chapterTheme}</p>}
+      {result.kind === "THEME_CHAIN_MATCH" && (
+        <>
+          {result.step.focus && <p><strong>焦点</strong>：{result.step.focus}</p>}
+          {result.step.correspondence && <p><strong>Correspondence</strong>：{result.step.correspondence}</p>}
+          {result.step.strengthLabel && <p><strong>强度</strong>：{result.step.strengthLabel}</p>}
+          {result.step.interpretation && <p><strong>解释</strong>：{result.step.interpretation}</p>}
+          {result.step.memberAnchors.map((member) => (
+            <div key={`${member.memberId}-${member.memberKey}`}>
+              {member.anchors.map((anchor) => (
+                <p key={anchor.anchorId}><strong>{member.memberKey} verse/range</strong>：{anchor.sourceReference}</p>
+              ))}
+            </div>
+          ))}
+          <p className="structure-step-card-source">
+            Theme Chain revision {result.step.revision.revisionNumber} · {result.step.revision.sourceProvider}
+            {result.step.revision.sourceFileName ? ` · ${result.step.revision.sourceFileName}` : ""}
+          </p>
+          {relation && (
+            <p role="status" className="structure-step-card-relation">
+              联动：{relation.relationId}
+            </p>
+          )}
+        </>
+      )}
+      {relationStatus?.kind === "MULTIPLE_CANDIDATES" && (
+        <div className="structure-step-cross-pane">
+          <p role="status">存在多个候选，需要选择。</p>
+          <div className="structure-step-candidates" aria-label="Cross-pane member candidate selection">
+            {relationStatus.candidates.map((item) => (
+              <button
+                type="button"
+                key={item.candidateId}
+                aria-pressed={candidate?.candidateId === item.candidateId}
+                onClick={() => onSelectCandidate?.(item)}
+              >
+                {item.relationshipLabel} · {item.memberKey} {item.chapter}:{item.startVerse}-{item.endVerse}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {relationStatus?.kind === "CHAPTER_NOT_OPEN" && relationStatus.candidate && (
+        <div className="structure-step-cross-pane">
+          <p role="status">对应章节尚未在另一侧打开。</p>
+          <button type="button" onClick={() => onOpenCandidate?.(relationStatus.candidate)}>
+            在另一侧打开：{relationStatus.candidate.memberKey} {relationStatus.candidate.chapter}:{relationStatus.candidate.startVerse}-{relationStatus.candidate.endVerse}
+          </button>
+        </div>
+      )}
+      {relationStatus?.kind === "NO_OTHER_MEMBER" && (
+        <p role="status">另一侧当前章节没有对应研究步骤。</p>
+      )}
+      {relationStatus?.kind === "INVALID_MEMBER_IDENTITY" && (
+        <p role="status">另一侧当前章节没有对应研究步骤。</p>
+      )}
+      {relationStatus?.kind === "INVALID_PANE_IDENTITY" && (
+        <p role="status">另一侧当前章节没有对应研究步骤。</p>
+      )}
+      {relation && onDisconnect && (
+        <button type="button" className="structure-step-disconnect" onClick={onDisconnect}>
+          取消联动
+        </button>
+      )}
+      {result.kind === "THEME_CHAIN_AMBIGUOUS" && (
+        <>
+          <p role="status">存在多个研究步骤候选；尚未自动选择。</p>
+          <div className="structure-step-candidates" aria-label="Theme Chain candidate selection">
+            {result.candidates.map((candidate) => (
+              <button
+                type="button"
+                key={candidate.themeStepId}
+                aria-pressed={selectedCandidateId === candidate.themeStepId}
+                onClick={() => setSelectedCandidateId(candidate.themeStepId)}
+              >
+                {candidate.stepNo !== null ? `Step ${candidate.stepNo}` : "未编号候选"}
+                {selectedCandidateId === candidate.themeStepId ? " · 已选择" : ""}
+              </button>
+            ))}
+          </div>
+          {selectedCandidate && (
+            <p>
+              已选择本次显示候选：{selectedCandidate.stepNo !== null ? `Step ${selectedCandidate.stepNo}` : selectedCandidate.themeStepId}。
+              未写回研究数据。
+            </p>
+          )}
+        </>
+      )}
+      {result.kind === "FINGERPRINT_FALLBACK" && fingerprintStep && (
+        <div>
+          <p role="status">来源：Fingerprint（未视为 Theme Chain 研究结论）</p>
+          {fingerprintStep.sourceSummary && <p>{fingerprintStep.sourceSummary}</p>}
+          {fingerprintStep.actorObservation && <p><strong>Actor</strong>：{fingerprintStep.actorObservation}</p>}
+          {fingerprintStep.actionObservation && <p><strong>Action</strong>：{fingerprintStep.actionObservation}</p>}
+          {fingerprintStep.targetObservation && <p><strong>Target</strong>：{fingerprintStep.targetObservation}</p>}
+          {fingerprintStep.resultingStateObservation && <p><strong>Result</strong>：{fingerprintStep.resultingStateObservation}</p>}
+          {fingerprintStep.relationOrderObservation && <p><strong>Relation</strong>：{fingerprintStep.relationOrderObservation}</p>}
+          {fingerprintStep.resolutions.map((resolution) => {
+            const outcome = "kind" in resolution ? resolution.historicalOutcome : resolution.resolutionOutcome;
+            return <p key={resolution.resolutionId}>{resolution.fieldCode}: {outcome}</p>;
+          })}
+        </div>
+      )}
+      {result.kind === "UNAVAILABLE" && (
+        <p role="alert">{result.message}</p>
+      )}
+    </aside>
+  );
+}
+
 function Passage({
   pane,
   side,
   isBase,
   themeStepAnchors,
   selectedThemeStepId,
+  themeChainReader,
+  themeChainOverview,
+  paneMemberId,
+  paneMembers,
   presentationControls,
   onAbsoluteChange,
   onBookChange,
@@ -198,10 +435,20 @@ function Passage({
   fingerprintCapability,
   fingerprintRequestIdentity,
   replaying,
+  crossPaneSession,
+  onCrossPaneStepClick,
+  onCrossPaneCandidateSelect,
+  onCrossPaneOpenCandidate,
+  onCrossPaneClose,
+  onCrossPaneDisconnect,
 }: {
   readonly pane: PaneState;
   readonly side: PaneSide;
   readonly isBase: boolean;
+  readonly themeChainReader?: ReviewedThemeChainReader;
+  readonly themeChainOverview: ReviewedThemeChainOverview | null;
+  readonly paneMemberId: string | null;
+  readonly paneMembers: readonly import("./application/reviewedThemeChain/resolveStructureStepResearch.js").StructureStepResearchPaneMember[];
   readonly presentationControls: {
     readonly structureEnabled: boolean;
     readonly analysisEnabled: boolean;
@@ -223,11 +470,98 @@ function Passage({
   readonly replaying: boolean;
   readonly themeStepAnchors: readonly ReviewedThemeAnchor[];
   readonly selectedThemeStepId: string | null;
+  readonly crossPaneSession: CrossPaneResearchSession | null;
+  readonly onCrossPaneStepClick: (
+    side: PaneSide,
+    stepKey: string,
+    result: StructureStepResearchResult,
+  ) => void;
+  readonly onCrossPaneCandidateSelect: (candidate: CrossPaneRelationCandidate) => void;
+  readonly onCrossPaneOpenCandidate: (candidate: CrossPaneRelationCandidate) => void;
+  readonly onCrossPaneClose: () => void;
+  readonly onCrossPaneDisconnect: () => void;
 }) {
   const book = selectedBook(pane);
   const [hoveredStepId, setHoveredStepId] = useState<string | null>(null);
   const [focusedStepId, setFocusedStepId] = useState<string | null>(null);
   const passageScrollElement = useRef<HTMLDivElement | null>(null);
+  const researchCache = useRef(createStructureStepResearchCache());
+  const [researchResults, setResearchResults] = useState<Record<string, StructureStepResearchResult>>({});
+  const [openResearchStepKey, setOpenResearchStepKey] = useState<string | null>(null);
+  const researchAnchorElements = useRef<Record<string, HTMLElement>>({});
+  const markerElements = useRef<Record<string, HTMLButtonElement>>({});
+  const researchRequestGeneration = useRef(0);
+  const crossPaneSessionWasActive = useRef(false);
+  useEffect(() => {
+    researchRequestGeneration.current += 1;
+    setOpenResearchStepKey(null);
+    setResearchResults({});
+  }, [pane.workCode, pane.location.bookNumber, pane.location.chapterNumber, presentationControls.structureEnabled, replaying]);
+  useEffect(() => {
+    if (!presentationControls.structureEnabled) setOpenResearchStepKey(null);
+  }, [presentationControls.structureEnabled]);
+  useEffect(() => {
+    setOpenResearchStepKey(null);
+  }, [isBase]);
+  useEffect(() => {
+    if (!crossPaneSession ||
+        crossPaneSession.targetSide !== side ||
+        !crossPaneSession.relation ||
+        !crossPaneSession.candidate ||
+        !themeChainReader ||
+        !themeChainOverview ||
+        !paneMemberId) return;
+    const candidate = crossPaneSession.candidate;
+    if (pane.location.book.osisId !== candidate.bookCode ||
+        pane.location.chapterNumber !== candidate.chapter ||
+        pane.workCode === null) return;
+    const markers = passageScrollElement.current
+      ? Array.from(passageScrollElement.current.querySelectorAll<HTMLElement>(
+          "[data-structure-step][data-structure-range-start][data-structure-range-end]",
+        ))
+      : [];
+    const matches = markers.filter((marker) => {
+      const start = Number(marker.dataset.structureRangeStart);
+      const end = Number(marker.dataset.structureRangeEnd);
+      return Number.isSafeInteger(start) && Number.isSafeInteger(end) &&
+        start <= candidate.endVerse && end >= candidate.startVerse;
+    }).filter((marker, index, all) =>
+      all.findIndex((item) => item.dataset.structureStep === marker.dataset.structureStep) === index);
+    if (matches.length !== 1) {
+      setOpenResearchStepKey(null);
+      return;
+    }
+    const marker = matches[0]!;
+    const key = marker.dataset.structureStep;
+    if (!key) return;
+    setOpenResearchStepKey(key);
+    if (researchResults[key]) return;
+    const start = Number(marker.dataset.structureRangeStart);
+    const end = Number(marker.dataset.structureRangeEnd);
+    const requestGeneration = ++researchRequestGeneration.current;
+    void resolveStructureStepResearchWithReader(themeChainReader, {
+      workCode: pane.workCode,
+      bookCode: pane.location.book.osisId,
+      chapter: pane.location.chapterNumber,
+      structureStepIdentity: key,
+      structureRange: { startVerse: start, endVerse: end },
+      paneMembers,
+    }, researchCache.current).then((result) => {
+      if (requestGeneration === researchRequestGeneration.current) {
+        setResearchResults((current) => ({ ...current, [key]: result }));
+      }
+    });
+  }, [
+    crossPaneSession,
+    side,
+    pane.workCode,
+    pane.location.book.osisId,
+    pane.location.chapterNumber,
+    themeChainReader,
+    themeChainOverview,
+    paneMemberId,
+    paneMembers,
+  ]);
   const combinedScrollRef = (element: HTMLDivElement | null) => {
     passageScrollElement.current = element;
     scrollRef(element);
@@ -374,6 +708,11 @@ function Passage({
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
                     structure.steps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
                   ) : undefined;
+                  const researchResult = stepDecoration
+                    ? researchResults[stepDecoration.step.key] ?? null
+                    : null;
+                  const researchMatch = researchResult?.kind === "THEME_CHAIN_MATCH";
+                  const researchAmbiguous = researchResult?.kind === "THEME_CHAIN_AMBIGUOUS";
                   return (
                   <div key={verse.verseNumber}
                     className={stepDecoration ? [
@@ -383,20 +722,85 @@ function Passage({
                       stepDecoration.isFocused ? "structure-focused" : "",
                       stepDecoration.isActive ? "structure-active" : "",
                       stepDecoration.isDimmed ? "structure-dimmed" : "",
+                      researchMatch ? "structure-theme-chain-match" : "",
+                      researchAmbiguous ? "structure-theme-chain-ambiguous" : "",
                     ].filter(Boolean).join(" ") : "verse-row"}
                     data-structure-step={stepDecoration?.step.key}
                     data-structure-start={stepDecoration?.isStart || undefined}
-                    data-structure-end={stepDecoration?.isEnd || undefined}>
+                    data-structure-end={stepDecoration?.isEnd || undefined}
+                    data-structure-range-start={stepDecoration?.step.startVerse}
+                    data-structure-range-end={stepDecoration?.step.endVerse}>
                   {stepDecoration?.isStart && (
-                    <button type="button" className="structure-marker"
-                      aria-label={`Focus Step ${stepDecoration.step.stepOrder} in ${side} Fingerprint analysis`}
+                    <button
+                      ref={(element) => {
+                        if (element) {
+                          markerElements.current[stepDecoration.step.key] = element;
+                          researchAnchorElements.current[stepDecoration.step.key] = element;
+                        }
+                      }}
+                      data-structure-range-start={stepDecoration.step.startVerse}
+                      data-structure-range-end={stepDecoration.step.endVerse}
+                      type="button"
+                      className={[
+                        "structure-marker",
+                        researchMatch ? "structure-marker-theme-chain" : "",
+                        researchAmbiguous ? "structure-marker-ambiguous" : "",
+                      ].filter(Boolean).join(" ")}
+                      aria-label={`Focus Step ${stepDecoration.step.stepOrder} in ${side} ${
+                        researchMatch ? "Theme Chain matched structure" :
+                        researchAmbiguous ? "Theme Chain ambiguous structure with multiple candidates" :
+                        "Fingerprint analysis"
+                      }`}
                       aria-current={stepDecoration.isActive ? "step" : undefined}
+                      aria-describedby={researchAmbiguous ? `structure-ambiguous-${side}-${stepDecoration.step.stepOrder}` : undefined}
                       onFocus={() => structure.focusStep(stepDecoration.step.key)}
                       onBlur={() => structure.focusStep(null)}
                       onMouseEnter={() => structure.hoverStep(stepDecoration.step.key)}
                       onMouseLeave={() => structure.hoverStep(null)}
-                      onClick={() => structure.selectStep(stepDecoration.step.key)}>
+                      onClick={async () => {
+                        if (openResearchStepKey === stepDecoration.step.key) {
+                          setOpenResearchStepKey(null);
+                          if (crossPaneSession?.sourceStepKey === stepDecoration.step.key) onCrossPaneClose();
+                          return;
+                        }
+                        structure.selectStep(stepDecoration.step.key);
+                        const key = stepDecoration.step.key;
+                        setOpenResearchStepKey(key);
+                        if (!researchResults[key] && themeChainReader && themeChainOverview && paneMemberId) {
+                          const requestGeneration = ++researchRequestGeneration.current;
+                          const result = await resolveStructureStepResearchWithReader(themeChainReader, {
+                            workCode: pane.workCode ?? "",
+                            bookCode: pane.location.book.osisId,
+                            chapter: pane.location.chapterNumber,
+                            structureStepIdentity: stepDecoration.step.key,
+                            structureRange: {
+                              startVerse: stepDecoration.step.startVerse,
+                              endVerse: stepDecoration.step.endVerse,
+                            },
+                            paneMembers,
+                          }, researchCache.current);
+                          if (requestGeneration === researchRequestGeneration.current) {
+                            setResearchResults((current) => ({ ...current, [key]: result }));
+                            onCrossPaneStepClick(side, key, result);
+                          }
+                        } else if (!themeChainReader || !themeChainOverview) {
+                          const result: StructureStepResearchResult = {
+                            kind: "UNAVAILABLE",
+                            reason: "THEME_CHAIN_READER_NO_DATA",
+                            message: "Theme Chain is unavailable.",
+                          };
+                          setResearchResults((current) => ({
+                            ...current,
+                            [key]: result,
+                          }));
+                          onCrossPaneStepClick(side, key, result);
+                        } else {
+                          onCrossPaneStepClick(side, key, researchResults[key]!);
+                        }
+                      }}>
                       Step {stepDecoration.step.stepOrder}
+                      {researchMatch && <span aria-label="Theme Chain match">链</span>}
+                      {researchAmbiguous && <span id={`structure-ambiguous-${side}-${stepDecoration.step.stepOrder}`} aria-label="存在多个研究步骤候选">候选</span>}
                     </button>
                   )}
                   <button
@@ -443,6 +847,47 @@ function Passage({
                 {pane.verses.length === 0 && (
                   <p role="status">No Verses are recorded for this Chapter.</p>
                 )}
+                {openResearchStepKey && structure.model && passageScrollElement.current && (() => {
+                  const markerElement = markerElements.current[openResearchStepKey];
+                  const result = researchResults[openResearchStepKey];
+                  if (!markerElement || !result) return null;
+                  const structureStep = structure.steps.find((step) => step.key === openResearchStepKey);
+                  let fingerprintStep: import("./application/fingerprint/getFingerprintsForPassage.js").PassageFingerprintStep | null = null;
+                  for (const fp of structure.model.fingerprints) {
+                    for (const revision of fp.revisions) {
+                      fingerprintStep = revision.steps.find((step) =>
+                        step.stepOrder === structureStep?.stepOrder) ?? fingerprintStep;
+                    }
+                  }
+                  const chapterTheme = themeChainOverview?.chapters.find((chapter) =>
+                    chapter.memberContent.some((content) =>
+                      content.memberId === paneMemberId &&
+                      content.chapterNumber === pane.location.chapterNumber),
+                  )?.themeName ?? null;
+                  return (
+                    <StructureStepResearchCard
+                      side={side}
+                      paneElement={passageScrollElement.current}
+                      anchorElement={markerElement}
+                      stepKey={openResearchStepKey}
+                      stepOrder={structureStep?.stepOrder ?? 0}
+                      result={result}
+                      fingerprintStep={fingerprintStep}
+                      chapterTheme={chapterTheme}
+                      relation={crossPaneSession?.relation ?? null}
+                      candidate={crossPaneSession?.candidate ?? null}
+                      relationStatus={crossPaneSession?.resolution ?? null}
+                      onSelectCandidate={onCrossPaneCandidateSelect}
+                      onOpenCandidate={onCrossPaneOpenCandidate}
+                      onDisconnect={onCrossPaneDisconnect}
+                      onClose={() => {
+                        setOpenResearchStepKey(null);
+                        onCrossPaneClose();
+                        markerElements.current[openResearchStepKey]?.focus({ preventScroll: true });
+                      }}
+                    />
+                  );
+                })()}
               </>
             )}
           </>
@@ -457,17 +902,17 @@ function Passage({
 export default function App({
   repository: initialRepository,
   historyPersistence,
-  researchService,
-  historyRead,
-  evidenceCapability,
   fingerprintOverlayPreview,
   fingerprintCapability,
   bibleLibraryManagement,
   themeChainReader,
+  researchService: _researchService,
+  historyRead: _historyRead,
+  evidenceCapability: _evidenceCapability,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
-  readonly researchService: ResearchService;
+  readonly researchService?: ResearchService;
   readonly historyRead?: ResearchHistoryReadCapability;
   readonly evidenceCapability?: EvidenceWorkbenchCapability;
   readonly fingerprintOverlayPreview?: FingerprintOverlayPreview;
@@ -481,7 +926,8 @@ export default function App({
   const [themeChainOpen, setThemeChainOpen] = useState(false);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
-  const [themeSelectedSequenceNo, setThemeSelectedSequenceNo] = useState(1);
+  const [themeSelectedSequenceNo, setThemeSelectedSequenceNo] =
+    useState<number | null>(null);
   const [themeSelectedStepId, setThemeSelectedStepId] = useState<string | null>(null);
   const [themeStepMemberAnchors, setThemeStepMemberAnchors] =
     useState<Record<string, readonly ReviewedThemeAnchor[]>>({});
@@ -492,6 +938,42 @@ export default function App({
     readonly sourceProvider: string;
     readonly revisionId: string;
   } | null>(null);
+  const [crossPaneSession, setCrossPaneSession] =
+    useState<CrossPaneResearchSession | null>(null);
+
+  useEffect(() => {
+    if (!themeChainReader) return;
+    let disposed = false;
+    void themeChainReader.listDatasets()
+      .then(async (datasets) => {
+        if (disposed) return;
+        const dataset = datasets[0];
+        if (!dataset) {
+          if (!disposed) setThemeChainOverview(null);
+          return;
+        }
+        const overview = await themeChainReader.loadOverview(dataset.datasetId);
+        if (disposed) return;
+        setThemeChainOverview(overview);
+        if (overview) {
+          const { dataset: summary } = overview;
+          setThemeChainStatus({
+            datasetCode: summary.datasetCode,
+            revisionNumber: summary.currentRevision.revisionNumber,
+            publicationStatus: summary.currentRevision.publicationStatus,
+            sourceProvider: summary.currentRevision.sourceProvider,
+            revisionId: summary.currentRevision.revisionId,
+          });
+        }
+      })
+      .catch(() => {
+        if (!disposed) {
+          setThemeChainOverview(null);
+          setThemeChainStatus(null);
+        }
+      });
+    return () => { disposed = true; };
+  }, [themeChainReader]);
   const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
@@ -1096,32 +1578,6 @@ export default function App({
       `${selectedReference(leftPane)}:${leftPane.requestedVerseNumber ?? "-"} ↔ ${selectedReference(rightPane)}:${rightPane.requestedVerseNumber ?? "-"}`,
     [leftPane, rightPane],
   );
-  const researchPanel = (
-    <>
-      <ResearchWorkbench
-        researchService={researchService}
-        historyRead={historyRead}
-        leftPosition={{
-          workCode:
-            leftPane.validationError === null ? leftPane.workCode : null,
-          bookNumber: leftPane.location.bookNumber,
-          chapterNumber: leftPane.location.chapterNumber,
-        }}
-        rightPosition={{
-          workCode:
-            rightPane.validationError === null ? rightPane.workCode : null,
-          bookNumber: rightPane.location.bookNumber,
-          chapterNumber: rightPane.location.chapterNumber,
-        }}
-      />
-      {evidenceCapability && (
-        <EvidenceWorkbench
-          researchService={researchService}
-          evidenceCapability={evidenceCapability}
-        />
-      )}
-    </>
-  );
   const basePane = baseSide === "left" ? leftPane : rightPane;
   const targetPane = baseSide === "left" ? rightPane : leftPane;
   const paneMemberIds = useMemo(() => {
@@ -1136,6 +1592,226 @@ export default function App({
       right: memberForPane(rightPane),
     };
   }, [themeChainOverview, leftPane.workCode, rightPane.workCode]);
+
+  useEffect(() => {
+    if (!themeChainOverview) return;
+    const memberForPane = (pane: PaneState) =>
+      themeChainOverview.members.find((member) =>
+        member.bookCode === pane.location.book.osisId &&
+        pane.location.chapterNumber >= member.startChapter &&
+        pane.location.chapterNumber <= member.endChapter,
+      ) ?? null;
+    const matchedMember =
+      memberForPane(basePane) ??
+      memberForPane(targetPane);
+    if (!matchedMember) {
+      setThemeSelectedSequenceNo(null);
+      return;
+    }
+    const pane =
+      memberForPane(leftPane)?.memberId === matchedMember.memberId
+        ? leftPane
+        : rightPane;
+    const chapter = pane.location.chapterNumber;
+    const exists = themeChainOverview.chapters.some((item) =>
+      item.sequenceNo === chapter &&
+      item.memberContent.some((content) =>
+        content.memberId === matchedMember.memberId &&
+        content.chapterNumber === chapter,
+      ),
+    );
+    setThemeSelectedSequenceNo(exists ? chapter : null);
+  }, [
+    themeChainOverview,
+    leftPane.location.bookNumber,
+    leftPane.location.chapterNumber,
+    rightPane.location.bookNumber,
+    rightPane.location.chapterNumber,
+  ]);
+
+  useEffect(() => {
+    if (!crossPaneSession) return;
+    if (!themeChainOverview ||
+        !structureEnabled ||
+        crossPaneSession.revisionId !== themeChainOverview.dataset.currentRevision.revisionId) {
+      setCrossPaneSession(null);
+      return;
+    }
+  }, [crossPaneSession, themeChainOverview, structureEnabled]);
+
+  useEffect(() => {
+    if (!crossPaneSession) return;
+    const sourcePane = crossPaneSession.sourceSide === "left" ? leftPane : rightPane;
+    const targetPane = crossPaneSession.targetSide === "left" ? leftPane : rightPane;
+    if (crossPaneSession.relation) {
+      const sourceMemberId = crossPaneSession.sourceSide === "left" ? paneMemberIds.left : paneMemberIds.right;
+      const targetMemberId = crossPaneSession.targetSide === "left" ? paneMemberIds.left : paneMemberIds.right;
+      if (sourceMemberId !== crossPaneSession.relation.sourceMemberId ||
+          targetMemberId !== crossPaneSession.relation.targetMemberId ||
+          sourcePane.location.book.osisId !== crossPaneSession.relation.sourceAnchor.bookCode ||
+          sourcePane.location.chapterNumber !== crossPaneSession.relation.sourceAnchor.chapter ||
+          targetPane.location.book.osisId !== crossPaneSession.relation.targetAnchor.bookCode ||
+          targetPane.location.chapterNumber !== crossPaneSession.relation.targetAnchor.chapter) {
+        setCrossPaneSession(null);
+        return;
+      }
+    }
+  }, [crossPaneSession, leftPane, rightPane, paneMemberIds]);
+
+  const closeCrossPaneSession = useCallback(() => {
+    setCrossPaneSession(null);
+  }, []);
+
+  const handleCrossPaneStepClick = useCallback((
+    sourceSide: PaneSide,
+    stepKey: string,
+    result: StructureStepResearchResult,
+  ) => {
+    if (!themeChainOverview ||
+        result.kind !== "THEME_CHAIN_MATCH") {
+      setCrossPaneSession(null);
+      return;
+    }
+    const sourcePane = sourceSide === "left" ? leftPane : rightPane;
+    const targetSide = sourceSide === "left" ? "right" as const : "left" as const;
+    const targetPane = targetSide === "left" ? leftPane : rightPane;
+    const sourceMemberId = sourceSide === "left" ? paneMemberIds.left : paneMemberIds.right;
+    if (!sourceMemberId) {
+      setCrossPaneSession(null);
+      return;
+    }
+    const targetMemberId = targetSide === "left" ? paneMemberIds.left : paneMemberIds.right;
+    const resolution = resolveCrossPaneRelation({
+      revisionId: themeChainOverview.dataset.currentRevision.revisionId,
+      sourceStepKey: stepKey,
+      sourceSide,
+      sourceMemberId,
+      sourcePane: {
+        side: sourceSide,
+        workCode: sourcePane.workCode,
+        bookCode: sourcePane.location.book.osisId,
+        chapter: sourcePane.location.chapterNumber,
+        memberId: sourceMemberId,
+      },
+      targetPane: {
+        side: targetSide,
+        workCode: targetPane.workCode,
+        bookCode: targetPane.location.book.osisId,
+        chapter: targetPane.location.chapterNumber,
+        memberId: targetMemberId,
+      },
+      overview: themeChainOverview,
+      matchStep: result.step,
+    });
+    if (resolution.kind === "UNIQUE_OPEN") {
+      const candidate = resolution.candidate;
+      const targetMemberBook = targetPane.books.find((item) => item.osisId === candidate.bookCode);
+      const targetAbsolute = targetMemberBook
+        ? bookChapterToAbsoluteChapter(targetMemberBook.bookNumber, candidate.chapter)
+        : null;
+      setCrossPaneSession({
+        sessionId: resolution.relation.relationId,
+        revisionId: themeChainOverview.dataset.currentRevision.revisionId,
+        sourceSide,
+        targetSide,
+        sourceStepKey: stepKey,
+        sourceMemberId,
+        targetMemberId: candidate.memberId,
+        matchStep: result.step,
+        sourceResult: result,
+        candidate,
+        relation: resolution.relation,
+        resolution,
+        selectedCandidateId: candidate.candidateId,
+      });
+      if (targetAbsolute?.valid) {
+        void resolvePaneVerse(
+          targetSide,
+          candidate.workCode ?? targetPane.workCode ?? works[0]?.code ?? "",
+          targetAbsolute.value,
+          candidate.startVerse,
+        );
+      }
+      return;
+    }
+    setCrossPaneSession({
+      sessionId: `theme:${themeChainOverview.dataset.currentRevision.revisionId}:${result.step.themeStepId}:${sourceMemberId}`,
+      revisionId: themeChainOverview.dataset.currentRevision.revisionId,
+      sourceSide,
+      targetSide,
+      sourceStepKey: stepKey,
+      sourceMemberId,
+      targetMemberId,
+      matchStep: result.step,
+      sourceResult: result,
+      candidate: resolution.kind === "CHAPTER_NOT_OPEN" ? resolution.candidate : null,
+      relation: null,
+      resolution,
+      selectedCandidateId: null,
+    });
+  }, [
+    themeChainOverview,
+    leftPane,
+    rightPane,
+    paneMemberIds,
+    works,
+    resolvePaneVerse,
+  ]);
+
+  const handleCrossPaneCandidateSelect = useCallback((candidate: CrossPaneRelationCandidate) => {
+    if (!crossPaneSession || !themeChainOverview) return;
+    const targetSide = crossPaneSession.targetSide;
+    const targetPane = targetSide === "left" ? leftPane : rightPane;
+    const sourcePane = crossPaneSession.sourceSide === "left" ? leftPane : rightPane;
+    const sourceMemberId = crossPaneSession.sourceMemberId;
+    const resolution = resolveCrossPaneRelation({
+      revisionId: crossPaneSession.revisionId,
+      sourceStepKey: crossPaneSession.sourceStepKey,
+      sourceSide: crossPaneSession.sourceSide,
+      sourceMemberId,
+      sourcePane: {
+        side: crossPaneSession.sourceSide,
+        workCode: sourcePane.workCode,
+        bookCode: sourcePane.location.book.osisId,
+        chapter: sourcePane.location.chapterNumber,
+        memberId: sourceMemberId,
+      },
+      targetPane: {
+        side: targetSide,
+        workCode: targetPane.workCode,
+        bookCode: targetPane.location.book.osisId,
+        chapter: targetPane.location.chapterNumber,
+        memberId: targetPane.location.book.osisId
+          ? paneMemberIds[targetSide]
+          : null,
+      },
+      overview: themeChainOverview,
+      matchStep: crossPaneSession.matchStep,
+      selectedCandidateId: candidate.candidateId,
+    });
+    setCrossPaneSession((current) => current ? {
+      ...current,
+      candidate,
+      relation: resolution.kind === "UNIQUE_OPEN" ? resolution.relation : null,
+      resolution,
+      selectedCandidateId: candidate.candidateId,
+    } : null);
+    if (resolution.kind === "UNIQUE_OPEN") {
+      const targetBook = targetPane.books.find((item) => item.osisId === candidate.bookCode);
+      if (targetBook) {
+        const absolute = bookChapterToAbsoluteChapter(targetBook.bookNumber, candidate.chapter);
+        if (absolute.valid) {
+          void resolvePaneVerse(
+            targetSide,
+            candidate.workCode ?? targetPane.workCode ?? works[0]?.code ?? "",
+            absolute.value,
+            candidate.startVerse,
+          );
+        }
+      }
+    }
+  }, [crossPaneSession, themeChainOverview, leftPane, rightPane, paneMemberIds, works, resolvePaneVerse]);
+
   const baseAbsoluteChapterNumber =
     basePane.validationError === null
       ? basePane.location.absoluteChapterNumber
@@ -1302,6 +1978,19 @@ export default function App({
       );
     }
   };
+
+  const handleCrossPaneOpenCandidate = useCallback((candidate: CrossPaneRelationCandidate) => {
+    if (!crossPaneSession) return;
+    const targetSide = crossPaneSession.targetSide;
+    const targetPane = targetSide === "left" ? leftPane : rightPane;
+    const book = targetPane.books.find((item) => item.osisId === candidate.bookCode);
+    if (!book) return;
+    const absolute = bookChapterToAbsoluteChapter(book.bookNumber, candidate.chapter);
+    if (!absolute.valid) return;
+    const location = absoluteChapterToBookChapter(absolute.value);
+    if (!location.valid) return;
+    navigateToLocation(targetSide, location.value, "chapter");
+  }, [crossPaneSession, leftPane, rightPane, navigateToLocation]);
 
   const updateAbsoluteChapter = (side: PaneSide, input: string) => {
     const pane = side === "left" ? leftPane : rightPane;
@@ -1484,6 +2173,32 @@ export default function App({
     const left = rightPane;
     const right = leftPane;
     beginUserTransition({ type: "swap" });
+    setCrossPaneSession((current) => {
+      if (!current) return null;
+      if (current.relation) {
+        const reversedSourceMemberId = current.relation.targetMemberId;
+        const reversedTargetMemberId = current.relation.sourceMemberId;
+        return {
+          ...current,
+          sessionId: current.sessionId,
+          sourceSide: current.targetSide,
+          targetSide: current.sourceSide,
+          sourceStepKey: current.sourceStepKey,
+          sourceMemberId: reversedSourceMemberId,
+          targetMemberId: reversedTargetMemberId,
+          relation: Object.freeze({
+            ...current.relation,
+            sourceSide: current.targetSide,
+            targetSide: current.sourceSide,
+            sourceMemberId: reversedSourceMemberId,
+            targetMemberId: reversedTargetMemberId,
+            sourceAnchor: current.relation.targetAnchor,
+            targetAnchor: current.relation.sourceAnchor,
+          }),
+        };
+      }
+      return null;
+    });
     requestVersions.current.left += 1;
     requestVersions.current.right += 1;
     resolutionVersions.current.left += 1;
@@ -1799,7 +2514,17 @@ export default function App({
           </div>
         </header>
         <p role="status">Loading comparison History…</p>
-        <aside>{researchPanel}</aside>
+        <aside className="theme-chain-sidebar">
+          {themeChainReader && (
+            <ReviewedThemeChainSidebar
+              reader={themeChainReader}
+              overview={themeChainOverview}
+              selectedSequenceNo={themeSelectedSequenceNo}
+              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
+              onOpenWorkspace={() => setThemeChainOpen(true)}
+            />
+          )}
+        </aside>
       </main>
     );
   }
@@ -1820,7 +2545,17 @@ export default function App({
         <button type="button" onClick={() => void loadHistory()}>
           Retry History loading
         </button>
-        <aside>{researchPanel}</aside>
+        <aside className="theme-chain-sidebar">
+          {themeChainReader && (
+            <ReviewedThemeChainSidebar
+              reader={themeChainReader}
+              overview={themeChainOverview}
+              selectedSequenceNo={themeSelectedSequenceNo}
+              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
+              onOpenWorkspace={() => setThemeChainOpen(true)}
+            />
+          )}
+        </aside>
       </main>
     );
   }
@@ -1835,7 +2570,17 @@ export default function App({
           </div>
         </header>
         <p role="status">Restoring comparison History…</p>
-        <aside>{researchPanel}</aside>
+        <aside className="theme-chain-sidebar">
+          {themeChainReader && (
+            <ReviewedThemeChainSidebar
+              reader={themeChainReader}
+              overview={themeChainOverview}
+              selectedSequenceNo={themeSelectedSequenceNo}
+              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
+              onOpenWorkspace={() => setThemeChainOpen(true)}
+            />
+          )}
+        </aside>
       </main>
     );
   }
@@ -1855,7 +2600,17 @@ export default function App({
           {startup === "no-compatible-work" &&
             "No compatible 66-book / 1189-chapter Work is available."}
         </p>
-        <aside>{researchPanel}</aside>
+        <aside className="theme-chain-sidebar">
+          {themeChainReader && (
+            <ReviewedThemeChainSidebar
+              reader={themeChainReader}
+              overview={themeChainOverview}
+              selectedSequenceNo={themeSelectedSequenceNo}
+              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
+              onOpenWorkspace={() => setThemeChainOpen(true)}
+            />
+          )}
+        </aside>
       </main>
     );
   }
@@ -1984,7 +2739,8 @@ export default function App({
           <ReviewedThemeChainPanel
             reader={themeChainReader}
             paneMemberIds={paneMemberIds}
-            selectedSequenceNo={themeSelectedSequenceNo}
+            initialOverview={themeChainOverview ?? undefined}
+            selectedSequenceNo={themeSelectedSequenceNo ?? 1}
             onSelectedSequenceNoChange={(sequenceNo) => {
               setThemeSelectedSequenceNo(sequenceNo);
               setThemeSelectedStepId(null);
@@ -2011,6 +2767,13 @@ export default function App({
         <Passage
           pane={leftPane}
           side="left"
+          themeChainReader={themeChainReader}
+          themeChainOverview={themeChainOverview}
+          paneMemberId={paneMemberIds.left}
+          paneMembers={[
+            ...(paneMemberIds.left ? [{ side: "left" as const, memberId: paneMemberIds.left, workCode: leftPane.workCode ?? "" }] : []),
+            ...(paneMemberIds.right ? [{ side: "right" as const, memberId: paneMemberIds.right, workCode: rightPane.workCode ?? "" }] : []),
+          ]}
           themeStepAnchors={
             paneMemberIds.left
               ? themeStepMemberAnchors[paneMemberIds.left] ?? []
@@ -2038,10 +2801,23 @@ export default function App({
           scrollRef={(element) => {
             leftScrollRef.current = element;
           }}
+          crossPaneSession={crossPaneSession?.sourceSide === "left" || crossPaneSession?.targetSide === "left" ? crossPaneSession : null}
+          onCrossPaneStepClick={handleCrossPaneStepClick}
+          onCrossPaneCandidateSelect={handleCrossPaneCandidateSelect}
+          onCrossPaneOpenCandidate={handleCrossPaneOpenCandidate}
+          onCrossPaneClose={closeCrossPaneSession}
+          onCrossPaneDisconnect={closeCrossPaneSession}
         />
         <Passage
           pane={rightPane}
           side="right"
+          themeChainReader={themeChainReader}
+          themeChainOverview={themeChainOverview}
+          paneMemberId={paneMemberIds.right}
+          paneMembers={[
+            ...(paneMemberIds.left ? [{ side: "left" as const, memberId: paneMemberIds.left, workCode: leftPane.workCode ?? "" }] : []),
+            ...(paneMemberIds.right ? [{ side: "right" as const, memberId: paneMemberIds.right, workCode: rightPane.workCode ?? "" }] : []),
+          ]}
           themeStepAnchors={
             paneMemberIds.right
               ? themeStepMemberAnchors[paneMemberIds.right] ?? []
@@ -2069,8 +2845,24 @@ export default function App({
           scrollRef={(element) => {
             rightScrollRef.current = element;
           }}
+          crossPaneSession={crossPaneSession?.sourceSide === "right" || crossPaneSession?.targetSide === "right" ? crossPaneSession : null}
+          onCrossPaneStepClick={handleCrossPaneStepClick}
+          onCrossPaneCandidateSelect={handleCrossPaneCandidateSelect}
+          onCrossPaneOpenCandidate={handleCrossPaneOpenCandidate}
+          onCrossPaneClose={closeCrossPaneSession}
+          onCrossPaneDisconnect={closeCrossPaneSession}
         />
-        {!themeChainOpen && <aside>
+        {!themeChainOpen && <aside className="theme-chain-sidebar">
+          <div className="theme-chain-sidebar-scroll">
+          {themeChainReader && (
+            <ReviewedThemeChainSidebar
+              reader={themeChainReader}
+              overview={themeChainOverview}
+              selectedSequenceNo={themeSelectedSequenceNo}
+              onSelectedSequenceNoChange={setThemeSelectedSequenceNo}
+              onOpenWorkspace={() => setThemeChainOpen(true)}
+            />
+          )}
           {import.meta.env.DEV && fingerprintOverlayPreview && (
             <div className="fp-preview">
               <h3>Development structure preview</h3>
@@ -2188,7 +2980,8 @@ export default function App({
               </p>
             )}
           </section>
-          {researchPanel}
+
+          </div>
         </aside>}
       </div>
     </main>

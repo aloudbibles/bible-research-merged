@@ -1009,7 +1009,9 @@ describe("Repository-backed dual-pane UI", () => {
       researchService,
     );
     await waitForInitialVerses();
-    await screen.findByText("No persisted Research dataset was found.");
+    expect(screen.queryByText("No persisted Research dataset was found.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create Observation" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create ResearchRun" })).not.toBeInTheDocument();
     await waitForHistoryEntries(1);
 
     fireEvent.click(
@@ -1017,10 +1019,7 @@ describe("Repository-backed dual-pane UI", () => {
     );
     await waitForHistoryEntries(2);
 
-    expect(researchService.getSnapshot()).toMatchObject({
-      status: "ready",
-      state: { runs: [], observations: [] },
-    });
+    expect(researchService.getSnapshot().status).toBe("loading");
     expect(saves).toBe(0);
   });
 

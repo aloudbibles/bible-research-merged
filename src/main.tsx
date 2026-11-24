@@ -22,14 +22,6 @@ import {
 } from "./platform/browser/rememberedBibleDirectory.js";
 import { IndexedDbHistoryPersistence } from "./platform/browser/IndexedDbHistoryPersistence.js";
 import type { HistoryPersistencePort } from "./application/comparison-history/historyPersistence.js";
-import { ResearchService } from "./application/research/ResearchService.js";
-import { ResearchHistoryReadService } from "./application/research/ResearchHistoryReadService.js";
-import { IndexedDbResearchPersistence } from "./platform/browser/IndexedDbResearchPersistence.js";
-import { IndexedDbEvaluationAssessmentPersistence } from "./platform/browser/IndexedDbEvaluationAssessmentPersistence.js";
-import { IndexedDbEvidencePersistence } from "./platform/browser/IndexedDbEvidencePersistence.js";
-import { EvidenceWorkbenchService } from "./application/evidence/EvidenceWorkbenchService.js";
-import { ResearchWorkbench } from "./components/ResearchWorkbench.js";
-import { EvidenceWorkbench } from "./components/EvidenceWorkbench.js";
 import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayModel.js";
 import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
 import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
@@ -70,9 +62,6 @@ function BrowserApplication() {
   const [canForgetDirectory, setCanForgetDirectory] = useState(false);
   const storeRef = useRef<BibleDirectoryStore | null>(null);
   const historyPersistenceRef = useRef<HistoryPersistencePort | null>(null);
-  const researchServiceRef = useRef<ResearchService | null>(null);
-  const historyReadRef = useRef<ResearchHistoryReadService | null>(null);
-  const evidenceServiceRef = useRef<EvidenceWorkbenchService | null>(null);
   const restoreStartedRef = useRef(false);
   if (!storeRef.current) {
     storeRef.current = new IndexedDbBibleDirectoryStore();
@@ -82,30 +71,6 @@ function BrowserApplication() {
     historyPersistenceRef.current = new IndexedDbHistoryPersistence();
   }
   const historyPersistence = historyPersistenceRef.current;
-  if (!researchServiceRef.current) {
-    researchServiceRef.current = new ResearchService(
-      new IndexedDbResearchPersistence(),
-      () => crypto.randomUUID(),
-    );
-  }
-  const researchService = researchServiceRef.current;
-  if (!historyReadRef.current) {
-    historyReadRef.current = new ResearchHistoryReadService(
-      new IndexedDbEvaluationAssessmentPersistence(),
-    );
-  }
-  const historyRead = historyReadRef.current;
-  if (!evidenceServiceRef.current) {
-    evidenceServiceRef.current = new EvidenceWorkbenchService(
-      researchService,
-      new IndexedDbEvidencePersistence(),
-    );
-  }
-  const evidenceService = evidenceServiceRef.current;
-  useEffect(() => {
-    void researchService.hydrate();
-  }, [researchService]);
-
   const createVerifiedRuntime = async (
     directory: RememberedBibleDirectory,
   ): Promise<BrowserBibleRepositoryRuntime> => {
@@ -245,9 +210,6 @@ function BrowserApplication() {
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}
-        researchService={researchService}
-        historyRead={historyRead}
-        evidenceCapability={evidenceService}
         fingerprintOverlayPreview={overlayPreview}
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
@@ -271,18 +233,6 @@ function BrowserApplication() {
         onReopenPrevious={reopenPreviousDirectory}
         onForgetPrevious={forgetPreviousDirectory}
       />
-      <aside>
-        <ResearchWorkbench
-          researchService={researchService}
-          historyRead={historyRead}
-          leftPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
-          rightPosition={{ workCode: null, bookNumber: 1, chapterNumber: 1 }}
-        />
-        <EvidenceWorkbench
-          researchService={researchService}
-          evidenceCapability={evidenceService}
-        />
-      </aside>
     </>
   );
 }

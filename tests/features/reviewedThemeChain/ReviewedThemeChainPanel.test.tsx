@@ -11,6 +11,7 @@ import type {
   ReviewedThemeMember,
   ReviewedThemeStep,
 } from "../../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import { ReviewedThemeChainSidebar } from "../../../src/features/reviewedThemeChain/ReviewedThemeChainSidebar.js";
 
 const members: readonly ReviewedThemeMember[] = [
   {
@@ -133,6 +134,46 @@ function createReader(options?: { fail?: boolean }): ReviewedThemeChainReader {
 afterEach(cleanup);
 
 describe("ReviewedThemeChainPanel", () => {
+  it("renders high-level sidebar fields and updates chapter selection", async () => {
+    const reader = createReader();
+    const onSelect = vi.fn();
+    render(
+      <ReviewedThemeChainSidebar
+        reader={reader}
+        overview={overview}
+        selectedSequenceNo={8}
+        onSelectedSequenceNoChange={onSelect}
+        onOpenWorkspace={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findAllByText("主题 8")).not.toHaveLength(0);
+    expect(screen.getByText("短题 8")).toBeInTheDocument();
+    expect(screen.getByText("强候选")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Chapter step count" })!)
+      .getByText("2")).toBeInTheDocument();
+    expect(screen.getByText("马可摘要8")).toBeInTheDocument();
+    expect(screen.getByText("列王摘要8")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /9/ }));
+    expect(onSelect).toHaveBeenCalledWith(9);
+  });
+
+  it("renders an explicit empty state for a chapter with no published data", () => {
+    render(
+      <ReviewedThemeChainSidebar
+        reader={createReader()}
+        overview={overview}
+        selectedSequenceNo={null}
+        onSelectedSequenceNoChange={vi.fn()}
+        onOpenWorkspace={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "当前章节没有已发布的主题链研究",
+    );
+  });
+
   it("loads on open, renders 16 chapters, and supports status filters", async () => {
     render(<ReviewedThemeChainPanel reader={createReader()} />);
 

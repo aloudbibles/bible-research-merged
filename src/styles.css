@@ -42,6 +42,10 @@ main {
 
 .comparison-app {
   padding: 8px 10px 10px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 header {
@@ -57,6 +61,7 @@ header {
   grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
   align-items: start;
   margin-bottom: 8px;
+  flex: 0 0 auto;
 }
 
 .comparison-title {
@@ -262,6 +267,8 @@ button {
   gap: 12px;
   align-items: stretch;
   min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
 }
 
 .theme-chain-layout {
@@ -274,6 +281,151 @@ aside {
   border: 1px solid #dbe1e8;
   border-radius: 16px;
   overflow: hidden;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.pane > h2,
+.pane > .locator,
+.pane > .passage-fingerprint {
+  flex: 0 0 auto;
+}
+
+.theme-chain-sidebar {
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+
+.theme-chain-sidebar-content {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+  scrollbar-gutter: stable;
+}
+
+.theme-chain-sidebar-scroll {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+  scrollbar-gutter: stable;
+}
+
+.theme-chain-sidebar-content h3,
+.theme-chain-sidebar-content h4 {
+  margin: 0 0 8px;
+}
+
+.theme-chain-sidebar-empty,
+.theme-chain-sidebar-error {
+  color: #64748b;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f8fafc;
+}
+
+.theme-chain-sidebar-current {
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-sidebar-kicker {
+  color: #64748b;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.theme-chain-sidebar-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.theme-chain-sidebar-status strong {
+  color: #475569;
+}
+
+.theme-chain-sidebar-step-count {
+  display: inline-grid;
+  min-width: 38px;
+  min-height: 38px;
+  place-items: center;
+  border-radius: 999px;
+  background: #eff4f8;
+  color: #475569;
+}
+
+.theme-chain-sidebar-members {
+  display: grid;
+  gap: 8px;
+}
+
+.theme-chain-sidebar-members div {
+  display: grid;
+  gap: 3px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-sidebar-members span {
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.theme-chain-sidebar-members p {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+}
+
+.theme-chain-sidebar-chapters {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.theme-chain-sidebar-chapters button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 7px 8px;
+  background: #fff;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-sidebar-chapters button[aria-current="true"] {
+  border-color: #64748b;
+  background: #eff4f8;
+  box-shadow: inset 3px 0 #64748b;
+}
+
+.theme-chain-sidebar-open {
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fff;
+  font-weight: 800;
 }
 
 .pane h2,
@@ -362,15 +514,25 @@ aside {
 }
 
 .verses {
-  height: clamp(420px, calc(100dvh - 250px), 900px);
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
   overflow: auto;
   padding: 8px 10px;
+  scrollbar-gutter: stable;
 }
 
 .passage-fingerprint {
   padding: 8px 12px;
   border-bottom: 1px solid #e5e7eb;
   min-width: 0;
+  flex: 0 1 42%;
+  min-height: 0;
+  max-height: 42%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .passage-fingerprint:empty {
@@ -378,7 +540,9 @@ aside {
 }
 
 .passage-fingerprint-panel {
-  max-height: 55vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow: auto;
   overflow-wrap: anywhere;
   font-size: 0.85rem;
@@ -526,6 +690,91 @@ aside {
 .passage-fingerprint-step > summary:focus-visible {
   outline: 2px solid #334155;
   outline-offset: -2px;
+}
+
+.structure-marker-theme-chain {
+  border: 2px solid #475569;
+  box-shadow: inset 0 0 0 1px #fff;
+  font-weight: 800;
+}
+
+.structure-marker-theme-chain::before {
+  content: "主题链 ";
+  font-size: 0.58rem;
+  letter-spacing: 0;
+}
+
+.structure-theme-chain-match {
+  border-inline-start: 5px solid #475569;
+  border-block-start: 2px solid #475569;
+  border-block-end: 1px solid #475569;
+}
+
+.structure-marker-ambiguous {
+  border: 2px dashed #64748b;
+  background: #f8fafc;
+}
+
+.structure-theme-chain-ambiguous {
+  border-inline-start: 3px dashed #64748b;
+  border-block-start: 1px dashed #64748b;
+}
+
+.structure-step-card {
+  position: absolute;
+  z-index: 20;
+  max-height: min(52vh, 360px);
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 18%);
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+}
+
+.structure-step-card-heading,
+.structure-step-card .structure-step-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.structure-step-card-heading button {
+  padding: 2px 6px;
+}
+
+.structure-step-card p {
+  margin: 5px 0;
+  white-space: pre-wrap;
+}
+
+.structure-step-card-source {
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.structure-step-card-relation,
+.structure-step-cross-pane {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 6px;
+}
+
+.structure-step-disconnect {
+  margin-top: 6px;
+}
+
+.structure-step-candidates {
+  display: grid;
+  gap: 5px;
+}
+
+.structure-step-candidates button[aria-pressed="true"] {
+  border: 2px solid #475569;
+  background: #eff4f8;
 }
 
 .layout > * {
@@ -736,6 +985,10 @@ article pre {
 @media (max-width: 1200px) {
   .comparison-app {
     padding: 6px;
+    height: auto;
+    min-height: 100dvh;
+    display: block;
+    overflow: visible;
   }
 
   .comparison-header {
@@ -757,6 +1010,7 @@ article pre {
 
   .layout {
     grid-template-columns: 1fr;
+    height: auto;
   }
 
   header {
@@ -765,6 +1019,21 @@ article pre {
   }
 
   .verses {
+    height: auto;
+    max-height: 60vh;
+  }
+
+  .theme-chain-sidebar {
+    height: auto;
+    max-height: none;
+  }
+
+  .theme-chain-sidebar-content {
+    height: auto;
+    max-height: 50vh;
+  }
+
+  .theme-chain-sidebar-scroll {
     height: auto;
     max-height: 50vh;
   }
@@ -871,6 +1140,10 @@ article pre {
 
 .theme-chain-panel {
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   border: 1px solid #dbe1e8;
   border-radius: 12px;
@@ -922,18 +1195,20 @@ article pre {
 .theme-chain-content {
   display: grid;
   grid-template-columns: minmax(150px, 180px) minmax(0, 1fr);
-  height: clamp(420px, calc(100dvh - 230px), 760px);
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .theme-chain-overview-column {
   border-right: 1px solid #e5e7eb;
-  max-height: 70vh;
+  min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .theme-chain-detail-column {
   min-width: 0;
-  max-height: 70vh;
+  min-height: 0;
   overflow: auto;
   padding: 14px 16px;
 }
@@ -1215,6 +1490,8 @@ article pre {
 @media (max-width: 950px) {
   .theme-chain-content {
     grid-template-columns: 1fr;
+    min-height: 0;
+    min-height: 0;
   }
   .theme-chain-overview-column {
     max-height: none;
@@ -1235,6 +1512,15 @@ article pre {
 }
 
 @media (max-width: 520px) {
+  .structure-step-card {
+    position: sticky;
+    top: 8px;
+    left: 0;
+    width: 100% !important;
+    max-width: 100%;
+    max-height: 42vh;
+  }
+
   .comparison-toolbar {
     grid-template-columns: minmax(0, 1fr);
   }
