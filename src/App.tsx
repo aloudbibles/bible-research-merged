@@ -2993,8 +2993,9 @@ export default function App({
             };
             }),
             ...customCandidateRows.map((candidate) => {
+              const identity = candidate.identity ?? candidate.label;
               const selected =
-                selectedTransform === candidate.label &&
+                selectedTransform === identity &&
                 targetPane.validationError === null &&
                 candidate.targetAbsoluteChapter ===
                   targetPane.location.absoluteChapterNumber &&
@@ -3014,7 +3015,7 @@ export default function App({
                   (book) => book.bookNumber === candidate.bookNumber,
                 )?.title ?? candidate.bookTitle;
               return {
-                identity: candidate.label,
+                identity: candidate.identity ?? candidate.label,
                 label: candidate.label,
                 bookTitle: title,
                 chapterNumber: candidate.chapterNumber,

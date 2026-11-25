@@ -92,8 +92,9 @@ export function CandidateChapterBar({
       </div>
       <div className="candidate-list" role="group" aria-label="Chapter candidates">
         {candidates.map((candidate) => {
+          const identity = candidate.identity ?? candidate.label;
           const selected =
-            candidate.identity === activeCandidateIdentity &&
+            identity === activeCandidateIdentity &&
             candidate.selected;
           const verseText =
             candidate.requestedVerseNumber === null
@@ -109,7 +110,7 @@ export function CandidateChapterBar({
 
           return (
             <div
-              key={candidate.identity}
+              key={identity}
               className={[
                 "candidate-item",
                 candidate.custom ? "custom" : "",
@@ -122,7 +123,7 @@ export function CandidateChapterBar({
                   candidate.custom ? "custom" : "",
                   selected ? "selected" : "",
                   candidate.shown ? "shown" : "",
-                  candidate.identity === "原位" ? "in-place" : "",
+                  identity === "原位" ? "in-place" : "",
                 ].filter(Boolean).join(" ")}
                 aria-label={
                   candidate.custom
@@ -132,7 +133,7 @@ export function CandidateChapterBar({
                 aria-pressed={selected}
                 aria-current={selected ? "true" : undefined}
                 disabled={loading || disabled}
-                onClick={() => onSelect(candidate.identity)}
+                onClick={() => onSelect(identity)}
               >
                 {candidate.custom && <small className="candidate-custom-badge">Custom</small>}
                 <strong>{candidate.label}</strong>
@@ -151,7 +152,7 @@ export function CandidateChapterBar({
                   className="candidate-custom-delete"
                   aria-label={`删除自定义公式 ${candidate.label}`}
                   disabled={loading || disabled}
-                  onClick={() => onDeleteCustom(candidate.identity)}
+                  onClick={() => onDeleteCustom(identity)}
                 >
                   删除
                 </button>

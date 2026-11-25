@@ -75,6 +75,10 @@ describe("Comparison History application replay", () => {
     expect(
       historyCandidateToLabel({ status: "transform", transform: "1200-n" }),
     ).toBe("1200-n");
+    expect(historyCandidateFromLabel("custom:n+10")).toEqual({
+      status: "none",
+    });
+    expect(historyCandidateToLabel({ status: "none" })).toBeNull();
   });
 
   it("preserves only the same candidate that validates against a new physical base", () => {

@@ -148,7 +148,10 @@ export function getCandidateNavigationForLabel(
     return candidates;
   }
 
-  const candidate = candidates.value.find((row) => row.label === label);
+  const identity = label;
+  const candidate = candidates.value.find(
+    (row) => (row.identity ?? row.label) === identity,
+  );
   if (!candidate) {
     return { valid: false, error: "Candidate is unavailable." };
   }

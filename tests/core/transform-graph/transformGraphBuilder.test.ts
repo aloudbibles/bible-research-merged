@@ -115,7 +115,7 @@ describe("TransformGraphBuilder", () => {
       ["1190-n", 180],
       ["1200-n", 190],
       ["447+n", 268],
-      [CANDIDATE_TRANSFORM_LABELS[5], 465],
+      ["644+n", 465],
     ]);
   });
 

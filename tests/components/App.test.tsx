@@ -1044,7 +1044,7 @@ describe("Repository-backed dual-pane UI", () => {
       "1190-n",
       "1200-n",
       "447+n",
-      CANDIDATE_PANEL_LABELS[6],
+      "644+n",
     ]);
   });
 

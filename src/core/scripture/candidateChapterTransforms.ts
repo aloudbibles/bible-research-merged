@@ -143,16 +143,16 @@ export function applyCustomCandidateFormula(
 }
 
 export function isFixedCustomCandidateFormula(normalized: string): boolean {
-  const fixedNormalized = [
+  const fixedLabels = [
     "1176-n",
     "1162-n",
     "1190-n",
     "1200-n",
     "n+447",
-    "n+755",
     "n+644",
+    "n+0",
   ];
-  return fixedNormalized.includes(normalized);
+  return fixedLabels.includes(normalized);
 }
 
 export function applyCandidateChapterTransform(
@@ -165,10 +165,7 @@ export function applyCandidateChapterTransform(
   }
 
   let rawModuloResult: number;
-  const labelText = label as string;
-  if (labelText === "755+n" || labelText === "755+n") {
-    rawModuloResult = 755 + n;
-  } else switch (label) {
+  switch (label) {
     case "1176-n":
       rawModuloResult = (1189 + 1176 - n) % 1189;
       break;
