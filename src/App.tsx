@@ -40,6 +40,10 @@ import {
   isFixedCustomCandidateFormula,
   parseCustomCandidateFormula,
 } from "./core/scripture/candidateChapterTransforms.js";
+import {
+  loadCustomCandidateRoutes,
+  type CustomCandidateRouteStore,
+} from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { BibleVersionManager } from "./components/BibleVersionManager.js";
 import {
@@ -912,6 +916,7 @@ function Passage({
 export default function App({
   repository: initialRepository,
   historyPersistence,
+  customCandidateRouteStore,
   fingerprintOverlayPreview,
   fingerprintCapability,
   bibleLibraryManagement,
@@ -922,6 +927,7 @@ export default function App({
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
+  readonly customCandidateRouteStore?: CustomCandidateRouteStore;
   readonly researchService?: ResearchService;
   readonly historyRead?: ResearchHistoryReadCapability;
   readonly evidenceCapability?: EvidenceWorkbenchCapability;
@@ -1035,7 +1041,20 @@ export default function App({
   }));
   const [customCandidateRoutes, setCustomCandidateRoutes] = useState<
     readonly CustomCandidateRoute[]
-  >([]);
+  >(() =>
+    loadCustomCandidateRoutes(customCandidateRouteStore).flatMap((normalized) => {
+      const parsed = parseCustomCandidateFormula(normalized);
+      if (!parsed.valid) return [];
+      return [{
+        id: `custom:${parsed.normalized}` as `custom:${string}`,
+        normalized: parsed.normalized,
+        formula: parsed.value,
+      }];
+    }),
+  );
+  const customCandidateRoutesRef = useRef(customCandidateRoutes);
+  const [customCandidateRouteSaveError, setCustomCandidateRouteSaveError] =
+    useState<string | null>(null);
   const {
     leftPane,
     rightPane,
@@ -2402,6 +2421,26 @@ export default function App({
     );
   };
 
+  const persistCustomCandidateRoutes = (
+    routes: readonly CustomCandidateRoute[],
+  ): void => {
+    if (!customCandidateRouteStore) return;
+    let result;
+    try {
+      result = customCandidateRouteStore.save(
+        routes.map((route) => route.normalized),
+      );
+    } catch {
+      setCustomCandidateRouteSaveError(
+        "本地保存失败，本次会话仍可使用。",
+      );
+      return;
+    }
+    setCustomCandidateRouteSaveError(
+      result.ok ? null : "本地保存失败，本次会话仍可使用。",
+    );
+  };
+
   const addCustomCandidate = (input: string): string | null => {
     if (input.trim().length === 0) return null;
     const parsed = parseCustomCandidateFormula(input);
@@ -2410,24 +2449,31 @@ export default function App({
       return "该路线已经存在于固定候选中。";
     }
     const id: `custom:${string}` = `custom:${parsed.normalized}`;
-    if (customCandidateRoutes.some((route) => route.id === id)) {
+    const current = customCandidateRoutesRef.current;
+    if (current.some((route) => route.id === id)) {
       return "该路线已经存在。";
     }
-    if (customCandidateRoutes.length >= 6) {
+    if (current.length >= 6) {
       return "最多可添加 6 条自定义路线。";
     }
-    setCustomCandidateRoutes((current) => [
+    const next: readonly CustomCandidateRoute[] = [
       ...current,
       { id, normalized: parsed.normalized, formula: parsed.value },
-    ]);
+    ];
+    customCandidateRoutesRef.current = next;
+    setCustomCandidateRoutes(next);
+    persistCustomCandidateRoutes(next);
     return null;
   };
 
   const deleteCustomCandidate = (identity: CandidateLabel) => {
     if (!identity.startsWith("custom:")) return;
-    setCustomCandidateRoutes((current) =>
-      current.filter((route) => route.id !== identity),
+    const next = customCandidateRoutesRef.current.filter(
+      (route) => route.id !== identity,
     );
+    customCandidateRoutesRef.current = next;
+    setCustomCandidateRoutes(next);
+    persistCustomCandidateRoutes(next);
     if (selectedTransform === identity) {
       setComparison((current) => ({
         ...current,
@@ -3040,6 +3086,7 @@ export default function App({
                 basePane.validationError !== null ||
                 targetPane.validationError !== null
               }
+              storageError={customCandidateRouteSaveError}
               onSelect={(identity) => {
                 const customCandidate = customCandidateRows.find(
                   (row) => (row.identity ?? row.label) === identity,

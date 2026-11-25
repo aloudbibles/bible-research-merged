@@ -26,10 +26,19 @@ import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayM
 import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
 import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
 import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/createBrowserReviewedThemeChainRuntime.js";
+import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalStorageCustomCandidateRouteStore.js";
+import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
 const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
+let customCandidateRouteStore: CustomCandidateRouteStore | undefined;
+try {
+  customCandidateRouteStore =
+    new LocalStorageCustomCandidateRouteStore(window.localStorage);
+} catch {
+  customCandidateRouteStore = undefined;
+}
 
 function BrowserApplication() {
   const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
@@ -210,6 +219,7 @@ function BrowserApplication() {
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}
+        customCandidateRouteStore={customCandidateRouteStore}
         fingerprintOverlayPreview={overlayPreview}
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}

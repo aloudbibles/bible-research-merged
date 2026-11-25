@@ -37,6 +37,7 @@ import {
 } from "../../src/core/scripture/chapterCoordinates.js";
 import { CANONICAL_BOOKS, TOTAL_CHAPTERS } from "../../src/core/scripture/standardBookStructure.js";
 import type { Verse } from "../../src/core/scripture/Verse.js";
+import type { CustomCandidateRouteStore } from "../../src/application/custom-candidate-routes/CustomCandidateRouteStore.js";
 
 const WORKS: readonly BibleWork[] = ["ONE", "TWO"].map((code) => ({
   code,
@@ -321,6 +322,7 @@ function renderApp(
   researchService = new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
   fingerprintCapability?: PassageFingerprintCapability,
   bibleLibraryManagement?: BibleLibraryManagementCapability,
+  customCandidateRouteStore?: CustomCandidateRouteStore,
 ) {
   return render(
     <App
@@ -329,6 +331,7 @@ function renderApp(
       researchService={researchService}
       fingerprintCapability={fingerprintCapability}
       bibleLibraryManagement={bibleLibraryManagement}
+      customCandidateRouteStore={customCandidateRouteStore}
     />,
   );
 }
@@ -2393,5 +2396,161 @@ describe("Repository-backed dual-pane UI", () => {
     expect(persistence.saved[1].current()?.left.absoluteChapterNumber).toBe(
       1000,
     );
+  });
+});
+
+describe("custom candidate route persistence", () => {
+  function createStore(initial: readonly string[] = []) {
+    let formulas = [...initial];
+    const save = vi.fn((next: readonly string[]) => {
+      formulas = [...next];
+      return { ok: true as const };
+    });
+    return {
+      load: vi.fn(() => formulas),
+      save,
+    };
+  }
+
+  it("restores formulas across remount without navigation or selection", async () => {
+    const store = createStore(["n+10"]);
+    const first = renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      store,
+    );
+    await waitForInitialVerses();
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(screen.getByRole("button", {
+      name: /自定义公式：n\+10: absolute 1008/,
+    })).toHaveAttribute("aria-pressed", "false");
+
+    first.unmount();
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      store,
+    );
+    await waitForInitialVerses();
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    const remounted = screen.getByRole("button", {
+      name: /自定义公式：n\+10: absolute 1008/,
+    });
+    expect(remounted).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(remounted);
+    await waitFor(() =>
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1008),
+    );
+    expect(remounted).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("adds and deletes formulas and saves complete normalized snapshots", async () => {
+    const store = createStore();
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      store,
+    );
+    await waitForInitialVerses();
+    fireEvent.change(screen.getByLabelText("自定义公式"), {
+      target: { value: "n + 10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "添加路线" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", {
+        name: /自定义公式：n\+10: absolute 1008/,
+      })).toBeInTheDocument(),
+    );
+    expect(store.save).toHaveBeenCalledWith(["n+10"]);
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "删除自定义公式 n+10",
+    }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", {
+        name: /自定义公式：n\+10/,
+      })).not.toBeInTheDocument(),
+    );
+    expect(store.save).toHaveBeenLastCalledWith([]);
+
+    cleanup();
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      store,
+    );
+    await waitForInitialVerses();
+    expect(screen.queryByRole("button", {
+      name: /自定义公式：n\+10/,
+    })).not.toBeInTheDocument();
+  });
+
+  it("keeps session changes after save failure and clears the error after success", async () => {
+    let shouldFail = true;
+    let formulas: readonly string[] = [];
+    const store: CustomCandidateRouteStore = {
+      load: () => formulas,
+      save: vi.fn((next) => {
+        if (shouldFail) return { ok: false, error: "blocked" };
+        formulas = [...next];
+        return { ok: true };
+      }),
+    };
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      store,
+    );
+    await waitForInitialVerses();
+    fireEvent.change(screen.getByLabelText("自定义公式"), {
+      target: { value: "+14" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "添加路线" }));
+    expect(screen.getByRole("button", {
+      name: /自定义公式：n\+14/,
+    })).toBeInTheDocument();
+    expect(screen.getByText("本地保存失败，本次会话仍可使用。")).toBeInTheDocument();
+
+    shouldFail = false;
+    fireEvent.click(screen.getByRole("button", {
+      name: "删除自定义公式 n+14",
+    }));
+    await waitFor(() =>
+      expect(screen.queryByText("本地保存失败，本次会话仍可使用。")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("does not write formulas when the store load is empty", async () => {
+    const store: CustomCandidateRouteStore = {
+      load: () => [],
+      save: vi.fn(() => ({ ok: true })),
+    };
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      store,
+    );
+    await waitForInitialVerses();
+    expect(store.save).not.toHaveBeenCalled();
   });
 });

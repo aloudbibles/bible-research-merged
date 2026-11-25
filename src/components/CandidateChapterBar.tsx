@@ -18,6 +18,7 @@ interface CandidateChapterBarProps {
   readonly activeCandidateIdentity: CandidateLabel | null;
   readonly loading?: boolean;
   readonly disabled?: boolean;
+  readonly storageError?: string | null;
   readonly onSelect: (identity: CandidateLabel) => void;
   readonly onAddCustom: (input: string) => string | null;
   readonly onDeleteCustom: (identity: CandidateLabel) => void;
@@ -28,6 +29,7 @@ export function CandidateChapterBar({
   activeCandidateIdentity,
   loading = false,
   disabled = false,
+  storageError = null,
   onSelect,
   onAddCustom,
   onDeleteCustom,
@@ -89,6 +91,11 @@ export function CandidateChapterBar({
         >
           {customError ?? "支持 n、n±整数、整数±n；最多 6 条自定义路线。"}
         </p>
+        {storageError && (
+          <p className="candidate-custom-error" role="status">
+            {storageError}
+          </p>
+        )}
       </div>
       <div className="candidate-list" role="group" aria-label="Chapter candidates">
         {candidates.map((candidate) => {
@@ -163,7 +170,7 @@ export function CandidateChapterBar({
       </div>
       {candidates.some((candidate) => candidate.custom) && (
         <p className="candidate-history-note" role="status">
-          自定义路线仅恢复最终经文位置，不持久化公式；不会写入 History schema。
+          自定义公式由本地存储恢复；Back/Forward 不恢复选中关系，也不会写入 History schema。
         </p>
       )}
     </section>
