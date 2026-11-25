@@ -18,6 +18,7 @@ import { passageFingerprintModel } from "./passageFingerprintFixture.js";
 import { ResearchService } from "../../src/application/research/ResearchService.js";
 import type { ResearchPersistencePort } from "../../src/application/research/researchPersistence.js";
 import type { HistoryPersistencePort } from "../../src/application/comparison-history/historyPersistence.js";
+import { CANDIDATE_PANEL_LABELS } from "../../src/components/candidateChapterPanelModel.js";
 import {
   createHistoryTimeline,
   type HistoryEntryDraft,
@@ -1014,7 +1015,7 @@ describe("Repository-backed dual-pane UI", () => {
       `${process.cwd()}/src/styles.css`,
       "utf8",
     );
-    expect(css).toContain("grid-template-columns: repeat(6, minmax(0, 1fr));");
+    expect(css).toContain("grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));");
     expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
   });
@@ -1036,7 +1037,15 @@ describe("Repository-backed dual-pane UI", () => {
       Array.from(rows.querySelectorAll("button strong")).map(
         (node) => node.textContent,
       ),
-    ).toEqual(["原位", "1176-n", "1162-n", "1190-n", "1200-n", "447+n"]);
+    ).toEqual([
+      "原位",
+      "1176-n",
+      "1162-n",
+      "1190-n",
+      "1200-n",
+      "447+n",
+      CANDIDATE_PANEL_LABELS[6],
+    ]);
   });
 
   it("disables every candidate while the base pane is loading and restores them afterward", async () => {
@@ -1057,16 +1066,16 @@ describe("Repository-backed dual-pane UI", () => {
     });
     await waitFor(() =>
       {
-        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
-        expect(buttons).toHaveLength(6);
+        const buttons = candidatePanel.querySelectorAll("button.candidate-row");
+        expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeDisabled());
       });
 
     verseRead.resolve(makeVerses("ONE", 1000, Array.from({ length: 16 }, (_, index) => index + 1)));
     await waitFor(() =>
       {
-        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
-        expect(buttons).toHaveLength(6);
+        const buttons = candidatePanel.querySelectorAll("button.candidate-row");
+        expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeEnabled());
       });
   });
@@ -1089,16 +1098,16 @@ describe("Repository-backed dual-pane UI", () => {
     });
     await waitFor(() =>
       {
-        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
-        expect(buttons).toHaveLength(6);
+        const buttons = candidatePanel.querySelectorAll("button.candidate-row");
+        expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeDisabled());
       });
 
     verseRead.resolve(makeVerses("ONE", 1000, Array.from({ length: 16 }, (_, index) => index + 1)));
     await waitFor(() =>
       {
-        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
-        expect(buttons).toHaveLength(6);
+        const buttons = candidatePanel.querySelectorAll("button.candidate-row");
+        expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeEnabled());
       });
   });
@@ -1134,8 +1143,8 @@ describe("Repository-backed dual-pane UI", () => {
     });
     await waitFor(() =>
       {
-        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
-        expect(buttons).toHaveLength(6);
+        const buttons = candidatePanel.querySelectorAll("button.candidate-row");
+        expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeDisabled());
       });
 
@@ -1143,8 +1152,8 @@ describe("Repository-backed dual-pane UI", () => {
     replayChapter.resolve(originalChapter as Chapter);
     await waitFor(() =>
       {
-        const buttons = within(candidatePanel).getAllByRole("button") as HTMLButtonElement[];
-        expect(buttons).toHaveLength(6);
+        const buttons = candidatePanel.querySelectorAll("button.candidate-row");
+        expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeEnabled());
       });
   });
@@ -1577,11 +1586,11 @@ describe("Repository-backed dual-pane UI", () => {
       const candidatePanel = screen.getByRole("region", {
         name: "Candidate chapter panel",
       });
-      const candidateButtons = within(candidatePanel).getAllByRole("button");
-      expect(candidateButtons).toHaveLength(6);
+      const candidateButtons = candidatePanel.querySelectorAll("button.candidate-row");
+      expect(candidateButtons).toHaveLength(7);
       candidateButtons.forEach((button) => expect(button).toBeEnabled());
       expect(
-        candidateButtons.filter((button) => button.getAttribute("aria-pressed") === "true"),
+        Array.from(candidateButtons).filter((button) => button.getAttribute("aria-pressed") === "true"),
       ).toHaveLength(0);
     });
     const candidatePanel = screen.getByRole("region", {

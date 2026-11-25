@@ -28,11 +28,18 @@ import {
 } from "./core/scripture/chapterCoordinates.js";
 import {
   buildCandidateRows,
+  buildCustomCandidateRow,
+  getCandidateNavigation,
   getCandidateNavigationForLabel,
   type CandidateLabel,
   type CandidatePanelRow,
+  type CustomCandidateRoute,
   type PaneSide,
 } from "./components/candidateChapterPanelModel.js";
+import {
+  isFixedCustomCandidateFormula,
+  parseCustomCandidateFormula,
+} from "./core/scripture/candidateChapterTransforms.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { BibleVersionManager } from "./components/BibleVersionManager.js";
 import {
@@ -1026,6 +1033,9 @@ export default function App({
     historyError: null as string | null,
     replaying: false,
   }));
+  const [customCandidateRoutes, setCustomCandidateRoutes] = useState<
+    readonly CustomCandidateRoute[]
+  >([]);
   const {
     leftPane,
     rightPane,
@@ -1844,6 +1854,12 @@ export default function App({
     [baseAbsoluteChapterNumber],
   );
   const candidateRows = candidateResult.valid ? candidateResult.value : [];
+  const customCandidateRows = baseAbsoluteChapterNumber === null
+    ? []
+    : customCandidateRoutes.flatMap((route) => {
+        const row = buildCustomCandidateRow(route, baseAbsoluteChapterNumber);
+        return row.valid ? [row.value] : [];
+      });
 
   const targetSide = baseSide === "left" ? "right" : "left";
   const historyDisabled =
@@ -1858,11 +1874,23 @@ export default function App({
     targetSnapshot?: PaneState,
   ) => {
     if (!selectedTransform) return;
-    const candidates = buildCandidateRows(baseAbsoluteChapter);
-    if (!candidates.valid) return;
-    const row = candidates.value.find(
-      (candidate) => candidate.label === selectedTransform,
-    );
+    let row: CandidatePanelRow | undefined;
+    if (typeof selectedTransform === "string" &&
+        selectedTransform.startsWith("custom:")) {
+      const route = customCandidateRoutes.find(
+        (candidate) => candidate.id === selectedTransform,
+      );
+      if (!route) return;
+      const customRow = buildCustomCandidateRow(route, baseAbsoluteChapter);
+      if (!customRow.valid) return;
+      row = customRow.value;
+    } else {
+      const candidates = buildCandidateRows(baseAbsoluteChapter);
+      if (!candidates.valid) return;
+      row = candidates.value.find(
+        (candidate) => candidate.label === selectedTransform,
+      );
+    }
     if (!row) return;
     const location = absoluteChapterToBookChapter(
       row.targetAbsoluteChapter,
@@ -1918,9 +1946,23 @@ export default function App({
     const pane = side === "left" ? leftPane : rightPane;
     let followsSelectedTransform = false;
     if (side === targetSide && selectedTransform) {
-      const selectedRow = candidateRows.find(
+      let selectedRow = candidateRows.find(
         (candidate) => candidate.label === selectedTransform,
       );
+      if (!selectedRow &&
+          typeof selectedTransform === "string" &&
+          selectedTransform.startsWith("custom:")) {
+        const route = customCandidateRoutes.find(
+          (candidate) => candidate.id === selectedTransform,
+        );
+        if (route) {
+          const customRow = buildCustomCandidateRow(
+            route,
+            basePane.location.absoluteChapterNumber,
+          );
+          if (customRow.valid) selectedRow = customRow.value;
+        }
+      }
       followsSelectedTransform =
         selectedRow?.targetAbsoluteChapter ===
         location.absoluteChapterNumber;
@@ -2176,19 +2218,46 @@ export default function App({
           requestedVerseNumber: rightPane.requestedVerseNumber,
         }
       : null;
-    const candidate =
-      nextLeft !== null && nextRight !== null
-        ? candidateAfterBaseSideChange({
-            left: nextLeft,
-            right: nextRight,
-            baseSide: side,
-            candidate: historyCandidateFromLabel(selectedTransform),
-          })
-        : { status: "none" as const };
+    let selectedAfterChange: CandidateLabel | null = null;
+    if (
+      typeof selectedTransform === "string" &&
+      selectedTransform.startsWith("custom:")
+    ) {
+      const route = customCandidateRoutes.find(
+        (candidate) => candidate.id === selectedTransform,
+      );
+      const newBase = side === "left" ? leftPane : rightPane;
+      const newTarget = side === "left" ? rightPane : leftPane;
+      if (route && newBase.validationError === null) {
+        const row = buildCustomCandidateRow(
+          route,
+          newBase.location.absoluteChapterNumber,
+        );
+        if (
+          row.valid &&
+          newTarget.location.absoluteChapterNumber ===
+            row.value.targetAbsoluteChapter &&
+          newTarget.requestedVerseNumber === newBase.requestedVerseNumber
+        ) {
+          selectedAfterChange = selectedTransform;
+        }
+      }
+    } else {
+      const candidate =
+        nextLeft !== null && nextRight !== null
+          ? candidateAfterBaseSideChange({
+              left: nextLeft,
+              right: nextRight,
+              baseSide: side,
+              candidate: historyCandidateFromLabel(selectedTransform),
+            })
+          : { status: "none" as const };
+      selectedAfterChange = historyCandidateToLabel(candidate);
+    }
     setComparison((current) => ({
       ...current,
       baseSide: side,
-      selectedTransform: historyCandidateToLabel(candidate),
+      selectedTransform: selectedAfterChange,
     }));
   };
 
@@ -2305,6 +2374,97 @@ export default function App({
     setComparison((current) => ({
       ...current,
       selectedTransform: candidate.label,
+    }));
+    if (
+      targetPane.workCode === targetWorkCode &&
+      targetPane.location.absoluteChapterNumber ===
+        targetLocation.value.absoluteChapterNumber &&
+      targetPane.chapter !== null &&
+      targetPane.readError === null
+    ) {
+      if (
+        targetPane.requestedVerseNumber !== navigation.requestedVerseNumber
+      ) {
+        void resolvePaneVerse(
+          navigation.targetSide,
+          targetWorkCode,
+          targetLocation.value.absoluteChapterNumber,
+          navigation.requestedVerseNumber,
+        );
+      }
+      return;
+    }
+    void loadPane(
+      navigation.targetSide,
+      targetWorkCode,
+      targetLocation.value,
+      navigation.requestedVerseNumber,
+    );
+  };
+
+  const addCustomCandidate = (input: string): string | null => {
+    if (input.trim().length === 0) return null;
+    const parsed = parseCustomCandidateFormula(input);
+    if (!parsed.valid) return parsed.error;
+    if (isFixedCustomCandidateFormula(parsed.normalized)) {
+      return "该路线已经存在于固定候选中。";
+    }
+    const id: `custom:${string}` = `custom:${parsed.normalized}`;
+    if (customCandidateRoutes.some((route) => route.id === id)) {
+      return "该路线已经存在。";
+    }
+    if (customCandidateRoutes.length >= 6) {
+      return "最多可添加 6 条自定义路线。";
+    }
+    setCustomCandidateRoutes((current) => [
+      ...current,
+      { id, normalized: parsed.normalized, formula: parsed.value },
+    ]);
+    return null;
+  };
+
+  const deleteCustomCandidate = (identity: CandidateLabel) => {
+    if (!identity.startsWith("custom:")) return;
+    setCustomCandidateRoutes((current) =>
+      current.filter((route) => route.id !== identity),
+    );
+    if (selectedTransform === identity) {
+      setComparison((current) => ({
+        ...current,
+        selectedTransform: null,
+      }));
+    }
+  };
+
+  const selectCustomCandidate = (candidate: CandidatePanelRow) => {
+    const candidateIdentity = candidate.identity ?? candidate.label;
+    const targetLocation = absoluteChapterToBookChapter(
+      candidate.targetAbsoluteChapter,
+    );
+    if (!targetLocation.valid) return;
+    const navigation = getCandidateNavigation(
+      baseSide,
+      candidate,
+      basePane.requestedVerseNumber,
+    );
+    const targetWorkCode = targetPane.workCode ?? works[0]?.code;
+    if (!targetWorkCode) return;
+    if (
+      selectedTransform === candidateIdentity &&
+      targetPane.location.absoluteChapterNumber ===
+        targetLocation.value.absoluteChapterNumber &&
+      targetPane.requestedVerseNumber === navigation.requestedVerseNumber
+    ) {
+      return;
+    }
+    beginUserTransition({
+      type: "navigation",
+      side: navigation.targetSide,
+      source: "absolute-chapter",
+    });
+    setComparison((current) => ({
+      ...current,
+      selectedTransform: candidateIdentity,
     }));
     if (
       targetPane.workCode === targetWorkCode &&
@@ -2799,7 +2959,8 @@ export default function App({
           </p>
         )}
         {!themeChainOpen && candidateRows.length > 0 && candidateResult.valid && (() => {
-          const candidateItems: CandidateChapterBarItem[] = candidateRows.map((candidate) => {
+          const candidateItems: CandidateChapterBarItem[] = [
+            ...candidateRows.map((candidate) => {
             const selected =
               selectedTransform === candidate.label &&
               targetPane.validationError === null &&
@@ -2821,7 +2982,7 @@ export default function App({
                 (book) => book.bookNumber === candidate.bookNumber,
               )?.title ?? candidate.bookTitle;
             return {
-              identity: candidate.label,
+              identity: candidate.identity ?? candidate.label,
               label: candidate.label,
               bookTitle: title,
               chapterNumber: candidate.chapterNumber,
@@ -2830,7 +2991,41 @@ export default function App({
               selected,
               shown,
             };
-          });
+            }),
+            ...customCandidateRows.map((candidate) => {
+              const selected =
+                selectedTransform === candidate.label &&
+                targetPane.validationError === null &&
+                candidate.targetAbsoluteChapter ===
+                  targetPane.location.absoluteChapterNumber &&
+                targetPane.requestedVerseNumber ===
+                  basePane.requestedVerseNumber;
+              const shown =
+                selected &&
+                !targetPane.loading &&
+                targetPane.readError === null &&
+                (targetPane.availability === "available" ||
+                  targetPane.availability === "verse-unavailable") &&
+                targetPane.chapter?.workCode === targetPane.workCode &&
+                targetPane.chapter.absoluteChapterNumber ===
+                  candidate.targetAbsoluteChapter;
+              const title =
+                targetPane.books.find(
+                  (book) => book.bookNumber === candidate.bookNumber,
+                )?.title ?? candidate.bookTitle;
+              return {
+                identity: candidate.label,
+                label: candidate.label,
+                bookTitle: title,
+                chapterNumber: candidate.chapterNumber,
+                targetAbsoluteChapter: candidate.targetAbsoluteChapter,
+                requestedVerseNumber: basePane.requestedVerseNumber,
+                selected,
+                shown,
+                custom: true,
+              };
+            }),
+          ];
           return (
             <CandidateChapterBar
               candidates={candidateItems}
@@ -2845,9 +3040,18 @@ export default function App({
                 targetPane.validationError !== null
               }
               onSelect={(identity) => {
+                const customCandidate = customCandidateRows.find(
+                  (row) => (row.identity ?? row.label) === identity,
+                );
+                if (customCandidate) {
+                  selectCustomCandidate(customCandidate);
+                  return;
+                }
                 const candidate = candidateRows.find((row) => row.label === identity);
                 if (candidate) selectCandidate(candidate);
               }}
+              onAddCustom={addCustomCandidate}
+              onDeleteCustom={deleteCustomCandidate}
             />
           );
         })()}

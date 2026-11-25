@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCandidateRows,
+  buildCustomCandidateRow,
   CANDIDATE_PANEL_LABELS,
   getCandidateNavigation,
   getCandidateNavigationForLabel,
@@ -9,7 +10,24 @@ import { CANDIDATE_TRANSFORM_LABELS } from "../../src/core/scripture/candidateCh
 import { buildTransformGraph } from "../../src/core/transform-graph/TransformGraphBuilder.js";
 
 describe("candidate chapter panel orchestration", () => {
-  it("builds the six required candidates in stable order for chapter 1010", () => {
+  it("builds a custom route with a stable custom identity and normalized label", () => {
+    const row = buildCustomCandidateRow(
+      {
+        id: "custom:n+755",
+        normalized: "n+755",
+        formula: { kind: "N_PLUS_CONSTANT", constant: 755 },
+      },
+      314,
+    );
+    expect(row.valid).toBe(true);
+    if (row.valid) {
+      expect(row.value.label).toBe("n+755");
+      expect(row.value.identity).toBe("custom:n+755");
+      expect(row.value.targetAbsoluteChapter).toBe(1069);
+      expect(row.value.custom).toBe(true);
+    }
+  });
+  it("builds the seven required candidates in stable order for chapter 1010", () => {
     const result = buildCandidateRows(1010);
 
     expect(result.valid).toBe(true);
@@ -31,6 +49,7 @@ describe("candidate chapter panel orchestration", () => {
         ["1190-n", 180, "Deuteronomy", 27],
         ["1200-n", 190, "Joshua", 3],
         ["447+n", 268, "2 Samuel", 1],
+        [CANDIDATE_PANEL_LABELS[6], 465, "Job", 29],
       ]);
     }
   });
@@ -171,7 +190,7 @@ describe("candidate chapter panel orchestration", () => {
       const result = buildCandidateRows(baseChapter);
       expect(result.valid).toBe(true);
       if (result.valid) {
-        expect(result.value).toHaveLength(6);
+        expect(result.value).toHaveLength(7);
         for (const candidate of result.value) {
           expect(candidate.targetAbsoluteChapter).toBeGreaterThanOrEqual(1);
           expect(candidate.targetAbsoluteChapter).toBeLessThanOrEqual(1189);

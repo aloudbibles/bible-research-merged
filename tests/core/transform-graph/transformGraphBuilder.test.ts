@@ -27,15 +27,15 @@ describe("TransformGraphBuilder", () => {
       maxDepth: 1,
     });
 
-    expect(graph.nodes.size).toBe(6);
-    expect(graph.edges).toHaveLength(5);
-    expect(graph.frontierNodeIds).toHaveLength(5);
+    expect(graph.nodes.size).toBe(7);
+    expect(graph.edges).toHaveLength(6);
+    expect(graph.frontierNodeIds).toHaveLength(6);
     expect(graph.edges.map((edge) => edge.transform)).toEqual(
       CANDIDATE_TRANSFORM_LABELS,
     );
   });
 
-  it("expands each non-frontier node through five labeled edges by default", () => {
+  it("expands each non-frontier node through all labeled edges by default", () => {
     const graph = buildTransformGraph({
       rootAbsoluteChapter: 1010,
       maxDepth: 2,
@@ -47,7 +47,7 @@ describe("TransformGraphBuilder", () => {
     for (const nodeId of expandedNodes) {
       expect(
         graph.edges.filter((edge) => edge.sourceNodeId === nodeId),
-      ).toHaveLength(5);
+      ).toHaveLength(CANDIDATE_TRANSFORM_LABELS.length);
     }
   });
 
@@ -115,6 +115,7 @@ describe("TransformGraphBuilder", () => {
       ["1190-n", 180],
       ["1200-n", 190],
       ["447+n", 268],
+      [CANDIDATE_TRANSFORM_LABELS[5], 465],
     ]);
   });
 

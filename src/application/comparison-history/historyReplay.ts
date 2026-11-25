@@ -87,10 +87,11 @@ function isCandidateTransformLabel(
 }
 
 export function historyCandidateFromLabel(
-  label: "原位" | CandidateTransformLabel | null,
+  label: "原位" | CandidateTransformLabel | `custom:${string}` | null,
 ): HistoryCandidateSnapshot {
   if (label === null) return { status: "none" };
   if (label === "原位") return { status: "in-place" };
+  if (label.startsWith("custom:")) return { status: "none" };
   if (!isCandidateTransformLabel(label)) {
     throw new Error(`Unsupported candidate label: ${label}`);
   }
