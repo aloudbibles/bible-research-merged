@@ -518,6 +518,11 @@ function Passage({
 }) {
   const book = selectedBook(pane);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>({ kind: "idle" });
+  const [sourceQuality, setSourceQuality] = useState<
+    | { readonly status: "loading" }
+    | { readonly status: "ready"; readonly issueCount: number }
+    | { readonly status: "unknown" }
+  >(pane.workCode === "JND" ? { status: "loading" } : { status: "unknown" });
   const [copySelection, setCopySelection] = useState<VerseCopySelection>({
     verseNumbers: [],
     anchorVerseNumber: null,
@@ -545,6 +550,30 @@ function Passage({
     setCopyStatus({ kind: "idle" });
     setCopySelection({ verseNumbers: [], anchorVerseNumber: null });
   }, [repository]);
+  useEffect(() => {
+    if (pane.workCode !== "JND" || !import.meta.env.DEV) {
+      setSourceQuality({ status: "unknown" });
+      return;
+    }
+    let active = true;
+    setSourceQuality({ status: "loading" });
+    void fetch("/__brm_dev_bible/source-quality.json", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Source quality unavailable.");
+        const value = await response.json() as {
+          readonly workCode?: unknown;
+          readonly issues?: readonly unknown[];
+        };
+        if (value.workCode !== pane.workCode || !Array.isArray(value.issues)) {
+          throw new Error("Source quality identity mismatch.");
+        }
+        if (active) setSourceQuality({ status: "ready", issueCount: value.issues.length });
+      })
+      .catch(() => {
+        if (active) setSourceQuality({ status: "unknown" });
+      });
+    return () => { active = false; };
+  }, [pane.workCode]);
   useEffect(() => {
     researchRequestGeneration.current += 1;
     setOpenResearchStepKey(null);
@@ -672,6 +701,12 @@ function Passage({
     pane.readError !== null ||
     pane.verses.length === 0 ||
     !book?.abbreviation.trim();
+  const sourceQualityWarning =
+    pane.workCode === "JND"
+      ? sourceQuality.status === "ready"
+        ? `JND：开发审核数据，存在 ${sourceQuality.issueCount} 个空经文记录。`
+        : "JND：开发审核数据，来源质量状态未知。"
+      : null;
 
   const clearCopySelection = () => {
     setCopySelection({ verseNumbers: [], anchorVerseNumber: null });
@@ -738,7 +773,7 @@ function Passage({
         kind: "error",
         message:
           result.reason === "EMPTY_VERSE_TEXT"
-            ? "该节没有可复制的正文。"
+            ? `第 ${pane.location.chapterNumber}:${copySelection.verseNumbers.join("、")} 节包含没有可复制正文的源数据。`
             : result.reason === "MISSING_BOOK_ABBREVIATION"
               ? "当前书卷缺少简写。"
               : "复制失败，请检查浏览器剪贴板权限。",
@@ -774,6 +809,8 @@ function Passage({
             ? "当前书卷缺少简写。"
             : result.reason === "EMPTY_CHAPTER"
               ? "当前章节尚未加载。"
+              : result.reason === "EMPTY_VERSE_TEXT"
+                ? "整章包含源数据为空的经文，未复制任何内容。"
               : "复制失败，请检查浏览器剪贴板权限。",
       });
       return;
@@ -867,6 +904,11 @@ function Passage({
           )}
         </div>
       </div>
+      {sourceQualityWarning && (
+        <p className="source-quality-warning" role="status">
+          {sourceQualityWarning}
+        </p>
+      )}
       {copyStatus.kind !== "idle" && (
         <p
           className={copyStatus.kind === "error" ? "copy-status copy-status-error" : "copy-status"}
@@ -1126,7 +1168,9 @@ function Passage({
                       pane.selectedVerseNumber === verse.verseNumber
                     }
                     data-copy-selected={copySelected ? "true" : undefined}
-                    aria-label={`Verse ${verse.verseNumber}: ${verse.text}`}
+                    aria-label={verse.text.length === 0
+                      ? `Verse ${verse.verseNumber}: 正文为空（源数据）`
+                      : `Verse ${verse.verseNumber}: ${verse.text}`}
                     onMouseEnter={() => setHoveredStepId(decoration?.step.stepId ?? null)}
                     onMouseLeave={() => setHoveredStepId(null)}
                     onFocus={() => setFocusedStepId(decoration?.step.stepId ?? null)}
@@ -1149,7 +1193,9 @@ function Passage({
                           {decoration.step.label} · {decoration.step.sourceRange}
                         </span>
                       )}
-                      {verse.text}
+                      {verse.text.length === 0
+                        ? <span className="empty-verse-source-warning">正文为空（源数据）</span>
+                        : verse.text}
                     </span>
                   </button>
                   </div>

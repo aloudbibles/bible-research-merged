@@ -179,6 +179,16 @@ export function PassageFingerprintPanel({
     let active = true;
     setState({ status: "loading" });
     setInteraction(null);
+    if (workCode === "JND" && capability) {
+      setState({
+        status: "failed",
+        capability,
+        requestKey,
+        message: "当前版本尚无经审核的 Fingerprint 投影。",
+        invalid: false,
+      });
+      return () => { active = false; };
+    }
     if (capability && query) {
       void (async () => {
         try {
@@ -256,10 +266,16 @@ export function PassageFingerprintPanel({
     else control.current?.focus({ preventScroll: true });
   }
   const readFeedback = current?.status === "failed" ? <div>
-    <p className="read-error" role="alert">
-      {current.invalid ? "Invalid Fingerprint passage" : "Fingerprint read/initialization failed"}: {current.message}
-    </p>
-    <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry Fingerprint analysis</button>
+    {workCode === "JND" ? (
+      <p role="status">当前版本尚无经审核的 Fingerprint 投影。</p>
+    ) : (
+      <>
+        <p className="read-error" role="alert">
+          {current.invalid ? "Invalid Fingerprint passage" : "Fingerprint read/initialization failed"}: {current.message}
+        </p>
+        <button type="button" onClick={() => setAttempt((value) => value + 1)}>Retry Fingerprint analysis</button>
+      </>
+    )}
   </div> : current?.status === "ready" && current.structureError ? (
     <p className="read-error" role="alert">
       Fingerprint structure overlay unavailable: {current.structureError}
@@ -303,7 +319,9 @@ export function PassageFingerprintPanel({
           {current?.status === "ready" && !hasProjection(current.model) && current.model.workCode === "KJV" && (
             <p>Structure source: native KJV Fingerprint.</p>
           )}
-          {!capability ? <p role="status">Fingerprint capability unavailable.</p> :
+          {workCode === "JND" ? (
+            <p role="status">当前版本尚无经审核的 Fingerprint 投影。</p>
+          ) : !capability ? <p role="status">Fingerprint capability unavailable.</p> :
             !query ? <p role="status">Select a Verse or wait for a loaded chapter with actual verse boundaries.</p> :
             !current ? <p role="status">Loading Fingerprint analysis…</p> :
             current.status === "failed" ? readFeedback : <>

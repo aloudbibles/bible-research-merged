@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import type { Plugin } from "vite";
 
 export const DEV_BIBLE_PREFIX = "/__brm_dev_bible/";
-const ROOT_FILES = new Set(["bibles.sqlite", "bibles.manifest.json"]);
+const ROOT_FILES = new Set(["bibles.sqlite", "bibles.manifest.json", "source-quality.json"]);
 const SOURCE_PATH = /^sources\/([A-Z][A-Z0-9_]*)\/\1\.txt$/;
 const LOCK = ".brm-bible-library.lock";
 

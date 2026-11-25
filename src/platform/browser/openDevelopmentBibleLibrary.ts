@@ -2,7 +2,7 @@ import type { BrowserDirectoryHandle, BrowserFileHandle } from "./BrowserDirecto
 import { createBrowserBibleRepositoryRuntime } from "./createBrowserBibleRepositoryRuntime.js";
 
 const PREFIX = "/__brm_dev_bible/";
-const ROOT_FILES = new Set(["bibles.sqlite", "bibles.manifest.json", ".brm-bible-library.lock"]);
+const ROOT_FILES = new Set(["bibles.sqlite", "bibles.manifest.json", "source-quality.json", ".brm-bible-library.lock"]);
 const WORK_CODE = /^[A-Z][A-Z0-9_]*$/;
 
 function directory(parts: readonly string[]): BrowserDirectoryHandle {

@@ -634,6 +634,20 @@ aside {
   color: #b91c1c;
 }
 
+.source-quality-warning {
+  margin: 0;
+  padding: 4px 8px;
+  color: #92400e;
+  background: #fffbeb;
+  border-inline-start: 3px solid #d97706;
+  font-size: 12px;
+}
+
+.empty-verse-source-warning {
+  color: #92400e;
+  font-style: italic;
+}
+
 .validation-error,
 .read-error {
   color: #b91c1c;
