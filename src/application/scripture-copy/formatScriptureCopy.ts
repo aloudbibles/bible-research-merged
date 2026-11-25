@@ -146,3 +146,62 @@ export function formatChapterForCopy(
       .join("\n"),
   };
 }
+
+export function formatVersesForCopy(
+  passage: ScriptureCopyPassage,
+  verseNumbers: readonly number[],
+): ScriptureCopyFormatResult {
+  const abbreviationErrorMessage = abbreviationError(passage.bookAbbreviation);
+  if (abbreviationErrorMessage) {
+    return {
+      valid: false,
+      reason: "MISSING_BOOK_ABBREVIATION",
+      error: abbreviationErrorMessage,
+    };
+  }
+  if (!validPositiveInteger(passage.chapterNumber)) {
+    return {
+      valid: false,
+      reason: "INVALID_CHAPTER_NUMBER",
+      error: "The chapter number must be a positive integer.",
+    };
+  }
+  if (verseNumbers.length === 0) {
+    return {
+      valid: false,
+      reason: "EMPTY_CHAPTER",
+      error: "No Verses are selected.",
+    };
+  }
+
+  const unique = [...new Set(verseNumbers)].sort((left, right) => left - right);
+  const lines: string[] = [];
+  for (const verseNumber of unique) {
+    if (!validPositiveInteger(verseNumber)) {
+      return {
+        valid: false,
+        reason: "INVALID_VERSE_NUMBER",
+        error: "Every selected Verse number must be a positive integer.",
+      };
+    }
+    const verse = passage.verses.find((item) => item.verseNumber === verseNumber);
+    if (!verse) {
+      return {
+        valid: false,
+        reason: "VERSE_NOT_FOUND",
+        error: "A selected Verse is not in the loaded chapter.",
+      };
+    }
+    if (verse.text.length === 0) {
+      return {
+        valid: false,
+        reason: "EMPTY_VERSE_TEXT",
+        error: `Verse ${verseNumber} has no copyable text.`,
+      };
+    }
+    lines.push(
+      `(${passage.bookAbbreviation}${passage.chapterNumber}:${verseNumber})${verse.text}`,
+    );
+  }
+  return { valid: true, value: lines.join("\n") };
+}

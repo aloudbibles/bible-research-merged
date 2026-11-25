@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatChapterForCopy,
+  formatVersesForCopy,
   formatVerseForCopy,
   type ScriptureCopyPassage,
 } from "../../../src/application/scripture-copy/formatScriptureCopy.js";
@@ -57,6 +58,42 @@ describe("formatScriptureCopy", () => {
       value: "(Mak7:1)one\n(Mak7:2)two\n(Mak7:4)four",
     });
     expect(passage.verses.map((verse) => verse.verseNumber)).toEqual([4, 1, 2]);
+  });
+
+  it("formats unique deduplicated unordered multi-Verse selections in ascending order", () => {
+    const passage: ScriptureCopyPassage = {
+      bookAbbreviation: "Mk",
+      chapterNumber: 7,
+      verses: [
+        { verseNumber: 6, text: "six" },
+        { verseNumber: 4, text: "four" },
+        { verseNumber: 5, text: "five" },
+      ],
+    };
+    expect(formatVersesForCopy(passage, [6, 4, 6, 5])).toEqual({
+      valid: true,
+      value: "(Mk7:4)four\n(Mk7:5)five\n(Mk7:6)six",
+    });
+  });
+
+  it("rejects missing, empty, and unordered-invalid selected Verses", () => {
+    const passage: ScriptureCopyPassage = {
+      bookAbbreviation: "Mk",
+      chapterNumber: 7,
+      verses: [{ verseNumber: 1, text: "one" }],
+    };
+    expect(formatVersesForCopy(passage, [])).toMatchObject({
+      valid: false,
+      reason: "EMPTY_CHAPTER",
+    });
+    expect(formatVersesForCopy(passage, [9])).toMatchObject({
+      valid: false,
+      reason: "VERSE_NOT_FOUND",
+    });
+    expect(formatVersesForCopy(passage, [0])).toMatchObject({
+      valid: false,
+      reason: "INVALID_VERSE_NUMBER",
+    });
   });
 
   it("rejects invalid or ambiguous passages", () => {

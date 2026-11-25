@@ -900,7 +900,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
 });
 
 describe("Repository-backed dual-pane UI", () => {
-  it("copies a Verse and the loaded chapter through the injected pane clipboard without selecting a Verse", async () => {
+  it("selects copy Verses independently and copies a single selection or the loaded chapter", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     renderApp(
       new SyntheticBibleRepository(),
@@ -913,6 +913,39 @@ describe("Repository-backed dual-pane UI", () => {
     );
     await waitForInitialVerses();
 
+    const verseButton = screen.getAllByRole("button", {
+      name: "Verse 1: ONE John 1:1 actual text",
+    })[0];
+    fireEvent.click(verseButton);
+    expect(verseButton).toHaveAttribute("aria-pressed", "true");
+    expect(verseButton).toHaveAttribute("data-copy-selected", "true");
+    expect(screen.getAllByText("已选 1 节").length).toBeGreaterThan(0);
+
+    const verseTwo = screen.getAllByRole("button", {
+      name: "Verse 2: ONE John 1:2 actual text",
+    })[0];
+    fireEvent.click(verseTwo, { ctrlKey: true });
+    expect(verseTwo).toHaveAttribute("data-copy-selected", "true");
+    expect(screen.getAllByText("已选 2 节").length).toBeGreaterThan(0);
+
+    fireEvent.click(verseButton, { ctrlKey: true });
+    expect(verseButton).not.toHaveAttribute("data-copy-selected", "true");
+    expect(screen.getAllByText("已选 1 节").length).toBeGreaterThan(0);
+
+    fireEvent.click(verseButton, { ctrlKey: true });
+
+    const verseThree = screen.getAllByRole("button", {
+      name: "Verse 3: ONE John 1:3 actual text",
+    })[0];
+    fireEvent.click(verseThree, { shiftKey: true });
+    expect(verseThree).toHaveAttribute("data-copy-selected", "true");
+    expect(screen.getAllByText("已选 3 节").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "清除" })[0]!);
+    expect(document.querySelector(".verse-copy")).not.toBeInTheDocument();
+    expect(verseThree).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(verseButton);
+
     const copyButton = screen.getAllByRole("button", {
       name: "复制 ONE-John1:1",
     })[0];
@@ -923,10 +956,6 @@ describe("Repository-backed dual-pane UI", () => {
       ),
     );
 
-    const verseButton = screen.getAllByRole("button", {
-      name: "Verse 1: ONE John 1:1 actual text",
-    })[0];
-    expect(verseButton).toHaveAttribute("aria-pressed", "false");
     expect(screen.getAllByText("已复制 ONE-John1:1").length).toBeGreaterThan(0);
 
     const chapterButtons = screen.getAllByRole("button", {
