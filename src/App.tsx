@@ -22,6 +22,7 @@ import type { BibleWork } from "./core/scripture/BibleWork.js";
 import type { Book } from "./core/scripture/Book.js";
 import type { Chapter } from "./core/scripture/Chapter.js";
 import type { Verse } from "./core/scripture/Verse.js";
+import { CANONICAL_BOOKS } from "./core/scripture/standardBookStructure.js";
 import {
   absoluteChapterToBookChapter,
   bookChapterToAbsoluteChapter,
@@ -679,10 +680,17 @@ function Passage({
     pane.readError,
   ]);
 
-  const copyPassage: ScriptureCopyPassage | null =
+  const copyBookAbbreviation =
     book?.abbreviation.trim()
+      ? book.abbreviation
+      : CANONICAL_BOOKS.find(
+          (canonical) => canonical.bookNumber === pane.location.bookNumber,
+        )?.abbreviation ?? "";
+
+  const copyPassage: ScriptureCopyPassage | null =
+    copyBookAbbreviation
       ? {
-          bookAbbreviation: book.abbreviation,
+          bookAbbreviation: copyBookAbbreviation,
           chapterNumber: pane.location.chapterNumber,
           verses: pane.verses.map((verse) => ({
             verseNumber: verse.verseNumber,
@@ -700,7 +708,7 @@ function Passage({
     pane.availability === "invalid-request" ||
     pane.readError !== null ||
     pane.verses.length === 0 ||
-    !book?.abbreviation.trim();
+    copyBookAbbreviation.length === 0;
   const sourceQualityWarning =
     pane.workCode === "JND"
       ? sourceQuality.status === "ready"
@@ -785,7 +793,7 @@ function Passage({
       setCopyStatus({
         kind: "success",
         message: copySelection.verseNumbers.length === 1
-          ? `已复制 ${book?.abbreviation}${pane.location.chapterNumber}:${copySelection.verseNumbers[0]}`
+          ? `已复制 ${copyBookAbbreviation}${pane.location.chapterNumber}:${copySelection.verseNumbers[0]}`
           : `已复制 ${copySelection.verseNumbers.length} 节`,
       });
     } catch (error) {
@@ -819,7 +827,7 @@ function Passage({
       await scriptureClipboard.writeText(result.value);
       setCopyStatus({
         kind: "success",
-        message: `已复制 ${book?.abbreviation}${pane.location.chapterNumber} 全章`,
+        message: `已复制 ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`,
       });
     } catch (error) {
       setCopyStatus({
@@ -834,7 +842,7 @@ function Passage({
   const copySelectionCount = copySelection.verseNumbers.length;
   const copySelectionReferences = copySelection.verseNumbers
     .map((verseNumber) =>
-      `${book?.abbreviation ?? ""}${pane.location.chapterNumber}:${verseNumber}`)
+      `${copyBookAbbreviation}${pane.location.chapterNumber}:${verseNumber}`)
     .join("、");
   const copySelectionAriaLabel = copySelectionCount === 1
     ? `复制 ${copySelectionReferences}`
@@ -868,7 +876,7 @@ function Passage({
                 type="button"
                 className="copy-action"
                 disabled={copyDisabled}
-                aria-label={`复制 ${pane.workCode ?? ""} ${book?.abbreviation ?? ""}${pane.location.chapterNumber} 全章`}
+                aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
                 onClick={(event) => {
                   event.stopPropagation();
                   void copyChapter();
@@ -892,8 +900,7 @@ function Passage({
               type="button"
               className="copy-action chapter-copy"
               disabled={copyDisabled}
-              aria-label={`复制 ${pane.workCode ?? ""} ${book?.abbreviation ?? ""}${pane.location.chapterNumber} 全章`}
-              title={!book?.abbreviation.trim() ? "当前书卷缺少简写。" : undefined}
+              aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
               onClick={(event) => {
                 event.stopPropagation();
                 void copyChapter();
@@ -916,11 +923,6 @@ function Passage({
           aria-live="polite"
         >
           {copyStatus.message}
-        </p>
-      )}
-      {copyStatus.kind === "idle" && !book?.abbreviation.trim() && (
-        <p className="copy-status copy-status-error" role="status" aria-live="polite">
-          当前书卷缺少简写。
         </p>
       )}
       <div className="locator" aria-label={`${side} chapter locator`}>
@@ -2306,6 +2308,7 @@ export default function App({
     side: PaneSide,
     location: LocatedChapter,
     source: "book" | "chapter" | "absolute-chapter",
+    clearRequestedVerse = false,
   ) => {
     const pane = side === "left" ? leftPane : rightPane;
     let followsSelectedTransform = false;
@@ -2343,9 +2346,11 @@ export default function App({
     }
 
     const requestedVerseNumber =
-      followsSelectedTransform
-        ? basePane.requestedVerseNumber
-        : pane.requestedVerseNumber;
+      clearRequestedVerse && pane.location.absoluteChapterNumber !== location.absoluteChapterNumber && selectedTransform === null
+        ? null
+        : followsSelectedTransform
+          ? basePane.requestedVerseNumber
+          : pane.requestedVerseNumber;
     if (
       pane.location.absoluteChapterNumber ===
         location.absoluteChapterNumber &&
@@ -2452,7 +2457,7 @@ export default function App({
     if (!result.valid) return;
     const location = absoluteChapterToBookChapter(result.value);
     if (!location.valid) return;
-    navigateToLocation(side, location.value, "book");
+    navigateToLocation(side, location.value, "book", true);
   };
 
   const updateChapter = (side: PaneSide, chapterNumber: number) => {
@@ -2464,7 +2469,7 @@ export default function App({
     if (!result.valid) return;
     const location = absoluteChapterToBookChapter(result.value);
     if (!location.valid) return;
-    navigateToLocation(side, location.value, "chapter");
+    navigateToLocation(side, location.value, "chapter", true);
   };
 
   const changeWork = (side: PaneSide, workCode: string) => {

@@ -1097,6 +1097,19 @@ describe("Repository-backed dual-pane UI", () => {
     expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
   });
 
+  it("defines full-width Verse rows without character-breaking text layout", () => {
+    const css = readFileSync(
+      `${process.cwd()}/src/styles.css`,
+      "utf8",
+    );
+    expect(css).toMatch(/\.verse-row\s*\{[^}]*display:\s*block[^}]*width:\s*100%[^}]*min-width:\s*0/s);
+    expect(css).toMatch(/\.structure-verse\s*\{[^}]*width:\s*100%[^}]*min-width:\s*0/s);
+    expect(css).toMatch(/\.verse\s*\{[^}]*grid-template-columns:\s*3rem minmax\(0,\s*1fr\)[^}]*width:\s*100%[^}]*min-width:\s*0/s);
+    expect(css).toMatch(/\.verse > span\s*\{[^}]*min-width:\s*0[^}]*overflow-wrap:\s*break-word[^}]*word-break:\s*normal[^}]*white-space:\s*normal/s);
+    expect(css).not.toContain("word-break: break-all");
+    expect(css).not.toMatch(/writing-mode:\s*vertical-/);
+  });
+
   it("keeps candidate order frozen", async () => {
     renderApp();
     await waitForInitialVerses();
