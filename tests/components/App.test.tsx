@@ -38,6 +38,7 @@ import {
 import { CANONICAL_BOOKS, TOTAL_CHAPTERS } from "../../src/core/scripture/standardBookStructure.js";
 import type { Verse } from "../../src/core/scripture/Verse.js";
 import type { CustomCandidateRouteStore } from "../../src/application/custom-candidate-routes/CustomCandidateRouteStore.js";
+import type { ScriptureClipboard } from "../../src/application/scripture-copy/ScriptureClipboard.js";
 
 const WORKS: readonly BibleWork[] = ["ONE", "TWO"].map((code) => ({
   code,
@@ -323,6 +324,7 @@ function renderApp(
   fingerprintCapability?: PassageFingerprintCapability,
   bibleLibraryManagement?: BibleLibraryManagementCapability,
   customCandidateRouteStore?: CustomCandidateRouteStore,
+  scriptureClipboard?: ScriptureClipboard,
 ) {
   return render(
     <App
@@ -332,6 +334,7 @@ function renderApp(
       fingerprintCapability={fingerprintCapability}
       bibleLibraryManagement={bibleLibraryManagement}
       customCandidateRouteStore={customCandidateRouteStore}
+      scriptureClipboard={scriptureClipboard}
     />,
   );
 }
@@ -897,6 +900,48 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
 });
 
 describe("Repository-backed dual-pane UI", () => {
+  it("copies a Verse and the loaded chapter through the injected pane clipboard without selecting a Verse", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { writeText },
+    );
+    await waitForInitialVerses();
+
+    const copyButton = screen.getAllByRole("button", {
+      name: "复制 ONE-John1:1",
+    })[0];
+    fireEvent.click(copyButton);
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        "(ONE-John1:1)ONE John 1:1 actual text",
+      ),
+    );
+
+    const verseButton = screen.getAllByRole("button", {
+      name: "Verse 1: ONE John 1:1 actual text",
+    })[0];
+    expect(verseButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getAllByText("已复制 ONE-John1:1").length).toBeGreaterThan(0);
+
+    const chapterButtons = screen.getAllByRole("button", {
+      name: "复制 ONE ONE-John1 全章",
+    });
+    fireEvent.click(chapterButtons[0]!);
+    await waitFor(() =>
+      expect(writeText).toHaveBeenLastCalledWith(
+        "(ONE-John1:1)ONE John 1:1 actual text\n" +
+        "(ONE-John1:2)ONE John 1:2 actual text\n" +
+        "(ONE-John1:3)ONE John 1:3 actual text",
+      ),
+    );
+  });
+
   it.each(["CUVS", "KJV"])("uses the only installed %s Work in both panes", async (code) => {
     renderApp(new SyntheticBibleRepository({ works: [{ ...WORKS[0], code }] }));
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue(code));

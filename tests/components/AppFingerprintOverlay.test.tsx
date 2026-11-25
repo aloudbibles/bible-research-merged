@@ -105,7 +105,7 @@ async function setup(enabled = true, production = false, projected = false, fail
         ? projectCrossWorkFingerprint(source, "KJV", targetVerses, guide) : source;
     },
     } : undefined} />);
-  await waitFor(() => expect(within(passage("left")).getAllByRole("button")).toHaveLength(32));
+  await waitFor(() => expect(passage("left").querySelectorAll("button.verse")).toHaveLength(32));
   await waitFor(() => expect(history.save).toHaveBeenCalled());
   return { repository, history, saveResearch, getVerses, getChapter, getBooks, resolveVerse };
 }
@@ -193,7 +193,7 @@ describe("Scripture-first A/B development overlay integration", () => {
   ] as const)("decorates %s with exact canonical boundaries, unchanged text and verse count", async (side, book, chapter, count, start, end, single) => {
     await setup();
     await navigate(side, book, chapter);
-    const rows = within(passage(side)).getAllByRole("button");
+    const rows = Array.from(passage(side).querySelectorAll<HTMLButtonElement>("button.verse"));
     const text = rows.map((button) => button.querySelector("span")!.textContent);
     expect(rows).toHaveLength(32);
     expect(passage(side).querySelectorAll("[data-fp-step]")).toHaveLength(22);

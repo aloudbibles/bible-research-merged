@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, Copy } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
 import type { ResearchHistoryReadCapability } from "./application/research/ResearchHistoryReadService.js";
 import type { ResearchService } from "./application/research/ResearchService.js";
@@ -85,6 +85,12 @@ import {
 } from "./application/reviewedThemeChain/themeChainCrossPaneRelation.js";
 import type { ThemeChainMatchedStep } from "./application/reviewedThemeChain/resolveStructureStepResearch.js";
 import { buildStepInsightSources } from "./application/stepInsightSource.js";
+import type { ScriptureClipboard } from "./application/scripture-copy/ScriptureClipboard.js";
+import {
+  formatChapterForCopy,
+  formatVerseForCopy,
+  type ScriptureCopyPassage,
+} from "./application/scripture-copy/formatScriptureCopy.js";
 
 interface CrossPaneResearchSession {
   readonly sessionId: string;
@@ -139,6 +145,11 @@ interface PaneState {
   readonly readError: string | null;
   readonly validationError: string | null;
 }
+
+type CopyStatus =
+  | { readonly kind: "idle" }
+  | { readonly kind: "success"; readonly message: string }
+  | { readonly kind: "error"; readonly message: string };
 
 type StartupState = "loading" | "ready" | "failed" | "no-compatible-work";
 
@@ -430,6 +441,7 @@ function Passage({
   pane,
   side,
   isBase,
+  scriptureClipboard,
   themeStepAnchors,
   selectedThemeStepId,
   themeChainReader,
@@ -459,6 +471,7 @@ function Passage({
   readonly pane: PaneState;
   readonly side: PaneSide;
   readonly isBase: boolean;
+  readonly scriptureClipboard?: ScriptureClipboard;
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly themeChainOverview: ReviewedThemeChainOverview | null;
   readonly paneMemberId: string | null;
@@ -496,6 +509,7 @@ function Passage({
   readonly onCrossPaneDisconnect: () => void;
 }) {
   const book = selectedBook(pane);
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>({ kind: "idle" });
   const [hoveredStepId, setHoveredStepId] = useState<string | null>(null);
   const [focusedStepId, setFocusedStepId] = useState<string | null>(null);
   const passageScrollElement = useRef<HTMLDivElement | null>(null);
@@ -506,6 +520,14 @@ function Passage({
   const markerElements = useRef<Record<string, HTMLButtonElement>>({});
   const researchRequestGeneration = useRef(0);
   const crossPaneSessionWasActive = useRef(false);
+  useEffect(() => {
+    setCopyStatus({ kind: "idle" });
+  }, [
+    pane.workCode,
+    pane.location.bookNumber,
+    pane.location.chapterNumber,
+    replaying,
+  ]);
   useEffect(() => {
     researchRequestGeneration.current += 1;
     setOpenResearchStepKey(null);
@@ -596,6 +618,91 @@ function Passage({
     if (verse) verse.scrollIntoView({ block: "nearest" });
   }, [selectedThemeStepId, themeStepAnchors, pane.location.chapterNumber, side]);
 
+  const copyPassage: ScriptureCopyPassage | null =
+    book?.abbreviation.trim()
+      ? {
+          bookAbbreviation: book.abbreviation,
+          chapterNumber: pane.location.chapterNumber,
+          verses: pane.verses.map((verse) => ({
+            verseNumber: verse.verseNumber,
+            text: verse.text,
+          })),
+        }
+      : null;
+
+  const copyDisabled =
+    !scriptureClipboard ||
+    pane.loading ||
+    pane.chapter === null ||
+    pane.availability === "chapter-unavailable" ||
+    pane.availability === "work-unavailable" ||
+    pane.availability === "invalid-request" ||
+    pane.readError !== null ||
+    pane.verses.length === 0 ||
+    !book?.abbreviation.trim();
+
+  const copyVerse = async (verseNumber: number) => {
+    if (!copyPassage || !scriptureClipboard) return;
+    const result = formatVerseForCopy(copyPassage, verseNumber);
+    if (!result.valid) {
+      setCopyStatus({
+        kind: "error",
+        message:
+          result.reason === "EMPTY_VERSE_TEXT"
+            ? "该节没有可复制的正文。"
+            : result.reason === "MISSING_BOOK_ABBREVIATION"
+              ? "当前书卷缺少简写。"
+              : "复制失败，请检查浏览器剪贴板权限。",
+      });
+      return;
+    }
+    try {
+      await scriptureClipboard.writeText(result.value);
+      setCopyStatus({
+        kind: "success",
+        message: `已复制 ${book?.abbreviation}${pane.location.chapterNumber}:${verseNumber}`,
+      });
+    } catch (error) {
+      setCopyStatus({
+        kind: "error",
+        message: error instanceof Error
+          ? error.message
+          : "复制失败，请检查浏览器剪贴板权限。",
+      });
+    }
+  };
+
+  const copyChapter = async () => {
+    if (!copyPassage || !scriptureClipboard) return;
+    const result = formatChapterForCopy(copyPassage);
+    if (!result.valid) {
+      setCopyStatus({
+        kind: "error",
+        message:
+          result.reason === "MISSING_BOOK_ABBREVIATION"
+            ? "当前书卷缺少简写。"
+            : result.reason === "EMPTY_CHAPTER"
+              ? "当前章节尚未加载。"
+              : "复制失败，请检查浏览器剪贴板权限。",
+      });
+      return;
+    }
+    try {
+      await scriptureClipboard.writeText(result.value);
+      setCopyStatus({
+        kind: "success",
+        message: `已复制 ${book?.abbreviation}${pane.location.chapterNumber} 全章`,
+      });
+    } catch (error) {
+      setCopyStatus({
+        kind: "error",
+        message: error instanceof Error
+          ? error.message
+          : "复制失败，请检查浏览器剪贴板权限。",
+      });
+    }
+  };
+
   return (
     <section className={isBase ? "pane base-pane" : "pane target-pane"}>
       <h2>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
@@ -649,6 +756,36 @@ function Passage({
             {pane.validationError}
           </p>
         )}
+        <div className="pane-copy-controls">
+          <button
+            type="button"
+            className="chapter-copy"
+            disabled={copyDisabled}
+            aria-label={`复制 ${pane.workCode ?? ""} ${book?.abbreviation ?? ""}${pane.location.chapterNumber} 全章`}
+            title={!book?.abbreviation.trim() ? "当前书卷缺少简写。" : undefined}
+            onClick={(event) => {
+              event.stopPropagation();
+              void copyChapter();
+            }}
+          >
+            <Copy size={14} aria-hidden="true" />
+            复制本章
+          </button>
+          {copyStatus.kind !== "idle" && (
+            <p
+              className={copyStatus.kind === "error" ? "copy-status copy-status-error" : "copy-status"}
+              role="status"
+              aria-live="polite"
+            >
+              {copyStatus.message}
+            </p>
+          )}
+          {copyStatus.kind === "idle" && !book?.abbreviation.trim() && (
+            <p className="copy-status copy-status-error" role="status" aria-live="polite">
+              当前书卷缺少简写。
+            </p>
+          )}
+        </div>
       </div>
       <PassageFingerprintPanel
         side={side}
@@ -855,6 +992,29 @@ function Passage({
                       {verse.text}
                     </span>
                   </button>
+                  <button
+                    type="button"
+                    className="verse-copy"
+                    disabled={
+                      !scriptureClipboard ||
+                      verse.text.length === 0 ||
+                      !book?.abbreviation.trim()
+                    }
+                    aria-label={`复制 ${book?.abbreviation ?? ""}${pane.location.chapterNumber}:${verse.verseNumber}`}
+                    title={
+                      verse.text.length === 0
+                        ? "该节没有可复制的正文。"
+                        : !book?.abbreviation.trim()
+                          ? "当前书卷缺少简写。"
+                          : undefined
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void copyVerse(verse.verseNumber);
+                    }}
+                  >
+                    <Copy size={14} aria-hidden="true" />
+                  </button>
                   </div>
                   );
                 })}
@@ -916,6 +1076,7 @@ function Passage({
 export default function App({
   repository: initialRepository,
   historyPersistence,
+  scriptureClipboard,
   customCandidateRouteStore,
   fingerprintOverlayPreview,
   fingerprintCapability,
@@ -927,6 +1088,7 @@ export default function App({
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
+  readonly scriptureClipboard?: ScriptureClipboard;
   readonly customCandidateRouteStore?: CustomCandidateRouteStore;
   readonly researchService?: ResearchService;
   readonly historyRead?: ResearchHistoryReadCapability;
@@ -3106,6 +3268,7 @@ export default function App({
         <Passage
           pane={leftPane}
           side="left"
+          scriptureClipboard={scriptureClipboard}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.left}
@@ -3150,6 +3313,7 @@ export default function App({
         <Passage
           pane={rightPane}
           side="right"
+          scriptureClipboard={scriptureClipboard}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.right}

@@ -559,6 +559,50 @@ aside {
   color: #475569;
 }
 
+.pane-copy-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.chapter-copy,
+.verse-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.chapter-copy {
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.chapter-copy:disabled,
+.verse-copy:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.copy-status {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+}
+
+.copy-status-error {
+  color: #b91c1c;
+}
+
 .validation-error,
 .read-error {
   color: #b91c1c;
@@ -706,12 +750,14 @@ aside {
 .structure-token-3 { --structure-fill: #f2f7f6; --structure-rule: #728f89; }
 
 .verse-row {
-  display: contents;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
 }
 
 .structure-verse {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(0, 1fr) 36px;
   min-width: 0;
   background: var(--structure-fill);
   border-inline-start: 2px solid var(--structure-rule);
@@ -723,6 +769,26 @@ aside {
   margin: 0;
   background: transparent;
   border-radius: 0;
+}
+
+.verse-row .verse {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.verse-copy {
+  flex: 0 0 36px;
+  align-self: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 6px;
+}
+
+.structure-verse .verse-copy {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
 }
 
 .structure-start {

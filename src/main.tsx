@@ -28,6 +28,7 @@ import { createUnavailableBibleLibraryManagement } from "./application/bible-lib
 import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/createBrowserReviewedThemeChainRuntime.js";
 import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalStorageCustomCandidateRouteStore.js";
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
+import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
@@ -219,6 +220,7 @@ function BrowserApplication() {
       <App
         repository={runtime.repository}
         historyPersistence={historyPersistence}
+        scriptureClipboard={new BrowserScriptureClipboard()}
         customCandidateRouteStore={customCandidateRouteStore}
         fingerprintOverlayPreview={overlayPreview}
         fingerprintCapability={fingerprintRuntime.capability}
