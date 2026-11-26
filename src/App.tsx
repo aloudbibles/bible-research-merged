@@ -1000,6 +1000,13 @@ function Passage({
               pane.chapter && (
               <>
                 {pane.verses.map((verse) => {
+                  if (
+                    pane.workCode === "JND" &&
+                    pane.location.book.osisId === "Prov" &&
+                    pane.location.chapterNumber === 31 &&
+                    verse.verseNumber === 10 &&
+                    verse.text.length === 0
+                  ) return null;
                   const themeAnchor = themeStepAnchors.find((anchor) =>
                     anchor.bookCode === pane.location.book.osisId &&
                     anchor.startChapter === pane.location.chapterNumber &&
@@ -1044,7 +1051,7 @@ function Passage({
                     data-structure-end={stepDecoration?.isEnd || undefined}
                     data-structure-range-start={stepDecoration?.rangeStart}
                     data-structure-range-end={stepDecoration?.rangeEnd}>
-                  {stepDecoration?.isStart && (
+                  {stepDecoration?.isMarker && (
                     <button
                       ref={(element) => {
                         if (element) {

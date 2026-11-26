@@ -63,4 +63,33 @@ describe("production structural Verse decoration", () => {
       .toMatchObject({ isStart: true, isEnd: true, token: 0 });
     expect(decoratePassageFingerprintVerse([step], "CUVS", target(1), null, null)).toBeUndefined();
   });
+
+  it("uses multiple JND fragments for one logical Step and emits one marker at the first fragment", () => {
+    const source = projected[0]!;
+    const step = {
+      ...source,
+      bookCode: "Prov",
+      chapter: 31,
+      startVerse: 10,
+      endVerse: 18,
+      visibleTargetFragments: [
+        { startVerse: 11, endVerse: 13 },
+        { startVerse: 15, endVerse: 18 },
+      ],
+      excludedTargetVerses: [14],
+    };
+    const target = (number: number, text = "JND text"): Verse => ({
+      ...verse(number), workCode: "JND", bookNumber: 20, chapterNumber: 31, text,
+      reference: {
+        ...verse(number).reference, workCode: "JND", bookNumber: 20,
+        osisId: "Prov", chapterNumber: 31, verseNumber: number,
+      },
+    });
+    expect(decoratePassageFingerprintVerse([step], "JND", target(11), null, null))
+      .toMatchObject({ isStart: true, isMarker: true, rangeStart: 11, rangeEnd: 13 });
+    expect(decoratePassageFingerprintVerse([step], "JND", target(14, ""), null, null))
+      .toBeUndefined();
+    expect(decoratePassageFingerprintVerse([step], "JND", target(15), null, null))
+      .toMatchObject({ isStart: true, isMarker: false, rangeStart: 15, rangeEnd: 18 });
+  });
 });

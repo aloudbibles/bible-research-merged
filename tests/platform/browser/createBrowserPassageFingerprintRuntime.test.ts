@@ -210,7 +210,7 @@ describe("lazy browser Passage Fingerprint runtime", () => {
     expect(result.workCode).toBe("KJV");
     expect("projection" in result).toBe(true);
     if (!("projection" in result)) throw new Error("Expected JND projection.");
-    expect(result.projection.steps.map((step) => step.targetSegments)).toEqual([
+    expect(result.projection.steps.map((step) => step.visibleTargetFragments)).toEqual([
       [{ startVerse: 1, endVerse: 18 }],
       [{ startVerse: 19, endVerse: 28 }],
       [{ startVerse: 29, endVerse: 34 }],

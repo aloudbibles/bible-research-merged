@@ -31,6 +31,7 @@ export type StepReadiness =
   | "READY_EXPLICIT_ONE_TO_ONE"
   | "READY_EXPLICIT_ONE_TO_MANY"
   | "READY_EXPLICIT_MANY_TO_ONE"
+  | "READY_WITH_EXCLUDED_EMPTY_TARGETS"
   | "CROSS_CHAPTER_NOT_PROJECTABLE"
   | "SEMANTIC_ALIGNMENT_REQUIRED"
   | "UNRESOLVED";
@@ -142,6 +143,7 @@ export interface EmptyVerseStepAudit {
   readonly classification: EmptyVerseStepClassification;
   readonly intersectingStepCount: number;
   readonly affectedSteps: readonly {
+    readonly stepId: string;
     readonly stepOrder: number;
     readonly stepLabel: string;
     readonly sourceRange: string;
@@ -149,6 +151,12 @@ export interface EmptyVerseStepAudit {
     readonly endVerse: number;
     readonly artifactId: string;
     readonly revisionId: string;
+    readonly displayDisposition: "PARTIALLY_DISPLAYED" | "FULLY_SUPPRESSED";
+    readonly targetRange: { readonly startVerse: number; readonly endVerse: number } | null;
+    readonly excludedTargetVerses: readonly number[];
+    readonly visibleTargetFragments: readonly { readonly startVerse: number; readonly endVerse: number }[];
+    readonly markerPositionChanged: boolean;
+    readonly multipleVisualFragments: boolean;
   }[];
   readonly blocksDefaultIdentityProjection: boolean;
   readonly blocksWholeStepProjection: boolean;
@@ -276,6 +284,9 @@ function correspondenceForCandidate(
 
 function readinessFor(candidate: StepMappingCandidate): StepReadiness {
   if (candidate.classification === "CROSS_CHAPTER_REJECTED") return "CROSS_CHAPTER_NOT_PROJECTABLE";
+  if (candidate.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS") {
+    return "READY_WITH_EXCLUDED_EMPTY_TARGETS";
+  }
   if (candidate.classification === "EXPLICIT_ONE_TO_MANY") return "READY_EXPLICIT_ONE_TO_MANY";
   if (candidate.classification === "EXPLICIT_MANY_TO_ONE") return "READY_EXPLICIT_MANY_TO_ONE";
   if (candidate.classification === "EXPLICIT_ONE_TO_ONE" || candidate.classification === "IDENTITY") {
@@ -485,6 +496,7 @@ export function classifyEmptyVerseStepIntersection(
 export function buildEmptyVerseStepAudit(
   emptyCoordinates: readonly EmptyCoordinate[],
   steps: readonly FingerprintStepRange[],
+  stepCandidates: readonly StepMappingCandidate[],
 ): readonly EmptyVerseStepAudit[] {
   if (emptyCoordinates.length !== 9) {
     throw new Error(`Expected exactly nine reviewed empty JND Verses; found ${emptyCoordinates.length}.`);
@@ -496,6 +508,19 @@ export function buildEmptyVerseStepAudit(
       coordinate.verseNumber >= step.startVerse && coordinate.verseNumber <= step.endVerse);
     const classification = classifyEmptyVerseStepIntersection(coordinate.verseNumber, chapterSteps);
     const intersects = affected.length > 0;
+    const decisions = affected.map((step) => {
+      const decision = stepCandidates.find((candidate) =>
+        candidate.artifactId === step.artifactId &&
+        candidate.revisionId === step.revisionId &&
+        candidate.stepId === step.stepId);
+      if (!decision) throw new Error(`Missing display decision for native Step ${step.stepId}.`);
+      const partial = decision.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS";
+      return Object.freeze({
+        step,
+        decision,
+        partial,
+      });
+    });
     return Object.freeze({
       issueIdentifier: `EMPTY_VERSE-${String(index + 1).padStart(3, "0")}`,
       bookNumber: coordinate.bookNumber,
@@ -505,7 +530,8 @@ export function buildEmptyVerseStepAudit(
       qualityIssueKind: "EMPTY_VERSE" as const,
       classification,
       intersectingStepCount: affected.length,
-      affectedSteps: Object.freeze(affected.map((step) => Object.freeze({
+      affectedSteps: Object.freeze(decisions.map(({ step, decision, partial }) => Object.freeze({
+        stepId: step.stepId,
         stepOrder: step.stepOrder,
         stepLabel: step.stepLabel,
         sourceRange: step.sourceRange,
@@ -513,11 +539,20 @@ export function buildEmptyVerseStepAudit(
         endVerse: step.endVerse,
         artifactId: step.artifactId,
         revisionId: step.revisionId,
+        displayDisposition: partial ? "PARTIALLY_DISPLAYED" as const : "FULLY_SUPPRESSED" as const,
+        targetRange: decision.targetRange ?? null,
+        excludedTargetVerses: Object.freeze([...(decision.excludedTargetVerses ?? [])]),
+        visibleTargetFragments: Object.freeze([...(decision.visibleTargetFragments ?? [])]),
+        markerPositionChanged: partial &&
+          decision.excludedTargetVerses?.includes(step.startVerse) === true,
+        multipleVisualFragments: partial && (decision.visibleTargetFragments?.length ?? 0) > 1,
       }))),
       blocksDefaultIdentityProjection: intersects,
-      blocksWholeStepProjection: intersects,
+      blocksWholeStepProjection: decisions.some((entry) => !entry.partial),
       recommendedDisplayTreatment: intersects
-        ? "Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy."
+        ? decisions.every((entry) => entry.partial)
+          ? "Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments."
+          : "Suppress the affected Step because its empty target cannot be excluded without violating another reviewed eligibility condition."
         : "Record no current Fingerprint conflict; leave the empty JND Verse visible with its existing warning and create no special mapping.",
     });
   }));
@@ -534,7 +569,7 @@ export function structuralSummaryRows(
       ready: readiness.filter((item) => item.startsWith("READY_")).length,
       crossChapterRejected: readiness.filter((item) =>
         item === "CROSS_CHAPTER_NOT_PROJECTABLE").length,
-      emptyTargetRejected: 0,
+      partiallyDisplayedEmptyTargets: 0,
       semanticReviewRequired: readiness.filter((item) =>
         item === "SEMANTIC_ALIGNMENT_REQUIRED").length,
       unresolved: readiness.filter((item) => item === "UNRESOLVED").length,

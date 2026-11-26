@@ -1,6 +1,6 @@
 {
   "format": "BRMKjvToJndFingerprintProjectionGuide",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "sourceWorkCode": "KJV",
   "targetWorkCode": "JND",
   "projectionPurpose": "DISPLAY_ONLY",
@@ -15,7 +15,8 @@
     "unknownStep": "DISPLAY_INELIGIBLE",
     "unmatchedTargetVerse": "LEAVE_VISIBLE_UNCOLORED",
     "crossChapterStep": "DISPLAY_INELIGIBLE",
-    "partialRejectedStep": "FORBIDDEN"
+    "partialRejectedStep": "ALLOW_REVIEWED_EMPTY_TARGET_FRAGMENTS_ONLY",
+    "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
   },
   "sourceFingerprintAssetIdentity": {
     "path": "assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite",
@@ -30,18 +31,18 @@
   "reviewEvidenceIdentities": [
     {
       "path": "local-output/fingerprint-projection/kjv-to-jnd-review/kjv-to-jnd-candidate-guide.json",
-      "byteLength": 538137,
-      "sha256": "256f88705a32228532f173e6335d3ced8d9494b46741d82f9d000b3d4751655b"
+      "byteLength": 4982066,
+      "sha256": "e87be38461e4833ec6a3bdffab36d96d6c8d2a2a2952dce29c08a85d9d480aad"
     },
     {
       "path": "local-output/fingerprint-projection/kjv-to-jnd-review/kjv-to-jnd-feasibility-report.json",
-      "byteLength": 29355552,
-      "sha256": "01a82da1ffd47d20aa5ae9f1100b3dc7bb9d49f19a26888453a447b522fd2911"
+      "byteLength": 35201031,
+      "sha256": "3abbf4cadbe03130984cf1280ac7164172b639c183332596aabeb20f88aa1ad4"
     },
     {
       "path": "local-output/fingerprint-projection/kjv-to-jnd-review/kjv-to-jnd-review-packets.json",
-      "byteLength": 3281728,
-      "sha256": "fde45bc4d0be014f91ca3c628b05f9deb123e5c0e1b48b16698cdf2f092aef6f"
+      "byteLength": 7724633,
+      "sha256": "b992b8477f4a3681a688b0ed42ee1e43fa44dc31f127686fc1c7c841dd6be011"
     }
   ],
   "identityChapters": [
@@ -1903,8 +1904,13 @@
       "stepOrder": 1,
       "stepLabel": "S01",
       "sourceRange": "Proverbs 31:1-3",
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": []
+      "classification": "READY_EXPLICIT_ONE_TO_ONE",
+      "targetSegments": [
+        {
+          "startVerse": 1,
+          "endVerse": 3
+        }
+      ]
     },
     {
       "bookCode": "Prov",
@@ -1912,8 +1918,13 @@
       "stepOrder": 2,
       "stepLabel": "S02",
       "sourceRange": "Proverbs 31:4-7",
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": []
+      "classification": "READY_EXPLICIT_ONE_TO_ONE",
+      "targetSegments": [
+        {
+          "startVerse": 4,
+          "endVerse": 7
+        }
+      ]
     },
     {
       "bookCode": "Prov",
@@ -1921,8 +1932,13 @@
       "stepOrder": 3,
       "stepLabel": "S03",
       "sourceRange": "Proverbs 31:8-9",
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": []
+      "classification": "READY_EXPLICIT_ONE_TO_ONE",
+      "targetSegments": [
+        {
+          "startVerse": 8,
+          "endVerse": 9
+        }
+      ]
     },
     {
       "bookCode": "Prov",
@@ -1930,8 +1946,22 @@
       "stepOrder": 4,
       "stepLabel": "S04",
       "sourceRange": "Proverbs 31:10-18",
-      "classification": "EMPTY_TARGET_REJECTED",
-      "targetSegments": []
+      "classification": "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      "targetSegments": [],
+      "targetRange": {
+        "startVerse": 10,
+        "endVerse": 18
+      },
+      "excludedTargetVerses": [
+        10
+      ],
+      "visibleTargetFragments": [
+        {
+          "startVerse": 11,
+          "endVerse": 18
+        }
+      ],
+      "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
     },
     {
       "bookCode": "Prov",
@@ -1939,8 +1969,13 @@
       "stepOrder": 5,
       "stepLabel": "S05",
       "sourceRange": "Proverbs 31:19-24",
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": []
+      "classification": "READY_EXPLICIT_ONE_TO_ONE",
+      "targetSegments": [
+        {
+          "startVerse": 19,
+          "endVerse": 24
+        }
+      ]
     },
     {
       "bookCode": "Prov",
@@ -1948,8 +1983,13 @@
       "stepOrder": 6,
       "stepLabel": "S06",
       "sourceRange": "Proverbs 31:25-27",
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": []
+      "classification": "READY_EXPLICIT_ONE_TO_ONE",
+      "targetSegments": [
+        {
+          "startVerse": 25,
+          "endVerse": 27
+        }
+      ]
     },
     {
       "bookCode": "Prov",
@@ -1957,8 +1997,13 @@
       "stepOrder": 7,
       "stepLabel": "S07",
       "sourceRange": "Proverbs 31:28-31",
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": []
+      "classification": "READY_EXPLICIT_ONE_TO_ONE",
+      "targetSegments": [
+        {
+          "startVerse": 28,
+          "endVerse": 31
+        }
+      ]
     },
     {
       "bookCode": "Isa",
@@ -1975,8 +2020,26 @@
       "stepOrder": 2,
       "stepLabel": "S02",
       "sourceRange": "Isaiah 14:4-11",
-      "classification": "EMPTY_TARGET_REJECTED",
-      "targetSegments": []
+      "classification": "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      "targetSegments": [],
+      "targetRange": {
+        "startVerse": 4,
+        "endVerse": 11
+      },
+      "excludedTargetVerses": [
+        9
+      ],
+      "visibleTargetFragments": [
+        {
+          "startVerse": 4,
+          "endVerse": 8
+        },
+        {
+          "startVerse": 10,
+          "endVerse": 11
+        }
+      ],
+      "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
     },
     {
       "bookCode": "Isa",
@@ -2448,8 +2511,26 @@
       "stepOrder": 2,
       "stepLabel": "S02",
       "sourceRange": "Matthew 23:13-22",
-      "classification": "EMPTY_TARGET_REJECTED",
-      "targetSegments": []
+      "classification": "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      "targetSegments": [],
+      "targetRange": {
+        "startVerse": 13,
+        "endVerse": 22
+      },
+      "excludedTargetVerses": [
+        14
+      ],
+      "visibleTargetFragments": [
+        {
+          "startVerse": 13,
+          "endVerse": 13
+        },
+        {
+          "startVerse": 15,
+          "endVerse": 22
+        }
+      ],
+      "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
     },
     {
       "bookCode": "Matt",
@@ -2547,8 +2628,27 @@
       "stepOrder": 3,
       "stepLabel": "S03",
       "sourceRange": "Acts 8:26-40",
-      "classification": "EMPTY_TARGET_REJECTED",
-      "targetSegments": []
+      "classification": "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      "targetSegments": [],
+      "targetRange": {
+        "startVerse": 26,
+        "endVerse": 40
+      },
+      "excludedTargetVerses": [
+        37,
+        38
+      ],
+      "visibleTargetFragments": [
+        {
+          "startVerse": 26,
+          "endVerse": 36
+        },
+        {
+          "startVerse": 39,
+          "endVerse": 40
+        }
+      ],
+      "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
     },
     {
       "bookCode": "Acts",
@@ -2574,8 +2674,23 @@
       "stepOrder": 3,
       "stepLabel": "S03",
       "sourceRange": "Acts 15:22-35",
-      "classification": "EMPTY_TARGET_REJECTED",
-      "targetSegments": []
+      "classification": "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      "targetSegments": [],
+      "targetRange": {
+        "startVerse": 22,
+        "endVerse": 35
+      },
+      "excludedTargetVerses": [
+        34,
+        35
+      ],
+      "visibleTargetFragments": [
+        {
+          "startVerse": 22,
+          "endVerse": 33
+        }
+      ],
+      "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
     },
     {
       "bookCode": "Acts",
@@ -2619,8 +2734,27 @@
       "stepOrder": 4,
       "stepLabel": "S04",
       "sourceRange": "Romans 8:28-39",
-      "classification": "EMPTY_TARGET_REJECTED",
-      "targetSegments": []
+      "classification": "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      "targetSegments": [],
+      "targetRange": {
+        "startVerse": 28,
+        "endVerse": 39
+      },
+      "excludedTargetVerses": [
+        34,
+        35
+      ],
+      "visibleTargetFragments": [
+        {
+          "startVerse": 28,
+          "endVerse": 33
+        },
+        {
+          "startVerse": 36,
+          "endVerse": 39
+        }
+      ],
+      "emptyTargetHandling": "EXCLUDE_EMPTY_TARGET_COORDINATES"
     },
     {
       "bookCode": "2Cor",

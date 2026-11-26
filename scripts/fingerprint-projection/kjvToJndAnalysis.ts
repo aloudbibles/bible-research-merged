@@ -3,6 +3,7 @@ import {
   ALIGNMENT_UNITS,
   type ReviewedStepDirective,
 } from "./kjvToJndReviewedAlignments.js";
+import { calculateVisibleTargetFragments } from "../../src/application/fingerprint/kjvToJndFingerprintProjection.js";
 
 export type ChapterClassification =
   | "EXACT_VERSE_SET"
@@ -21,6 +22,7 @@ export type MappingClassification =
   | "EXPLICIT_ONE_TO_ONE"
   | "EXPLICIT_ONE_TO_MANY"
   | "EXPLICIT_MANY_TO_ONE"
+  | "READY_WITH_EXCLUDED_EMPTY_TARGETS"
   | "EMPTY_TARGET_REJECTED"
   | "CROSS_CHAPTER_REJECTED"
   | "SEMANTIC_ALIGNMENT_REQUIRED"
@@ -125,6 +127,10 @@ export interface MappingSegment {
 }
 
 export interface StepMappingCandidate {
+  readonly artifactId: string;
+  readonly revisionId: string;
+  readonly revisionNumber: number;
+  readonly stepId: string;
   readonly bookCode: string;
   readonly chapterNumber: number;
   readonly stepOrder: number;
@@ -135,6 +141,10 @@ export interface StepMappingCandidate {
   readonly initialClassification?: "SEMANTIC_ALIGNMENT_REQUIRED";
   readonly reviewStatus: "DEFAULT_IDENTITY_POLICY" | "SEMANTIC_ALIGNMENT_REQUIRED" | "REVIEW_ONLY";
   readonly targetSegments: readonly MappingSegment[];
+  readonly targetRange?: { readonly startVerse: number; readonly endVerse: number };
+  readonly excludedTargetVerses?: readonly number[];
+  readonly visibleTargetFragments?: readonly { readonly startVerse: number; readonly endVerse: number }[];
+  readonly emptyTargetHandling?: "EXCLUDE_EMPTY_TARGET_COORDINATES";
   readonly discoveredCorrespondence?: readonly {
     readonly source: { readonly startVerse: number; readonly endVerse: number };
     readonly targetChapter: number;
@@ -180,7 +190,8 @@ export interface ProjectionAnalysis {
   readonly exactVerseSetChapters: readonly string[];
   readonly structurallyDifferentChapters: readonly string[];
   readonly differingChaptersTouchingFingerprintSteps: readonly string[];
-  readonly emptyTargetConflicts: readonly StepMappingCandidate[];
+  readonly partialEmptyTargetSteps: readonly StepMappingCandidate[];
+  readonly suppressedEmptyTargetSteps: readonly StepMappingCandidate[];
   readonly unresolvedSteps: readonly StepMappingCandidate[];
   readonly explicitMappings: readonly StepMappingCandidate[];
   readonly alignmentUnits: readonly AlignmentUnitReviewPacket[];
@@ -225,6 +236,32 @@ export interface ProjectionReviewPacket {
   readonly evidence: readonly string[];
   readonly ambiguities: readonly string[];
   readonly confidenceClassification: "LOW_REQUIRES_HUMAN_REVIEW";
+}
+
+export interface LogicalStepLedgerEntry {
+  readonly logicalStepIdentity: {
+    readonly workCode: "KJV";
+    readonly artifactId: string;
+    readonly revisionId: string;
+    readonly stepId: string;
+  };
+  readonly stepOrder: number;
+  readonly stepLabel: string;
+  readonly sourceRange: string;
+  readonly targetWorkCode: "JND";
+  readonly targetRange: { readonly startVerse: number; readonly endVerse: number } | null;
+  readonly visibleTargetFragments: readonly { readonly startVerse: number; readonly endVerse: number }[];
+  readonly excludedTargetVerses: readonly number[];
+  readonly logicalDisplayMarkerVerse: number | null;
+  readonly markerPositionChanged: boolean;
+  readonly multipleVisualFragments: boolean;
+  readonly displayDisposition:
+    | "FULLY_DISPLAYED"
+    | "PARTIALLY_DISPLAYED_EMPTY_TARGETS"
+    | "SUPPRESSED_CROSS_CHAPTER"
+    | "SUPPRESSED_SEMANTIC_ALIGNMENT_REQUIRED"
+    | "SUPPRESSED_UNRESOLVED"
+    | "SUPPRESSED_EMPTY_ONLY";
 }
 
 const EMPTY_GLOSSES: Readonly<Record<string, string>> = Object.freeze({
@@ -346,7 +383,11 @@ function classifyChapter(
   return "UNRESOLVED";
 }
 
-function makeStepCandidate(chapter: ChapterAnalysis, step: FingerprintStepRange): StepMappingCandidate {
+function makeStepCandidate(
+  chapter: ChapterAnalysis,
+  step: FingerprintStepRange,
+  reviewedIdentityChapters: ReadonlySet<string>,
+): StepMappingCandidate {
   const sourceNumbers = Array.from(
     { length: step.endVerse - step.startVerse + 1 },
     (_, index) => step.startVerse + index,
@@ -354,8 +395,15 @@ function makeStepCandidate(chapter: ChapterAnalysis, step: FingerprintStepRange)
   const jndVerseMap = new Map(chapter.jndVerses.map((verse) => [verse.verseNumber, verse]));
   const emptyTargets = sourceNumbers.filter((verse) =>
     jndVerseMap.has(verse) && jndVerseMap.get(verse)!.text.length === 0);
-  const allSameChapterTargetsExist = sourceNumbers.every((verse) =>
+  const allSameChapterCoordinatesExist = sourceNumbers.every((verse) => jndVerseMap.has(verse));
+  const allNonEmptyCoordinatesExist = sourceNumbers.every((verse) =>
     jndVerseMap.has(verse) && jndVerseMap.get(verse)!.text.length > 0);
+  const identity = Object.freeze({
+    artifactId: step.artifactId,
+    revisionId: step.revisionId,
+    revisionNumber: step.revisionNumber,
+    stepId: step.stepId,
+  });
   const source = range(step.startVerse, step.endVerse);
   const evidence = [
     `Native KJV Step range: ${step.sourceRange}.`,
@@ -363,7 +411,31 @@ function makeStepCandidate(chapter: ChapterAnalysis, step: FingerprintStepRange)
   ];
 
   if (emptyTargets.length) {
+    const visibleTargetFragments = calculateVisibleTargetFragments(source, emptyTargets);
+    if (chapter.classification === "JND_EMPTY_TEXT_ONLY" &&
+        allSameChapterCoordinatesExist && visibleTargetFragments.length > 0) {
+      return Object.freeze({
+        ...identity,
+        bookCode: step.bookCode, chapterNumber: step.chapter, stepOrder: step.stepOrder,
+        stepLabel: step.stepLabel, sourceRange: step.sourceRange, source,
+        classification: "READY_WITH_EXCLUDED_EMPTY_TARGETS", reviewStatus: "REVIEW_ONLY",
+        targetSegments: Object.freeze([]),
+        targetRange: source,
+        excludedTargetVerses: Object.freeze([...emptyTargets].sort((left, right) => left - right)),
+        visibleTargetFragments,
+        emptyTargetHandling: "EXCLUDE_EMPTY_TARGET_COORDINATES",
+        evidence: Object.freeze([
+          ...evidence,
+          "The complete KJV/JND Verse-number sets are identical; empty JND text is the only exclusion.",
+          `Excluded JND target Verse(s): ${emptyTargets.join(", ")}.`,
+          `Visible JND fragments: ${visibleTargetFragments.map((target) =>
+            `${target.startVerse}-${target.endVerse}`).join(", ")}.`,
+        ]),
+        ambiguity: null,
+      });
+    }
     return Object.freeze({
+      ...identity,
       bookCode: step.bookCode, chapterNumber: step.chapter, stepOrder: step.stepOrder,
       stepLabel: step.stepLabel, sourceRange: step.sourceRange, source,
       classification: "EMPTY_TARGET_REJECTED", reviewStatus: "REVIEW_ONLY",
@@ -372,19 +444,30 @@ function makeStepCandidate(chapter: ChapterAnalysis, step: FingerprintStepRange)
       ambiguity: "Do not color any Step target containing an existing empty-text JND Verse.",
     });
   }
-  if (chapter.classification === "EXACT_VERSE_SET" && allSameChapterTargetsExist) {
+  const reviewedIdentity = reviewedIdentityChapters.has(
+    `${chapter.bookCode}.${chapter.chapterNumber}`,
+  );
+  if ((chapter.classification === "EXACT_VERSE_SET" || reviewedIdentity) &&
+      allNonEmptyCoordinatesExist) {
+    const reviewStatus = chapter.classification === "EXACT_VERSE_SET"
+      ? "DEFAULT_IDENTITY_POLICY" as const
+      : "REVIEW_ONLY" as const;
     return Object.freeze({
+      ...identity,
       bookCode: step.bookCode, chapterNumber: step.chapter, stepOrder: step.stepOrder,
       stepLabel: step.stepLabel, sourceRange: step.sourceRange, source,
-      classification: "IDENTITY", reviewStatus: "DEFAULT_IDENTITY_POLICY",
+      classification: "IDENTITY", reviewStatus,
       targetSegments: Object.freeze([Object.freeze({
         source, target: Object.freeze([source]), mappingType: "ONE_TO_ONE" as const,
       })]),
-      evidence: Object.freeze([...evidence, "The complete Chapter Verse-number sets are identical and every target text is non-empty."]),
+      evidence: Object.freeze([...evidence, chapter.classification === "EXACT_VERSE_SET"
+        ? "The complete Chapter Verse-number sets are identical and every target text is non-empty."
+        : "The reviewed identity Chapter contains this complete same-coordinate Step and every target text is non-empty."]),
       ambiguity: null,
     });
   }
   return Object.freeze({
+    ...identity,
     bookCode: step.bookCode, chapterNumber: step.chapter, stepOrder: step.stepOrder,
     stepLabel: step.stepLabel, sourceRange: step.sourceRange, source,
     classification: "SEMANTIC_ALIGNMENT_REQUIRED",
@@ -404,7 +487,8 @@ function applyReviewedDirective(
   directive: ReviewedStepDirective,
   chapters: readonly ChapterAnalysis[],
 ): StepMappingCandidate {
-  if (candidate.classification === "EMPTY_TARGET_REJECTED") return candidate;
+  if (candidate.classification === "EMPTY_TARGET_REJECTED" ||
+      candidate.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS") return candidate;
   const sourceChapter = chapters.find((chapter) =>
     chapter.bookCode === candidate.bookCode && chapter.chapterNumber === candidate.chapterNumber);
   if (!sourceChapter) throw new Error("Missing source Chapter while applying reviewed Step alignment.");
@@ -568,6 +652,7 @@ export function analyzeProjection(
   steps: readonly FingerprintStepRange[],
   emptyCoordinates: readonly EmptyCoordinate[],
   reviewedDirectives: readonly ReviewedStepDirective[] = [],
+  reviewedIdentityChapters: ReadonlySet<string> = new Set(),
 ): ProjectionAnalysis {
   const expected = CANONICAL_BOOKS.flatMap((book) =>
     Array.from({ length: book.chapterCount }, (_, index) =>
@@ -654,7 +739,8 @@ export function analyzeProjection(
     directive,
   ]));
   const chapterCandidateList = chapterAnalyses.flatMap((chapter) =>
-    chapter.fingerprintSteps.map((step) => makeStepCandidate(chapter, step)));
+    chapter.fingerprintSteps.map((step) =>
+      makeStepCandidate(chapter, step, reviewedIdentityChapters)));
   const stepCandidates = chapterCandidateList.map((candidate) => {
     const directive = directiveByKey.get(
       `${candidate.bookCode}.${candidate.chapterNumber}.S${String(candidate.stepOrder).padStart(2, "0")}`,
@@ -703,7 +789,9 @@ export function analyzeProjection(
     differingChaptersTouchingFingerprintSteps: Object.freeze(differs
       .filter((chapter) => chapter.fingerprintCoverage === "DIFFERENCE_TOUCHES_STEP")
       .map((chapter) => locationKey(chapter.bookCode, chapter.chapterNumber))),
-    emptyTargetConflicts: Object.freeze(stepCandidates
+    partialEmptyTargetSteps: Object.freeze(stepCandidates
+      .filter((candidate) => candidate.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS")),
+    suppressedEmptyTargetSteps: Object.freeze(stepCandidates
       .filter((candidate) => candidate.classification === "EMPTY_TARGET_REJECTED")),
     unresolvedSteps: Object.freeze(stepCandidates.filter((candidate) =>
       candidate.classification === "SEMANTIC_ALIGNMENT_REQUIRED" ||
@@ -797,9 +885,10 @@ export function chapterListAsBookRanges(
 }
 
 export function candidateGuide(analysis: ProjectionAnalysis) {
+  const logicalStepLedger = buildLogicalStepLedger(analysis.stepCandidates);
   return Object.freeze({
     format: "BRMFingerprintProjectionCandidate",
-    version: 1,
+    version: 2,
     sourceWorkCode: "KJV",
     targetWorkCode: "JND",
     projectionPurpose: "DISPLAY_ONLY",
@@ -811,18 +900,26 @@ export function candidateGuide(analysis: ProjectionAnalysis) {
     reviewOnly: true,
     policy: Object.freeze({
       defaultIdentity: "SAME_CANONICAL_CHAPTER_AND_VERSE_ONLY_WHEN_COMPLETE_VERSE_SETS_ARE_IDENTICAL_AND_ALL_TARGET_TEXT_IS_NONEMPTY",
-      rejectEmptyJndTarget: true,
+      emptyTargetHandling: "EXCLUDE_EMPTY_TARGET_COORDINATES_ONLY_WHEN_EMPTY_TEXT_IS_THE_ONLY_BLOCKER",
       unmatchedJndVerses: "LEAVE_VISIBLE_UNCOLORED",
       unmatchedKjvStep: "NO_PROJECTION",
       structurallyDifferentChapterSteps: "SEMANTIC_ALIGNMENT_REQUIRED_UNLESS_A_TEXTUALLY_REVIEWED_MAPPING_IS_LISTED",
     }),
     explicitMappings: analysis.explicitMappings,
-    rejectedEmptyTargets: analysis.emptyTargetConflicts.map((candidate) => ({
+    logicalStepLedger,
+    logicalStepSummary: summarizeLogicalStepLedger(logicalStepLedger),
+    partiallyDisplayedEmptyTargets: analysis.partialEmptyTargetSteps.map((candidate) => ({
       bookCode: candidate.bookCode, chapterNumber: candidate.chapterNumber,
+      artifactId: candidate.artifactId, revisionId: candidate.revisionId, stepId: candidate.stepId,
+      stepOrder: candidate.stepOrder,
       stepLabel: candidate.stepLabel, sourceRange: candidate.sourceRange,
       classification: candidate.classification,
-      detail: candidate.evidence.at(-1),
+      targetRange: candidate.targetRange,
+      excludedTargetVerses: candidate.excludedTargetVerses,
+      visibleTargetFragments: candidate.visibleTargetFragments,
+      emptyTargetHandling: candidate.emptyTargetHandling,
     })),
+    suppressedEmptyTargets: analysis.suppressedEmptyTargetSteps,
     rejectedCrossChapterSteps: analysis.stepCandidates.filter((candidate) =>
       candidate.classification === "CROSS_CHAPTER_REJECTED"),
     semanticAlignmentRequired: analysis.stepCandidates.filter((candidate) =>
@@ -831,6 +928,101 @@ export function candidateGuide(analysis: ProjectionAnalysis) {
       candidate.classification === "UNRESOLVED" ||
       candidate.classification === "AMBIGUOUS_REVIEW_REQUIRED" ||
       candidate.classification === "UNMATCHED"),
+  });
+}
+
+export function buildLogicalStepLedger(
+  candidates: readonly StepMappingCandidate[],
+): readonly LogicalStepLedgerEntry[] {
+  const identities = new Set<string>();
+  const ledger = candidates.map((candidate): LogicalStepLedgerEntry => {
+    const identity = JSON.stringify([
+      candidate.artifactId, candidate.revisionId, candidate.stepId,
+    ]);
+    if (identities.has(identity)) throw new Error("Duplicate native KJV logical Step identity.");
+    identities.add(identity);
+    const displayDisposition: LogicalStepLedgerEntry["displayDisposition"] =
+      candidate.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS"
+        ? "PARTIALLY_DISPLAYED_EMPTY_TARGETS"
+        : ["IDENTITY", "EXPLICIT_ONE_TO_ONE", "EXPLICIT_ONE_TO_MANY",
+          "EXPLICIT_MANY_TO_ONE"].includes(candidate.classification)
+          ? "FULLY_DISPLAYED"
+          : candidate.classification === "CROSS_CHAPTER_REJECTED"
+            ? "SUPPRESSED_CROSS_CHAPTER"
+            : candidate.classification === "SEMANTIC_ALIGNMENT_REQUIRED"
+              ? "SUPPRESSED_SEMANTIC_ALIGNMENT_REQUIRED"
+              : candidate.classification === "EMPTY_TARGET_REJECTED"
+                ? "SUPPRESSED_EMPTY_ONLY"
+                : "SUPPRESSED_UNRESOLVED";
+    const fragments = candidate.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS"
+      ? candidate.visibleTargetFragments ?? []
+      : candidate.targetSegments.flatMap((segment) => segment.target);
+    const sortedFragments = [...fragments].sort((left, right) =>
+      left.startVerse - right.startVerse || left.endVerse - right.endVerse);
+    const visibleTargetFragments: { startVerse: number; endVerse: number }[] = [];
+    for (const fragment of sortedFragments) {
+      const previous = visibleTargetFragments.at(-1);
+      if (previous && fragment.startVerse <= previous.endVerse + 1) {
+        visibleTargetFragments[visibleTargetFragments.length - 1] = Object.freeze({
+          startVerse: previous.startVerse,
+          endVerse: Math.max(previous.endVerse, fragment.endVerse),
+        });
+      } else {
+        visibleTargetFragments.push(Object.freeze({ ...fragment }));
+      }
+    }
+    const targetRange = candidate.targetRange ?? (visibleTargetFragments.length
+      ? Object.freeze({
+        startVerse: Math.min(...visibleTargetFragments.map((fragment) => fragment.startVerse)),
+        endVerse: Math.max(...visibleTargetFragments.map((fragment) => fragment.endVerse)),
+      })
+      : null);
+    return Object.freeze({
+      logicalStepIdentity: Object.freeze({
+        workCode: "KJV",
+        artifactId: candidate.artifactId,
+        revisionId: candidate.revisionId,
+        stepId: candidate.stepId,
+      }),
+      stepOrder: candidate.stepOrder,
+      stepLabel: candidate.stepLabel,
+      sourceRange: candidate.sourceRange,
+      targetWorkCode: "JND",
+      targetRange,
+      visibleTargetFragments: Object.freeze(visibleTargetFragments),
+      excludedTargetVerses: Object.freeze([...(candidate.excludedTargetVerses ?? [])]),
+      logicalDisplayMarkerVerse: displayDisposition === "FULLY_DISPLAYED" ||
+        displayDisposition === "PARTIALLY_DISPLAYED_EMPTY_TARGETS"
+        ? visibleTargetFragments[0]?.startVerse ?? null
+        : null,
+      markerPositionChanged: displayDisposition === "PARTIALLY_DISPLAYED_EMPTY_TARGETS" &&
+        candidate.excludedTargetVerses?.includes(candidate.source.startVerse) === true,
+      multipleVisualFragments: displayDisposition === "PARTIALLY_DISPLAYED_EMPTY_TARGETS" &&
+        visibleTargetFragments.length > 1,
+      displayDisposition,
+    });
+  });
+  return Object.freeze(ledger);
+}
+
+export function summarizeLogicalStepLedger(ledger: readonly LogicalStepLedgerEntry[]) {
+  const count = (disposition: LogicalStepLedgerEntry["displayDisposition"]) =>
+    ledger.filter((entry) => entry.displayDisposition === disposition).length;
+  return Object.freeze({
+    nativeStepCount: ledger.length,
+    fullyDisplayed: count("FULLY_DISPLAYED"),
+    partiallyDisplayed: count("PARTIALLY_DISPLAYED_EMPTY_TARGETS"),
+    suppressedCrossChapter: count("SUPPRESSED_CROSS_CHAPTER"),
+    suppressedSemanticAlignmentRequired: count("SUPPRESSED_SEMANTIC_ALIGNMENT_REQUIRED"),
+    suppressedUnresolved: count("SUPPRESSED_UNRESOLVED"),
+    suppressedEmptyOnly: count("SUPPRESSED_EMPTY_ONLY"),
+    logicalDisplayEligible: count("FULLY_DISPLAYED") + count("PARTIALLY_DISPLAYED_EMPTY_TARGETS"),
+    excludedEmptyTargetCoordinateCount: new Set(ledger.flatMap((entry) =>
+      entry.excludedTargetVerses.map((verse) =>
+        `${entry.logicalStepIdentity.artifactId}:${entry.logicalStepIdentity.revisionId}:` +
+        `${entry.logicalStepIdentity.stepId}:${verse}`))).size,
+    multipleVisualFragmentSteps: ledger.filter((entry) => entry.multipleVisualFragments).length,
+    markerPositionChanges: ledger.filter((entry) => entry.markerPositionChanged).length,
   });
 }
 

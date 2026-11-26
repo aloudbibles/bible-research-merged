@@ -32,6 +32,8 @@ it("reads native KJV Fingerprints from the published hash-bound asset across can
     let chapters = 0;
     let steps = 0;
     let projectedSteps = 0;
+    let partiallyDisplayedSteps = 0;
+    let excludedTargetCoordinates = 0;
     for (const { osisId: bookCode, chapterCount } of CANONICAL_BOOKS) {
       const model = await getFingerprintsForPassage(reader, {
         workCode: "KJV",
@@ -61,13 +63,18 @@ it("reads native KJV Fingerprints from the published hash-bound asset across can
           ...model, passage, fingerprints: [fingerprint],
         }, "JND", targetVerseNumbers, projectionGuide);
         projectedSteps += projected.projection.steps.length;
+        const partialSteps = projected.projection.steps.filter((step) =>
+          step.excludedTargetVerses.length > 0);
+        partiallyDisplayedSteps += partialSteps.length;
+        excludedTargetCoordinates += partialSteps.reduce((total, step) =>
+          total + step.excludedTargetVerses.length, 0);
         expect(projected.fingerprints.reduce((total, item) =>
           total + item.revisions.reduce((revisionTotal, revision) =>
             revisionTotal + revision.steps.length, 0), 0)).toBe(projected.projection.steps.length);
         if (bookCode === "John" && fingerprint.passage.startChapter === 1) {
           expect(fingerprint.revisions[0]!.steps.map((step) => step.stepLabel))
             .toEqual(["S01", "S02", "S03", "S04", "S05"]);
-          expect(projected.projection.steps.map((step) => step.targetSegments)).toEqual([
+          expect(projected.projection.steps.map((step) => step.visibleTargetFragments)).toEqual([
             [{ startVerse: 1, endVerse: 18 }],
             [{ startVerse: 19, endVerse: 28 }],
             [{ startVerse: 29, endVerse: 34 }],
@@ -83,7 +90,7 @@ it("reads native KJV Fingerprints from the published hash-bound asset across can
         }
         if (bookCode === "2Cor" && fingerprint.passage.startChapter === 13) {
           expect(projected.projection.steps).toHaveLength(4);
-          expect(projected.projection.steps[3]?.targetSegments).toEqual([
+          expect(projected.projection.steps[3]?.visibleTargetFragments).toEqual([
             { startVerse: 11, endVerse: 13 },
           ]);
         }
@@ -95,7 +102,9 @@ it("reads native KJV Fingerprints from the published hash-bound asset across can
         expect(first.steps[0]!.actorObservation).toBeTruthy();
       }
     }
-    expect([chapters, steps, projectedSteps]).toEqual([1189, 5361, 5293]);
+    expect([chapters, steps, projectedSteps, partiallyDisplayedSteps, excludedTargetCoordinates])
+      .toEqual([1189, 5361, 5305, 6, 9]);
+    expect(projectedSteps - partiallyDisplayedSteps).toBe(5299);
     const cuvs = await getFingerprintsForPassage(reader, {
       workCode: "CUVS", passage: { bookCode: "Gen", startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 1 },
     });

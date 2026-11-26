@@ -14,7 +14,11 @@ import {
   type PassageFingerprintStructureStep,
 } from "../application/fingerprint/projectPassageFingerprintStructure.js";
 import type { ProjectedPassageFingerprintReadModel } from "../application/fingerprint/crossWorkFingerprintProjection.js";
-import type { KjvToJndProjectedPassageFingerprintReadModel } from "../application/fingerprint/kjvToJndFingerprintProjection.js";
+import type {
+  KjvToJndProjectedFingerprintStep,
+  KjvToJndProjectedPassageFingerprintReadModel,
+} from "../application/fingerprint/kjvToJndFingerprintProjection.js";
+import { CANONICAL_BOOKS } from "../core/scripture/standardBookStructure.js";
 
 type AnyPassageFingerprintReadModel =
   | PassageFingerprintReadModel
@@ -79,10 +83,11 @@ function Resolution({ resolution }: { readonly resolution: PassageFingerprintRes
   );
 }
 
-function Step({ step, stepKey, presentation }: {
+function Step({ step, stepKey, presentation, projectedStep }: {
   readonly step: PassageFingerprintStep;
   readonly stepKey: string;
   readonly presentation: PassageFingerprintPresentation;
+  readonly projectedStep?: KjvToJndProjectedFingerprintStep;
 }) {
   const unresolved = step.resolutions.filter((resolution) =>
     "resolutionOutcome" in resolution && resolution.resolutionOutcome === "UNRESOLVED_OBSERVATION",
@@ -101,6 +106,22 @@ function Step({ step, stepKey, presentation }: {
         <span>Source range: {step.sourceRange}</span>
         <span>{step.sourceSummary}</span>
       </summary>
+      {projectedStep?.excludedTargetVerses.length ? (() => {
+        const book = CANONICAL_BOOKS.find((item) =>
+          item.osisId === projectedStep.targetChapter.bookCode);
+        if (!book) return null;
+        const formatRange = (range: { readonly startVerse: number; readonly endVerse: number }) =>
+          `${book.title} ${projectedStep.targetChapter.chapterNumber}:${range.startVerse}${
+            range.endVerse === range.startVerse ? "" : `-${range.endVerse}`}`;
+        return (
+          <div className="fingerprint-projection-details">
+            <p>Original KJV source range: {projectedStep.sourceAttribution.sourceRange}</p>
+            <p>Displayed JND fragments: {projectedStep.visibleTargetFragments
+              .map((fragment) => `JND ${formatRange(fragment)}`).join("; ")}</p>
+            <p>Projection remains display-only; this is the original KJV Step.</p>
+          </div>
+        );
+      })() : null}
       <dl>
         <dt>Actor observation</dt><dd>{step.actorObservation}</dd>
         <dt>Action observation</dt><dd>{step.actionObservation}</dd>
@@ -126,6 +147,8 @@ function PassageFingerprintResult({ model, presentation }: {
   if (model.fingerprints.length === 0) return (
     <p role="status">No Fingerprint available for this Work and passage.</p>
   );
+  const projectedSteps = "projection" in model &&
+    "scriptureWorkCode" in model.projection ? model.projection.steps : [];
   return (
     <>
       <p>Step colors indicate position and interaction only, not meaning or cross-passage correspondence.</p>
@@ -134,9 +157,17 @@ function PassageFingerprintResult({ model, presentation }: {
           <h4>{fingerprint.passage.canonicalLabel}</h4>
           {fingerprint.revisions.map((revision) => (
             <section key={revision.revisionId} aria-label={`Artifact ${index + 1} Revision ${revision.revisionNumber}`}>
-              {revision.steps.map((step) => <Step key={step.stepId} step={step}
-                stepKey={fingerprintStructureKey(fingerprint.artifactId, revision.revisionId, step.stepId)}
-                presentation={presentation} />)}
+              {revision.steps.map((step) => {
+                const stepKey = fingerprintStructureKey(
+                  fingerprint.artifactId, revision.revisionId, step.stepId,
+                );
+                const projectedStep = projectedSteps.find((item) =>
+                  item.key === stepKey && item.sourceAttribution.artifactId === fingerprint.artifactId &&
+                  item.sourceAttribution.revisionId === revision.revisionId &&
+                  item.sourceAttribution.stepId === step.stepId);
+                return <Step key={step.stepId} step={step} stepKey={stepKey}
+                  presentation={presentation} projectedStep={projectedStep} />;
+              })}
               <details className="fingerprint-technical">
                 <summary>Artifact {index + 1} · Revision {revision.revisionNumber} technical details</summary>
                 <h4>Revision {revision.revisionNumber}</h4>

@@ -128,7 +128,12 @@ describe("KJV-to-JND projection feasibility analysis", () => {
     expect(chapter.coordinatesOnlyInKjv).toEqual([]);
     expect(chapter.coordinatesOnlyInJnd).toEqual([]);
     expect(chapter.emptyJndCoordinates).toEqual([2]);
-    expect(result.stepCandidates[0]?.classification).toBe("EMPTY_TARGET_REJECTED");
+    expect(result.stepCandidates[0]).toMatchObject({
+      classification: "READY_WITH_EXCLUDED_EMPTY_TARGETS",
+      targetRange: { startVerse: 1, endVerse: 2 },
+      excludedTargetVerses: [2],
+      visibleTargetFragments: [{ startVerse: 1, endVerse: 1 }],
+    });
   });
 
   it("uses identity only for equal complete sets with non-empty target text", () => {

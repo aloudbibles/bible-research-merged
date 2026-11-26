@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readFile, mkdir, readdir, stat, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { readFile, mkdir, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { AloudBiblesReader } from "../../src/core/legacy/AloudBiblesReader.js";
 import { DefaultLegacyContentVerifier } from "../../src/core/legacy/LegacyContentVerifier.js";
@@ -10,6 +10,7 @@ import { CANONICAL_BOOKS } from "../../src/core/scripture/standardBookStructure.
 import type { Verse } from "../../src/core/scripture/Verse.js";
 import { getFingerprintsForPassage } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
 import { projectPassageFingerprintStructure } from "../../src/application/fingerprint/projectPassageFingerprintStructure.js";
+import { parseKjvToJndFingerprintProjectionGuide } from "../../src/application/fingerprint/kjvToJndFingerprintProjection.js";
 import { parsePreparationSourceRange } from "../../src/core/fingerprint/preparation/fingerprintSourceRange.js";
 import { SqliteFingerprintRepository } from "../../src/platform/sqlite/SqliteFingerprintRepository.js";
 import { SqliteAloudBiblesRepositorySource } from "../../src/platform/aloudbibles/SqliteAloudBiblesRepositorySource.js";
@@ -27,9 +28,10 @@ import {
   type StructuralChapterReview,
 } from "./kjvToJndExceptionalReview.js";
 import { chapterListAsBookRanges, analyzeProjection, candidateGuide, compactVerseNumbers,
-  prepareReviewPackets, serializeDeterministically, type ChapterAnalysis, type ChapterInput,
-  type AlignmentUnitReviewPacket, type FingerprintStepRange, type ProjectionAnalysis,
-  type ProjectionReviewPacket, type VerseText,
+  buildLogicalStepLedger, prepareReviewPackets, serializeDeterministically,
+  summarizeLogicalStepLedger, type ChapterAnalysis, type ChapterInput,
+  type AlignmentUnitReviewPacket, type FingerprintStepRange, type LogicalStepLedgerEntry,
+  type ProjectionAnalysis, type ProjectionReviewPacket, type VerseText,
 } from "./kjvToJndAnalysis.js";
 
 const ROOT = process.cwd();
@@ -37,6 +39,8 @@ const LIBRARY_ROOT = resolve(ROOT, "local-input", "bible");
 const QUALITY_PATH = join(LIBRARY_ROOT, "source-quality.json");
 const FINGERPRINT_PATH = resolve(ROOT, "assets", "fingerprint", "kjv", "brm-fingerprint-kjv.sqlite");
 const FINGERPRINT_MANIFEST_PATH = resolve(ROOT, "assets", "fingerprint", "kjv", "brm-fingerprint-kjv.manifest.json");
+const PROJECTION_GUIDE_PATH = resolve(ROOT, "assets", "fingerprint-projection", "kjv-to-jnd",
+  "KJV-TO-JND-FINGERPRINT-PROJECTION-GUIDE-V1.json");
 const OUTPUT_DIRECTORY = resolve(ROOT, "local-output", "fingerprint-projection", "kjv-to-jnd-review");
 const JND_LENGTH = 4_423_136;
 const JND_SHA256 = "894153e600bce887767e92b9886221bcb9e666ed66093ad5ee144cd71b3b0e52";
@@ -53,6 +57,25 @@ const OUTPUT_NAMES = [
   "kjv-to-jnd-review-packets.json",
   "kjv-to-jnd-candidate-guide.json",
 ] as const;
+const PREVIOUS_OUTPUT_IDENTITIES: Readonly<Record<string, { byteLength: number; sha256: string }>> =
+  Object.freeze({
+    "kjv-to-jnd-feasibility-report.json": {
+      byteLength: 29_355_552,
+      sha256: "01a82da1ffd47d20aa5ae9f1100b3dc7bb9d49f19a26888453a447b522fd2911",
+    },
+    "kjv-to-jnd-feasibility-report.md": {
+      byteLength: 529_919,
+      sha256: "3e680aa0101a875174b5eca6f7b0e3ef86e54582aa6709546905053d2d2df163",
+    },
+    "kjv-to-jnd-review-packets.json": {
+      byteLength: 3_281_728,
+      sha256: "fde45bc4d0be014f91ca3c628b05f9deb123e5c0e1b48b16698cdf2f092aef6f",
+    },
+    "kjv-to-jnd-candidate-guide.json": {
+      byteLength: 538_137,
+      sha256: "256f88705a32228532f173e6335d3ced8d9494b46741d82f9d000b3d4751655b",
+    },
+  });
 
 interface SourceQualityReport {
   readonly format: string;
@@ -77,7 +100,7 @@ interface InputIdentity {
 
 interface StudyReport {
   readonly format: "BRMKjvToJndFingerprintProjectionFeasibility";
-  readonly version: 1;
+  readonly version: 2;
   readonly startingWorkCode: "KJV";
   readonly targetWorkCode: "JND";
   readonly libraryStatus: "HEALTHY";
@@ -110,7 +133,10 @@ interface StudyReport {
   readonly allChapterInventory: readonly ChapterAnalysis[];
   readonly allStepMappingCandidates: ProjectionAnalysis["stepCandidates"];
   readonly explicitMappings: ProjectionAnalysis["explicitMappings"];
-  readonly emptyTargetConflicts: ProjectionAnalysis["emptyTargetConflicts"];
+  readonly partiallyDisplayedEmptyTargets: ProjectionAnalysis["partialEmptyTargetSteps"];
+  readonly suppressedEmptyTargets: ProjectionAnalysis["suppressedEmptyTargetSteps"];
+  readonly logicalStepLedger: readonly LogicalStepLedgerEntry[];
+  readonly logicalStepSummary: ReturnType<typeof summarizeLogicalStepLedger>;
   readonly splitMergeCandidates: ProjectionAnalysis["splitMergeCandidates"];
   readonly crossChapterCases: ProjectionAnalysis["crossChapterCases"];
   readonly unresolvedSteps: ProjectionAnalysis["unresolvedSteps"];
@@ -402,7 +428,7 @@ function renderMarkdown(
     const ambiguities = packet.ambiguities.map((item) => `  - ${item}`).join("\n");
     return `### ${coordinate}\n\n- Chapter classification: \`${packet.classification}\`\n- Confidence: \`${packet.confidenceClassification}\`\n- Fingerprint ranges:\n${steps}\n- Literal English gloss (non-authoritative):\n${gloss || "  - No same-Chapter JND Verse exists inside the affected Step range."}\n- Ambiguities:\n${ambiguities}`;
   }).join("\n\n");
-  const emptyConflicts = analysis.emptyTargetConflicts.map((item) =>
+  const emptyConflicts = analysis.suppressedEmptyTargetSteps.map((item) =>
     `- ${item.bookCode}.${item.chapterNumber} ${item.stepLabel} ${item.sourceRange}: ${
       item.evidence.at(-1)}`).join("\n");
   const boundary = analysis.boundaryPairs.map((pair) =>
@@ -432,7 +458,7 @@ function renderMarkdown(
   }).join("\n\n");
   const structuralSummary = structuralSummaryRows(report.structuralChapterReviews).map((row) =>
     `| ${row.chapter} | ${row.affectedSteps} | ${row.ready} | ${row.crossChapterRejected} | ${
-      row.emptyTargetRejected} | ${row.semanticReviewRequired} | ${row.unresolved} |`).join("\n");
+      row.partiallyDisplayedEmptyTargets} | ${row.semanticReviewRequired} | ${row.unresolved} |`).join("\n");
   const structuralSections = report.structuralChapterReviews.map((review) => {
     const translations = review.literalEnglishTranslations.map((translation) =>
       `- JND ${translation.bookCode}.${translation.chapterNumber}:${translation.verseNumber}\n` +
@@ -465,9 +491,15 @@ function renderMarkdown(
     `| ${record.bookCode}.${record.chapterNumber}:${record.verseNumber} | ${
       record.issueIdentifier} | ${record.classification} | ${
       record.intersectingStepCount} | ${record.affectedSteps.map((step) =>
-        `${step.stepLabel} ${step.sourceRange}`).join("; ") || "none"} | ${
+        `${step.stepLabel} ${step.sourceRange}: ${step.displayDisposition}; ` +
+        `excluded ${step.excludedTargetVerses.join(",") || "none"}; fragments ${
+          step.visibleTargetFragments.map((range) => `${range.startVerse}-${range.endVerse}`).join(",") || "none"}; ` +
+        `marker ${step.markerPositionChanged ? "moves to first visible fragment" : "unchanged"}; ` +
+        `${step.multipleVisualFragments ? "multiple visual fragments" : "one visual fragment"}`
+      ).join("; ") || "none"} | ${
       record.blocksWholeStepProjection ? "yes" : "no"} | ${
       record.recommendedDisplayTreatment} |`).join("\n");
+  const logicalStepSummary = report.logicalStepSummary;
   return [
     "# KJV-to-JND Fingerprint projection feasibility",
     "",
@@ -486,9 +518,17 @@ function renderMarkdown(
     "",
     "## Exceptional structural-Chapter summary",
     "",
-    "| Chapter | Affected Steps | Ready | Cross-Chapter Rejected | Empty-Target Rejected | Semantic Review Required | Unresolved |",
+    "| Chapter | Affected Steps | Ready | Cross-Chapter Rejected | Partial Empty-Target Steps | Semantic Review Required | Unresolved |",
     "|---|---:|---:|---:|---:|---:|---:|",
     structuralSummary,
+    "",
+    "## Native KJV logical-Step display ledger",
+    "",
+    `- Native logical Steps: ${logicalStepSummary.nativeStepCount}.`,
+    `- Fully displayed: ${logicalStepSummary.fullyDisplayed}; partially displayed with empty JND coordinates excluded: ${logicalStepSummary.partiallyDisplayed}.`,
+    `- Suppressed: cross-Chapter ${logicalStepSummary.suppressedCrossChapter}, semantic-alignment-required ${logicalStepSummary.suppressedSemanticAlignmentRequired}, unresolved ${logicalStepSummary.suppressedUnresolved}, empty-only ${logicalStepSummary.suppressedEmptyOnly}.`,
+    `- Display-eligible logical Steps: ${logicalStepSummary.logicalDisplayEligible}; excluded empty target coordinates: ${logicalStepSummary.excludedEmptyTargetCoordinateCount}; multiple visual fragments: ${logicalStepSummary.multipleVisualFragmentSteps}; marker positions changed: ${logicalStepSummary.markerPositionChanges}.`,
+    "- The JSON report and candidate guide retain one ledger row per native KJV Step, including original Artifact/Revision/Step identities, logical source range, target range, visible fragments, excluded coordinates, marker position, and display disposition.",
     "",
     "## Input identities",
     "",
@@ -514,10 +554,14 @@ function renderMarkdown(
     `- Textually reviewed mapping proposals: ${analysis.explicitMappings.length}; all remain review-only and inactive. Coordinate equality inside any structurally different Chapter is insufficient.`,
     ...explicit,
     "",
-    "### Empty-target conflicts",
+    "### Empty-target Step decisions",
     "",
-    `${analysis.emptyTargetConflicts.length} native Steps are rejected because their same-coordinate JND target contains one or more EMPTY_VERSE records. All nine source-quality EMPTY_VERSE records occur within these six native Steps.`,
+    `${analysis.partialEmptyTargetSteps.length} native Steps are partially displayed with their reviewed empty JND coordinates excluded; ${analysis.suppressedEmptyTargetSteps.length} remain fully suppressed for empty-target reasons. All nine source-quality EMPTY_VERSE records remain visible and uncolored.`,
     emptyConflicts || "- none",
+    ...analysis.partialEmptyTargetSteps.map((step) =>
+      `- ${step.bookCode}.${step.chapterNumber} ${step.stepLabel} ${step.sourceRange}: ` +
+      `exclude ${step.excludedTargetVerses?.join(", ") ?? "none"}; visible fragments ${
+        step.visibleTargetFragments?.map((range) => `${range.startVerse}-${range.endVerse}`).join(", ") ?? "none"}.`),
     "",
     "### Possible split/merge and cross-Chapter cases",
     "",
@@ -571,7 +615,9 @@ function renderMarkdown(
   ].join("\n");
 }
 
-async function publishOutputs(outputs: ReadonlyMap<string, Uint8Array>): Promise<"CREATED" | "IDENTICAL_EXISTING"> {
+async function publishOutputs(
+  outputs: ReadonlyMap<string, Uint8Array>,
+): Promise<"CREATED" | "IDENTICAL_EXISTING" | "REPLACED_KNOWN_PREDECESSOR"> {
   let names: string[] | undefined;
   try {
     names = await readdir(OUTPUT_DIRECTORY);
@@ -582,27 +628,84 @@ async function publishOutputs(outputs: ReadonlyMap<string, Uint8Array>): Promise
     if (names.sort().join("\n") !== [...OUTPUT_NAMES].sort().join("\n")) {
       throw new Error(`Review output directory is not the exact expected file set: ${OUTPUT_DIRECTORY}`);
     }
+    let identical = true;
+    let knownPredecessor = true;
     for (const name of OUTPUT_NAMES) {
       const existing = await readFile(join(OUTPUT_DIRECTORY, name));
       const expected = outputs.get(name);
-      if (!expected || !bytesEqual(existing, expected)) {
-        throw new Error(`Existing review output differs; refusing overwrite: ${join(OUTPUT_DIRECTORY, name)}`);
-      }
+      if (!expected || !bytesEqual(existing, expected)) identical = false;
+      const predecessor = PREVIOUS_OUTPUT_IDENTITIES[name];
+      if (!predecessor || existing.byteLength !== predecessor.byteLength ||
+          sha256(existing) !== predecessor.sha256) knownPredecessor = false;
     }
-    return "IDENTICAL_EXISTING";
+    if (identical) return "IDENTICAL_EXISTING";
+    if (!knownPredecessor) {
+      throw new Error(`Existing review output differs and is not the exact authorized predecessor set: ${OUTPUT_DIRECTORY}`);
+    }
+
+    const stage = `${OUTPUT_DIRECTORY}.stage-${process.pid}`;
+    const backup = `${OUTPUT_DIRECTORY}.pre-partial-display-${process.pid}`;
+    let stageCreated = false;
+    let predecessorMoved = false;
+    try {
+      await mkdir(stage);
+      stageCreated = true;
+      for (const name of OUTPUT_NAMES) {
+        const bytes = outputs.get(name);
+        if (!bytes) throw new Error(`Missing generated output: ${name}`);
+        await writeFile(join(stage, name), bytes, { flag: "wx" });
+      }
+      await rename(OUTPUT_DIRECTORY, backup);
+      predecessorMoved = true;
+      try {
+        await rename(stage, OUTPUT_DIRECTORY);
+        stageCreated = false;
+      } catch (error) {
+        await rename(backup, OUTPUT_DIRECTORY);
+        predecessorMoved = false;
+        throw error;
+      }
+      predecessorMoved = false;
+      await rm(backup, { recursive: true });
+      return "REPLACED_KNOWN_PREDECESSOR";
+    } catch (error) {
+      if (predecessorMoved) {
+        try {
+          await rename(backup, OUTPUT_DIRECTORY);
+        } catch (restoreError) {
+          throw new AggregateError(
+            [error, restoreError],
+            `Output replacement failed and predecessor restoration failed: ${backup}`,
+          );
+        }
+      }
+      throw error;
+    } finally {
+      if (stageCreated) await rm(stage, { recursive: true, force: true });
+    }
   }
-  await mkdir(OUTPUT_DIRECTORY, { recursive: true });
-  for (const name of OUTPUT_NAMES) {
-    const bytes = outputs.get(name);
-    if (!bytes) throw new Error(`Missing generated output: ${name}`);
-    await writeFile(join(OUTPUT_DIRECTORY, name), bytes, { flag: "wx" });
+
+  const stage = `${OUTPUT_DIRECTORY}.stage-${process.pid}`;
+  await mkdir(dirname(OUTPUT_DIRECTORY), { recursive: true });
+  await mkdir(stage);
+  let stageCreated = true;
+  try {
+    for (const name of OUTPUT_NAMES) {
+      const bytes = outputs.get(name);
+      if (!bytes) throw new Error(`Missing generated output: ${name}`);
+      await writeFile(join(stage, name), bytes, { flag: "wx" });
+    }
+    await rename(stage, OUTPUT_DIRECTORY);
+    stageCreated = false;
+  } finally {
+    if (stageCreated) await rm(stage, { recursive: true, force: true });
   }
   return "CREATED";
 }
 
 export async function runKjvToJndFeasibilityStudy(): Promise<{
   readonly outputDirectory: string;
-  readonly outputStatus: "CREATED" | "IDENTICAL_EXISTING";
+  readonly outputStatus: "CREATED" | "IDENTICAL_EXISTING" | "REPLACED_KNOWN_PREDECESSOR";
   readonly outputHashes: Readonly<Record<string, string>>;
   readonly exactVerseSetChapterCount: number;
   readonly structurallyDifferentChapterCount: number;
@@ -678,7 +781,13 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
     };
   });
   const reviewedDirectives = buildReviewedStepDirectives(fingerprintSteps);
-  const analysis = analyzeProjection(scripture, fingerprintSteps, emptyCoordinates, reviewedDirectives);
+  const projectionGuide = parseKjvToJndFingerprintProjectionGuide(JSON.parse(
+    await readFile(PROJECTION_GUIDE_PATH, "utf8"),
+  ));
+  const analysis = analyzeProjection(
+    scripture, fingerprintSteps, emptyCoordinates, reviewedDirectives,
+    projectionGuide.identityChapters,
+  );
   if (analysis.alignmentUnits.length !== ALIGNMENT_UNITS.length) {
     throw new Error("Not all authorized alignment units were represented in the review analysis.");
   }
@@ -693,10 +802,14 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
   const touchingSteps = structurallyDifferent.filter((chapter) =>
     chapter.fingerprintCoverage === "DIFFERENCE_TOUCHES_STEP");
   const structuralChapterReviews = buildStructuralChapterReviews(analysis);
-  const emptyVerseStepAudit = buildEmptyVerseStepAudit(emptyCoordinates, fingerprintSteps);
+  const emptyVerseStepAudit = buildEmptyVerseStepAudit(
+    emptyCoordinates, fingerprintSteps, analysis.stepCandidates,
+  );
+  const logicalStepLedger = buildLogicalStepLedger(analysis.stepCandidates);
+  const logicalStepSummary = summarizeLogicalStepLedger(logicalStepLedger);
   const report: StudyReport = Object.freeze({
     format: "BRMKjvToJndFingerprintProjectionFeasibility",
-    version: 1,
+    version: 2,
     startingWorkCode: "KJV",
     targetWorkCode: "JND",
     libraryStatus: "HEALTHY",
@@ -733,7 +846,10 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
     allChapterInventory: analysis.chapters,
     allStepMappingCandidates: analysis.stepCandidates,
     explicitMappings: analysis.explicitMappings,
-    emptyTargetConflicts: analysis.emptyTargetConflicts,
+    partiallyDisplayedEmptyTargets: analysis.partialEmptyTargetSteps,
+    suppressedEmptyTargets: analysis.suppressedEmptyTargetSteps,
+    logicalStepLedger,
+    logicalStepSummary,
     splitMergeCandidates: analysis.splitMergeCandidates,
     crossChapterCases: analysis.crossChapterCases,
     unresolvedSteps: analysis.unresolvedSteps,
@@ -758,6 +874,8 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
       alignmentUnits: analysis.alignmentUnits,
       structuralChapterReviews,
       emptyVerseStepAudit,
+      logicalStepLedger,
+      logicalStepSummary,
     })],
     [OUTPUT_NAMES[3], serializeDeterministically(candidate)],
   ]);
@@ -772,7 +890,9 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
     exactVerseSetChapterCount: exactSetChapters.length,
     structurallyDifferentChapterCount: structurallyDifferent.length,
     differingChaptersTouchingFingerprintStepCount: touchingSteps.length,
-    emptyTargetConflictCount: analysis.emptyTargetConflicts.length,
+    partiallyDisplayedEmptyTargetStepCount: analysis.partialEmptyTargetSteps.length,
+    suppressedEmptyTargetStepCount: analysis.suppressedEmptyTargetSteps.length,
+    logicalStepSummary,
     explicitMappingCount: analysis.explicitMappings.length,
   });
 }

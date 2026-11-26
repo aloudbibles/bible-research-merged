@@ -15,7 +15,7 @@ Review-only analysis. This does not activate projection, change Scripture, publi
 
 ## Exceptional structural-Chapter summary
 
-| Chapter | Affected Steps | Ready | Cross-Chapter Rejected | Empty-Target Rejected | Semantic Review Required | Unresolved |
+| Chapter | Affected Steps | Ready | Cross-Chapter Rejected | Partial Empty-Target Steps | Semantic Review Required | Unresolved |
 |---|---:|---:|---:|---:|---:|---:|
 | Lev.6 | 5 | 4 | 1 | 0 | 0 | 0 |
 | Num.12 | 3 | 2 | 1 | 0 | 0 | 0 |
@@ -27,6 +27,14 @@ Review-only analysis. This does not activate projection, change Scripture, publi
 | Hos.11 | 5 | 4 | 1 | 0 | 0 | 0 |
 | Jonah.1 | 6 | 5 | 1 | 0 | 0 | 0 |
 | 2Cor.13 | 4 | 4 | 0 | 0 | 0 | 0 |
+
+## Native KJV logical-Step display ledger
+
+- Native logical Steps: 5361.
+- Fully displayed: 5293; partially displayed with empty JND coordinates excluded: 6.
+- Suppressed: cross-Chapter 9, semantic-alignment-required 51, unresolved 2, empty-only 0.
+- Display-eligible logical Steps: 5299; excluded empty target coordinates: 9; multiple visual fragments: 4; marker positions changed: 1.
+- The JSON report and candidate guide retain one ledger row per native KJV Step, including original Artifact/Revision/Step identities, logical source range, target range, visible fragments, excluded coordinates, marker position, and display disposition.
 
 ## Input identities
 
@@ -150,15 +158,16 @@ EXACT_VERSE_SET coordinates are fully enumerated in `kjv-to-jnd-feasibility-repo
 - 2Cor.13 S03 2 Corinthians 13:7-10 → 7-10 → 7-10 (ONE_TO_ONE) — REVIEW_ONLY
 - 2Cor.13 S04 2 Corinthians 13:11-14 → 11-11 → 11-11 (ONE_TO_ONE); 12-12 → 12-12 (ONE_TO_ONE); 13-14 → 13-13 (MANY_TO_ONE) — REVIEW_ONLY
 
-### Empty-target conflicts
+### Empty-target Step decisions
 
-6 native Steps are rejected because their same-coordinate JND target contains one or more EMPTY_VERSE records. All nine source-quality EMPTY_VERSE records occur within these six native Steps.
-- Prov.31 S04 Proverbs 31:10-18: Empty JND target Verse(s): 10.
-- Isa.14 S02 Isaiah 14:4-11: Empty JND target Verse(s): 9.
-- Matt.23 S02 Matthew 23:13-22: Empty JND target Verse(s): 14.
-- Acts.8 S03 Acts 8:26-40: Empty JND target Verse(s): 37, 38.
-- Acts.15 S03 Acts 15:22-35: Empty JND target Verse(s): 34, 35.
-- Rom.8 S04 Romans 8:28-39: Empty JND target Verse(s): 34, 35.
+6 native Steps are partially displayed with their reviewed empty JND coordinates excluded; 0 remain fully suppressed for empty-target reasons. All nine source-quality EMPTY_VERSE records remain visible and uncolored.
+- none
+- Prov.31 S04 Proverbs 31:10-18: exclude 10; visible fragments 11-18.
+- Isa.14 S02 Isaiah 14:4-11: exclude 9; visible fragments 4-8, 10-11.
+- Matt.23 S02 Matthew 23:13-22: exclude 14; visible fragments 13-13, 15-22.
+- Acts.8 S03 Acts 8:26-40: exclude 37, 38; visible fragments 26-36, 39-40.
+- Acts.15 S03 Acts 15:22-35: exclude 34, 35; visible fragments 22-33.
+- Rom.8 S04 Romans 8:28-39: exclude 34, 35; visible fragments 28-33, 36-39.
 
 ### Possible split/merge and cross-Chapter cases
 
@@ -1147,11 +1156,6 @@ n
 - Mark.9 S03 Mark 9:30-32: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
 - Mark.9 S04 Mark 9:33-37: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
 - Mark.9 S05 Mark 9:38-50: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
-- John.1 S01 John 1:1-18: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
-- John.1 S02 John 1:19-28: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
-- John.1 S03 John 1:29-34: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
-- John.1 S04 John 1:35-42: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
-- John.1 S05 John 1:43-51: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
 - Acts.8 S01 Acts 8:1-8: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
 - Acts.8 S02 Acts 8:9-25: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
 - Acts.15 S01 Acts 15:1-5: SEMANTIC_ALIGNMENT_REQUIRED — Semantic alignment has not been reviewed; no target is proposed.
@@ -37504,15 +37508,15 @@ Confidence: **MEDIUM**. Original KJV and JND Verse records are preserved separat
 
 | JND coordinate | Quality issue | Classification | Intersecting Steps | Affected Steps | Blocks whole Step | Display treatment |
 |---|---|---|---:|---|---|---|
-| Prov.31:10 | EMPTY_VERSE-001 | AT_STEP_START | 1 | S04 Proverbs 31:10-18 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Isa.14:9 | EMPTY_VERSE-002 | INSIDE_STEP | 1 | S02 Isaiah 14:4-11 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Matt.23:14 | EMPTY_VERSE-003 | INSIDE_STEP | 1 | S02 Matthew 23:13-22 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Acts.8:37 | EMPTY_VERSE-004 | INSIDE_STEP | 1 | S03 Acts 8:26-40 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Acts.8:38 | EMPTY_VERSE-005 | INSIDE_STEP | 1 | S03 Acts 8:26-40 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Acts.15:34 | EMPTY_VERSE-006 | INSIDE_STEP | 1 | S03 Acts 15:22-35 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Acts.15:35 | EMPTY_VERSE-007 | AT_STEP_END | 1 | S03 Acts 15:22-35 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Rom.8:34 | EMPTY_VERSE-008 | INSIDE_STEP | 1 | S04 Romans 8:28-39 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
-| Rom.8:35 | EMPTY_VERSE-009 | INSIDE_STEP | 1 | S04 Romans 8:28-39 | yes | Keep the complete affected Step inactive and leave the empty JND Verse visible with its existing warning and uncolored. Any partial-Step display requires a separately approved policy. |
+| Prov.31:10 | EMPTY_VERSE-001 | AT_STEP_START | 1 | S04 Proverbs 31:10-18: PARTIALLY_DISPLAYED; excluded 10; fragments 11-18; marker moves to first visible fragment; one visual fragment | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Isa.14:9 | EMPTY_VERSE-002 | INSIDE_STEP | 1 | S02 Isaiah 14:4-11: PARTIALLY_DISPLAYED; excluded 9; fragments 4-8,10-11; marker unchanged; multiple visual fragments | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Matt.23:14 | EMPTY_VERSE-003 | INSIDE_STEP | 1 | S02 Matthew 23:13-22: PARTIALLY_DISPLAYED; excluded 14; fragments 13-13,15-22; marker unchanged; multiple visual fragments | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Acts.8:37 | EMPTY_VERSE-004 | INSIDE_STEP | 1 | S03 Acts 8:26-40: PARTIALLY_DISPLAYED; excluded 37,38; fragments 26-36,39-40; marker unchanged; multiple visual fragments | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Acts.8:38 | EMPTY_VERSE-005 | INSIDE_STEP | 1 | S03 Acts 8:26-40: PARTIALLY_DISPLAYED; excluded 37,38; fragments 26-36,39-40; marker unchanged; multiple visual fragments | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Acts.15:34 | EMPTY_VERSE-006 | INSIDE_STEP | 1 | S03 Acts 15:22-35: PARTIALLY_DISPLAYED; excluded 34,35; fragments 22-33; marker unchanged; one visual fragment | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Acts.15:35 | EMPTY_VERSE-007 | AT_STEP_END | 1 | S03 Acts 15:22-35: PARTIALLY_DISPLAYED; excluded 34,35; fragments 22-33; marker unchanged; one visual fragment | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Rom.8:34 | EMPTY_VERSE-008 | INSIDE_STEP | 1 | S04 Romans 8:28-39: PARTIALLY_DISPLAYED; excluded 34,35; fragments 28-33,36-39; marker unchanged; multiple visual fragments | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
+| Rom.8:35 | EMPTY_VERSE-009 | INSIDE_STEP | 1 | S04 Romans 8:28-39: PARTIALLY_DISPLAYED; excluded 34,35; fragments 28-33,36-39; marker unchanged; multiple visual fragments | no | Keep the original logical Step and source identity; leave only this empty JND Verse visible and uncolored, and display maximal contiguous non-empty target fragments. |
 
 ## Translation method and limitations
 

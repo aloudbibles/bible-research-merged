@@ -52,10 +52,40 @@ describe("supplied KJV-to-JND projection study", () => {
         };
         readonly ambiguity: string | null;
       }[];
-      readonly emptyTargetConflicts: readonly {
+      readonly partiallyDisplayedEmptyTargets: readonly {
         readonly classification: string;
         readonly targetSegments: readonly unknown[];
       }[];
+      readonly suppressedEmptyTargets: readonly {
+        readonly classification: string;
+        readonly targetSegments: readonly unknown[];
+      }[];
+      readonly logicalStepLedger: readonly {
+        readonly logicalStepIdentity: {
+          readonly artifactId: string;
+          readonly revisionId: string;
+          readonly stepId: string;
+        };
+        readonly displayDisposition: string;
+        readonly visibleTargetFragments: readonly { readonly startVerse: number; readonly endVerse: number }[];
+        readonly excludedTargetVerses: readonly number[];
+        readonly logicalDisplayMarkerVerse: number | null;
+        readonly markerPositionChanged: boolean;
+        readonly multipleVisualFragments: boolean;
+      }[];
+      readonly logicalStepSummary: {
+        readonly nativeStepCount: number;
+        readonly fullyDisplayed: number;
+        readonly partiallyDisplayed: number;
+        readonly suppressedCrossChapter: number;
+        readonly suppressedSemanticAlignmentRequired: number;
+        readonly suppressedUnresolved: number;
+        readonly suppressedEmptyOnly: number;
+        readonly logicalDisplayEligible: number;
+        readonly excludedEmptyTargetCoordinateCount: number;
+        readonly multipleVisualFragmentSteps: number;
+        readonly markerPositionChanges: number;
+      };
       readonly alignmentUnits: readonly {
         readonly id: string;
         readonly chapters: readonly number[];
@@ -85,6 +115,19 @@ describe("supplied KJV-to-JND projection study", () => {
         readonly verseNumber: number;
         readonly qualityIssueKind: string;
         readonly classification: string;
+        readonly blocksWholeStepProjection: boolean;
+        readonly affectedSteps: readonly {
+          readonly stepId: string;
+          readonly stepLabel: string;
+          readonly displayDisposition: string;
+          readonly excludedTargetVerses: readonly number[];
+          readonly visibleTargetFragments: readonly {
+            readonly startVerse: number;
+            readonly endVerse: number;
+          }[];
+          readonly markerPositionChanged: boolean;
+          readonly multipleVisualFragments: boolean;
+        }[];
       }[];
       readonly reviewPackets: readonly {
         readonly literalEnglishGloss: readonly unknown[];
@@ -118,9 +161,16 @@ describe("supplied KJV-to-JND projection study", () => {
         readonly reviewStatus: string;
         readonly textualEvidence?: unknown;
       }[];
-      readonly rejectedEmptyTargets: readonly {
+      readonly partiallyDisplayedEmptyTargets: readonly {
         readonly classification: string;
+        readonly excludedTargetVerses: readonly number[];
+        readonly visibleTargetFragments: readonly {
+          readonly startVerse: number;
+          readonly endVerse: number;
+        }[];
       }[];
+      readonly logicalStepLedger: readonly unknown[];
+      readonly logicalStepSummary: { readonly nativeStepCount: number };
       readonly rejectedCrossChapterSteps: readonly {
         readonly classification: string;
         readonly targetSegments: readonly unknown[];
@@ -137,7 +187,7 @@ describe("supplied KJV-to-JND projection study", () => {
       report.allStepMappingCandidates.find((candidate) =>
         candidate.bookCode === bookCode && candidate.chapterNumber === chapterNumber &&
         candidate.stepOrder === stepOrder);
-    expect(result.outputStatus).toMatch(/^(CREATED|IDENTICAL_EXISTING)$/);
+    expect(result.outputStatus).toMatch(/^(CREATED|IDENTICAL_EXISTING|REPLACED_KNOWN_PREDECESSOR)$/);
     expect(repeat.outputStatus).toBe("IDENTICAL_EXISTING");
     expect(repeat.outputHashes).toEqual(result.outputHashes);
     expect(report.libraryStatus).toBe("HEALTHY");
@@ -158,7 +208,25 @@ describe("supplied KJV-to-JND projection study", () => {
       emptyVerseRecordCount: 9,
     });
     expect(report.jndQuality.emptyVerseRecords).toHaveLength(9);
-    expect(report.emptyTargetConflicts).toHaveLength(6);
+    expect(report.partiallyDisplayedEmptyTargets).toHaveLength(6);
+    expect(report.suppressedEmptyTargets).toEqual([]);
+    expect(report.logicalStepSummary).toEqual({
+      nativeStepCount: 5361,
+      fullyDisplayed: 5293,
+      partiallyDisplayed: 6,
+      suppressedCrossChapter: 9,
+      suppressedSemanticAlignmentRequired: 51,
+      suppressedUnresolved: 2,
+      suppressedEmptyOnly: 0,
+      logicalDisplayEligible: 5299,
+      excludedEmptyTargetCoordinateCount: 9,
+      multipleVisualFragmentSteps: 4,
+      markerPositionChanges: 1,
+    });
+    expect(report.logicalStepLedger).toHaveLength(5361);
+    expect(new Set(report.logicalStepLedger.map((step) =>
+      `${step.logicalStepIdentity.artifactId}:${step.logicalStepIdentity.revisionId}:` +
+      step.logicalStepIdentity.stepId)).size).toBe(5361);
     expect(report.alignmentUnits).toHaveLength(7);
     expect(report.alignmentUnits.every((unit) =>
       unit.kjvVerses.length > 0 && unit.jndVerses.length > 0 &&
@@ -181,7 +249,10 @@ describe("supplied KJV-to-JND projection study", () => {
         translation.status === "NON_AUTHORITATIVE_REVIEW_AID"))).toBe(true);
     expect(report.emptyVerseStepAudit).toHaveLength(9);
     expect(report.emptyVerseStepAudit.every((record) =>
-      record.qualityIssueKind === "EMPTY_VERSE")).toBe(true);
+      record.qualityIssueKind === "EMPTY_VERSE" && !record.blocksWholeStepProjection &&
+      record.affectedSteps.length === 1 &&
+      record.affectedSteps[0]?.displayDisposition === "PARTIALLY_DISPLAYED" &&
+      record.affectedSteps[0]?.excludedTargetVerses.includes(record.verseNumber))).toBe(true);
     expect(new Set(report.emptyVerseStepAudit.map((record) =>
       `${record.bookCode}.${record.chapterNumber}:${record.verseNumber}`))).toEqual(new Set([
       "Prov.31:10", "Isa.14:9", "Matt.23:14",
@@ -236,9 +307,22 @@ describe("supplied KJV-to-JND projection study", () => {
       review.bookCode === "Job" && review.chapterNumber === 41)
       ?.affectedFingerprintSteps.find((step) => step.stepLabel === "S01")?.readiness)
       .toBe("CROSS_CHAPTER_NOT_PROJECTABLE");
-    expect(report.emptyTargetConflicts.every((candidate) =>
-      candidate.classification === "EMPTY_TARGET_REJECTED" &&
+    expect(report.partiallyDisplayedEmptyTargets.every((candidate) =>
+      candidate.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS" &&
       candidate.targetSegments.length === 0)).toBe(true);
+    expect(report.logicalStepLedger.filter((step) =>
+      step.displayDisposition === "PARTIALLY_DISPLAYED_EMPTY_TARGETS").map((step) => ({
+      excluded: step.excludedTargetVerses,
+      fragmentCount: step.visibleTargetFragments.length,
+      markerChanged: step.markerPositionChanged,
+    }))).toEqual([
+      { excluded: [10], fragmentCount: 1, markerChanged: true },
+      { excluded: [9], fragmentCount: 2, markerChanged: false },
+      { excluded: [14], fragmentCount: 2, markerChanged: false },
+      { excluded: [37, 38], fragmentCount: 2, markerChanged: false },
+      { excluded: [34, 35], fragmentCount: 1, markerChanged: false },
+      { excluded: [34, 35], fragmentCount: 2, markerChanged: false },
+    ]);
     expect(report.allStepMappingCandidates.filter((candidate) =>
       candidate.classification === "CROSS_CHAPTER_REJECTED")).toHaveLength(9);
     expect(report.allStepMappingCandidates.filter((candidate) =>
@@ -249,11 +333,16 @@ describe("supplied KJV-to-JND projection study", () => {
     const chapterByKey = new Map(report.allChapterInventory.map((chapter) =>
       [`${chapter.bookCode}.${chapter.chapterNumber}`, chapter]));
     expect(report.allStepMappingCandidates.filter((candidate) =>
-      candidate.classification === "IDENTITY").every((candidate) => {
+      candidate.classification === "IDENTITY" &&
+      candidate.reviewStatus === "DEFAULT_IDENTITY_POLICY").every((candidate) => {
       const chapter = chapterByKey.get(`${candidate.bookCode}.${candidate.chapterNumber}`);
       return chapter?.classification === "EXACT_VERSE_SET" &&
         chapter.jndVerses.every((verse) => verse.text.length > 0);
     })).toBe(true);
+    expect(report.allStepMappingCandidates.filter((candidate) =>
+      candidate.bookCode === "John" && candidate.chapterNumber === 1 &&
+      candidate.classification === "IDENTITY" && candidate.reviewStatus === "REVIEW_ONLY"))
+      .toHaveLength(5);
     expect(report.writes).toEqual({
       scriptureFilesModified: false,
       fingerprintAssetsModified: false,
@@ -275,9 +364,12 @@ describe("supplied KJV-to-JND projection study", () => {
     expect(candidate.explicitMappings.some((mapping) =>
       mapping.classification === "EXPLICIT_MANY_TO_ONE" &&
       mapping.reviewStatus === "REVIEW_ONLY")).toBe(true);
-    expect(candidate.rejectedEmptyTargets).toHaveLength(6);
-    expect(candidate.rejectedEmptyTargets.every((mapping) =>
-      mapping.classification === "EMPTY_TARGET_REJECTED")).toBe(true);
+    expect(candidate.partiallyDisplayedEmptyTargets).toHaveLength(6);
+    expect(candidate.partiallyDisplayedEmptyTargets.every((mapping) =>
+      mapping.classification === "READY_WITH_EXCLUDED_EMPTY_TARGETS" &&
+      mapping.visibleTargetFragments.length > 0)).toBe(true);
+    expect(candidate.logicalStepLedger).toHaveLength(5361);
+    expect(candidate.logicalStepSummary.nativeStepCount).toBe(5361);
     expect(candidate.rejectedCrossChapterSteps.every((mapping) =>
       mapping.classification === "CROSS_CHAPTER_REJECTED" &&
       mapping.targetSegments.length === 0)).toBe(true);
@@ -285,6 +377,6 @@ describe("supplied KJV-to-JND projection study", () => {
       mapping.classification === "UNRESOLVED")).toBe(true);
     expect(candidate.semanticAlignmentRequired.every((mapping) =>
       mapping.classification === "SEMANTIC_ALIGNMENT_REQUIRED")).toBe(true);
-    expect(candidate.semanticAlignmentRequired).toHaveLength(56);
+    expect(candidate.semanticAlignmentRequired).toHaveLength(51);
   }, 180_000);
 });

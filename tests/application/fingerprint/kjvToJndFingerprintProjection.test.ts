@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { PassageFingerprintReadModel } from "../../../src/application/fingerprint/getFingerprintsForPassage.js";
 import {
+  calculateVisibleTargetFragments,
   parseKjvToJndFingerprintProjectionGuide,
   projectKjvToJndFingerprint,
 } from "../../../src/application/fingerprint/kjvToJndFingerprintProjection.js";
@@ -87,11 +88,11 @@ describe("reviewed KJV-to-JND Fingerprint guide", () => {
     }), {});
     expect(classifications).toEqual({
       READY_IDENTITY: 29,
-      READY_EXPLICIT_ONE_TO_ONE: 36,
+      READY_EXPLICIT_ONE_TO_ONE: 42,
       READY_EXPLICIT_MANY_TO_ONE: 1,
       CROSS_CHAPTER_NOT_PROJECTABLE: 9,
-      EMPTY_TARGET_REJECTED: 6,
-      SEMANTIC_ALIGNMENT_REQUIRED: 51,
+      READY_WITH_EXCLUDED_EMPTY_TARGETS: 6,
+      SEMANTIC_ALIGNMENT_REQUIRED: 45,
       UNRESOLVED: 2,
     });
     expect(guide.sourceFingerprintAssetIdentity.sha256)
@@ -165,7 +166,7 @@ describe("reviewed KJV-to-JND Fingerprint guide", () => {
       source("Gen", 1, [{ order: 1, label: "S01", start: 1, end: 3 }]),
       "JND", [1, 2, 3], guide,
     );
-    expect(exact.projection.steps[0]?.targetSegments).toEqual([{ startVerse: 1, endVerse: 3 }]);
+    expect(exact.projection.steps[0]?.visibleTargetFragments).toEqual([{ startVerse: 1, endVerse: 3 }]);
     const missing = projectKjvToJndFingerprint(
       source("Num", 30, [{ order: 4, label: "S04", start: 17, end: 17 }]),
       "JND", [17], guide,
@@ -186,7 +187,7 @@ describe("reviewed KJV-to-JND Fingerprint guide", () => {
       ]), "JND", available(52), guide,
     );
     expect(johnOne.projection.steps).toHaveLength(5);
-    expect(johnOne.projection.steps.map((step) => step.targetSegments)).toEqual([
+    expect(johnOne.projection.steps.map((step) => step.visibleTargetFragments)).toEqual([
       [{ startVerse: 1, endVerse: 18 }],
       [{ startVerse: 19, endVerse: 28 }],
       [{ startVerse: 29, endVerse: 34 }],
@@ -218,10 +219,10 @@ describe("reviewed KJV-to-JND Fingerprint guide", () => {
       source("2Cor", 13, decisionSteps("2Cor", 13)), "JND", available(), guide,
     );
     expect(result.projection.steps.map((step) => step.stepOrder)).toEqual([1, 2, 3, 4]);
-    expect(result.projection.steps[3]?.targetSegments).toEqual([{ startVerse: 11, endVerse: 13 }]);
+    expect(result.projection.steps[3]?.visibleTargetFragments).toEqual([{ startVerse: 11, endVerse: 13 }]);
   });
 
-  it("binds all nine actual empty Verses to completely rejected Steps", () => {
+  it("tracks all nine empty target coordinates outside their logical Step fragments", () => {
     expect(guide.emptyTargetVerses.map((entry) =>
       `${entry.bookCode}.${entry.chapterNumber}:${entry.verseNumber} ${entry.classification}`))
       .toEqual([
@@ -237,19 +238,97 @@ describe("reviewed KJV-to-JND Fingerprint guide", () => {
         "JND", available(), guide,
       );
       for (const label of empty.affectedSteps) {
-        expect(result.projection.steps.some((step) =>
-          step.stepOrder === guide.stepDecisions.find((decision) =>
-            decision.bookCode === empty.bookCode &&
-            decision.chapterNumber === empty.chapterNumber &&
-            decision.stepLabel === label)?.stepOrder)).toBe(false);
-        expect(result.fingerprints.some((fingerprint) =>
-          fingerprint.revisions.some((revision) =>
-            revision.steps.some((step) => step.stepLabel === label)))).toBe(false);
+        const logicalStep = result.projection.steps.find((step) => step.stepLabel === label);
+        const decision = guide.stepDecisions.find((entry) =>
+          entry.bookCode === empty.bookCode && entry.chapterNumber === empty.chapterNumber &&
+          entry.stepLabel === label);
+        expect(logicalStep).toBeDefined();
+        expect(logicalStep?.excludedTargetVerses).toContain(empty.verseNumber);
+        expect(logicalStep?.sourceAttribution).toMatchObject({
+          workCode: "KJV", stepId: logicalStep?.stepId,
+        });
+        expect(result.fingerprints.flatMap((fingerprint) =>
+          fingerprint.revisions.flatMap((revision) => revision.steps))
+          .filter((step) => step.stepLabel === label)).toHaveLength(1);
+        expect(logicalStep?.visibleTargetFragments).toEqual(decision?.visibleTargetFragments);
       }
       expect(available().includes(empty.verseNumber)).toBe(true);
-      expect(result.projection.steps.every((step) => step.targetSegments.every((segment) =>
+      expect(result.projection.steps.every((step) => step.visibleTargetFragments.every((segment) =>
         empty.verseNumber < segment.startVerse || empty.verseNumber > segment.endVerse))).toBe(true);
     }
+  });
+
+  it("projects all seven reviewed Proverbs 31 Steps and excludes JND Verse 10", () => {
+    const result = projectKjvToJndFingerprint(
+      source("Prov", 31, decisionSteps("Prov", 31)), "JND", available(31), guide,
+    );
+    const step = result.projection.steps.find((entry) => entry.stepLabel === "S04");
+    expect(result.projection.steps.map((entry) => entry.stepLabel)).toEqual([
+      "S01", "S02", "S03", "S04", "S05", "S06", "S07",
+    ]);
+    expect(result.projection.steps.map((entry) => entry.visibleTargetFragments)).toEqual([
+      [{ startVerse: 1, endVerse: 3 }],
+      [{ startVerse: 4, endVerse: 7 }],
+      [{ startVerse: 8, endVerse: 9 }],
+      [{ startVerse: 11, endVerse: 18 }],
+      [{ startVerse: 19, endVerse: 24 }],
+      [{ startVerse: 25, endVerse: 27 }],
+      [{ startVerse: 28, endVerse: 31 }],
+    ]);
+    expect(step).toMatchObject({
+      stepOrder: 4,
+      sourceAttribution: { workCode: "KJV", sourceRange: "Proverbs 31:10-18" },
+      targetChapter: { workCode: "JND", bookCode: "Prov", chapterNumber: 31 },
+      targetRange: { startVerse: 10, endVerse: 18 },
+      visibleTargetFragments: [{ startVerse: 11, endVerse: 18 }],
+      excludedTargetVerses: [10],
+      emptyTargetHandling: "EXCLUDE_EMPTY_TARGET_COORDINATES",
+    });
+    expect(result.fingerprints.flatMap((fingerprint) =>
+      fingerprint.revisions.flatMap((revision) => revision.steps))
+      .filter((entry) => entry.stepLabel === "S04")).toHaveLength(1);
+    expect(result.projection.steps).toHaveLength(7);
+  });
+
+  it.each([
+    ["start", { startVerse: 10, endVerse: 18 }, [10], [{ startVerse: 11, endVerse: 18 }]],
+    ["inside", { startVerse: 8, endVerse: 15 }, [10], [
+      { startVerse: 8, endVerse: 9 }, { startVerse: 11, endVerse: 15 },
+    ]],
+    ["end", { startVerse: 8, endVerse: 15 }, [15], [{ startVerse: 8, endVerse: 14 }]],
+    ["non-adjacent", { startVerse: 8, endVerse: 15 }, [10, 12], [
+      { startVerse: 8, endVerse: 9 }, { startVerse: 11, endVerse: 11 },
+      { startVerse: 13, endVerse: 15 },
+    ]],
+    ["adjacent", { startVerse: 8, endVerse: 15 }, [10, 11], [
+      { startVerse: 8, endVerse: 9 }, { startVerse: 12, endVerse: 15 },
+    ]],
+    ["all", { startVerse: 8, endVerse: 10 }, [8, 9, 10], []],
+    ["outside", { startVerse: 8, endVerse: 10 }, [7, 11], [{ startVerse: 8, endVerse: 10 }]],
+    ["duplicate", { startVerse: 8, endVerse: 12 }, [10, 10, 11], [
+      { startVerse: 8, endVerse: 9 }, { startVerse: 12, endVerse: 12 },
+    ]],
+  ] as const)("calculates visible fragments for empty targets at %s", (_case, targetRange, excluded, expected) => {
+    expect(calculateVisibleTargetFragments(targetRange, excluded)).toEqual(expected);
+  });
+
+  it("rejects malformed ranges when calculating fragments", () => {
+    expect(() => calculateVisibleTargetFragments({ startVerse: 4, endVerse: 3 }, [])).toThrow();
+    expect(() => calculateVisibleTargetFragments({ startVerse: 1, endVerse: 3 }, [0])).toThrow();
+  });
+
+  it("rejects changing an empty-target Step to another classification without removing its exclusion binding", () => {
+    const changed = structuredClone(supplied);
+    const decision = changed.stepDecisions.find((entry: {
+      bookCode: string; chapterNumber: number; stepLabel: string;
+    }) => entry.bookCode === "Prov" && entry.chapterNumber === 31 && entry.stepLabel === "S04");
+    decision.classification = "CROSS_CHAPTER_NOT_PROJECTABLE";
+    decision.targetSegments = [];
+    delete decision.targetRange;
+    delete decision.excludedTargetVerses;
+    delete decision.visibleTargetFragments;
+    delete decision.emptyTargetHandling;
+    expect(() => parseKjvToJndFingerprintProjectionGuide(changed)).toThrow();
   });
 
   it("rejects an incomplete target range rather than partially coloring a Step", () => {

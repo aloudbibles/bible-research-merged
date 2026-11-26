@@ -10,10 +10,12 @@ interface Coordinate {
   readonly chapterNumber: number;
 }
 
-interface VerseRange {
+export interface KjvToJndVerseRange {
   readonly startVerse: number;
   readonly endVerse: number;
 }
+
+type VerseRange = KjvToJndVerseRange;
 
 interface FileIdentity {
   readonly path: string;
@@ -34,7 +36,8 @@ type RejectedClassification =
   | "UNRESOLVED"
   | "DISPLAY_INELIGIBLE";
 
-type StepClassification = ReadyClassification | RejectedClassification;
+type StepClassification = ReadyClassification | RejectedClassification |
+  "READY_WITH_EXCLUDED_EMPTY_TARGETS";
 
 interface StepDecision extends Coordinate {
   readonly stepOrder: number;
@@ -42,6 +45,10 @@ interface StepDecision extends Coordinate {
   readonly sourceRange: string;
   readonly classification: StepClassification;
   readonly targetSegments: readonly VerseRange[];
+  readonly targetRange?: VerseRange;
+  readonly excludedTargetVerses?: readonly number[];
+  readonly visibleTargetFragments?: readonly VerseRange[];
+  readonly emptyTargetHandling?: "EXCLUDE_EMPTY_TARGET_COORDINATES";
 }
 
 interface EmptyTargetVerse extends Coordinate {
@@ -51,7 +58,7 @@ interface EmptyTargetVerse extends Coordinate {
 }
 
 export interface KjvToJndFingerprintProjectionGuide {
-  readonly version: "1.0.0";
+  readonly version: "1.2.0";
   readonly identityChapters: ReadonlySet<string>;
   readonly stepDecisions: readonly StepDecision[];
   readonly sourceFingerprintAssetIdentity: FileIdentity;
@@ -61,7 +68,24 @@ export interface KjvToJndFingerprintProjectionGuide {
 }
 
 export interface KjvToJndProjectedFingerprintStep extends PassageFingerprintStructureStep {
-  readonly targetSegments: readonly VerseRange[];
+  readonly stepLabel: string;
+  readonly sourceRange: string;
+  readonly sourceAttribution: {
+    readonly workCode: "KJV";
+    readonly artifactId: string;
+    readonly revisionId: string;
+    readonly stepId: string;
+    readonly sourceRange: string;
+  };
+  readonly targetChapter: {
+    readonly workCode: "JND";
+    readonly bookCode: string;
+    readonly chapterNumber: number;
+  };
+  readonly targetRange: VerseRange;
+  readonly visibleTargetFragments: readonly VerseRange[];
+  readonly excludedTargetVerses: readonly number[];
+  readonly emptyTargetHandling?: "EXCLUDE_EMPTY_TARGET_COORDINATES";
 }
 
 export interface KjvToJndProjectedPassageFingerprintReadModel extends PassageFingerprintReadModel {
@@ -69,7 +93,7 @@ export interface KjvToJndProjectedPassageFingerprintReadModel extends PassageFin
     readonly fingerprintSourceWorkCode: "KJV";
     readonly scriptureWorkCode: "JND";
     readonly projectionKind: "REVIEWED_DISPLAY_PROJECTION";
-    readonly projectionGuideVersion: "1.0.0";
+    readonly projectionGuideVersion: "1.2.0";
     readonly sourceFingerprintAssetIdentity: FileIdentity;
     readonly targetScriptureIdentity: FileIdentity;
     readonly steps: readonly KjvToJndProjectedFingerprintStep[];
@@ -91,18 +115,18 @@ const JND_SCRIPTURE_IDENTITY = Object.freeze({
 const REVIEW_EVIDENCE_IDENTITIES = Object.freeze([
   Object.freeze({
     path: "local-output/fingerprint-projection/kjv-to-jnd-review/kjv-to-jnd-candidate-guide.json",
-    byteLength: 538_137,
-    sha256: "256f88705a32228532f173e6335d3ced8d9494b46741d82f9d000b3d4751655b",
+    byteLength: 4_982_066,
+    sha256: "e87be38461e4833ec6a3bdffab36d96d6c8d2a2a2952dce29c08a85d9d480aad",
   }),
   Object.freeze({
     path: "local-output/fingerprint-projection/kjv-to-jnd-review/kjv-to-jnd-feasibility-report.json",
-    byteLength: 29_355_552,
-    sha256: "01a82da1ffd47d20aa5ae9f1100b3dc7bb9d49f19a26888453a447b522fd2911",
+    byteLength: 35_201_031,
+    sha256: "3abbf4cadbe03130984cf1280ac7164172b639c183332596aabeb20f88aa1ad4",
   }),
   Object.freeze({
     path: "local-output/fingerprint-projection/kjv-to-jnd-review/kjv-to-jnd-review-packets.json",
-    byteLength: 3_281_728,
-    sha256: "fde45bc4d0be014f91ca3c628b05f9deb123e5c0e1b48b16698cdf2f092aef6f",
+    byteLength: 7_724_633,
+    sha256: "b992b8477f4a3681a688b0ed42ee1e43fa44dc31f127686fc1c7c841dd6be011",
   }),
 ]);
 
@@ -112,6 +136,9 @@ const READY = new Set<ReadyClassification>([
   "READY_EXPLICIT_ONE_TO_MANY",
   "READY_EXPLICIT_MANY_TO_ONE",
 ]);
+
+const PARTIAL_EMPTY_TARGET = "READY_WITH_EXCLUDED_EMPTY_TARGETS";
+const EMPTY_TARGET_HANDLING = "EXCLUDE_EMPTY_TARGET_COORDINATES";
 
 const EXPECTED_EMPTY_VERSES = new Set([
   "Prov.31:10", "Isa.14:9", "Matt.23:14", "Acts.8:37", "Acts.8:38",
@@ -162,6 +189,29 @@ function range(value: unknown): VerseRange {
   return Object.freeze({ startVerse, endVerse });
 }
 
+export function calculateVisibleTargetFragments(
+  targetRangeValue: unknown,
+  excludedTargetVerseValues: unknown,
+): readonly VerseRange[] {
+  const targetRange = range(targetRangeValue);
+  const excludedTargetVerses = array(excludedTargetVerseValues).map(positive);
+  const excluded = [...new Set(excludedTargetVerses)]
+    .filter((verse) => verse >= targetRange.startVerse && verse <= targetRange.endVerse)
+    .sort((left, right) => left - right);
+  const fragments: VerseRange[] = [];
+  let nextVerse = targetRange.startVerse;
+  for (const verse of excluded) {
+    if (verse > nextVerse) {
+      fragments.push(Object.freeze({ startVerse: nextVerse, endVerse: verse - 1 }));
+    }
+    nextVerse = verse + 1;
+  }
+  if (nextVerse <= targetRange.endVerse) {
+    fragments.push(Object.freeze({ startVerse: nextVerse, endVerse: targetRange.endVerse }));
+  }
+  return Object.freeze(fragments);
+}
+
 function identity(value: unknown, expected: FileIdentity): FileIdentity {
   const item = record(value);
   const parsed = Object.freeze({
@@ -188,6 +238,7 @@ function chapterKey(value: string): string {
 function classification(value: unknown): StepClassification {
   return typeof value === "string" && (
     READY.has(value as ReadyClassification) ||
+    value === PARTIAL_EMPTY_TARGET ||
     ["CROSS_CHAPTER_NOT_PROJECTABLE", "EMPTY_TARGET_REJECTED",
       "SEMANTIC_ALIGNMENT_REQUIRED", "UNRESOLVED"].includes(value)
   ) ? value as StepClassification : "DISPLAY_INELIGIBLE";
@@ -199,7 +250,7 @@ export function parseKjvToJndFingerprintProjectionGuide(
   const guide = record(value);
   const policy = record(guide.policy);
   if (guide.format !== "BRMKjvToJndFingerprintProjectionGuide" ||
-      guide.version !== "1.0.0" || guide.sourceWorkCode !== "KJV" ||
+      guide.version !== "1.2.0" || guide.sourceWorkCode !== "KJV" ||
       guide.targetWorkCode !== "JND" || guide.projectionPurpose !== "DISPLAY_ONLY" ||
       guide.crossChapterProjection !== false || guide.sourceFingerprintKind !== "NATIVE_KJV" ||
       guide.targetFingerprintKind !== "PROJECTED" || guide.targetProductEligible !== false ||
@@ -208,7 +259,8 @@ export function parseKjvToJndFingerprintProjectionGuide(
       policy.unknownClassification !== "DISPLAY_INELIGIBLE" ||
       policy.unknownStep !== "DISPLAY_INELIGIBLE" ||
       policy.crossChapterStep !== "DISPLAY_INELIGIBLE" ||
-      policy.partialRejectedStep !== "FORBIDDEN") {
+      policy.partialRejectedStep !== "ALLOW_REVIEWED_EMPTY_TARGET_FRAGMENTS_ONLY" ||
+      policy.emptyTargetHandling !== EMPTY_TARGET_HANDLING) {
     throw new Error("Unsupported KJV-to-JND projection guide policy.");
   }
   const sourceFingerprintAssetIdentity = identity(
@@ -247,11 +299,35 @@ export function parseKjvToJndFingerprintProjectionGuide(
     if (parsedClassification === "DISPLAY_INELIGIBLE") {
       targets = [];
     }
-    if (!READY.has(parsedClassification as ReadyClassification) && targets.length !== 0) {
+    const partial = parsedClassification === PARTIAL_EMPTY_TARGET;
+    if (!READY.has(parsedClassification as ReadyClassification) && !partial && targets.length !== 0) {
       throw new Error("Rejected KJV-to-JND Step must not contain target segments.");
     }
     if (READY.has(parsedClassification as ReadyClassification) && targets.length === 0) {
       throw new Error("Display-eligible KJV-to-JND Step is missing target segments.");
+    }
+    let targetRange: VerseRange | undefined;
+    let excludedTargetVerses: readonly number[] = Object.freeze([]);
+    let visibleTargetFragments: readonly VerseRange[] = Object.freeze([]);
+    let emptyTargetHandling: "EXCLUDE_EMPTY_TARGET_COORDINATES" | undefined = EMPTY_TARGET_HANDLING;
+    if (partial) {
+      const partialTargetRange = range(item.targetRange);
+      targetRange = partialTargetRange;
+      excludedTargetVerses = Object.freeze(array(item.excludedTargetVerses).map(positive));
+      visibleTargetFragments = Object.freeze(array(item.visibleTargetFragments).map(range));
+      emptyTargetHandling = item.emptyTargetHandling === EMPTY_TARGET_HANDLING
+        ? EMPTY_TARGET_HANDLING
+        : undefined;
+      if (targets.length !== 0 || item.emptyTargetHandling !== EMPTY_TARGET_HANDLING ||
+          excludedTargetVerses.length === 0 ||
+          new Set(excludedTargetVerses).size !== excludedTargetVerses.length ||
+          excludedTargetVerses.some((verse) =>
+            verse < partialTargetRange.startVerse || verse > partialTargetRange.endVerse) ||
+          JSON.stringify(calculateVisibleTargetFragments(partialTargetRange, excludedTargetVerses)) !==
+            JSON.stringify(visibleTargetFragments) ||
+          visibleTargetFragments.length === 0) {
+        throw new Error("Invalid reviewed KJV-to-JND excluded-empty Step fragments.");
+      }
     }
     const owned = new Set<number>();
     for (const target of targets) {
@@ -263,6 +339,12 @@ export function parseKjvToJndFingerprintProjectionGuide(
     return Object.freeze({
       ...location, stepOrder, stepLabel, sourceRange, classification: parsedClassification,
       targetSegments: Object.freeze(targets),
+      ...(targetRange ? { targetRange } : {}),
+      ...(partial ? {
+        excludedTargetVerses,
+        visibleTargetFragments,
+        emptyTargetHandling,
+      } : {}),
     });
   });
   if (stepDecisions.length !== 134 ||
@@ -285,8 +367,10 @@ export function parseKjvToJndFingerprintProjectionGuide(
       const decision = stepDecisions.find((entry) =>
         entry.bookCode === location.bookCode && entry.chapterNumber === location.chapterNumber &&
         entry.stepLabel === label);
-      if (!decision || decision.classification !== "EMPTY_TARGET_REJECTED") {
-        throw new Error("Empty JND target is not bound to a rejected Fingerprint Step.");
+      const excludedByPartial = decision?.classification === PARTIAL_EMPTY_TARGET &&
+        decision.excludedTargetVerses?.includes(verseNumber);
+      if (!decision || (!excludedByPartial && decision.classification !== "EMPTY_TARGET_REJECTED")) {
+        throw new Error("Empty JND target is not bound to an excluded or suppressed Fingerprint Step.");
       }
     }
     return Object.freeze({
@@ -301,8 +385,22 @@ export function parseKjvToJndFingerprintProjectionGuide(
       [...EXPECTED_EMPTY_VERSES].some((key) => !emptyKeys.has(key))) {
     throw new Error("KJV-to-JND reviewed empty-Verse coverage is incomplete.");
   }
+  for (const decision of stepDecisions.filter((entry) =>
+    entry.classification === PARTIAL_EMPTY_TARGET)) {
+    const recorded = emptyTargetVerses
+      .filter((entry) => entry.bookCode === decision.bookCode &&
+        entry.chapterNumber === decision.chapterNumber &&
+        entry.affectedSteps.includes(decision.stepLabel))
+      .map((entry) => entry.verseNumber)
+      .sort((left, right) => left - right);
+    if (JSON.stringify(recorded) !== JSON.stringify(
+      [...(decision.excludedTargetVerses ?? [])].sort((left, right) => left - right),
+    )) {
+      throw new Error("Reviewed excluded-empty Verse identities do not match their logical Step.");
+    }
+  }
   return Object.freeze({
-    version: "1.0.0",
+    version: "1.2.0",
     identityChapters: Object.freeze(new Set(identityChapters)) as ReadonlySet<string>,
     stepDecisions: Object.freeze(stepDecisions),
     sourceFingerprintAssetIdentity, targetScriptureIdentity,
@@ -356,37 +454,86 @@ export function projectKjvToJndFingerprint(
   const eligibleIds = new Set<string>();
   for (const step of structure) {
     const decision = decisionFor(guide, step);
+    const sourceFingerprint = source.fingerprints.flatMap((fingerprint) =>
+      fingerprint.revisions.flatMap((revision) => revision.steps.map((item) => ({
+        fingerprint, revision, item,
+      })))).find((entry) =>
+      entry.fingerprint.artifactId === step.artifactId &&
+      entry.revision.revisionId === step.revisionId &&
+      entry.item.stepId === step.stepId &&
+      entry.item.stepOrder === step.stepOrder);
+    if (!sourceFingerprint) throw new Error("KJV-to-JND source Step identity mismatch.");
+    const sourceAttribution = Object.freeze({
+      workCode: "KJV" as const,
+      artifactId: sourceFingerprint.fingerprint.artifactId,
+      revisionId: sourceFingerprint.revision.revisionId,
+      stepId: sourceFingerprint.item.stepId,
+      sourceRange: sourceFingerprint.item.sourceRange,
+    });
     let targets: readonly VerseRange[] = [];
+    let targetRange: VerseRange = Object.freeze({
+      startVerse: step.startVerse,
+      endVerse: step.endVerse,
+    });
+    let excludedTargetVerses: readonly number[] = Object.freeze([]);
+    let emptyTargetHandling: "EXCLUDE_EMPTY_TARGET_COORDINATES" | undefined;
     if (!decision && guide.identityChapters.has(chapterKeyValue)) {
       targets = Object.freeze([{ startVerse: step.startVerse, endVerse: step.endVerse }]);
     } else if (decision && READY.has(decision.classification as ReadyClassification)) {
-      const sourceFingerprint = source.fingerprints.flatMap((fingerprint) =>
-        fingerprint.revisions.flatMap((revision) => revision.steps.map((item) => ({
-          fingerprint, revision, item,
-        })))).find((entry) =>
-        entry.item.stepId === step.stepId &&
-        entry.item.stepOrder === decision.stepOrder &&
-        entry.item.stepLabel === decision.stepLabel &&
-        entry.item.sourceRange === decision.sourceRange);
-      if (!sourceFingerprint) {
+      if (sourceFingerprint.item.stepLabel !== decision.stepLabel ||
+          sourceFingerprint.item.sourceRange !== decision.sourceRange) {
         throw new Error("KJV-to-JND reviewed Step identity mismatch.");
       }
       targets = decision.targetSegments;
+    } else if (decision?.classification === PARTIAL_EMPTY_TARGET) {
+      const partialTargetRange = decision.targetRange;
+      if (sourceFingerprint.item.stepLabel !== decision.stepLabel ||
+          sourceFingerprint.item.sourceRange !== decision.sourceRange ||
+          !partialTargetRange || step.startVerse !== partialTargetRange.startVerse ||
+          step.endVerse !== partialTargetRange.endVerse) {
+        throw new Error("KJV-to-JND partial Step identity or same-coordinate range mismatch.");
+      }
+      targets = decision.visibleTargetFragments ?? [];
+      targetRange = partialTargetRange;
+      excludedTargetVerses = decision.excludedTargetVerses ?? [];
+      emptyTargetHandling = decision.emptyTargetHandling;
+    } else {
+      continue;
+    }
+    if (decision?.classification !== PARTIAL_EMPTY_TARGET) {
+      targetRange = targets.length
+        ? Object.freeze({
+          startVerse: Math.min(...targets.map((target) => target.startVerse)),
+          endVerse: Math.max(...targets.map((target) => target.endVerse)),
+        })
+        : Object.freeze({ startVerse: step.startVerse, endVerse: step.endVerse });
     }
     const complete = targets.length > 0 && targets.every((target) =>
-      Array.from(
-        { length: target.endVerse - target.startVerse + 1 },
-        (_, index) => target.startVerse + index,
-      ).every((verse) => available.has(verse)));
+      Array.from({ length: target.endVerse - target.startVerse + 1 },
+        (_, index) => target.startVerse + index).every((verse) => available.has(verse))) &&
+      excludedTargetVerses.every((verse) => available.has(verse));
     if (!complete) continue;
     eligibleIds.add(step.stepId);
+    const visibleTargetFragments = coalesceRanges(targets);
     projectedSteps.push(Object.freeze({
-      ...step, targetSegments: coalesceRanges(targets),
+      ...step,
+      stepLabel: sourceFingerprint.item.stepLabel,
+      sourceRange: sourceFingerprint.item.sourceRange,
+      sourceAttribution,
+      targetChapter: Object.freeze({
+        workCode: "JND",
+        bookCode: step.bookCode,
+        chapterNumber: step.chapter,
+      }),
+      targetRange,
+      visibleTargetFragments,
+      excludedTargetVerses: Object.freeze([...excludedTargetVerses]),
+      ...(emptyTargetHandling ? { emptyTargetHandling } : {}),
     }));
   }
   const owners = new Map<number, string>();
   for (const step of projectedSteps) {
-    for (const segment of step.targetSegments) {
+    for (const segment of step.visibleTargetFragments) {
       for (let verse = segment.startVerse; verse <= segment.endVerse; verse++) {
         const previous = owners.get(verse);
         if (previous && previous !== step.key) throw new Error("KJV-to-JND projection conflict.");
