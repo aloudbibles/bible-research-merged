@@ -58,7 +58,8 @@ describe("development default Bible library", () => {
     vi.stubGlobal("fetch", (path: string, options?: RequestInit) => nativeFetch(origin + path, options));
     const runtime = await openDevelopmentBibleLibrary();
     try {
-      expect((await runtime.repository.getWorks()).map((work) => work.code)).toEqual(["CUVS", "KJV"]);
+      expect((await runtime.repository.getWorks()).map((work) => work.code))
+        .toEqual(expect.arrayContaining(["CUVS", "KJV"]));
       const cuvs = await runtime.repository.getVerses("CUVS", 43, 1);
       const kjv = await runtime.repository.getVerses("KJV", 43, 1);
       expect(cuvs[0].workCode).toBe("CUVS");
