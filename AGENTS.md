@@ -27,9 +27,14 @@ under `assets/fingerprint-projection/cuvs-to-kjv/`.
 
 `npm run dev` opens the repository-relative `local-input/bible` read-only
 through a development-only Vite file bridge and the existing browser multi-Work
-Repository runtime. The current library contains CUVS and KJV; Work selector
-options come from runtime Work enumeration, and fresh physical panes prefer
-CUVS (left) and KJV (right) when both are installed. Missing or invalid
+Repository runtime. The development library contains CUVS and KJV, and may
+include JND for review. JND remains `QUARANTINED_FOR_REVIEW`,
+`productEligible=false`, and `developmentDisplayEligible=true`; its exact
+`source-quality.json` issue report is retained and the UI identifies it as
+development-only. Work selector options come from runtime Work enumeration,
+and fresh physical panes prefer CUVS (left) and KJV (right) when both are
+installed. Book labels use each Work's source title and abbreviation while
+preserving the existing title-only CUVS/KJV labels. Missing or invalid
 development files are explicit startup failures with the existing manual
 directory selection available for recovery. Production builds do not include
 the development bridge or local Bible files and retain their separate

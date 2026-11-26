@@ -29,6 +29,7 @@ import type { BibleRepository } from "../../src/core/repository/BibleRepository.
 import type { VerseRequest } from "../../src/core/repository/VerseRequest.js";
 import type { VerseResolution } from "../../src/core/repository/VerseResolution.js";
 import type { BibleWork } from "../../src/core/scripture/BibleWork.js";
+import type { JndDevelopmentSourceQualityReader } from "../../src/core/repository/JndDevelopmentSourceQuality.js";
 import type { Book } from "../../src/core/scripture/Book.js";
 import type { Chapter } from "../../src/core/scripture/Chapter.js";
 import {
@@ -53,13 +54,40 @@ const WORKS: readonly BibleWork[] = ["ONE", "TWO"].map((code) => ({
   compatibility: "66/1189",
 }));
 
+const JND_WORK: BibleWork = {
+  code: "JND",
+  name: "French Darby 2006",
+  version: "2006",
+  locale: "fr",
+  charset: "utf-8",
+  bookCount: 66,
+  chapterCount: 1189,
+  sectionCount: 0,
+  verseCount: 31107,
+  compatibility: "66/1189",
+};
+
+const JND_SOURCE_BOOKS: Readonly<Record<number, { title: string; abbreviation: string }>> = {
+  1: { title: "Genèse", abbreviation: "Gn" },
+  9: { title: "1 Samuel", abbreviation: "1S" },
+  23: { title: "ésa?e", abbreviation: "Es" },
+  40: { title: "Matthieu", abbreviation: "Mt" },
+  43: { title: "Jean", abbreviation: "Jn" },
+  66: { title: "Apocalypse", abbreviation: "Ap" },
+};
+
 function makeBooks(workCode: string): readonly Book[] {
+  const displayWork = workCode === "ONE" || workCode === "CUVS" ? "Work One" : "Work Two";
   return CANONICAL_BOOKS.map((canonical) => ({
     workCode,
     bookNumber: canonical.bookNumber,
     osisId: canonical.osisId,
-    title: `${workCode === "ONE" ? "Work One" : "Work Two"} ${canonical.title}`,
-    abbreviation: `${workCode}-${canonical.abbreviation}`,
+    title: workCode === "JND"
+      ? JND_SOURCE_BOOKS[canonical.bookNumber]?.title ?? `${workCode} ${canonical.title}`
+      : `${displayWork} ${canonical.title}`,
+    abbreviation: workCode === "JND"
+      ? JND_SOURCE_BOOKS[canonical.bookNumber]?.abbreviation ?? `${workCode}-${canonical.abbreviation}`
+      : `${workCode}-${canonical.abbreviation}`,
     chaptersOffset: canonical.chaptersOffset,
     chapterCount: canonical.chapterCount,
     sectionCount: 0,
@@ -325,6 +353,7 @@ function renderApp(
   bibleLibraryManagement?: BibleLibraryManagementCapability,
   customCandidateRouteStore?: CustomCandidateRouteStore,
   scriptureClipboard?: ScriptureClipboard,
+  jndSourceQualityReader?: JndDevelopmentSourceQualityReader,
 ) {
   return render(
     <App
@@ -335,6 +364,7 @@ function renderApp(
       bibleLibraryManagement={bibleLibraryManagement}
       customCandidateRouteStore={customCandidateRouteStore}
       scriptureClipboard={scriptureClipboard}
+      jndSourceQualityReader={jndSourceQualityReader}
     />,
   );
 }
@@ -1003,6 +1033,71 @@ describe("Repository-backed dual-pane UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("KJV"));
     expect(screen.getByLabelText("right Work")).toHaveValue("CUVS");
+  });
+
+  it("displays source-derived JND title and abbreviation without leaking labels between Works or panes", async () => {
+    const works: readonly BibleWork[] = [
+      { ...WORKS[0], code: "CUVS", name: "CUVS", locale: "zh" },
+      JND_WORK,
+      { ...WORKS[1], code: "KJV", name: "King James Version", locale: "en-UK" },
+    ];
+    const jndSourceQualityReader: JndDevelopmentSourceQualityReader = {
+      read: async () => ({
+        status: "QUARANTINED_FOR_REVIEW",
+        productEligible: false,
+        developmentDisplayEligible: true,
+        issueCount: 9,
+      }),
+    };
+    renderApp(
+      new SyntheticBibleRepository({ works }),
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      jndSourceQualityReader,
+    );
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue("KJV"));
+    const leftWork = screen.getByLabelText("left Work");
+    const leftBook = screen.getByLabelText("left Book");
+    const rightWork = screen.getByLabelText("right Work");
+    const rightBook = screen.getByLabelText("right Book");
+
+    expect(within(leftBook).getByRole("option", { name: "Work One Genesis" })).toBeInTheDocument();
+    expect(within(rightBook).getByRole("option", { name: "Work Two John" })).toBeInTheDocument();
+    fireEvent.change(leftWork, { target: { value: "JND" } });
+    await waitFor(() => expect(leftWork).toHaveValue("JND"));
+    expect(within(leftBook).getAllByRole("option")).toHaveLength(66);
+    for (const [number, label] of [
+      [1, "Genèse (Gn)"],
+      [9, "1 Samuel (1S)"],
+      [23, "ésa?e (Es)"],
+      [40, "Matthieu (Mt)"],
+      [66, "Apocalypse (Ap)"],
+    ] as const) {
+      expect(within(leftBook).getByRole("option", { name: label })).toHaveValue(String(number));
+    }
+    expect(await screen.findByText(/QUARANTINED_FOR_REVIEW.*productEligible=false.*developmentDisplayEligible=true.*9/))
+      .toBeInTheDocument();
+    expect(rightWork).toHaveValue("KJV");
+    expect(within(rightBook).getByRole("option", { name: "Work Two John" })).toBeInTheDocument();
+
+    fireEvent.change(leftWork, { target: { value: "KJV" } });
+    await waitFor(() => expect(leftWork).toHaveValue("KJV"));
+    expect(within(leftBook).queryByRole("option", { name: "Matthieu (Mt)" })).not.toBeInTheDocument();
+    expect(within(leftBook).getByRole("option", { name: "Work Two John" })).toBeInTheDocument();
+
+    fireEvent.change(leftWork, { target: { value: "JND" } });
+    await waitFor(() => expect(leftWork).toHaveValue("JND"));
+    expect(within(leftBook).getByRole("option", { name: "Jean (Jn)" })).toBeInTheDocument();
+    fireEvent.change(rightWork, { target: { value: "CUVS" } });
+    await waitFor(() => expect(rightWork).toHaveValue("CUVS"));
+    expect(leftWork).toHaveValue("JND");
+    expect(within(leftBook).getByRole("option", { name: "Jean (Jn)" })).toBeInTheDocument();
+    expect(within(rightBook).getByRole("option", { name: "Work One John" })).toBeInTheDocument();
   });
 
   it("keeps KJV Scripture visible with no CUVS Fingerprint projection", async () => {

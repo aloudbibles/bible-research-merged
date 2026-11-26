@@ -20,6 +20,7 @@ import {
 } from "./core/comparison-history/index.js";
 import type { BibleWork } from "./core/scripture/BibleWork.js";
 import type { Book } from "./core/scripture/Book.js";
+import type { JndDevelopmentSourceQualityReader } from "./core/repository/JndDevelopmentSourceQuality.js";
 import type { Chapter } from "./core/scripture/Chapter.js";
 import type { Verse } from "./core/scripture/Verse.js";
 import { CANONICAL_BOOKS } from "./core/scripture/standardBookStructure.js";
@@ -213,6 +214,12 @@ function selectedBook(pane: PaneState): Book | undefined {
   return pane.books.find(
     (book) => book.bookNumber === pane.location.bookNumber,
   );
+}
+
+function bookSelectorLabel(book: Book): string {
+  return book.workCode === "JND" && book.abbreviation.length > 0
+    ? `${book.title} (${book.abbreviation})`
+    : book.title;
 }
 
 function selectedReference(pane: PaneState): string {
@@ -469,6 +476,7 @@ function Passage({
   fingerprintCapability,
   fingerprintRequestIdentity,
   replaying,
+  jndSourceQualityReader,
   crossPaneSession,
   onCrossPaneStepClick,
   onCrossPaneCandidateSelect,
@@ -504,6 +512,7 @@ function Passage({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly fingerprintRequestIdentity: string;
   readonly replaying: boolean;
+  readonly jndSourceQualityReader?: JndDevelopmentSourceQualityReader;
   readonly themeStepAnchors: readonly ReviewedThemeAnchor[];
   readonly selectedThemeStepId: string | null;
   readonly crossPaneSession: CrossPaneResearchSession | null;
@@ -521,7 +530,13 @@ function Passage({
   const [copyStatus, setCopyStatus] = useState<CopyStatus>({ kind: "idle" });
   const [sourceQuality, setSourceQuality] = useState<
     | { readonly status: "loading" }
-    | { readonly status: "ready"; readonly issueCount: number }
+    | {
+        readonly status: "ready";
+        readonly qualityStatus: "QUARANTINED_FOR_REVIEW";
+        readonly issueCount: number;
+        readonly productEligible: false;
+        readonly developmentDisplayEligible: true;
+      }
     | { readonly status: "unknown" }
   >(pane.workCode === "JND" ? { status: "loading" } : { status: "unknown" });
   const [copySelection, setCopySelection] = useState<VerseCopySelection>({
@@ -552,29 +567,29 @@ function Passage({
     setCopySelection({ verseNumbers: [], anchorVerseNumber: null });
   }, [repository]);
   useEffect(() => {
-    if (pane.workCode !== "JND" || !import.meta.env.DEV) {
+    if (pane.workCode !== "JND" || !jndSourceQualityReader) {
       setSourceQuality({ status: "unknown" });
       return;
     }
     let active = true;
     setSourceQuality({ status: "loading" });
-    void fetch("/__brm_dev_bible/source-quality.json", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Source quality unavailable.");
-        const value = await response.json() as {
-          readonly workCode?: unknown;
-          readonly issues?: readonly unknown[];
-        };
-        if (value.workCode !== pane.workCode || !Array.isArray(value.issues)) {
-          throw new Error("Source quality identity mismatch.");
+    void jndSourceQualityReader.read()
+      .then((report) => {
+        if (active) {
+          setSourceQuality({
+            status: "ready",
+            qualityStatus: report.status,
+            issueCount: report.issueCount,
+            productEligible: report.productEligible,
+            developmentDisplayEligible: report.developmentDisplayEligible,
+          });
         }
-        if (active) setSourceQuality({ status: "ready", issueCount: value.issues.length });
       })
       .catch(() => {
         if (active) setSourceQuality({ status: "unknown" });
       });
     return () => { active = false; };
-  }, [pane.workCode]);
+  }, [pane.workCode, jndSourceQualityReader]);
   useEffect(() => {
     researchRequestGeneration.current += 1;
     setOpenResearchStepKey(null);
@@ -712,7 +727,7 @@ function Passage({
   const sourceQualityWarning =
     pane.workCode === "JND"
       ? sourceQuality.status === "ready"
-        ? `JND：开发审核数据，存在 ${sourceQuality.issueCount} 个空经文记录。`
+        ? `JND：${sourceQuality.qualityStatus}（productEligible=${sourceQuality.productEligible}；developmentDisplayEligible=${sourceQuality.developmentDisplayEligible}）；存在 ${sourceQuality.issueCount} 个空经文记录。`
         : "JND：开发审核数据，来源质量状态未知。"
       : null;
 
@@ -948,7 +963,7 @@ function Passage({
           >
             {pane.books.map((item) => (
               <option key={item.bookNumber} value={item.bookNumber}>
-                {item.title}
+                {bookSelectorLabel(item)}
               </option>
             ))}
           </select>
@@ -1270,6 +1285,7 @@ export default function App({
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
+  jndSourceQualityReader,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
@@ -1282,6 +1298,7 @@ export default function App({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
+  readonly jndSourceQualityReader?: JndDevelopmentSourceQualityReader;
 }) {
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
@@ -3474,6 +3491,7 @@ export default function App({
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.left, resolutionVersions.current.left, replaying])}
           replaying={replaying}
+          jndSourceQualityReader={jndSourceQualityReader}
           isBase={baseSide === "left"}
           presentationControls={{
             structureEnabled, analysisEnabled,
@@ -3520,6 +3538,7 @@ export default function App({
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.right, resolutionVersions.current.right, replaying])}
           replaying={replaying}
+          jndSourceQualityReader={jndSourceQualityReader}
           isBase={baseSide === "right"}
           presentationControls={{
             structureEnabled, analysisEnabled,

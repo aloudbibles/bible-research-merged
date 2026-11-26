@@ -29,10 +29,14 @@ import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/creat
 import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalStorageCustomCandidateRouteStore.js";
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
+import { BrowserJndDevelopmentSourceQualityReader } from "./platform/browser/BrowserJndDevelopmentSourceQualityReader.js";
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
 const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
+const jndSourceQualityReader = import.meta.env.DEV
+  ? new BrowserJndDevelopmentSourceQualityReader()
+  : undefined;
 let customCandidateRouteStore: CustomCandidateRouteStore | undefined;
 try {
   customCandidateRouteStore =
@@ -226,6 +230,7 @@ function BrowserApplication() {
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
         themeChainReader={reviewedThemeChainRuntime.reader}
+        jndSourceQualityReader={jndSourceQualityReader}
       />
       </>
     );
