@@ -12,6 +12,22 @@ automatic failure fallback. The read-only asset and English KJV observations
 do not alter Scripture, History or Research. Source identities and acceptance
 are recorded in `docs/architecture/BRM-KJV-NATIVE-FINGERPRINT-ASSET-V1.md`.
 
+## Development-only KJV-to-JND Fingerprint projection
+
+The reviewed development-only guide at
+`assets/fingerprint-projection/kjv-to-jnd/KJV-TO-JND-FINGERPRINT-PROJECTION-GUIDE-V1.json`
+projects native KJV Fingerprint observations onto quarantined JND Scripture for
+display only. Only reviewed identity or explicit mapping decisions are eligible;
+cross-Chapter, empty-target, semantic-alignment-required, unresolved and unknown
+Step decisions are suppressed per Step without hiding JND Scripture. The runtime
+requires KJV-native source and JND target identities, preserves the KJV source
+attribution, and does not create or ship native JND Fingerprint data. The guide
+is not included in production builds.
+John 1 is a reviewed identity Chapter: its five KJV Steps project to JND verses
+1–51, while the unmatched JND verse 52 remains visible and uncolored. In
+Proverbs 31, the empty-target Step and other ineligible Steps remain uncolored;
+the source-empty JND verse 10 remains visible.
+
 ## CUVS-to-KJV Fingerprint structure projection UI-01
 
 KJV Scripture uses the reviewed CUVS Fingerprint guide for display-only

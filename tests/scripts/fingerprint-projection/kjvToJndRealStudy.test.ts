@@ -65,6 +65,27 @@ describe("supplied KJV-to-JND projection study", () => {
         readonly jndConcatenatedText: string;
         readonly stepAlignments: readonly unknown[];
       }[];
+      readonly structuralChapterReviews: readonly {
+        readonly bookCode: string;
+        readonly chapterNumber: number;
+        readonly literalEnglishTranslations: readonly {
+          readonly originalFrenchText: string;
+          readonly literalEnglishReview: string;
+          readonly status: string;
+        }[];
+        readonly completeOriginalVerseRecords: readonly unknown[];
+        readonly affectedFingerprintSteps: readonly {
+          readonly stepLabel: string;
+          readonly readiness: string;
+        }[];
+      }[];
+      readonly emptyVerseStepAudit: readonly {
+        readonly bookCode: string;
+        readonly chapterNumber: number;
+        readonly verseNumber: number;
+        readonly qualityIssueKind: string;
+        readonly classification: string;
+      }[];
       readonly reviewPackets: readonly {
         readonly literalEnglishGloss: readonly unknown[];
         readonly originalKjvText: readonly unknown[];
@@ -107,6 +128,9 @@ describe("supplied KJV-to-JND projection study", () => {
       readonly unresolvedSteps: readonly {
         readonly classification: string;
       }[];
+      readonly semanticAlignmentRequired: readonly {
+        readonly classification: string;
+      }[];
     };
 
     const findStep = (bookCode: string, chapterNumber: number, stepOrder: number) =>
@@ -143,6 +167,27 @@ describe("supplied KJV-to-JND projection study", () => {
     expect(report.reviewPackets).toHaveLength(10);
     expect(report.reviewPackets.every((packet) =>
       packet.originalKjvText.length > 0 && packet.originalJndFrenchText.length > 0)).toBe(true);
+    expect(report.structuralChapterReviews).toHaveLength(10);
+    expect(new Set(report.structuralChapterReviews.map((review) =>
+      `${review.bookCode}.${review.chapterNumber}`))).toEqual(new Set([
+      "Lev.6", "Num.12", "1Sam.23", "Job.38", "Job.41",
+      "Ps.13", "Ezek.20", "Hos.11", "Jonah.1", "2Cor.13",
+    ]));
+    expect(report.structuralChapterReviews.every((review) =>
+      review.completeOriginalVerseRecords.length > 0 &&
+      review.literalEnglishTranslations.every((translation) =>
+        translation.originalFrenchText.length > 0 &&
+        translation.literalEnglishReview.length > 0 &&
+        translation.status === "NON_AUTHORITATIVE_REVIEW_AID"))).toBe(true);
+    expect(report.emptyVerseStepAudit).toHaveLength(9);
+    expect(report.emptyVerseStepAudit.every((record) =>
+      record.qualityIssueKind === "EMPTY_VERSE")).toBe(true);
+    expect(new Set(report.emptyVerseStepAudit.map((record) =>
+      `${record.bookCode}.${record.chapterNumber}:${record.verseNumber}`))).toEqual(new Set([
+      "Prov.31:10", "Isa.14:9", "Matt.23:14",
+      "Acts.8:37", "Acts.8:38", "Acts.15:34", "Acts.15:35",
+      "Rom.8:34", "Rom.8:35",
+    ]));
     expect(report.reviewPackets.reduce((sum, packet) =>
       sum + packet.literalEnglishGloss.length, 0)).toBe(21);
     expect(report.inputIdentities).toEqual(report.unchangedInputIdentitiesAfterRead);
@@ -183,6 +228,14 @@ describe("supplied KJV-to-JND projection study", () => {
       target: { startVerse: 5, endVerse: 5 },
       mappingType: "ONE_TO_ONE",
     });
+    expect(report.structuralChapterReviews.find((review) =>
+      review.bookCode === "Lev" && review.chapterNumber === 6)
+      ?.affectedFingerprintSteps.find((step) => step.stepLabel === "S01")?.readiness)
+      .toBe("CROSS_CHAPTER_NOT_PROJECTABLE");
+    expect(report.structuralChapterReviews.find((review) =>
+      review.bookCode === "Job" && review.chapterNumber === 41)
+      ?.affectedFingerprintSteps.find((step) => step.stepLabel === "S01")?.readiness)
+      .toBe("CROSS_CHAPTER_NOT_PROJECTABLE");
     expect(report.emptyTargetConflicts.every((candidate) =>
       candidate.classification === "EMPTY_TARGET_REJECTED" &&
       candidate.targetSegments.length === 0)).toBe(true);
@@ -229,6 +282,9 @@ describe("supplied KJV-to-JND projection study", () => {
       mapping.classification === "CROSS_CHAPTER_REJECTED" &&
       mapping.targetSegments.length === 0)).toBe(true);
     expect(candidate.unresolvedSteps.some((mapping) =>
+      mapping.classification === "UNRESOLVED")).toBe(true);
+    expect(candidate.semanticAlignmentRequired.every((mapping) =>
       mapping.classification === "SEMANTIC_ALIGNMENT_REQUIRED")).toBe(true);
+    expect(candidate.semanticAlignmentRequired).toHaveLength(56);
   }, 180_000);
 });

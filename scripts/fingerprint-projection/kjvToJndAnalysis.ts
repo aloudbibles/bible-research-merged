@@ -75,9 +75,14 @@ export interface ChapterInput {
 export interface FingerprintStepRange {
   readonly bookCode: string;
   readonly chapter: number;
+  readonly artifactId: string;
+  readonly revisionId: string;
+  readonly revisionNumber: number;
+  readonly stepId: string;
   readonly stepOrder: number;
   readonly stepLabel: string;
   readonly sourceRange: string;
+  readonly sourceSummary: string | null;
   readonly startVerse: number;
   readonly endVerse: number;
 }
@@ -820,8 +825,9 @@ export function candidateGuide(analysis: ProjectionAnalysis) {
     })),
     rejectedCrossChapterSteps: analysis.stepCandidates.filter((candidate) =>
       candidate.classification === "CROSS_CHAPTER_REJECTED"),
+    semanticAlignmentRequired: analysis.stepCandidates.filter((candidate) =>
+      candidate.classification === "SEMANTIC_ALIGNMENT_REQUIRED"),
     unresolvedSteps: analysis.unresolvedSteps.filter((candidate) =>
-      candidate.classification === "SEMANTIC_ALIGNMENT_REQUIRED" ||
       candidate.classification === "UNRESOLVED" ||
       candidate.classification === "AMBIGUOUS_REVIEW_REQUIRED" ||
       candidate.classification === "UNMATCHED"),

@@ -9,6 +9,9 @@ import {
   type ChapterInput,
   type FingerprintStepRange,
 } from "../../../scripts/fingerprint-projection/kjvToJndAnalysis.js";
+import {
+  classifyEmptyVerseStepIntersection,
+} from "../../../scripts/fingerprint-projection/kjvToJndExceptionalReview.js";
 
 function canonicalChapters(): ChapterInput[] {
   return CANONICAL_BOOKS.flatMap((book) =>
@@ -59,8 +62,12 @@ function step(
   endVerse: number,
 ): FingerprintStepRange {
   return {
-    bookCode, chapter, stepOrder, stepLabel: `S${stepOrder}`,
+    bookCode, chapter, artifactId: `artifact-${bookCode}-${chapter}`,
+    revisionId: `revision-${bookCode}-${chapter}`, revisionNumber: 1,
+    stepId: `step-${bookCode}-${chapter}-${stepOrder}`,
+    stepOrder, stepLabel: `S${stepOrder}`,
     sourceRange: `${bookCode} ${chapter}:${startVerse}-${endVerse}`,
+    sourceSummary: `Synthetic Step ${stepOrder}`,
     startVerse, endVerse,
   };
 }
@@ -209,5 +216,22 @@ describe("KJV-to-JND projection feasibility analysis", () => {
     ));
     expect(result.chapters.reduce((sum, chapter) => sum + chapter.emptyJndCoordinates.length, 0)).toBe(9);
     expect(result.chapters.filter((chapter) => chapter.classification === "JND_EMPTY_TEXT_ONLY")).toHaveLength(6);
+  });
+
+  it.each([
+    ["outside", 9, [{ startVerse: 1, endVerse: 4 }], "OUTSIDE_ALL_STEPS"],
+    ["start", 2, [{ startVerse: 2, endVerse: 4 }], "AT_STEP_START"],
+    ["inside", 3, [{ startVerse: 2, endVerse: 4 }], "INSIDE_STEP"],
+    ["end", 4, [{ startVerse: 2, endVerse: 4 }], "AT_STEP_END"],
+    ["single-Verse Step", 3, [{ startVerse: 3, endVerse: 3 }], "SINGLE_VERSE_STEP"],
+    ["multiple-Step conflict", 3, [
+      { startVerse: 1, endVerse: 3 },
+      { startVerse: 3, endVerse: 5 },
+    ], "MULTIPLE_STEP_CONFLICT"],
+  ])("classifies an empty Verse at a Step %s", (_name, verseNumber, steps, expected) => {
+    expect(classifyEmptyVerseStepIntersection(
+      verseNumber as number,
+      steps as readonly { readonly startVerse: number; readonly endVerse: number }[],
+    )).toBe(expected);
   });
 });

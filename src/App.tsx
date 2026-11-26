@@ -20,7 +20,6 @@ import {
 } from "./core/comparison-history/index.js";
 import type { BibleWork } from "./core/scripture/BibleWork.js";
 import type { Book } from "./core/scripture/Book.js";
-import type { JndDevelopmentSourceQualityReader } from "./core/repository/JndDevelopmentSourceQuality.js";
 import type { Chapter } from "./core/scripture/Chapter.js";
 import type { Verse } from "./core/scripture/Verse.js";
 import { CANONICAL_BOOKS } from "./core/scripture/standardBookStructure.js";
@@ -476,7 +475,6 @@ function Passage({
   fingerprintCapability,
   fingerprintRequestIdentity,
   replaying,
-  jndSourceQualityReader,
   crossPaneSession,
   onCrossPaneStepClick,
   onCrossPaneCandidateSelect,
@@ -512,7 +510,6 @@ function Passage({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly fingerprintRequestIdentity: string;
   readonly replaying: boolean;
-  readonly jndSourceQualityReader?: JndDevelopmentSourceQualityReader;
   readonly themeStepAnchors: readonly ReviewedThemeAnchor[];
   readonly selectedThemeStepId: string | null;
   readonly crossPaneSession: CrossPaneResearchSession | null;
@@ -528,17 +525,6 @@ function Passage({
 }) {
   const book = selectedBook(pane);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>({ kind: "idle" });
-  const [sourceQuality, setSourceQuality] = useState<
-    | { readonly status: "loading" }
-    | {
-        readonly status: "ready";
-        readonly qualityStatus: "QUARANTINED_FOR_REVIEW";
-        readonly issueCount: number;
-        readonly productEligible: false;
-        readonly developmentDisplayEligible: true;
-      }
-    | { readonly status: "unknown" }
-  >(pane.workCode === "JND" ? { status: "loading" } : { status: "unknown" });
   const [copySelection, setCopySelection] = useState<VerseCopySelection>({
     verseNumbers: [],
     anchorVerseNumber: null,
@@ -566,30 +552,6 @@ function Passage({
     setCopyStatus({ kind: "idle" });
     setCopySelection({ verseNumbers: [], anchorVerseNumber: null });
   }, [repository]);
-  useEffect(() => {
-    if (pane.workCode !== "JND" || !jndSourceQualityReader) {
-      setSourceQuality({ status: "unknown" });
-      return;
-    }
-    let active = true;
-    setSourceQuality({ status: "loading" });
-    void jndSourceQualityReader.read()
-      .then((report) => {
-        if (active) {
-          setSourceQuality({
-            status: "ready",
-            qualityStatus: report.status,
-            issueCount: report.issueCount,
-            productEligible: report.productEligible,
-            developmentDisplayEligible: report.developmentDisplayEligible,
-          });
-        }
-      })
-      .catch(() => {
-        if (active) setSourceQuality({ status: "unknown" });
-      });
-    return () => { active = false; };
-  }, [pane.workCode, jndSourceQualityReader]);
   useEffect(() => {
     researchRequestGeneration.current += 1;
     setOpenResearchStepKey(null);
@@ -724,13 +686,6 @@ function Passage({
     pane.readError !== null ||
     pane.verses.length === 0 ||
     copyBookAbbreviation.length === 0;
-  const sourceQualityWarning =
-    pane.workCode === "JND"
-      ? sourceQuality.status === "ready"
-        ? `JND：${sourceQuality.qualityStatus}（productEligible=${sourceQuality.productEligible}；developmentDisplayEligible=${sourceQuality.developmentDisplayEligible}）；存在 ${sourceQuality.issueCount} 个空经文记录。`
-        : "JND：开发审核数据，来源质量状态未知。"
-      : null;
-
   const clearCopySelection = () => {
     setCopySelection({ verseNumbers: [], anchorVerseNumber: null });
     const activeVerseNumber = pane.selectedVerseNumber;
@@ -926,11 +881,6 @@ function Passage({
           )}
         </div>
       </div>
-      {sourceQualityWarning && (
-        <p className="source-quality-warning" role="status">
-          {sourceQualityWarning}
-        </p>
-      )}
       {copyStatus.kind !== "idle" && (
         <p
           className={copyStatus.kind === "error" ? "copy-status copy-status-error" : "copy-status"}
@@ -995,7 +945,9 @@ function Passage({
         side={side}
         workCode={pane.workCode}
         capability={fingerprintCapability}
-        targetVerseNumbers={pane.workCode === "KJV" ? pane.verses.map((verse) => verse.verseNumber) : undefined}
+        targetVerseNumbers={pane.workCode === "KJV" || pane.workCode === "JND"
+          ? pane.verses.map((verse) => verse.verseNumber)
+          : undefined}
         presentationControls={presentationControls}
         requestIdentity={fingerprintRequestIdentity}
         query={
@@ -1090,8 +1042,8 @@ function Passage({
                     data-structure-step={stepDecoration?.step.key}
                     data-structure-start={stepDecoration?.isStart || undefined}
                     data-structure-end={stepDecoration?.isEnd || undefined}
-                    data-structure-range-start={stepDecoration?.step.startVerse}
-                    data-structure-range-end={stepDecoration?.step.endVerse}>
+                    data-structure-range-start={stepDecoration?.rangeStart}
+                    data-structure-range-end={stepDecoration?.rangeEnd}>
                   {stepDecoration?.isStart && (
                     <button
                       ref={(element) => {
@@ -1100,8 +1052,8 @@ function Passage({
                           researchAnchorElements.current[stepDecoration.step.key] = element;
                         }
                       }}
-                      data-structure-range-start={stepDecoration.step.startVerse}
-                      data-structure-range-end={stepDecoration.step.endVerse}
+                      data-structure-range-start={stepDecoration.rangeStart}
+                      data-structure-range-end={stepDecoration.rangeEnd}
                       type="button"
                       className={[
                         "structure-marker",
@@ -1136,8 +1088,8 @@ function Passage({
                             chapter: pane.location.chapterNumber,
                             structureStepIdentity: stepDecoration.step.key,
                             structureRange: {
-                              startVerse: stepDecoration.step.startVerse,
-                              endVerse: stepDecoration.step.endVerse,
+                              startVerse: stepDecoration.rangeStart,
+                              endVerse: stepDecoration.rangeEnd,
                             },
                             paneMembers,
                           }, researchCache.current);
@@ -1285,7 +1237,6 @@ export default function App({
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
-  jndSourceQualityReader,
 }: {
   readonly repository: BibleRepository;
   readonly historyPersistence: HistoryPersistencePort;
@@ -1298,7 +1249,6 @@ export default function App({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
-  readonly jndSourceQualityReader?: JndDevelopmentSourceQualityReader;
 }) {
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
@@ -3491,7 +3441,6 @@ export default function App({
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.left, resolutionVersions.current.left, replaying])}
           replaying={replaying}
-          jndSourceQualityReader={jndSourceQualityReader}
           isBase={baseSide === "left"}
           presentationControls={{
             structureEnabled, analysisEnabled,
@@ -3538,7 +3487,6 @@ export default function App({
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.right, resolutionVersions.current.right, replaying])}
           replaying={replaying}
-          jndSourceQualityReader={jndSourceQualityReader}
           isBase={baseSide === "right"}
           presentationControls={{
             structureEnabled, analysisEnabled,

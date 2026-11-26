@@ -29,7 +29,6 @@ import type { BibleRepository } from "../../src/core/repository/BibleRepository.
 import type { VerseRequest } from "../../src/core/repository/VerseRequest.js";
 import type { VerseResolution } from "../../src/core/repository/VerseResolution.js";
 import type { BibleWork } from "../../src/core/scripture/BibleWork.js";
-import type { JndDevelopmentSourceQualityReader } from "../../src/core/repository/JndDevelopmentSourceQuality.js";
 import type { Book } from "../../src/core/scripture/Book.js";
 import type { Chapter } from "../../src/core/scripture/Chapter.js";
 import {
@@ -353,7 +352,6 @@ function renderApp(
   bibleLibraryManagement?: BibleLibraryManagementCapability,
   customCandidateRouteStore?: CustomCandidateRouteStore,
   scriptureClipboard?: ScriptureClipboard,
-  jndSourceQualityReader?: JndDevelopmentSourceQualityReader,
 ) {
   return render(
     <App
@@ -364,7 +362,6 @@ function renderApp(
       bibleLibraryManagement={bibleLibraryManagement}
       customCandidateRouteStore={customCandidateRouteStore}
       scriptureClipboard={scriptureClipboard}
-      jndSourceQualityReader={jndSourceQualityReader}
     />,
   );
 }
@@ -1041,14 +1038,6 @@ describe("Repository-backed dual-pane UI", () => {
       JND_WORK,
       { ...WORKS[1], code: "KJV", name: "King James Version", locale: "en-UK" },
     ];
-    const jndSourceQualityReader: JndDevelopmentSourceQualityReader = {
-      read: async () => ({
-        status: "QUARANTINED_FOR_REVIEW",
-        productEligible: false,
-        developmentDisplayEligible: true,
-        issueCount: 9,
-      }),
-    };
     renderApp(
       new SyntheticBibleRepository({ works }),
       NO_HISTORY,
@@ -1057,7 +1046,6 @@ describe("Repository-backed dual-pane UI", () => {
       undefined,
       undefined,
       undefined,
-      jndSourceQualityReader,
     );
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
     await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue("KJV"));
@@ -1080,8 +1068,9 @@ describe("Repository-backed dual-pane UI", () => {
     ] as const) {
       expect(within(leftBook).getByRole("option", { name: label })).toHaveValue(String(number));
     }
-    expect(await screen.findByText(/QUARANTINED_FOR_REVIEW.*productEligible=false.*developmentDisplayEligible=true.*9/))
-      .toBeInTheDocument();
+    expect(screen.queryByText(/QUARANTINED_FOR_REVIEW/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/productEligible=false/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/developmentDisplayEligible=true/)).not.toBeInTheDocument();
     expect(rightWork).toHaveValue("KJV");
     expect(within(rightBook).getByRole("option", { name: "Work Two John" })).toBeInTheDocument();
 

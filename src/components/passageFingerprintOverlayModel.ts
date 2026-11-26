@@ -7,6 +7,8 @@ export interface PassageStepDecoration {
   readonly token: number;
   readonly isStart: boolean;
   readonly isEnd: boolean;
+  readonly rangeStart: number;
+  readonly rangeEnd: number;
   readonly isFocused: boolean;
   readonly isActive: boolean;
   readonly isDimmed: boolean;
@@ -39,6 +41,8 @@ export function decoratePassageFingerprintVerse(
     step, token: (step.stepOrder - 1) % 4,
     isStart: verse.verseNumber === segment?.startVerse,
     isEnd: verse.verseNumber === segment?.endVerse,
+    rangeStart: segment?.startVerse ?? step.startVerse,
+    rangeEnd: segment?.endVerse ?? step.endVerse,
     isFocused: step.key === focusedKey,
     isActive: step.key === activeKey,
     isDimmed: activeKey !== null && step.key !== activeKey,

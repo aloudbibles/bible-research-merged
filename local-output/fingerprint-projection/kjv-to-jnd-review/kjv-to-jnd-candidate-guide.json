@@ -9434,6 +9434,348 @@
     {
       "bookCode": "2Cor",
       "chapterNumber": 13,
+      "stepOrder": 1,
+      "stepLabel": "S01",
+      "sourceRange": "2 Corinthians 13:1-4",
+      "source": {
+        "startVerse": 1,
+        "endVerse": 4
+      },
+      "classification": "EXPLICIT_ONE_TO_ONE",
+      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
+      "reviewStatus": "REVIEW_ONLY",
+      "targetSegments": [
+        {
+          "source": {
+            "startVerse": 1,
+            "endVerse": 4
+          },
+          "target": [
+            {
+              "startVerse": 1,
+              "endVerse": 4
+            }
+          ],
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "evidence": [
+        "Native KJV Step range: 2 Corinthians 13:1-4.",
+        "JND same-Chapter coordinates present: 1, 2, 3, 4.",
+        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence.",
+        "Textual review unit: SPECIAL_REVIEW.",
+        "Reviewed correspondence: 2Cor.13:1-4 → 2Cor.13:1-4.",
+        "The French preserves the third-coming warning, Deuteronomic witness rule, prior warning, and present warning in KJV order.",
+        "Mapping is textually supported and remains an inactive review-only candidate."
+      ],
+      "ambiguity": "Proposed mapping requires human review; it is not an approval or active projection.",
+      "discoveredCorrespondence": [
+        {
+          "source": {
+            "startVerse": 1,
+            "endVerse": 4
+          },
+          "targetChapter": 13,
+          "target": {
+            "startVerse": 1,
+            "endVerse": 4
+          },
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "textualEvidence": {
+        "alignmentUnit": "SPECIAL_REVIEW",
+        "rationale": "The French preserves the third-coming warning, Deuteronomic witness rule, prior warning, and present warning in KJV order.",
+        "supportingNote": "Paul declares a third coming, requires witnesses for every matter, and warns persistent offenders.",
+        "literalEnglishGloss": [
+          {
+            "sourceReference": "2Cor.13:1",
+            "targetReference": "2Cor.13:1",
+            "text": "This is the third time I am coming to you. In the mouth of two or three witnesses shall every word be established.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:2",
+            "targetReference": "2Cor.13:2",
+            "text": "I told you before, and foretell you, as if I were present, the second time; and being absent now I write to them which heretofore have sinned, and to all other, that, if I come again, I will not spare:",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:3",
+            "targetReference": "2Cor.13:3",
+            "text": "Since ye seek a proof of Christ speaking in me, which to you-ward is not weak, but is mighty in you.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:4",
+            "targetReference": "2Cor.13:4",
+            "text": "For though he was crucified through weakness, yet he liveth by the power of God. For we also are weak in him, but we shall live with him by the power of God toward you.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          }
+        ],
+        "sourceVerses": [
+          {
+            "verseNumber": 1,
+            "text": "This is the third time I am coming to you. In the mouth of two or three witnesses shall every word be established."
+          },
+          {
+            "verseNumber": 2,
+            "text": "I told you before, and foretell you, as if I were present, the second time; and being absent now I write to them which heretofore have sinned, and to all other, that, if I come again, I will not spare:"
+          },
+          {
+            "verseNumber": 3,
+            "text": "Since ye seek a proof of Christ speaking in me, which to you-ward is not weak, but is mighty in you."
+          },
+          {
+            "verseNumber": 4,
+            "text": "For though he was crucified through weakness, yet he liveth by the power of God. For we also are weak in him, but we shall live with him by the power of God toward you."
+          }
+        ],
+        "targetVerses": [
+          {
+            "chapterNumber": 13,
+            "verseNumber": 1,
+            "text": "C’est ici la troisième fois que je viens à vous : par la bouche de deux ou de trois témoins toute affaire* sera établie."
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 2,
+            "text": "J’ai déjà dit, et je dis à l’avance, comme si j’étais présent pour la seconde fois, et maintenant étant absent, à ceux qui ont péché auparavant et à tous les autres, que si je viens encore une fois, je n’épargnerai pas."
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 3,
+            "text": "Puisque vous cherchez une preuve que Christ parle en moi (lequel n’est pas faible envers vous, mais puissant au milieu de vous ;"
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 4,
+            "text": "car même s’il a été crucifié en infirmité, néanmoins il vit par la puissance de Dieu ; car aussi nous, nous sommes faibles en lui, mais nous vivrons avec lui, par la puissance de Dieu envers vous),"
+          }
+        ]
+      }
+    },
+    {
+      "bookCode": "2Cor",
+      "chapterNumber": 13,
+      "stepOrder": 2,
+      "stepLabel": "S02",
+      "sourceRange": "2 Corinthians 13:5-6",
+      "source": {
+        "startVerse": 5,
+        "endVerse": 6
+      },
+      "classification": "EXPLICIT_ONE_TO_ONE",
+      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
+      "reviewStatus": "REVIEW_ONLY",
+      "targetSegments": [
+        {
+          "source": {
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          "target": [
+            {
+              "startVerse": 5,
+              "endVerse": 6
+            }
+          ],
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "evidence": [
+        "Native KJV Step range: 2 Corinthians 13:5-6.",
+        "JND same-Chapter coordinates present: 5, 6.",
+        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence.",
+        "Textual review unit: SPECIAL_REVIEW.",
+        "Reviewed correspondence: 2Cor.13:5-6 → 2Cor.13:5-6.",
+        "The French preserves examination, proof, Christ's presence, Paul's possible reprobation, and the truth/good sequence.",
+        "Mapping is textually supported and remains an inactive review-only candidate."
+      ],
+      "ambiguity": "Proposed mapping requires human review; it is not an approval or active projection.",
+      "discoveredCorrespondence": [
+        {
+          "source": {
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          "targetChapter": 13,
+          "target": {
+            "startVerse": 5,
+            "endVerse": 6
+          },
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "textualEvidence": {
+        "alignmentUnit": "SPECIAL_REVIEW",
+        "rationale": "The French preserves examination, proof, Christ's presence, Paul's possible reprobation, and the truth/good sequence.",
+        "supportingNote": "Believers are told to examine and prove themselves; Paul's weakness is discussed before the prayer for their good.",
+        "literalEnglishGloss": [
+          {
+            "sourceReference": "2Cor.13:5",
+            "targetReference": "2Cor.13:5",
+            "text": "Examine yourselves, whether ye be in the faith; prove your own selves. Know ye not your own selves, how that Jesus Christ is in you, except ye be reprobates?",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:6",
+            "targetReference": "2Cor.13:6",
+            "text": "But I trust that ye shall know that we are not reprobates.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          }
+        ],
+        "sourceVerses": [
+          {
+            "verseNumber": 5,
+            "text": "Examine yourselves, whether ye be in the faith; prove your own selves. Know ye not your own selves, how that Jesus Christ is in you, except ye be reprobates?"
+          },
+          {
+            "verseNumber": 6,
+            "text": "But I trust that ye shall know that we are not reprobates."
+          }
+        ],
+        "targetVerses": [
+          {
+            "chapterNumber": 13,
+            "verseNumber": 5,
+            "text": "examinez-vous vous-mêmes, [et voyez] si vous êtes dans la foi ; éprouvez-vous vous-mêmes. Ne reconnaissez-vous pas à l’égard de vous-mêmes que Jésus Christ est en vous ? à moins que vous ne soyez des réprouvés ;"
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 6,
+            "text": "mais j’espère que vous connaîtrez que nous, nous ne sommes pas des réprouvés."
+          }
+        ]
+      }
+    },
+    {
+      "bookCode": "2Cor",
+      "chapterNumber": 13,
+      "stepOrder": 3,
+      "stepLabel": "S03",
+      "sourceRange": "2 Corinthians 13:7-10",
+      "source": {
+        "startVerse": 7,
+        "endVerse": 10
+      },
+      "classification": "EXPLICIT_ONE_TO_ONE",
+      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
+      "reviewStatus": "REVIEW_ONLY",
+      "targetSegments": [
+        {
+          "source": {
+            "startVerse": 7,
+            "endVerse": 10
+          },
+          "target": [
+            {
+              "startVerse": 7,
+              "endVerse": 10
+            }
+          ],
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "evidence": [
+        "Native KJV Step range: 2 Corinthians 13:7-10.",
+        "JND same-Chapter coordinates present: 7, 8, 9, 10.",
+        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence.",
+        "Textual review unit: SPECIAL_REVIEW.",
+        "Reviewed correspondence: 2Cor.13:7-10 → 2Cor.13:7-10.",
+        "The French preserves the absence, threatened severity, edifying authority, prayer for perfection, weakness, and strength contrasts.",
+        "Mapping is textually supported and remains an inactive review-only candidate."
+      ],
+      "ambiguity": "Proposed mapping requires human review; it is not an approval or active projection.",
+      "discoveredCorrespondence": [
+        {
+          "source": {
+            "startVerse": 7,
+            "endVerse": 10
+          },
+          "targetChapter": 13,
+          "target": {
+            "startVerse": 7,
+            "endVerse": 10
+          },
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "textualEvidence": {
+        "alignmentUnit": "SPECIAL_REVIEW",
+        "rationale": "The French preserves the absence, threatened severity, edifying authority, prayer for perfection, weakness, and strength contrasts.",
+        "supportingNote": "Paul writes while absent, trusts his apostolic authority, and rejoices in the believers' perfection and strength.",
+        "literalEnglishGloss": [
+          {
+            "sourceReference": "2Cor.13:7",
+            "targetReference": "2Cor.13:7",
+            "text": "Now I pray to God that ye do no evil; not that we should appear approved, but that ye should do that which is honest, though we be as reprobates.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:8",
+            "targetReference": "2Cor.13:8",
+            "text": "For we can do nothing against the truth, but for the truth.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:9",
+            "targetReference": "2Cor.13:9",
+            "text": "For we are glad, when we are weak, and ye are strong: and this also we wish, even your perfection.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "2Cor.13:10",
+            "targetReference": "2Cor.13:10",
+            "text": "Therefore I write these things being absent, lest being present I should use sharpness, according to the power which the Lord hath given me to edification, and not to destruction.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          }
+        ],
+        "sourceVerses": [
+          {
+            "verseNumber": 7,
+            "text": "Now I pray to God that ye do no evil; not that we should appear approved, but that ye should do that which is honest, though we be as reprobates."
+          },
+          {
+            "verseNumber": 8,
+            "text": "For we can do nothing against the truth, but for the truth."
+          },
+          {
+            "verseNumber": 9,
+            "text": "For we are glad, when we are weak, and ye are strong: and this also we wish, even your perfection."
+          },
+          {
+            "verseNumber": 10,
+            "text": "Therefore I write these things being absent, lest being present I should use sharpness, according to the power which the Lord hath given me to edification, and not to destruction."
+          }
+        ],
+        "targetVerses": [
+          {
+            "chapterNumber": 13,
+            "verseNumber": 7,
+            "text": "Mais nous prions Dieu que vous ne fassiez aucun mal, non afin que nous, nous paraissions approuvés, mais afin que vous, vous fassiez ce qui est bon, et que nous, nous soyons comme des réprouvés ;"
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 8,
+            "text": "car nous ne pouvons rien contre la vérité, mais pour la vérité."
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 9,
+            "text": "Car nous nous réjouissons lorsque nous, nous sommes faibles, et que vous, vous êtes puissants : et nous demandons ceci aussi, votre perfectionnement."
+          },
+          {
+            "chapterNumber": 13,
+            "verseNumber": 10,
+            "text": "C’est pourquoi j’écris ces choses étant absent, afin que, quand je serai présent, je n’use pas de sévérité, selon l’autorité* que le Seigneur m’a donnée pour l’édification et non pas pour la destruction."
+          }
+        ]
+      }
+    },
+    {
+      "bookCode": "2Cor",
+      "chapterNumber": 13,
       "stepOrder": 4,
       "stepLabel": "S04",
       "sourceRange": "2 Corinthians 13:11-14",
@@ -10911,7 +11253,7 @@
       }
     }
   ],
-  "unresolvedSteps": [
+  "semanticAlignmentRequired": [
     {
       "bookCode": "Num",
       "chapterNumber": 30,
@@ -11270,75 +11612,6 @@
       "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
     },
     {
-      "bookCode": "Ps",
-      "chapterNumber": 13,
-      "stepOrder": 3,
-      "stepLabel": "S03",
-      "sourceRange": "Psalms 13:5-6",
-      "source": {
-        "startVerse": 5,
-        "endVerse": 6
-      },
-      "classification": "UNRESOLVED",
-      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "reviewStatus": "REVIEW_ONLY",
-      "targetSegments": [],
-      "evidence": [
-        "Native KJV Step range: Psalms 13:5-6.",
-        "JND same-Chapter coordinates present: 5.",
-        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence.",
-        "Textual review unit: SPECIAL_REVIEW.",
-        "Reviewed correspondence: Ps.13:5-5 → Ps.13:5-5.",
-        "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
-        "Partial textual correspondence is insufficient to map the complete Step."
-      ],
-      "ambiguity": "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
-      "discoveredCorrespondence": [
-        {
-          "source": {
-            "startVerse": 5,
-            "endVerse": 5
-          },
-          "targetChapter": 13,
-          "target": {
-            "startVerse": 5,
-            "endVerse": 5
-          },
-          "mappingType": "ONE_TO_ONE"
-        }
-      ],
-      "textualEvidence": {
-        "alignmentUnit": "SPECIAL_REVIEW",
-        "rationale": "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
-        "supportingNote": "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
-        "literalEnglishGloss": [
-          {
-            "sourceReference": "Ps.13:5",
-            "targetReference": "Ps.13:5",
-            "text": "But I have trusted in thy mercy; my heart shall rejoice in thy salvation.",
-            "status": "NON_AUTHORITATIVE_REVIEW_AID"
-          }
-        ],
-        "sourceVerses": [
-          {
-            "verseNumber": 5,
-            "text": "But I have trusted in thy mercy; my heart shall rejoice in thy salvation."
-          },
-          {
-            "verseNumber": 6,
-            "text": "I will sing unto the LORD, because he hath dealt bountifully with me."
-          }
-        ],
-        "targetVerses": [
-          {
-            "chapterNumber": 13,
-            "verseNumber": 5,
-            "text": "Mais pour moi, je me suis confié en ta bonté, mon cœur s’est réjoui dans ton salut."
-          }
-        ]
-      }
-    },
-    {
       "bookCode": "Prov",
       "chapterNumber": 31,
       "stepOrder": 1,
@@ -11547,98 +11820,6 @@
         "The Chapter is JND_EMPTY_TEXT_ONLY; coordinate equality is insufficient to establish Step correspondence."
       ],
       "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
-    },
-    {
-      "bookCode": "Jonah",
-      "chapterNumber": 2,
-      "stepOrder": 1,
-      "stepLabel": "S01",
-      "sourceRange": "Jonah 2:1-2",
-      "source": {
-        "startVerse": 1,
-        "endVerse": 2
-      },
-      "classification": "UNRESOLVED",
-      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "reviewStatus": "REVIEW_ONLY",
-      "targetSegments": [],
-      "evidence": [
-        "Native KJV Step range: Jonah 2:1-2.",
-        "JND same-Chapter coordinates present: 1, 2.",
-        "The Chapter is POSSIBLE_SPLIT_OR_MERGE; coordinate equality is insufficient to establish Step correspondence.",
-        "Textual review unit: SPECIAL_REVIEW.",
-        "Reviewed correspondence: Jonah.2:1-1 → Jonah.2:2-2; Jonah.2:2-2 → Jonah.2:3-3.",
-        "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
-        "Partial textual correspondence is insufficient to map the complete Step."
-      ],
-      "ambiguity": "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
-      "discoveredCorrespondence": [
-        {
-          "source": {
-            "startVerse": 1,
-            "endVerse": 1
-          },
-          "targetChapter": 2,
-          "target": {
-            "startVerse": 2,
-            "endVerse": 2
-          },
-          "mappingType": "ONE_TO_ONE"
-        },
-        {
-          "source": {
-            "startVerse": 2,
-            "endVerse": 2
-          },
-          "targetChapter": 2,
-          "target": {
-            "startVerse": 3,
-            "endVerse": 3
-          },
-          "mappingType": "ONE_TO_ONE"
-        }
-      ],
-      "textualEvidence": {
-        "alignmentUnit": "SPECIAL_REVIEW",
-        "rationale": "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
-        "supportingNote": "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
-        "literalEnglishGloss": [
-          {
-            "sourceReference": "Jonah.2:1",
-            "targetReference": "Jonah.2:2",
-            "text": "Then Jonah prayed unto the LORD his God out of the fish's belly,",
-            "status": "NON_AUTHORITATIVE_REVIEW_AID"
-          },
-          {
-            "sourceReference": "Jonah.2:2",
-            "targetReference": "Jonah.2:3",
-            "text": "And said, I cried by reason of mine affliction unto the LORD, and he heard me; out of the belly of hell cried I, and thou heardest my voice.",
-            "status": "NON_AUTHORITATIVE_REVIEW_AID"
-          }
-        ],
-        "sourceVerses": [
-          {
-            "verseNumber": 1,
-            "text": "Then Jonah prayed unto the LORD his God out of the fish's belly,"
-          },
-          {
-            "verseNumber": 2,
-            "text": "And said, I cried by reason of mine affliction unto the LORD, and he heard me; out of the belly of hell cried I, and thou heardest my voice."
-          }
-        ],
-        "targetVerses": [
-          {
-            "chapterNumber": 2,
-            "verseNumber": 2,
-            "text": "Et Jonas pria l’Éternel, son Dieu, des entrailles du poisson,"
-          },
-          {
-            "chapterNumber": 2,
-            "verseNumber": 3,
-            "text": "et il dit :"
-          }
-        ]
-      }
     },
     {
       "bookCode": "Matt",
@@ -12103,69 +12284,6 @@
       "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
     },
     {
-      "bookCode": "2Cor",
-      "chapterNumber": 13,
-      "stepOrder": 1,
-      "stepLabel": "S01",
-      "sourceRange": "2 Corinthians 13:1-4",
-      "source": {
-        "startVerse": 1,
-        "endVerse": 4
-      },
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "reviewStatus": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": [],
-      "evidence": [
-        "Native KJV Step range: 2 Corinthians 13:1-4.",
-        "JND same-Chapter coordinates present: 1, 2, 3, 4.",
-        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence."
-      ],
-      "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
-    },
-    {
-      "bookCode": "2Cor",
-      "chapterNumber": 13,
-      "stepOrder": 2,
-      "stepLabel": "S02",
-      "sourceRange": "2 Corinthians 13:5-6",
-      "source": {
-        "startVerse": 5,
-        "endVerse": 6
-      },
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "reviewStatus": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": [],
-      "evidence": [
-        "Native KJV Step range: 2 Corinthians 13:5-6.",
-        "JND same-Chapter coordinates present: 5, 6.",
-        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence."
-      ],
-      "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
-    },
-    {
-      "bookCode": "2Cor",
-      "chapterNumber": 13,
-      "stepOrder": 3,
-      "stepLabel": "S03",
-      "sourceRange": "2 Corinthians 13:7-10",
-      "source": {
-        "startVerse": 7,
-        "endVerse": 10
-      },
-      "classification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "reviewStatus": "SEMANTIC_ALIGNMENT_REQUIRED",
-      "targetSegments": [],
-      "evidence": [
-        "Native KJV Step range: 2 Corinthians 13:7-10.",
-        "JND same-Chapter coordinates present: 7, 8, 9, 10.",
-        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence."
-      ],
-      "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
-    },
-    {
       "bookCode": "3John",
       "chapterNumber": 1,
       "stepOrder": 1,
@@ -12311,6 +12429,169 @@
         "The Chapter is JND_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence."
       ],
       "ambiguity": "Semantic alignment has not been reviewed; no target is proposed."
+    }
+  ],
+  "unresolvedSteps": [
+    {
+      "bookCode": "Ps",
+      "chapterNumber": 13,
+      "stepOrder": 3,
+      "stepLabel": "S03",
+      "sourceRange": "Psalms 13:5-6",
+      "source": {
+        "startVerse": 5,
+        "endVerse": 6
+      },
+      "classification": "UNRESOLVED",
+      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
+      "reviewStatus": "REVIEW_ONLY",
+      "targetSegments": [],
+      "evidence": [
+        "Native KJV Step range: Psalms 13:5-6.",
+        "JND same-Chapter coordinates present: 5.",
+        "The Chapter is KJV_HAS_EXTRA_COORDINATES; coordinate equality is insufficient to establish Step correspondence.",
+        "Textual review unit: SPECIAL_REVIEW.",
+        "Reviewed correspondence: Ps.13:5-5 → Ps.13:5-5.",
+        "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
+        "Partial textual correspondence is insufficient to map the complete Step."
+      ],
+      "ambiguity": "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
+      "discoveredCorrespondence": [
+        {
+          "source": {
+            "startVerse": 5,
+            "endVerse": 5
+          },
+          "targetChapter": 13,
+          "target": {
+            "startVerse": 5,
+            "endVerse": 5
+          },
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "textualEvidence": {
+        "alignmentUnit": "SPECIAL_REVIEW",
+        "rationale": "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
+        "supportingNote": "JND 13:5 corresponds to the trust and salvation clauses of KJV 13:5. KJV 13:6 adds singing to the LORD because he has dealt bountifully; JND 13:5 contains no such clause. The complete KJV Step therefore cannot be mapped wholly to JND 13:5.",
+        "literalEnglishGloss": [
+          {
+            "sourceReference": "Ps.13:5",
+            "targetReference": "Ps.13:5",
+            "text": "But I have trusted in thy mercy; my heart shall rejoice in thy salvation.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          }
+        ],
+        "sourceVerses": [
+          {
+            "verseNumber": 5,
+            "text": "But I have trusted in thy mercy; my heart shall rejoice in thy salvation."
+          },
+          {
+            "verseNumber": 6,
+            "text": "I will sing unto the LORD, because he hath dealt bountifully with me."
+          }
+        ],
+        "targetVerses": [
+          {
+            "chapterNumber": 13,
+            "verseNumber": 5,
+            "text": "Mais pour moi, je me suis confié en ta bonté, mon cœur s’est réjoui dans ton salut."
+          }
+        ]
+      }
+    },
+    {
+      "bookCode": "Jonah",
+      "chapterNumber": 2,
+      "stepOrder": 1,
+      "stepLabel": "S01",
+      "sourceRange": "Jonah 2:1-2",
+      "source": {
+        "startVerse": 1,
+        "endVerse": 2
+      },
+      "classification": "UNRESOLVED",
+      "initialClassification": "SEMANTIC_ALIGNMENT_REQUIRED",
+      "reviewStatus": "REVIEW_ONLY",
+      "targetSegments": [],
+      "evidence": [
+        "Native KJV Step range: Jonah 2:1-2.",
+        "JND same-Chapter coordinates present: 1, 2.",
+        "The Chapter is POSSIBLE_SPLIT_OR_MERGE; coordinate equality is insufficient to establish Step correspondence.",
+        "Textual review unit: SPECIAL_REVIEW.",
+        "Reviewed correspondence: Jonah.2:1-1 → Jonah.2:2-2; Jonah.2:2-2 → Jonah.2:3-3.",
+        "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
+        "Partial textual correspondence is insufficient to map the complete Step."
+      ],
+      "ambiguity": "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
+      "discoveredCorrespondence": [
+        {
+          "source": {
+            "startVerse": 1,
+            "endVerse": 1
+          },
+          "targetChapter": 2,
+          "target": {
+            "startVerse": 2,
+            "endVerse": 2
+          },
+          "mappingType": "ONE_TO_ONE"
+        },
+        {
+          "source": {
+            "startVerse": 2,
+            "endVerse": 2
+          },
+          "targetChapter": 2,
+          "target": {
+            "startVerse": 3,
+            "endVerse": 3
+          },
+          "mappingType": "ONE_TO_ONE"
+        }
+      ],
+      "textualEvidence": {
+        "alignmentUnit": "SPECIAL_REVIEW",
+        "rationale": "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
+        "supportingNote": "JND 2:2 corresponds to KJV 2:1 and JND 2:3 introduces speech. The prayer clauses in KJV 2:2 ('I cried ... out of the belly of hell') are not represented in those JND verses; JND 2:4 begins the next KJV verse's deep/waves clauses. No complete Step mapping is evidenced.",
+        "literalEnglishGloss": [
+          {
+            "sourceReference": "Jonah.2:1",
+            "targetReference": "Jonah.2:2",
+            "text": "Then Jonah prayed unto the LORD his God out of the fish's belly,",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          },
+          {
+            "sourceReference": "Jonah.2:2",
+            "targetReference": "Jonah.2:3",
+            "text": "And said, I cried by reason of mine affliction unto the LORD, and he heard me; out of the belly of hell cried I, and thou heardest my voice.",
+            "status": "NON_AUTHORITATIVE_REVIEW_AID"
+          }
+        ],
+        "sourceVerses": [
+          {
+            "verseNumber": 1,
+            "text": "Then Jonah prayed unto the LORD his God out of the fish's belly,"
+          },
+          {
+            "verseNumber": 2,
+            "text": "And said, I cried by reason of mine affliction unto the LORD, and he heard me; out of the belly of hell cried I, and thou heardest my voice."
+          }
+        ],
+        "targetVerses": [
+          {
+            "chapterNumber": 2,
+            "verseNumber": 2,
+            "text": "Et Jonas pria l’Éternel, son Dieu, des entrailles du poisson,"
+          },
+          {
+            "chapterNumber": 2,
+            "verseNumber": 3,
+            "text": "et il dit :"
+          }
+        ]
+      }
     }
   ]
 }

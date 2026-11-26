@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { PassageFingerprintPanel, type PassageFingerprintCapability } from "../../src/components/PassageFingerprintPanel.js";
@@ -10,6 +11,10 @@ import {
   parseCrossWorkFingerprintGuide, projectCrossWorkFingerprint,
   type ProjectedPassageFingerprintReadModel,
 } from "../../src/application/fingerprint/crossWorkFingerprintProjection.js";
+import {
+  parseKjvToJndFingerprintProjectionGuide,
+  projectKjvToJndFingerprint,
+} from "../../src/application/fingerprint/kjvToJndFingerprintProjection.js";
 
 afterEach(cleanup);
 const open = () => fireEvent.click(screen.getByRole("button", { name: "left Fingerprint analysis" }));
@@ -28,6 +33,55 @@ function pendingRead() {
 }
 
 describe("Passage Fingerprint disclosure", () => {
+  it("shows only reviewed KJV Steps for JND and identifies the native source", async () => {
+    const guide = parseKjvToJndFingerprintProjectionGuide(JSON.parse(readFileSync(
+      "assets\\fingerprint-projection\\kjv-to-jnd\\KJV-TO-JND-FINGERPRINT-PROJECTION-GUIDE-V1.json",
+      "utf8",
+    )));
+    const query: FingerprintPassageQuery = {
+      workCode: "JND",
+      passage: {
+        bookCode: "Lev", startChapter: 6, startVerse: 1, endChapter: 6, endVerse: 13,
+      },
+    };
+    const native = passageFingerprintModel({ ...query, workCode: "KJV" });
+    const source = {
+      ...native,
+      fingerprints: native.fingerprints.map((fingerprint) => ({
+        ...fingerprint,
+        revisions: fingerprint.revisions.map((revision) => ({
+          ...revision,
+          steps: revision.steps.slice(0, 2).map((step, index) => ({
+            ...step, stepId: `lev-6-${index + 1}`, stepOrder: index + 1,
+            stepLabel: index === 0 ? "S01" : "S02",
+            sourceRange: index === 0 ? "Leviticus 6:1-7" : "Leviticus 6:8-13",
+          })),
+        })),
+      })),
+    };
+    const projected = projectKjvToJndFingerprint(
+      source, "JND", Array.from({ length: 13 }, (_, index) => index + 1), guide,
+    );
+    render(<PassageFingerprintPanel side="left" workCode="JND" query={query}
+      requestIdentity="jnd" targetVerseNumbers={
+        Array.from({ length: 13 }, (_, index) => index + 1)
+      } capability={{ getForPassage: async () => projected }}>
+      {(presentation) => <div data-testid="jnd-markers">
+        {presentation.steps.map((step) => <span key={step.key}>{step.stepOrder}</span>)}
+      </div>}
+    </PassageFingerprintPanel>);
+    expect(await screen.findByTestId("jnd-markers")).toHaveTextContent("2");
+    expect(screen.getByTestId("jnd-markers")).not.toHaveTextContent("1");
+    open();
+    const panel = screen.getByRole("region", { name: "left Fingerprint analysis panel" });
+    expect(panel).toHaveTextContent("Fingerprint source: KJV");
+    expect(panel).toHaveTextContent("Displayed on: JND");
+    expect(panel).toHaveTextContent("reviewed display-only");
+    expect(panel).toHaveTextContent("Step 2 · S02");
+    expect(panel).not.toHaveTextContent("Step 1 · S01");
+    expect(panel).not.toHaveTextContent("Native JND Fingerprint");
+  });
+
   it("reads with Analysis closed and reuses that result for ordered summaries, observations and neutral outcomes", async () => {
     const { getForPassage } = setup();
     const button = screen.getByRole("button", { name: "left Fingerprint analysis" });

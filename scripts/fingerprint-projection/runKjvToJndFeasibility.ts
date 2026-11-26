@@ -19,6 +19,13 @@ import { WebCryptoSha256Provider } from "../../src/platform/crypto/WebCryptoSha2
 import { BibleLibrary } from "../bible/bibleLibrary.js";
 import { initializeNodeSqlJs } from "../bible/initializeNodeSqlJs.js";
 import { ALIGNMENT_UNITS, buildReviewedStepDirectives } from "./kjvToJndReviewedAlignments.js";
+import {
+  buildEmptyVerseStepAudit,
+  buildStructuralChapterReviews,
+  structuralSummaryRows,
+  type EmptyVerseStepAudit,
+  type StructuralChapterReview,
+} from "./kjvToJndExceptionalReview.js";
 import { chapterListAsBookRanges, analyzeProjection, candidateGuide, compactVerseNumbers,
   prepareReviewPackets, serializeDeterministically, type ChapterAnalysis, type ChapterInput,
   type AlignmentUnitReviewPacket, type FingerprintStepRange, type ProjectionAnalysis,
@@ -33,6 +40,8 @@ const FINGERPRINT_MANIFEST_PATH = resolve(ROOT, "assets", "fingerprint", "kjv", 
 const OUTPUT_DIRECTORY = resolve(ROOT, "local-output", "fingerprint-projection", "kjv-to-jnd-review");
 const JND_LENGTH = 4_423_136;
 const JND_SHA256 = "894153e600bce887767e92b9886221bcb9e666ed66093ad5ee144cd71b3b0e52";
+const KJV_LENGTH = 4_106_803;
+const KJV_SHA256 = "8385c53308884812ef058629e5e0df0cd1e854faeecebe45676010d29cc66715";
 const KJV_FINGERPRINT_LENGTH = 84_320_256;
 const KJV_FINGERPRINT_SHA256 = "e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67";
 const CUVS_FINGERPRINT_LENGTH = 289_927_168;
@@ -107,6 +116,8 @@ interface StudyReport {
   readonly unresolvedSteps: ProjectionAnalysis["unresolvedSteps"];
   readonly reviewPackets: readonly ProjectionReviewPacket[];
   readonly alignmentUnits: readonly AlignmentUnitReviewPacket[];
+  readonly structuralChapterReviews: readonly StructuralChapterReview[];
+  readonly emptyVerseStepAudit: readonly EmptyVerseStepAudit[];
   readonly recommendation: "PARTIAL_PROJECTION_ONLY";
   readonly writes: {
     readonly scriptureFilesModified: false;
@@ -336,9 +347,14 @@ async function readNativeFingerprintSteps(
             steps.push(Object.freeze({
               bookCode: parsed.bookCode,
               chapter: parsed.chapter,
+              artifactId: fingerprint.artifactId,
+              revisionId: revision.revisionId,
+              revisionNumber: revision.revisionNumber,
+              stepId: step.stepId,
               stepOrder: step.stepOrder,
               stepLabel: step.stepLabel,
               sourceRange: step.sourceRange,
+              sourceSummary: step.sourceSummary,
               startVerse: parsed.startVerse,
               endVerse: parsed.endVerse,
             }));
@@ -414,6 +430,44 @@ function renderMarkdown(
     return `### ${unit.id} (${unit.bookCode}.${unit.chapters[0]}-${unit.chapters.at(-1)})\n\n` +
       `The machine-readable packet preserves every original KJV and JND verse separately and in canonical chapter/verse order.\n\n${steps}`;
   }).join("\n\n");
+  const structuralSummary = structuralSummaryRows(report.structuralChapterReviews).map((row) =>
+    `| ${row.chapter} | ${row.affectedSteps} | ${row.ready} | ${row.crossChapterRejected} | ${
+      row.emptyTargetRejected} | ${row.semanticReviewRequired} | ${row.unresolved} |`).join("\n");
+  const structuralSections = report.structuralChapterReviews.map((review) => {
+    const translations = review.literalEnglishTranslations.map((translation) =>
+      `- JND ${translation.bookCode}.${translation.chapterNumber}:${translation.verseNumber}\n` +
+      `  - Original French: ${translation.originalFrenchText}\n` +
+      `  - Literal English review: ${translation.literalEnglishReview}\n` +
+      `  - Uncertainty: ${translation.translationUncertaintyNotes.join(" ")}\n` +
+      `  - Status: \`${translation.status}\``).join("\n");
+    const steps = review.affectedFingerprintSteps.map((step) =>
+      `- ${step.stepLabel} \`${step.sourceRange}\` — **${step.readiness}**${
+        step.targetSegments.length
+          ? `; target: ${step.targetSegments.map((segment) =>
+              `${segment.source.startVerse}-${segment.source.endVerse} -> ${
+                segment.target.map((target) => `${target.startVerse}-${target.endVerse}`).join(",")}`
+            ).join("; ")}`
+          : ""
+      }${step.unresolvedDetails ? `; ${step.unresolvedDetails}` : ""}`).join("\n");
+    const correspondences = review.verseCorrespondences.map((correspondence) =>
+      `- KJV ${correspondence.sourceCoordinate} -> ${
+        correspondence.targetCoordinates.join(", ") || "not located"
+      }; relation: ${correspondence.relation}; projection: ${
+        correspondence.projectionAllowed === false ? "forbidden" : "review-only candidate"
+      }; ${correspondence.notes}`).join("\n");
+    return `### ${review.bookCode}.${review.chapterNumber} — ${review.alignmentUnit}\n\n` +
+      `Confidence: **${review.confidence}**. Original KJV and JND Verse records are preserved separately in the JSON report.\n\n` +
+      `#### Affected native KJV Steps\n\n${steps}\n\n` +
+      `#### Verse correspondence\n\n${correspondences}\n\n` +
+      `#### Verse-separated French and literal English review\n\n${translations}`;
+  }).join("\n\n");
+  const emptyAuditRows = report.emptyVerseStepAudit.map((record) =>
+    `| ${record.bookCode}.${record.chapterNumber}:${record.verseNumber} | ${
+      record.issueIdentifier} | ${record.classification} | ${
+      record.intersectingStepCount} | ${record.affectedSteps.map((step) =>
+        `${step.stepLabel} ${step.sourceRange}`).join("; ") || "none"} | ${
+      record.blocksWholeStepProjection ? "yes" : "no"} | ${
+      record.recommendedDisplayTreatment} |`).join("\n");
   return [
     "# KJV-to-JND Fingerprint projection feasibility",
     "",
@@ -429,6 +483,12 @@ function renderMarkdown(
     `- JND_EMPTY_TEXT_ONLY Chapters: **${emptyTextRefs.length}** (${emptyTextRefs.join(", ")}).`,
     `- Structurally different Chapters: **${report.structurallyDifferentChapterCount}**; ${report.differingChaptersTouchingFingerprintStepCount} intersect a KJV Fingerprint Step.`,
     `- Recommendation: **${report.recommendation}**.`,
+    "",
+    "## Exceptional structural-Chapter summary",
+    "",
+    "| Chapter | Affected Steps | Ready | Cross-Chapter Rejected | Empty-Target Rejected | Semantic Review Required | Unresolved |",
+    "|---|---:|---:|---:|---:|---:|---:|",
+    structuralSummary,
     "",
     "## Input identities",
     "",
@@ -486,15 +546,27 @@ function renderMarkdown(
     "",
     packetSections,
     "",
+    "## Final exceptional structural reviews",
+    "",
+    "All translations below are **NON_AUTHORITATIVE_REVIEW_AID**. They preserve JND Verse boundaries and are not a new English Bible version.",
+    "",
+    structuralSections,
+    "",
+    "## Empty JND Verse versus native KJV Step audit",
+    "",
+    "| JND coordinate | Quality issue | Classification | Intersecting Steps | Affected Steps | Blocks whole Step | Display treatment |",
+    "|---|---|---|---:|---|---|---|",
+    emptyAuditRows,
+    "",
     "## Translation method and limitations",
     "",
-    "For alignment units, the English supporting text is the unchanged KJV source Verse text, paired individually with its proposed JND Verse coordinate; this preserves every source Verse boundary and does not present a paraphrase of multiple JND Verses as one gloss. It is not an independent translation of JND French, textual certification, replacement Scripture, or an approval. Original French and KJV Verse records remain separate and unaltered in the machine-readable packets. The previously prepared literal French-to-English glosses remain separately identified in exceptional-Chapter packets.",
+    "The literal English review fields are alignment aids derived only after comparing each separate JND French Verse with its reviewed clause-aligned KJV counterpart. They preserve the JND coordinate boundaries, may repeat supplied KJV wording only where the French supports it, carry explicit uncertainty notes, and are not independent Scripture, textual certification, replacement text, or approval.",
     "",
     "## Determinism and write boundary",
     "",
     "The JSON and Markdown outputs use stable canonical Book/Chapter/Verse/Step order, fixed field ordering, no timestamps, and a final newline. The runner refuses to overwrite an existing non-identical output set; reruns accept only byte-identical outputs. Scripture and Fingerprint reads are read-only; the Fingerprint asset is opened from supplied bytes in an isolated in-memory repository.",
     "",
-    "No Scripture source, Bible SQLite, source-quality report, native Fingerprint asset/manifest, CUVS Fingerprint asset, runtime, or UI was modified. JND remains quarantined and development-display-only.",
+    "No Scripture source, Bible SQLite, source-quality report, native Fingerprint asset/manifest, CUVS Fingerprint asset, runtime, or UI was modified. No JND Scripture was repaired and no native JND Fingerprint asset was produced. JND remains quarantined, product-ineligible, and development-display-only. Projection remains inactive.",
     "",
   ].join("\n");
 }
@@ -548,6 +620,10 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
   const jnd = inspection.works.find((work) => work.code === "JND");
   if (!jnd || jnd.source.byteLength !== JND_LENGTH || jnd.source.sha256 !== JND_SHA256) {
     throw new Error("Installed JND source identity does not match the authorized source.");
+  }
+  const kjv = inspection.works.find((work) => work.code === "KJV");
+  if (!kjv || kjv.source.byteLength !== KJV_LENGTH || kjv.source.sha256 !== KJV_SHA256) {
+    throw new Error("Installed KJV source identity does not match the authorized source.");
   }
   const assetBytes = new Uint8Array(await readFile(FINGERPRINT_PATH));
   await verifyNativeAsset(assetBytes);
@@ -616,6 +692,8 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
     chapter.classification !== "EXACT_VERSE_SET" && chapter.classification !== "JND_EMPTY_TEXT_ONLY");
   const touchingSteps = structurallyDifferent.filter((chapter) =>
     chapter.fingerprintCoverage === "DIFFERENCE_TOUCHES_STEP");
+  const structuralChapterReviews = buildStructuralChapterReviews(analysis);
+  const emptyVerseStepAudit = buildEmptyVerseStepAudit(emptyCoordinates, fingerprintSteps);
   const report: StudyReport = Object.freeze({
     format: "BRMKjvToJndFingerprintProjectionFeasibility",
     version: 1,
@@ -661,6 +739,8 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
     unresolvedSteps: analysis.unresolvedSteps,
     reviewPackets: packets,
     alignmentUnits: analysis.alignmentUnits,
+    structuralChapterReviews,
+    emptyVerseStepAudit,
     recommendation: "PARTIAL_PROJECTION_ONLY",
     writes: Object.freeze({
       scriptureFilesModified: false,
@@ -676,6 +756,8 @@ export async function runKjvToJndFeasibilityStudy(): Promise<{
     [OUTPUT_NAMES[2], serializeDeterministically({
       format: "BRMKjvToJndFingerprintProjectionReviewPackets", version: 1, packets,
       alignmentUnits: analysis.alignmentUnits,
+      structuralChapterReviews,
+      emptyVerseStepAudit,
     })],
     [OUTPUT_NAMES[3], serializeDeterministically(candidate)],
   ]);

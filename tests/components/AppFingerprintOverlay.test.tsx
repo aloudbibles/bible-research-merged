@@ -18,11 +18,15 @@ import { absoluteChapterToBookChapter, bookChapterToAbsoluteChapter } from "../.
 import { loadAbFingerprintOverlayPreview } from "../../src/dev/abFingerprintOverlayPreview.js";
 import { passageFingerprintModel } from "./passageFingerprintFixture.js";
 import { parseCrossWorkFingerprintGuide, projectCrossWorkFingerprint } from "../../src/application/fingerprint/crossWorkFingerprintProjection.js";
+import {
+  parseKjvToJndFingerprintProjectionGuide,
+  projectKjvToJndFingerprint,
+} from "../../src/application/fingerprint/kjvToJndFingerprintProjection.js";
 
 class OverlayTestRepository implements BibleRepository {
   readonly works: readonly BibleWork[];
   constructor(projected = false) {
-    this.works = (projected ? ["CUVS", "KJV", "OTHER"] : ["CUVS", "OTHER"]).map((code) => ({
+    this.works = (projected ? ["CUVS", "KJV", "JND", "OTHER"] : ["CUVS", "OTHER"]).map((code) => ({
     code, name: code, locale: "zh-Hans", charset: "utf-8", version: "synthetic",
     bookCount: 66, chapterCount: 1189, sectionCount: 0, verseCount: 32, compatibility: "66/1189",
     }));
@@ -39,9 +43,10 @@ class OverlayTestRepository implements BibleRepository {
     const coordinate = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
     const book = await this.getBook(workCode, bookNumber);
     if (!coordinate.valid || !book) return null;
+    const verseCount = workCode === "JND" && bookNumber === 43 && chapterNumber === 1 ? 52 : 32;
     return {
       workCode, bookNumber, chapterNumber, absoluteChapterNumber: coordinate.value,
-      sectionCount: 0, verseCount: 32,
+      sectionCount: 0, verseCount,
       reference: { workCode, bookNumber, osisId: book.osisId, chapterNumber },
     };
   }
@@ -52,7 +57,7 @@ class OverlayTestRepository implements BibleRepository {
   async getVerses(workCode: string, bookNumber: number, chapterNumber: number): Promise<readonly Verse[]> {
     const chapter = await this.getChapter(workCode, bookNumber, chapterNumber);
     if (!chapter) return [];
-    return Array.from({ length: 32 }, (_, index) => ({
+    return Array.from({ length: chapter.verseCount }, (_, index) => ({
       workCode, bookNumber, chapterNumber, verseNumber: index + 1,
       reference: { ...chapter.reference, verseNumber: index + 1 },
       text: `${workCode} ${chapter.reference.osisId} ${chapterNumber}:${index + 1} synthetic text`,
@@ -92,9 +97,89 @@ async function setup(enabled = true, production = false, projected = false, fail
     "assets\\fingerprint-projection\\cuvs-to-kjv\\CUVS-TO-KJV-FINGERPRINT-PROJECTION-GUIDE-V1.json",
     "utf8",
   ))) : null;
+  const jndGuide = projected ? parseKjvToJndFingerprintProjectionGuide(JSON.parse(readFileSync(
+    "assets\\fingerprint-projection\\kjv-to-jnd\\KJV-TO-JND-FINGERPRINT-PROJECTION-GUIDE-V1.json",
+    "utf8",
+  ))) : null;
   render(<App repository={repository} historyPersistence={history} researchService={researchService}
     fingerprintOverlayPreview={enabled ? preview : undefined}
     fingerprintCapability={production ? { getForPassage: async (query, targetVerses) => {
+      if (query.workCode === "JND" && query.passage.bookCode === "John" &&
+          query.passage.startChapter === 1 && targetVerses && jndGuide) {
+        const sourceQuery = {
+          ...query, workCode: "KJV",
+          passage: { ...query.passage, endVerse: 51 },
+        };
+        const native = passageFingerprintModel(sourceQuery);
+        const ranges = ["1-18", "19-28", "29-34", "35-42", "43-51"];
+        const source = {
+          ...native,
+          fingerprints: native.fingerprints.map((fingerprint) => ({
+            ...fingerprint,
+            passage: {
+              ...fingerprint.passage, ...sourceQuery.passage,
+              canonicalLabel: "John.1.1-John.1.51",
+            },
+            revisions: fingerprint.revisions.map((revision) => ({
+              ...revision,
+              steps: ranges.map((range, index) => ({
+                ...revision.steps[index % revision.steps.length]!,
+                stepId: `john-1-${index + 1}`,
+                stepOrder: index + 1,
+                stepLabel: `S0${index + 1}`,
+                sourceRange: `John 1:${range}`,
+              })),
+            })),
+          })),
+        };
+        return projectKjvToJndFingerprint(source, "JND", targetVerses, jndGuide);
+      }
+      if (query.workCode === "JND" && query.passage.bookCode === "Prov" &&
+          query.passage.startChapter === 31 && targetVerses && jndGuide) {
+        const sourceQuery = { ...query, workCode: "KJV" };
+        const native = passageFingerprintModel(sourceQuery);
+        const ranges = ["1-3", "4-7", "8-9", "10-18", "19-24", "25-27", "28-31"];
+        const source = {
+          ...native,
+          fingerprints: native.fingerprints.map((fingerprint) => ({
+            ...fingerprint,
+            passage: {
+              ...fingerprint.passage, ...sourceQuery.passage,
+              canonicalLabel: "Prov.31.1-Prov.31.31",
+            },
+            revisions: fingerprint.revisions.map((revision) => ({
+              ...revision,
+              steps: ranges.map((range, index) => ({
+                ...revision.steps[index % revision.steps.length]!,
+                stepId: `prov-31-${index + 1}`,
+                stepOrder: index + 1,
+                stepLabel: `S0${index + 1}`,
+                sourceRange: `Proverbs 31:${range}`,
+              })),
+            })),
+          })),
+        };
+        return projectKjvToJndFingerprint(source, "JND", targetVerses, jndGuide);
+      }
+      if (query.workCode === "JND" && query.passage.bookCode === "Lev" &&
+          query.passage.startChapter === 6 && targetVerses && jndGuide) {
+        const native = passageFingerprintModel({ ...query, workCode: "KJV" });
+        const source = {
+          ...native,
+          fingerprints: native.fingerprints.map((fingerprint) => ({
+            ...fingerprint,
+            revisions: fingerprint.revisions.map((revision) => ({
+              ...revision,
+              steps: revision.steps.slice(0, 2).map((step, index) => ({
+                ...step, stepId: `lev-6-${index + 1}`, stepOrder: index + 1,
+                stepLabel: index === 0 ? "S01" : "S02",
+                sourceRange: index === 0 ? "Leviticus 6:1-7" : "Leviticus 6:8-13",
+              })),
+            })),
+          })),
+        };
+        return projectKjvToJndFingerprint(source, "JND", targetVerses, jndGuide);
+      }
       if (query.workCode === "KJV" && failProjection) throw new Error("Fingerprint projection guide unavailable.");
       if (query.passage.bookCode !== "Luke" || (projected && !["CUVS", "KJV"].includes(query.workCode)))
         return { ...query, fingerprints: [] };
@@ -121,6 +206,59 @@ function mode(side: Side, value: string) {
 }
 
 describe("Scripture-first A/B development overlay integration", () => {
+  it("renders eligible JND Steps while rejected Scripture remains visible and uncolored", async () => {
+    await setup(false, true, true);
+    fireEvent.change(screen.getByLabelText("right Work"), { target: { value: "JND" } });
+    await waitFor(() => expect(row("right", 1)).toHaveAccessibleName(/JND John 1:1/));
+    await navigate("right", 3, 6, "JND");
+    await waitFor(() => expect(passage("right").querySelectorAll("[data-structure-step]")).toHaveLength(6));
+    expect(passage("right").querySelectorAll("button.verse")).toHaveLength(32);
+    expect(row("right", 1).closest(".structure-verse")).not.toBeNull();
+    expect(row("right", 1).closest(".structure-verse"))
+      .toHaveAttribute("data-structure-range-start", "1");
+    expect(row("right", 1).closest(".structure-verse"))
+      .toHaveAttribute("data-structure-range-end", "6");
+    expect(row("right", 7).closest(".structure-verse")).toBeNull();
+    expect(row("right", 6).closest(".structure-verse")).not.toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    const panel = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
+    expect(panel).toHaveTextContent("Fingerprint source: KJV");
+    expect(panel).toHaveTextContent("Displayed on: JND");
+    expect(panel).toHaveTextContent("Step 2 · S02");
+    expect(panel).not.toHaveTextContent("Step 1 · S01");
+    expect(panel.querySelectorAll(".passage-fingerprint-step")).toHaveLength(1);
+  });
+
+  it("renders all five reviewed John 1 Steps and leaves unmatched JND Verse 52 uncolored", async () => {
+    await setup(false, true, true);
+    fireEvent.change(screen.getByLabelText("right Work"), { target: { value: "JND" } });
+    await navigate("right", 43, 1, "JND");
+    expect(passage("right").querySelectorAll("button.verse")).toHaveLength(52);
+    await waitFor(() => expect(passage("right").querySelectorAll(".structure-marker")).toHaveLength(5));
+    expect(passage("right").querySelectorAll("[data-structure-step]")).toHaveLength(51);
+    expect(row("right", 1).closest(".structure-verse")).not.toBeNull();
+    expect(row("right", 51).closest(".structure-verse")).not.toBeNull();
+    expect(row("right", 52).closest(".structure-verse")).toBeNull();
+    expect(row("right", 52)).toHaveAccessibleName(/JND John 1:52 synthetic text/);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    const panel = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
+    expect(panel).toHaveTextContent("Fingerprint source: KJV");
+    expect(panel).toHaveTextContent("Displayed on: JND");
+    expect(panel.querySelectorAll(".passage-fingerprint-step")).toHaveLength(5);
+    for (const step of ["Step 1 · S01", "Step 2 · S02", "Step 3 · S03", "Step 4 · S04", "Step 5 · S05"])
+      expect(panel).toHaveTextContent(step);
+  });
+
+  it("keeps Proverbs 31 Scripture visible without decorating empty or unresolved Steps", async () => {
+    await setup(false, true, true);
+    fireEvent.change(screen.getByLabelText("right Work"), { target: { value: "JND" } });
+    await navigate("right", 20, 31, "JND");
+    expect(passage("right").querySelectorAll("button.verse")).toHaveLength(32);
+    expect(row("right", 10)).toHaveAccessibleName(/JND Prov 31:10 synthetic text/);
+    expect(passage("right").querySelector("[data-structure-step]")).toBeNull();
+    expect(passage("right").querySelector("[data-fp-step]")).toBeNull();
+  });
+
   it("renders native KJV structure and English observations without projected provenance", async () => {
     await setup(false, true, true, false, true);
     await navigate("right", 42, 15, "KJV");
