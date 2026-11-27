@@ -220,11 +220,16 @@ Comparison readiness is not Direction support.
 ```ts
 interface AlignmentAddress {
   readonly alignment_address_id: string;
-  readonly address_type: AlignmentAddressType;
+  readonly address_type:
+    | "CHAPTER"
+    | "CHAPTER_RANGE"
+    | "PASSAGE"
+    | "MAPPED_POSITION";
   readonly canonical_address: string;
-  readonly work_code: string;
-  readonly source_identity_key: string;
+  readonly source_rule_id: string | null;
+  readonly source_rule_version: string | null;
   readonly fixed_before_evidence_scan: true;
+  readonly notes: readonly string[];
 }
 ```
 
@@ -254,10 +259,19 @@ NOT_DEFINED_BY_THIS_CONTRACT
 interface AlignmentQuestion {
   readonly question_id: string;
   readonly question_text: string;
-  readonly question_domain: string;
+  readonly question_domain:
+    | "SOURCE"
+    | "CONNECTION"
+    | "OBEDIENCE"
+    | "SELF_GIVING"
+    | "LIFE_OUTCOME"
+    | "OWNERSHIP"
+    | "CUSTOM";
   readonly question_scope: string;
-  readonly comparison_dimensions: readonly string[];
   readonly fixed_before_evidence_scan: true;
+  readonly allowed_observation_dimensions: readonly string[];
+  readonly prohibited_expansions: readonly string[];
+  readonly notes: readonly string[];
 }
 ```
 
@@ -312,7 +326,7 @@ Semantic extractability must not be treated as structural readiness.
 ### 8.1 Admission status
 
 ```ts
-type AEIBindingAdmissionStatus =
+type AEIAdmissionStatus =
   | "AEI_ADMITTED"
   | "AEI_REJECTED";
 ```
@@ -321,13 +335,37 @@ type AEIBindingAdmissionStatus =
 
 ```ts
 interface AlignmentPackageBindingAdmission {
-  readonly admission_status: AEIBindingAdmissionStatus;
+  readonly admission_status: AEIAdmissionStatus;
+  readonly l2_schema_versions_actual: readonly string[];
+  readonly l3_schema_versions_actual: readonly string[];
   readonly resolved_l2_record_ids: readonly string[];
   readonly resolved_l3_package_keys: readonly string[];
+  readonly work_codes: readonly string[];
+  readonly source_identity_keys: readonly string[];
+  readonly duplicate_l2_references: readonly string[];
   readonly duplicate_l3_package_keys: readonly string[];
   readonly unresolved_references: readonly string[];
   readonly cross_package_conflicts:
-    readonly AlignmentPackageBindingConflict[];
+    readonly AlignmentBindingConflict[];
+  readonly issues: readonly AlignmentBindingIssue[];
+}
+
+interface AlignmentBindingConflict {
+  readonly code:
+    | "WORK_CODE_MISMATCH"
+    | "SOURCE_IDENTITY_MISMATCH"
+    | "PASSAGE_ADDRESS_MISMATCH"
+    | "CROSS_PACKAGE_REFERENCE_CONFLICT";
+  readonly message: string;
+  readonly l3_package_key: string | null;
+  readonly l2_package_index: number | null;
+}
+
+interface AlignmentBindingIssue {
+  readonly code: string;
+  readonly message: string;
+  readonly l3_package_key: string | null;
+  readonly l2_record_id: string | null;
 }
 ```
 
@@ -643,6 +681,17 @@ type AEIReviewRequirement =
   | "REQUIRED";
 ```
 
+```ts
+interface EvidenceRelevanceAssessment {
+  readonly evidence_unit_id: string;
+  readonly status: AEIRelevanceStatus;
+  readonly decision_lane: AEIRelevanceDecisionLane;
+  readonly review: AEIReviewRequirement;
+  readonly reasoning_note: string;
+  readonly evidence_refs: readonly string[];
+}
+```
+
 Minimum mapping:
 
 ```text
@@ -692,6 +741,18 @@ type CounterevidenceComparisonImpact =
   | "STRUCTURE_CHANGING";
 ```
 
+```ts
+interface CounterevidenceRecord {
+  readonly counterevidence_id: string;
+  readonly evidence_unit_ids: readonly string[];
+  readonly candidate_pattern_id: string | null;
+  readonly comparison_impact: CounterevidenceComparisonImpact;
+  readonly l2_record_ids: readonly string[];
+  readonly evidence_refs: readonly string[];
+  readonly notes: readonly string[];
+}
+```
+
 `blocks_direction_judgment` is not part of this Contract.
 
 Rules:
@@ -722,6 +783,20 @@ The sequence must not:
 ---
 
 ## 19. Continuity assessment
+
+```ts
+interface ContinuityAssessment {
+  readonly from_evidence_unit_id: string;
+  readonly to_evidence_unit_id: string;
+  readonly omitted_evidence_unit_ids: readonly string[];
+  readonly action_continuity: "PRESERVED" | "BROKEN" | "UNKNOWN";
+  readonly target_continuity: "PRESERVED" | "BROKEN" | "UNKNOWN";
+  readonly state_continuity: "PRESERVED" | "BROKEN" | "UNKNOWN";
+  readonly relation_continuity: "PRESERVED" | "BROKEN" | "UNKNOWN";
+  readonly result: "OMISSION_SAFE" | "READY_WITH_REVIEW_ITEMS" | "FAIL";
+  readonly evidence_refs: readonly string[];
+}
+```
 
 ### 19.1 Trigger
 
@@ -792,10 +867,18 @@ Rules:
 ## 21. Evidence coverage
 
 ```ts
-type AEICoverageStatus =
-  | "SUFFICIENT_FOR_COMPARISON"
-  | "INSUFFICIENT"
-  | "BLOCKED";
+interface EvidenceCoverage {
+  readonly selected_count: number;
+  readonly counterevidence_count: number;
+  readonly blocked_count: number;
+  readonly excluded_current_question_count: number;
+  readonly has_material_counterevidence: boolean;
+  readonly has_structure_changing_ambiguity: boolean;
+  readonly coverage_status:
+    | "SUFFICIENT_FOR_COMPARISON"
+    | "PARTIAL"
+    | "INSUFFICIENT";
+}
 ```
 
 `SUFFICIENT_FOR_COMPARISON` means only:
@@ -823,12 +906,10 @@ It does not mean:
 ```ts
 interface AlignmentEvidenceBundle {
   readonly bundle_id: string;
+  readonly interface_version: "brm.alignment.evidence.v0.1";
 
   readonly alignment_address: AlignmentAddress;
   readonly fixed_question: AlignmentQuestion;
-
-  readonly binding_admission:
-    AlignmentPackageBindingAdmission;
 
   readonly included_evidence_units:
     readonly AlignmentEvidenceUnit[];
@@ -859,17 +940,48 @@ interface AlignmentEvidenceBundle {
 
   readonly evidence_coverage: EvidenceCoverage;
 
-  readonly execution_summary: AEIExecutionSummary;
+  readonly validation_log: readonly AlignmentValidationIssue[];
+
+  readonly execution_summary: AlignmentEvidenceSummary;
 }
 ```
 
 All arrays required by the Contract remain present even when empty. Explicit contract-required null values remain present.
 
-The definitive field set must be checked against the executable `aeiTypes.ts` before freeze.
+Package binding admission is a separate precondition/admission result. `validateAlignmentPackageBinding(input)` returns `AlignmentPackageBindingAdmission`; admission must be completed before Bundle construction. Admission is not a field of `AlignmentEvidenceBundle`.
 
 ---
 
 ## 23. Final status aggregation
+
+The final status is read only from the validated Bundle path:
+
+```text
+bundle.execution_summary.final_status
+```
+
+```ts
+interface AlignmentEvidenceSummary {
+  readonly address: string;
+  readonly question_id: string;
+  readonly total_evidence_units_seen: number;
+  readonly included: number;
+  readonly excluded_current_question: number;
+  readonly counterevidence: number;
+  readonly blocked: number;
+  readonly continuity_failures: number;
+  readonly material_counterevidence: number;
+  readonly structure_changing_ambiguities: number;
+  readonly final_status: AEIFinalStatus;
+}
+
+interface AlignmentValidationIssue {
+  readonly code: string;
+  readonly severity: "INFO" | "WARNING" | "ERROR";
+  readonly message: string;
+  readonly evidence_unit_ids: readonly string[];
+}
+```
 
 ```ts
 type AEIFinalStatus =
@@ -1342,7 +1454,7 @@ Before freeze, this appendix must contain the complete, deduplicated normative T
 - `ContinuityAssessment`;
 - `CounterevidenceRecord`;
 - `EvidenceCoverage`;
-- `AEIExecutionSummary`;
+- `AlignmentEvidenceSummary`;
 - `AlignmentEvidenceBundle`;
 - `AEIPilotFixtureKind`;
 - `AEIPilotReport`.
