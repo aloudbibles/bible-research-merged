@@ -14,3 +14,12 @@
 | `docs/archive/architecture/v0.5-d-researchrun-observation-0.1.0/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0-rc1.md` | `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0-rc1.md` | `V0.5_D_RESEARCHRUN_OBSERVATION_0_1_0` | `SUPERSEDED RC HISTORY` | `docs/architecture/V0.5-D-RESEARCHRUN-OBSERVATION-0.1.0.md` | `THIS_COMMIT` | `0 OLD_RC_RESOLVING_PATH_REFERENCES` | `NOT_AUTHORIZED` | `RC1 is superseded by the final frozen V0.5-D specification and remains historical review evidence only.` |
 | `docs/archive/architecture/reviewed-theme-chain-persistence-ui/BRM-REVIEWED-THEME-CHAIN-PERSISTENCE-UI-SPEC-V1.md` | `docs/architecture/BRM-REVIEWED-THEME-CHAIN-PERSISTENCE-UI-SPEC-V1.md` | `BRM_REVIEWED_THEME_CHAIN_PERSISTENCE_UI` | `HISTORICAL SUPERSEDED SPECIFICATION` | `docs/architecture/BRM-REVIEWED-THEME-CHAIN-PERSISTENCE-UI-SPEC-V1.2.md` | `THIS_COMMIT` | `0 OLD_V1_RESOLVING_PATH_REFERENCES` | `NOT_AUTHORIZED` | `V1 is retained only as historical architecture evidence; V1.2 is the single governing contract.` |
 | `docs/archive/architecture/reviewed-theme-chain-persistence-ui/BRM-REVIEWED-THEME-CHAIN-PERSISTENCE-UI-SPEC-V1.1.md` | `docs/architecture/BRM-REVIEWED-THEME-CHAIN-PERSISTENCE-UI-SPEC-V1.1.md` | `BRM_REVIEWED_THEME_CHAIN_PERSISTENCE_UI` | `HISTORICAL SUPERSEDED SPECIFICATION` | `docs/architecture/BRM-REVIEWED-THEME-CHAIN-PERSISTENCE-UI-SPEC-V1.2.md` | `THIS_COMMIT` | `0 OLD_V1_1_RESOLVING_PATH_REFERENCES` | `NOT_AUTHORIZED` | `V1.1 is retained only as historical implementation authorization evidence; V1.2 is the single governing contract.` |
+
+## Governance relocation cross-reference
+
+The completed V0.5-E governance and audit chain moved to:
+
+`docs/governance/completed/v0.5-e/`
+
+This is a governance relocation, not an archive-family row. Current V0.5-E
+architecture authority remains in `docs/architecture/`.
