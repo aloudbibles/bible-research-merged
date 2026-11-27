@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import {
   buildAEIPilotReport,
+  buildAEIPilotFixtureReport,
   calculateAEIPilotAcceptance,
+  calculateAEIPerBundleAcceptanceEvidence,
+  calculateAEIPilotFixtureAcceptance,
+  calculateAEIPilotAggregateAcceptance,
   buildL3PackageBindingKey,
   calculatePilotStructureHash,
   projectAlignmentEvidenceUnits,
@@ -188,6 +192,61 @@ describe("BRM AEI v0.1 Pilot", () => {
     expect(key).toMatch(/^[0-9a-f]{64}$/u);
   });
 
+  it("resolves actual L3 target, snapshot, and trajectory objects", async () => {
+    const l2 = await buildL2(1);
+    const stepId = l2.steps[0]!.identity.record_id;
+    const pkg = basePackage([stepId], {
+      reference_resolutions: [{
+        reference_id: "resolution-actual",
+        l2_record_id: stepId,
+        source_range: "John 1:1",
+        expression: "actual referent",
+        resolution_status: "RESOLVED_CLEAR",
+        selected_referent: "trait-1",
+        semantic_impact: "LOW",
+        decision_lane: "CLEAR",
+        review: "NONE",
+        evidence_refs: [stepId],
+        reasoning_note: "Resolved to an existing canonical trait.",
+      }],
+      actor_snapshots: [{
+        snapshot_id: "snapshot-actual",
+        actor_id: "actor-a",
+        source_range: "John 1:1",
+        l2_record_ids: [stepId],
+        step_orders: [1],
+        trait_ids: ["trait-1"],
+        reference_resolution_ids: ["resolution-actual"],
+        hotspot_ids: [],
+        snapshot_status: "COMPLETE",
+      }],
+      actor_trajectories: [{
+        trajectory_id: "trajectory-actual",
+        actor_id: "actor-a",
+        ordered_snapshot_ids: ["snapshot-actual"],
+        transitions: [{
+          from_trait_ids: ["trait-1"],
+          to_trait_ids: ["trait-1"],
+          evidence_refs: [stepId],
+          reasoning_note: "Actual transition.",
+        }],
+        trajectory_type: "UNRESOLVED",
+        confidence: "LOW",
+        decision_lane: "UNCERTAIN",
+        review: "REQUIRED",
+        evidence_refs: [stepId],
+        hotspot_ids: [],
+        reasoning_note: "Existing trajectory.",
+      }],
+    });
+    const units = projectAlignmentEvidenceUnits(inputFor(l2, [pkg]));
+    expect(units[0]!.target_refs).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: "ACTOR", actor_id: "actor-a" }),
+      expect.objectContaining({ kind: "L3_ASSERTION", assertion_id: "trait-1" }),
+    ]));
+    expect(units[0]!.state_relation_projection.source_ids).toContain("trait-1");
+  });
+
   it("validates trajectory transition locators as array positions", async () => {
     const l2 = await buildL2();
     const pkg = basePackage([], {
@@ -347,27 +406,49 @@ describe("BRM AEI v0.1 Pilot", () => {
       bundle,
     );
     expect(Object.values(acceptance).every((result) => result === "PASS")).toBe(true);
+    const perBundleEvidence = calculateAEIPerBundleAcceptanceEvidence(
+      input,
+      validateAlignmentPackageBinding(input),
+      bundle,
+      ["a".repeat(64), "a".repeat(64)],
+    );
+    expect(perBundleEvidence.bundle_id).toBe(bundle.bundle_id);
+    expect(perBundleEvidence.gates).toEqual(acceptance);
 
-    const reportAcceptance: Parameters<typeof buildAEIPilotReport>[1] = {
-      package_binding: "PASS",
-      projection_only: "PASS",
-      relevance_auditable: "PASS",
-      original_order: "PASS",
-      continuity_complete: "PASS",
-      counterevidence_preserved: "PASS",
-      ambiguity_propagated: "PASS",
-      insufficient_evidence_terminates_normally: "PASS",
-      no_direction_or_higher_layer_output: "PASS",
-      deterministic_structure: "PASS",
-      state_relation_refs_resolve: "PASS",
-      no_duplicate_l2_step_in_comparison_sequence: "PASS",
-    };
-    const report = buildAEIPilotReport([], reportAcceptance, {
+    const hash1 = "a".repeat(64);
+    const hash2 = "a".repeat(64);
+    const binding = validateAlignmentPackageBinding(input);
+    const fixtureTypes = [
+      "Fixture A Happy",
+      "Fixture B Selection and Omission",
+      "Fixture C Counterevidence",
+      "Fixture D Ambiguity",
+      "Fixture E Insufficient",
+    ];
+    const fixtureReports = fixtureTypes.map((fixtureType, index) =>
+      buildAEIPilotFixtureReport(
+        calculateAEIPilotFixtureAcceptance(
+          `fixture-${index + 1}`,
+          fixtureType,
+          "READY_FOR_COMPARISON",
+          input,
+          binding,
+          bundle,
+          hash1,
+          hash2,
+        ),
+        validateAEIInvariants(input, binding, bundle),
+        [],
+      ));
+    const aggregate = calculateAEIPilotAggregateAcceptance(fixtureReports);
+    expect(aggregate.gates.package_binding).toBe("PASS");
+    expect(aggregate.failed_gate_ids).toHaveLength(0);
+    const report = buildAEIPilotReport(fixtureReports, {
       required_checks: 14,
       passed_checks: 14,
       failed_checks: 0,
-    }, "PASS");
-    expect(report.pilot_acceptance.package_binding).toBe("PASS");
+    });
+    expect(report.pilot_acceptance).toEqual(aggregate.gates);
   });
 
   it("rejects forbidden nested fields and concepts recursively", () => {
@@ -389,6 +470,128 @@ describe("BRM AEI v0.1 Pilot", () => {
     const second = runAEIPilot(input);
     expect(calculatePilotStructureHash(binding, first))
       .toBe(calculatePilotStructureHash(binding, second));
+  });
+
+  it("allows each AEI pilot gate to become FAIL independently", async () => {
+    const l2 = await buildL2(1);
+    const pkg = basePackage([l2.steps[0]!.identity.record_id]);
+    const input = inputFor(l2, [pkg]);
+    const binding = validateAlignmentPackageBinding(input);
+    const bundle = runAEIPilot(input);
+    const base = calculateAEIPilotAcceptance(input, binding, bundle);
+    expect(Object.values(base).every((result) => result === "PASS")).toBe(true);
+
+    const rejectedBinding = Object.freeze({ ...binding, admission_status: "AEI_REJECTED" as const });
+    expect(calculateAEIPilotAcceptance(input, rejectedBinding, bundle).package_binding).toBe("FAIL");
+
+    const unit = bundle.included_evidence_units[0]!;
+    const badProjection = Object.freeze({
+      ...bundle,
+      included_evidence_units: Object.freeze([{
+        ...unit,
+        l3_trait_ids: Object.freeze([]),
+        state_relation_projection: Object.freeze({
+          ...unit.state_relation_projection,
+          source_type: "L3_TRAIT" as const,
+          source_ids: Object.freeze(["missing-trait"]),
+        }),
+      }]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badProjection).projection_only).toBe("FAIL");
+    expect(calculateAEIPilotAcceptance(input, binding, badProjection).state_relation_refs_resolve).toBe("FAIL");
+
+    const badRelevance = Object.freeze({
+      ...bundle,
+      relevance_assessments: Object.freeze([{
+        ...bundle.relevance_assessments[0]!,
+        reasoning_note: "",
+      }]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badRelevance).relevance_auditable).toBe("FAIL");
+
+    const badOrder = Object.freeze({
+      ...bundle,
+      included_evidence_units: Object.freeze([
+        bundle.included_evidence_units[1] ?? unit,
+        bundle.included_evidence_units[0]!,
+      ]),
+      ordered_comparison_sequence: Object.freeze([
+        (bundle.included_evidence_units[1] ?? unit).evidence_unit_id,
+        bundle.included_evidence_units[0]!.evidence_unit_id,
+      ]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badOrder).original_order).toBe("FAIL");
+
+    const badContinuity = Object.freeze({
+      ...bundle,
+      continuity_assessments: Object.freeze([]),
+      excluded_evidence_units: Object.freeze([unit]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badContinuity).continuity_complete).toBe("FAIL");
+
+    const badCounterevidence = Object.freeze({
+      ...bundle,
+      counterevidence_units: Object.freeze([unit]),
+      counterevidence_records: Object.freeze([]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badCounterevidence).counterevidence_preserved).toBe("FAIL");
+
+    const blockedUnit = Object.freeze({
+      ...unit,
+      relevance_status: "BLOCKED" as const,
+      state_relation_projection: Object.freeze({
+        ...unit.state_relation_projection,
+        projection_status: "AVAILABLE" as const,
+      }),
+    });
+    const badAmbiguity = Object.freeze({
+      ...bundle,
+      blocked_evidence_units: Object.freeze([blockedUnit]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badAmbiguity).ambiguity_propagated).toBe("FAIL");
+
+    const badInsufficient = Object.freeze({
+      ...bundle,
+      evidence_coverage: Object.freeze({
+        ...bundle.evidence_coverage,
+        coverage_status: "INSUFFICIENT" as const,
+      }),
+      execution_summary: Object.freeze({
+        ...bundle.execution_summary,
+        final_status: "READY_FOR_COMPARISON" as const,
+      }),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badInsufficient).insufficient_evidence_terminates_normally).toBe("FAIL");
+
+    const badForbidden = Object.freeze({
+      ...bundle,
+      validation_log: Object.freeze([{
+        code: "FORBIDDEN_OUTPUT",
+        severity: "ERROR" as const,
+        message: "direction judgment",
+        evidence_unit_ids: Object.freeze([]),
+      }]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badForbidden).no_direction_or_higher_layer_output).toBe("FAIL");
+
+    expect(calculateAEIPilotAcceptance(input, binding, bundle, [
+      "a".repeat(64),
+      "b".repeat(64),
+    ]).deterministic_structure).toBe("FAIL");
+
+    const duplicateUnit = Object.freeze({
+      ...unit,
+      evidence_unit_id: unit.source_l2_record_ids[0]!,
+    });
+    const badDuplicate = Object.freeze({
+      ...bundle,
+      included_evidence_units: Object.freeze([duplicateUnit, duplicateUnit]),
+      ordered_comparison_sequence: Object.freeze([
+        duplicateUnit.evidence_unit_id,
+        duplicateUnit.evidence_unit_id,
+      ]),
+    });
+    expect(calculateAEIPilotAcceptance(input, binding, badDuplicate).no_duplicate_l2_step_in_comparison_sequence).toBe("FAIL");
   });
 
   it("runs the 14 independent L3/AEI consistency checks", async () => {

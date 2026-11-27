@@ -404,6 +404,35 @@ export interface AEIPilotAcceptance {
   readonly no_duplicate_l2_step_in_comparison_sequence: "PASS" | "FAIL";
 }
 
+export interface AEIPerBundleAcceptanceEvidence {
+  readonly bundle_id: string;
+  readonly gates: AEIPilotAcceptance;
+  readonly invariant_results: readonly AEIInvariantResult[];
+  readonly failures: readonly AlignmentValidationIssue[];
+}
+
+export interface AEIPilotFixtureAcceptance {
+  readonly fixture_id: string;
+  readonly fixture_type: string;
+  readonly expected_status: AEIFinalStatus;
+  readonly actual_status: AEIFinalStatus;
+  readonly bundle_evidence: AEIPerBundleAcceptanceEvidence;
+  readonly structure_hash_run_1: string;
+  readonly structure_hash_run_2: string;
+  readonly deterministic: boolean;
+}
+
+export interface AEIPilotAggregateAcceptance {
+  readonly gates: AEIPilotAcceptance;
+  readonly fixture_count: number;
+  readonly failed_fixture_count: number;
+  readonly failed_gate_ids: readonly (keyof AEIPilotAcceptance)[];
+}
+
+export type AEIBundleAcceptanceEvidence = AEIPerBundleAcceptanceEvidence;
+export type AEIFixtureAcceptanceResult = AEIPilotFixtureAcceptance;
+export type AEIPilotAggregateResult = AEIPilotAggregateAcceptance;
+
 export interface AEIPilotFixtureReport {
   readonly fixture_id: string;
   readonly fixture_type: string;
@@ -414,6 +443,7 @@ export interface AEIPilotFixtureReport {
   readonly deterministic: boolean;
   readonly invariant_results: readonly AEIInvariantResult[];
   readonly failures: readonly AlignmentValidationIssue[];
+  readonly bundle_acceptance?: AEIPerBundleAcceptanceEvidence;
 }
 
 export interface AEIPilotReport {

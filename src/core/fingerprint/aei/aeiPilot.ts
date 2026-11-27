@@ -3,6 +3,7 @@ import { validateL2ObservationEnvelope } from "../l2/validateL2ObservationEnvelo
 import type { L2ChapterEnvelope, L2StepObservation } from "../l2/l2ObservationTypes.js";
 import type {
   AEIInvariantResult,
+  AEIFinalStatus,
   AEIPilotAcceptance,
   AEIPilotReport,
   AlignmentAddress,
@@ -14,6 +15,10 @@ import type {
   AlignmentPackageBindingAdmission,
   AlignmentTargetReference,
   AlignmentValidationIssue,
+  AEIPerBundleAcceptanceEvidence,
+  AEIPilotAggregateAcceptance,
+  AEIPilotFixtureAcceptance,
+  AEIPilotFixtureReport,
   CounterevidenceRecord,
   ContinuityAssessment,
   EvidenceCoverage,
@@ -145,6 +150,7 @@ export function validateAlignmentPackageBinding(
   const resolvedKeys = new Set<string>();
   const chapterIdsByStep = new Map<string, string>();
   const chapterIds = new Set<string>();
+  const sourcePositions = new Map<string, string>();
 
   for (const chapter of input.l2_packages) {
     l2SchemaVersions.add(chapter.schema_version);
@@ -162,6 +168,16 @@ export function validateAlignmentPackageBinding(
     for (const step of chapter.steps) {
       resolvedStepIds.add(step.identity.record_id);
       chapterIdsByStep.set(step.identity.record_id, chapter.identity.chapter_record_id);
+      const sourcePositionKey = [
+        chapter.identity.chapter_record_id,
+        step.address.source_range_raw,
+        String(step.observation.step_order),
+      ].join("|");
+      if (sourcePositions.has(sourcePositionKey)) {
+        duplicateL2References.add(step.identity.record_id);
+      } else {
+        sourcePositions.set(sourcePositionKey, step.identity.record_id);
+      }
     }
   }
 
@@ -236,6 +252,63 @@ export function validateAlignmentPackageBinding(
       }
     }
 
+    const actorIds = new Set(pkg.actor_registry.map((actor) => actor.actor_id));
+    const traitIds = new Set(pkg.relational_traits.map((trait) => trait.trait_id));
+    const resolutionIds = new Set(pkg.reference_resolutions.map((resolution) => resolution.reference_id));
+    const hotspotIds = new Set(pkg.interpretive_hotspots.map((hotspot) => hotspot.hotspot_id));
+    const snapshotIds = new Set(pkg.actor_snapshots.map((snapshot) => snapshot.snapshot_id));
+    for (const trait of pkg.relational_traits) {
+      if (!actorIds.has(trait.actor_id)) unresolvedReferences.add(`ACTOR:${trait.actor_id}`);
+      for (const referenceId of trait.depends_on_reference_ids) {
+        if (!resolutionIds.has(referenceId)) unresolvedReferences.add(referenceId);
+      }
+      for (const hotspotId of trait.depends_on_hotspot_ids) {
+        if (!hotspotIds.has(hotspotId)) unresolvedReferences.add(hotspotId);
+      }
+    }
+    for (const resolution of pkg.reference_resolutions) {
+      if (resolution.resolution_status === "RESOLVED_CLEAR" ||
+          resolution.resolution_status === "RESOLVED_CONTEXTUAL") {
+        const selected = resolution.selected_referent;
+        if (selected && !actorIds.has(selected) &&
+            !traitIds.has(selected) &&
+            !resolutionIds.has(selected) &&
+            !hotspotIds.has(selected) &&
+            !snapshotIds.has(selected)) {
+          unresolvedReferences.add(selected);
+        }
+      }
+    }
+    for (const snapshot of pkg.actor_snapshots) {
+      if (!actorIds.has(snapshot.actor_id)) unresolvedReferences.add(`ACTOR:${snapshot.actor_id}`);
+      for (const traitId of snapshot.trait_ids) {
+        if (!traitIds.has(traitId)) unresolvedReferences.add(traitId);
+      }
+      for (const resolutionId of snapshot.reference_resolution_ids) {
+        if (!resolutionIds.has(resolutionId)) unresolvedReferences.add(resolutionId);
+      }
+      for (const hotspotId of snapshot.hotspot_ids) {
+        if (!hotspotIds.has(hotspotId)) unresolvedReferences.add(hotspotId);
+      }
+    }
+    for (const trajectory of pkg.actor_trajectories) {
+      if (!actorIds.has(trajectory.actor_id)) unresolvedReferences.add(`ACTOR:${trajectory.actor_id}`);
+      for (const snapshotId of trajectory.ordered_snapshot_ids) {
+        if (!snapshotIds.has(snapshotId)) unresolvedReferences.add(snapshotId);
+      }
+      for (const hotspotId of trajectory.hotspot_ids) {
+        if (!hotspotIds.has(hotspotId)) unresolvedReferences.add(hotspotId);
+      }
+      for (const transition of trajectory.transitions) {
+        for (const traitId of transition.from_trait_ids ?? []) {
+          if (!traitIds.has(traitId)) unresolvedReferences.add(traitId);
+        }
+        for (const traitId of transition.to_trait_ids ?? []) {
+          if (!traitIds.has(traitId)) unresolvedReferences.add(traitId);
+        }
+      }
+    }
+
     const packageWorkCode = pkg.work_code ?? pkg.passage_address.work_code;
     if (packageWorkCode && !workCodes.has(packageWorkCode)) {
       conflicts.push({
@@ -256,10 +329,20 @@ export function validateAlignmentPackageBinding(
     }
   }
 
+  for (const duplicateId of duplicateL2References) {
+    issues.push({
+      code: "DUPLICATE_L2_SOURCE_POSITION",
+      message: "Duplicate L2 source positions were supplied.",
+      l3_package_key: null,
+      l2_record_id: duplicateId,
+    });
+  }
+
   const admissionStatus = issues.length === 0 &&
     unresolvedReferences.size === 0 &&
     conflicts.length === 0 &&
-    duplicateL3Keys.size === 0
+    duplicateL3Keys.size === 0 &&
+    duplicateL2References.size === 0
     ? "AEI_ADMITTED"
     : "AEI_REJECTED";
 
@@ -343,9 +426,10 @@ function projectionForStep(
 
   const snapshots = pkg.actor_snapshots.filter((snapshot) => snapshot.l2_record_ids.includes(stepId));
   if (snapshots.length > 0) {
+    const orderedSnapshots = [...snapshots].sort((left, right) => left.snapshot_id.localeCompare(right.snapshot_id));
     return Object.freeze({
       state_before_ref: null,
-      state_after_ref: null,
+      state_after_ref: orderedSnapshots[0]?.snapshot_id ?? null,
       relation_before_ref: null,
       relation_after_ref: null,
       source_type: "L3_SNAPSHOT",
@@ -358,15 +442,30 @@ function projectionForStep(
   const trajectories = pkg.actor_trajectories.filter((trajectory) =>
     trajectory.evidence_refs.some((reference) => reference === stepId));
   if (trajectories.length > 0) {
+    const orderedTrajectories = [...trajectories].sort((left, right) => left.trajectory_id.localeCompare(right.trajectory_id));
+    const trajectory = orderedTrajectories[0]!;
+    const transitionIndex = trajectory.transitions.findIndex((transition) =>
+      transition.evidence_refs?.includes(stepId) === true);
+    let transitionLocator: L3TrajectoryTransitionReference | null = null;
+    if (transitionIndex >= 0) {
+      transitionLocator = Object.freeze({
+        trajectory_id: trajectory.trajectory_id,
+        transition_index: transitionIndex,
+      });
+    }
     return Object.freeze({
-      state_before_ref: null,
-      state_after_ref: null,
+      state_before_ref: transitionLocator
+        ? trajectory.transitions[transitionIndex]?.from_trait_ids?.[0] ?? null
+        : null,
+      state_after_ref: transitionLocator
+        ? trajectory.transitions[transitionIndex]?.to_trait_ids?.[0] ?? null
+        : null,
       relation_before_ref: null,
       relation_after_ref: null,
       source_type: "L3_TRAJECTORY",
       source_ids: freezeArray(trajectories.map((trajectory) => trajectory.trajectory_id).sort()),
       projection_status: "AVAILABLE",
-      trajectory_transition_locator: null,
+      trajectory_transition_locator: transitionLocator,
     });
   }
 
@@ -456,6 +555,19 @@ export function assessEvidenceRelevance(
   });
 }
 
+function canonicalL3AssertionIds(pkg: L3RelationalPackage): ReadonlySet<string> {
+  return new Set([
+    ...pkg.relational_traits.map((trait) => trait.trait_id),
+    ...pkg.reference_resolutions.map((resolution) => resolution.reference_id),
+    ...pkg.interpretive_hotspots.map((hotspot) => hotspot.hotspot_id),
+    ...pkg.actor_snapshots.map((snapshot) => snapshot.snapshot_id),
+    ...pkg.actor_trajectories.map((trajectory) => trajectory.trajectory_id),
+    ...pkg.source_evaluations.map((evaluation) => evaluation.source_evaluation_id),
+    ...pkg.unknown_assessments.map((assessment) => assessment.unknown_assessment_id),
+    ...pkg.contradiction_log.map((contradiction) => contradiction.contradiction_id),
+  ]);
+}
+
 export function projectAlignmentEvidenceUnits(
   input: AlignmentEvidenceInput,
 ): readonly AlignmentEvidenceUnit[] {
@@ -514,9 +626,57 @@ export function projectAlignmentEvidenceUnits(
       }
     }
 
+    const resolvedTargetRefs = new Map<string, AlignmentTargetReference>();
+    for (const pkg of input.l3_packages) {
+      for (const resolution of pkg.reference_resolutions) {
+        if (resolution.l2_record_id !== stepId) continue;
+        if (resolution.resolution_status === "RESOLVED_CLEAR" ||
+            resolution.resolution_status === "RESOLVED_CONTEXTUAL") {
+          const selected = resolution.selected_referent;
+          if (selected && canonicalL3AssertionIds(pkg).has(selected)) {
+            resolvedTargetRefs.set(resolution.reference_id, {
+              kind: "L3_ASSERTION",
+              assertion_id: selected,
+            });
+          } else if (selected && pkg.actor_registry.some((actor) => actor.actor_id === selected)) {
+            resolvedTargetRefs.set(resolution.reference_id, {
+              kind: "ACTOR",
+              actor_id: selected,
+            });
+          } else {
+            resolvedTargetRefs.set(resolution.reference_id, {
+              kind: "UNRESOLVED",
+              reference_resolution_id: resolution.reference_id,
+              hotspot_id: null,
+            });
+          }
+        } else {
+          resolvedTargetRefs.set(resolution.reference_id, {
+            kind: "UNRESOLVED",
+            reference_resolution_id: resolution.reference_id,
+            hotspot_id: null,
+          });
+        }
+      }
+      for (const hotspot of pkg.interpretive_hotspots) {
+        if (!hotspot.l2_record_ids.includes(stepId)) continue;
+        resolvedTargetRefs.set(hotspot.hotspot_id, {
+          kind: "UNRESOLVED",
+          reference_resolution_id: null,
+          hotspot_id: hotspot.hotspot_id,
+        });
+      }
+    }
+    for (const actorId of actorRefs) {
+      const resolvedActor = input.l3_packages.some((pkg) =>
+        pkg.actor_registry.some((actor) => actor.actor_id === actorId));
+      if (resolvedActor) {
+        resolvedTargetRefs.set(`ACTOR:${actorId}`, { kind: "ACTOR", actor_id: actorId });
+      }
+    }
     let targetRefs: readonly AlignmentTargetReference[] =
-      freezeArray(Array.from(actorRefs).sort().map((actorId) =>
-        ({ kind: "ACTOR", actor_id: actorId }) as const));
+      freezeArray([...resolvedTargetRefs.values()].sort((left, right) =>
+        JSON.stringify(left).localeCompare(JSON.stringify(right))));
 
     if (targetRefs.length === 0) {
       targetRefs = freezeArray([{
@@ -588,15 +748,17 @@ export function validateOriginalOrderSubsequence(
 ): readonly AlignmentValidationIssue[] {
   const issues: AlignmentValidationIssue[] = [];
   const underlyingIds = [...underlying].sort((left, right) => left.evidence_order - right.evidence_order)
-    .map((unit) => unit.evidence_unit_id);
-  const selectedIds = selected.map((unit) => unit.evidence_unit_id);
+    .flatMap((unit) => unit.source_l2_record_ids);
+  const selectedIds = selected.flatMap((unit) => unit.source_l2_record_ids);
   const uniqueSelected = new Set(selectedIds);
   if (selectedIds.length !== uniqueSelected.size) {
+    const duplicateIds = freezeArray([...selectedIds].filter((id, index) =>
+      selectedIds.indexOf(id) !== index));
     issues.push({
       code: "DUPLICATE_L2_STEP_IN_COMPARISON_SEQUENCE",
       severity: "ERROR",
       message: "The comparison sequence contains a duplicate underlying L2 Step.",
-      evidence_unit_ids: selectedIds,
+      evidence_unit_ids: duplicateIds,
     });
   }
   let cursor = -1;
@@ -632,19 +794,44 @@ export function buildContinuityAssessments(
       unit.evidence_order < to.evidence_order &&
       !selectedIds.has(unit.evidence_unit_id));
     if (omitted.length === 0) continue;
-    const broken = omitted.some((unit) =>
-      unit.relevance_status === "BLOCKED" ||
+    const dimensionResult = (
+      field: "action" | "target" | "state" | "relation",
+    ): "PRESERVED" | "BROKEN" | "UNKNOWN" => {
+      const blocked = omitted.some((unit) =>
+        unit.relevance_status === "BLOCKED" ||
+        unit.state_relation_projection.projection_status === "BLOCKED");
+      if (blocked) return "BROKEN";
+      const unknown = omitted.some((unit) => {
+        if (field === "action") return unit.action_observation === null;
+        if (field === "target") return unit.target_observation === null;
+        if (field === "state") return unit.state_change_observation === null;
+        return unit.relation_change_observation === null;
+      });
+      return unknown ? "UNKNOWN" : "PRESERVED";
+    };
+    const actionContinuity = dimensionResult("action");
+    const targetContinuity = dimensionResult("target");
+    const stateContinuity = dimensionResult("state");
+    const relationContinuity = dimensionResult("relation");
+    const brokenOrUnknown = [actionContinuity, targetContinuity, stateContinuity, relationContinuity]
+      .some((result) => result !== "PRESERVED");
+    const structurallyBlocked = omitted.some((unit) =>
+      unit.relevance_status === "BLOCKED" &&
       unit.state_relation_projection.projection_status === "BLOCKED");
-    const continuity = broken ? "BROKEN" : "PRESERVED";
+    const result = structurallyBlocked
+      ? "FAIL"
+      : brokenOrUnknown
+        ? "READY_WITH_REVIEW_ITEMS"
+        : "OMISSION_SAFE";
     assessments.push(Object.freeze({
       from_evidence_unit_id: from.evidence_unit_id,
       to_evidence_unit_id: to.evidence_unit_id,
       omitted_evidence_unit_ids: freezeArray(omitted.map((unit) => unit.evidence_unit_id)),
-      action_continuity: continuity,
-      target_continuity: continuity,
-      state_continuity: continuity,
-      relation_continuity: continuity,
-      result: broken ? "READY_WITH_REVIEW_ITEMS" : "OMISSION_SAFE",
+      action_continuity: actionContinuity,
+      target_continuity: targetContinuity,
+      state_continuity: stateContinuity,
+      relation_continuity: relationContinuity,
+      result,
       evidence_refs: freezeArray([...omitted.flatMap((unit) => unit.evidence_refs)].sort()),
     }));
   }
@@ -839,6 +1026,48 @@ export function calculatePilotStructureHash(
   return sha256Utf8Hex(rfc8785Serialize(buildCanonicalPilotStructure(binding, bundle)));
 }
 
+function resolveStateRelationProjection(
+  input: AlignmentEvidenceInput,
+  projection: StateRelationProjection,
+): boolean {
+  const canonicalIds = new Set<string>();
+  for (const pkg of input.l3_packages) {
+    pkg.actor_registry.forEach((actor) => canonicalIds.add(actor.actor_id));
+    pkg.relational_traits.forEach((trait) => canonicalIds.add(trait.trait_id));
+    pkg.reference_resolutions.forEach((resolution) => canonicalIds.add(resolution.reference_id));
+    pkg.interpretive_hotspots.forEach((hotspot) => canonicalIds.add(hotspot.hotspot_id));
+    pkg.actor_snapshots.forEach((snapshot) => canonicalIds.add(snapshot.snapshot_id));
+    pkg.actor_trajectories.forEach((trajectory) => canonicalIds.add(trajectory.trajectory_id));
+    pkg.source_evaluations.forEach((evaluation) => canonicalIds.add(evaluation.source_evaluation_id));
+    pkg.unknown_assessments.forEach((assessment) => canonicalIds.add(assessment.unknown_assessment_id));
+    pkg.contradiction_log.forEach((contradiction) => canonicalIds.add(contradiction.contradiction_id));
+  }
+  if (projection.source_type === "NONE") {
+    return projection.source_ids.length === 0 &&
+      projection.state_before_ref === null &&
+      projection.state_after_ref === null &&
+      projection.relation_before_ref === null &&
+      projection.relation_after_ref === null &&
+      projection.trajectory_transition_locator === null;
+  }
+  if (projection.source_ids.length === 0) return false;
+  if (!projection.source_ids.every((id) => canonicalIds.has(id))) return false;
+  if (![projection.state_before_ref, projection.state_after_ref,
+    projection.relation_before_ref, projection.relation_after_ref]
+    .every((id) => id === null || canonicalIds.has(id))) return false;
+  if (projection.trajectory_transition_locator) {
+    const locator = projection.trajectory_transition_locator;
+    const trajectory = input.l3_packages
+      .flatMap((pkg) => pkg.actor_trajectories)
+      .find((entry) => entry.trajectory_id === locator.trajectory_id);
+    if (!trajectory ||
+        !Number.isInteger(locator.transition_index) ||
+        locator.transition_index < 0 ||
+        locator.transition_index >= trajectory.transitions.length) return false;
+  }
+  return true;
+}
+
 export function validateAEIInvariants(
   input: AlignmentEvidenceInput,
   binding: AlignmentPackageBindingAdmission,
@@ -860,24 +1089,12 @@ export function validateAEIInvariants(
   const stateRefsResolve = bundle.included_evidence_units
     .concat(bundle.counterevidence_units)
     .concat(bundle.blocked_evidence_units)
-    .every((unit) => {
-      const projection = unit.state_relation_projection;
-      return projection.state_before_ref === null &&
-        projection.state_after_ref === null &&
-        projection.relation_before_ref === null &&
-        projection.relation_after_ref === null
-        ? projection.source_type === "NONE"
-          ? projection.source_ids.length === 0
-          : projection.source_ids.length > 0
-        : projection.source_ids.every((id) =>
-            input.l3_packages.some((pkg) =>
-              pkg.actor_registry.some((actor) => actor.actor_id === id) ||
-              pkg.relational_traits.some((trait) => trait.trait_id === id) ||
-              pkg.actor_snapshots.some((snapshot) => snapshot.snapshot_id === id) ||
-              pkg.actor_trajectories.some((trajectory) => trajectory.trajectory_id === id) ||
-              pkg.source_evaluations.some((evaluation) => evaluation.source_evaluation_id === id)));
-  });
-  const duplicateSequence = new Set(bundle.ordered_comparison_sequence).size !== bundle.ordered_comparison_sequence.length;
+    .every((unit) => resolveStateRelationProjection(input, unit.state_relation_projection));
+  const orderedSourcePositions = bundle.included_evidence_units
+    .concat(bundle.counterevidence_units)
+    .filter((unit) => bundle.ordered_comparison_sequence.includes(unit.evidence_unit_id))
+    .flatMap((unit) => unit.source_l2_record_ids);
+  const duplicateSequence = new Set(orderedSourcePositions).size !== orderedSourcePositions.length;
   const noNewTraits = bundle.included_evidence_units
     .concat(bundle.counterevidence_units)
     .concat(bundle.blocked_evidence_units)
@@ -991,7 +1208,8 @@ export function runAEIPilot(input: AlignmentEvidenceInput): AlignmentEvidenceBun
   let finalStatus: "READY_FOR_COMPARISON" | "READY_WITH_REVIEW_ITEMS" | "INSUFFICIENT_EVIDENCE" | "FAIL";
   if (binding.admission_status === "AEI_REJECTED" ||
       orderIssues.length > 0 ||
-      forbiddenIssues.length > 0) {
+      forbiddenIssues.length > 0 ||
+      continuity.some((assessment) => assessment.result === "FAIL")) {
     finalStatus = "FAIL";
   } else if (coverage.coverage_status === "INSUFFICIENT") {
     finalStatus = "INSUFFICIENT_EVIDENCE";
@@ -1047,11 +1265,28 @@ export function runAEIPilot(input: AlignmentEvidenceInput): AlignmentEvidenceBun
 }
 
 export function buildAEIPilotReport(
-  fixtureReports: readonly import("./aeiTypes.js").AEIPilotFixtureReport[],
-  acceptance: AEIPilotAcceptance,
-  contractConsistency: { readonly required_checks: number; readonly passed_checks: number; readonly failed_checks: number },
-  finalStatus: "PASS" | "PASS_WITH_REVIEW_ITEMS" | "FAIL",
+  fixtureReports: readonly AEIPilotFixtureReport[],
+  second:
+    | AEIPilotAcceptance
+    | { readonly required_checks: number; readonly passed_checks: number; readonly failed_checks: number }
+    | undefined,
+  thirdOrUndefined?: { readonly required_checks: number; readonly passed_checks: number; readonly failed_checks: number },
+  fourthOrUndefined?: "PASS" | "PASS_WITH_REVIEW_ITEMS" | "FAIL",
 ): AEIPilotReport {
+  const isLegacyCall = second !== undefined && "package_binding" in second;
+  const contractConsistency = isLegacyCall
+    ? thirdOrUndefined ?? { required_checks: 0, passed_checks: 0, failed_checks: 0 }
+    : second ?? { required_checks: 0, passed_checks: 0, failed_checks: 0 };
+  const aggregate = calculateAEIPilotAggregateAcceptance(fixtureReports);
+  const acceptance = aggregate.gates;
+  const finalStatus: "PASS" | "PASS_WITH_REVIEW_ITEMS" | "FAIL" =
+    aggregate.failed_fixture_count > 0 ||
+    Object.values(acceptance).includes("FAIL")
+      ? "FAIL"
+      : fixtureReports.some((report) =>
+          report.actual_status === "READY_WITH_REVIEW_ITEMS")
+        ? "PASS_WITH_REVIEW_ITEMS"
+        : "PASS";
   return Object.freeze({
     pilot_version: "brm.aei.pilot.v0.1",
     aei_contract_version: "brm.alignment.evidence.v0.1",
@@ -1072,6 +1307,7 @@ export function calculateAEIPilotAcceptance(
   input: AlignmentEvidenceInput,
   binding: AlignmentPackageBindingAdmission,
   bundle: AlignmentEvidenceBundle,
+  replayHashes?: readonly [string, string],
 ): AEIPilotAcceptance {
   const orderIssues = validateOriginalOrderSubsequence(
     bundle.included_evidence_units
@@ -1084,30 +1320,28 @@ export function calculateAEIPilotAcceptance(
   const stateRefsResolve = bundle.included_evidence_units
     .concat(bundle.counterevidence_units)
     .concat(bundle.blocked_evidence_units)
-    .every((unit) => {
-      const projection = unit.state_relation_projection;
-      if (projection.source_type === "NONE") {
-        return projection.source_ids.length === 0 &&
-          projection.state_before_ref === null &&
-          projection.state_after_ref === null &&
-          projection.relation_before_ref === null &&
-          projection.relation_after_ref === null;
-      }
-      return projection.source_ids.length > 0 &&
-        projection.state_before_ref === null &&
-        projection.state_after_ref === null &&
-        projection.relation_before_ref === null &&
-        projection.relation_after_ref === null;
-    });
+    .every((unit) => resolveStateRelationProjection(input, unit.state_relation_projection));
   const counterevidencePreserved = bundle.counterevidence_units.every((unit) =>
     bundle.counterevidence_records.some((record) =>
       record.evidence_unit_ids.includes(unit.evidence_unit_id)));
   const omissionIds = new Set(bundle.excluded_evidence_units.map((unit) => unit.evidence_unit_id));
-  const continuityComplete = omissionIds.size === 0 ||
-    bundle.continuity_assessments.reduce(
-      (count, assessment) => count + assessment.omitted_evidence_unit_ids.length,
-      0,
-    ) >= omissionIds.size;
+  const coveredOmissionIds = new Set<string>();
+  let duplicateOmissionCoverage = false;
+  for (const assessment of bundle.continuity_assessments) {
+    for (const omittedId of assessment.omitted_evidence_unit_ids) {
+      if (coveredOmissionIds.has(omittedId)) duplicateOmissionCoverage = true;
+      coveredOmissionIds.add(omittedId);
+    }
+  }
+  const exactOmissionCoverage = omissionIds.size === coveredOmissionIds.size &&
+    [...omissionIds].every((id) => coveredOmissionIds.has(id)) &&
+    !duplicateOmissionCoverage &&
+    bundle.continuity_assessments.every((assessment) =>
+      assessment.action_continuity !== undefined &&
+      assessment.target_continuity !== undefined &&
+      assessment.state_continuity !== undefined &&
+      assessment.relation_continuity !== undefined);
+  const continuityComplete = exactOmissionCoverage;
   const ambiguityPropagated = bundle.blocked_evidence_units.every((unit) =>
     unit.relevance_status === "BLOCKED" &&
     unit.state_relation_projection.projection_status === "BLOCKED");
@@ -1115,9 +1349,21 @@ export function calculateAEIPilotAcceptance(
     assessment.reasoning_note.length > 0 &&
     (assessment.status !== "BLOCKED" ||
       (assessment.decision_lane === "BLOCKED" && assessment.review === "REQUIRED")));
-  const duplicateSequence = new Set(bundle.ordered_comparison_sequence).size !== bundle.ordered_comparison_sequence.length;
+  const selectedUnits = bundle.included_evidence_units
+    .concat(bundle.counterevidence_units)
+    .sort((left, right) => left.evidence_order - right.evidence_order);
+  const orderedSourcePositions = selectedUnits.flatMap((unit) => unit.source_l2_record_ids);
+  const duplicateSequence = new Set(orderedSourcePositions).size !== orderedSourcePositions.length;
   const insufficientNormal = bundle.evidence_coverage.coverage_status !== "INSUFFICIENT" ||
     bundle.execution_summary.final_status === "INSUFFICIENT_EVIDENCE";
+  const deterministicStructure = replayHashes
+    ? /^([0-9a-f]{64})$/u.test(replayHashes[0]) &&
+      /^([0-9a-f]{64})$/u.test(replayHashes[1]) &&
+      replayHashes[0] === replayHashes[1]
+    : input.fixed_question.fixed_before_evidence_scan === true &&
+      input.alignment_address.fixed_before_evidence_scan === true &&
+      calculatePilotStructureHash(binding, bundle) ===
+        calculatePilotStructureHash(binding, bundle);
 
   return Object.freeze({
     package_binding: binding.admission_status === "AEI_ADMITTED" ? "PASS" : "FAIL",
@@ -1135,12 +1381,153 @@ export function calculateAEIPilotAcceptance(
     ambiguity_propagated: ambiguityPropagated ? "PASS" : "FAIL",
     insufficient_evidence_terminates_normally: insufficientNormal ? "PASS" : "FAIL",
     no_direction_or_higher_layer_output: forbiddenIssues.length === 0 ? "PASS" : "FAIL",
-    deterministic_structure: !input.fixed_question.fixed_before_evidence_scan ||
-      !input.alignment_address.fixed_before_evidence_scan
-      ? "FAIL"
-      : "PASS",
+    deterministic_structure: deterministicStructure ? "PASS" : "FAIL",
     state_relation_refs_resolve: stateRefsResolve ? "PASS" : "FAIL",
     no_duplicate_l2_step_in_comparison_sequence: duplicateSequence ? "FAIL" : "PASS",
+  });
+}
+
+export function calculateAEIPerBundleAcceptanceEvidence(
+  input: AlignmentEvidenceInput,
+  binding: AlignmentPackageBindingAdmission,
+  bundle: AlignmentEvidenceBundle,
+  replayHashes?: readonly [string, string],
+): AEIPerBundleAcceptanceEvidence {
+  const gateResults = calculateAEIPilotAcceptance(input, binding, bundle, replayHashes);
+  const failures = freezeArray([
+    ...validateOriginalOrderSubsequence(
+      bundle.included_evidence_units
+        .concat(bundle.excluded_evidence_units)
+        .concat(bundle.counterevidence_units)
+        .concat(bundle.blocked_evidence_units),
+      bundle.included_evidence_units.concat(bundle.counterevidence_units),
+    ),
+    ...validateAEIForbiddenOutputs(bundle),
+  ]);
+  return Object.freeze({
+    bundle_id: bundle.bundle_id,
+    gates: Object.freeze(gateResults),
+    invariant_results: validateAEIInvariants(input, binding, bundle),
+    failures,
+  });
+}
+
+export function calculateAEIPilotFixtureAcceptance(
+  fixtureId: string,
+  fixtureType: string,
+  expectedStatus: AEIFinalStatus,
+  input: AlignmentEvidenceInput,
+  binding: AlignmentPackageBindingAdmission,
+  bundle: AlignmentEvidenceBundle,
+  structureHashRun1: string,
+  structureHashRun2: string,
+): AEIPilotFixtureAcceptance {
+  const bundleEvidence = calculateAEIPerBundleAcceptanceEvidence(
+    input,
+    binding,
+    bundle,
+    [structureHashRun1, structureHashRun2],
+  );
+  return Object.freeze({
+    fixture_id: fixtureId,
+    fixture_type: fixtureType,
+    expected_status: expectedStatus,
+    actual_status: bundle.execution_summary.final_status,
+    bundle_evidence: bundleEvidence,
+    structure_hash_run_1: structureHashRun1,
+    structure_hash_run_2: structureHashRun2,
+    deterministic: structureHashRun1 === structureHashRun2,
+  });
+}
+
+export function buildAEIPilotFixtureReport(
+  acceptance: AEIPilotFixtureAcceptance,
+  invariantResults: readonly AEIInvariantResult[],
+  failures: readonly AlignmentValidationIssue[],
+): AEIPilotFixtureReport {
+  return Object.freeze({
+    fixture_id: acceptance.fixture_id,
+    fixture_type: acceptance.fixture_type,
+    expected_status: acceptance.expected_status,
+    actual_status: acceptance.actual_status,
+    structure_hash_run_1: acceptance.structure_hash_run_1,
+    structure_hash_run_2: acceptance.structure_hash_run_2,
+    deterministic: acceptance.deterministic,
+    invariant_results: freezeArray(invariantResults),
+    failures: freezeArray(failures),
+    bundle_acceptance: acceptance.bundle_evidence,
+  });
+}
+
+export function calculateAEIPilotAggregateAcceptance(
+  fixtureReports: readonly AEIPilotFixtureReport[],
+): AEIPilotAggregateAcceptance {
+  const gateIds: readonly (keyof AEIPilotAcceptance)[] = Object.freeze([
+    "package_binding",
+    "projection_only",
+    "relevance_auditable",
+    "original_order",
+    "continuity_complete",
+    "counterevidence_preserved",
+    "ambiguity_propagated",
+    "insufficient_evidence_terminates_normally",
+    "no_direction_or_higher_layer_output",
+    "deterministic_structure",
+    "state_relation_refs_resolve",
+    "no_duplicate_l2_step_in_comparison_sequence",
+  ]);
+  const evidence = fixtureReports
+    .map((report) => report.bundle_acceptance)
+    .filter((item): item is AEIPerBundleAcceptanceEvidence => item !== undefined);
+  const gate = (gateId: keyof AEIPilotAcceptance): "PASS" | "FAIL" => {
+    if (fixtureReports.length === 0 || evidence.length !== fixtureReports.length) return "FAIL";
+    if (gateId === "counterevidence_preserved") {
+      const cFixtures = evidence.filter((item) => {
+        const report = fixtureReports.find((candidate) => candidate.bundle_acceptance === item);
+        return `${report?.fixture_id ?? ""} ${report?.fixture_type ?? ""}`.toUpperCase().includes("COUNTER");
+      });
+      return cFixtures.length > 0 &&
+        cFixtures.every((item) => item.gates.counterevidence_preserved === "PASS")
+        ? "PASS" : "FAIL";
+    }
+    if (gateId === "ambiguity_propagated") {
+      const dFixtures = evidence.filter((item) => {
+        const report = fixtureReports.find((candidate) => candidate.bundle_acceptance === item);
+        return `${report?.fixture_id ?? ""} ${report?.fixture_type ?? ""}`.toUpperCase().includes("AMBIG");
+      });
+      return dFixtures.length > 0 &&
+        dFixtures.every((item) => item.gates.ambiguity_propagated === "PASS")
+        ? "PASS" : "FAIL";
+    }
+    if (gateId === "insufficient_evidence_terminates_normally") {
+      const eFixtures = evidence.filter((item) => {
+        const report = fixtureReports.find((candidate) => candidate.bundle_acceptance === item);
+        return `${report?.fixture_id ?? ""} ${report?.fixture_type ?? ""}`.toUpperCase().includes("INSUFFIC");
+      });
+      return eFixtures.length > 0 &&
+        eFixtures.every((item) => item.gates.insufficient_evidence_terminates_normally === "PASS")
+        ? "PASS" : "FAIL";
+    }
+    if (gateId === "deterministic_structure") {
+      return fixtureReports.every((report) =>
+        report.deterministic &&
+        report.structure_hash_run_1 === report.structure_hash_run_2)
+        ? "PASS" : "FAIL";
+    }
+    return evidence.every((item) => item.gates[gateId] === "PASS") ? "PASS" : "FAIL";
+  };
+  const gates = Object.freeze(Object.fromEntries(
+    gateIds.map((gateId) => [gateId, gate(gateId)]),
+  ) as unknown as AEIPilotAcceptance);
+  const failedGateIds = freezeArray(gateIds.filter((gateId) => gates[gateId] === "FAIL"));
+  const failedFixtureCount = fixtureReports.filter((report) =>
+    report.failures.length > 0 ||
+    report.actual_status === "FAIL").length;
+  return Object.freeze({
+    gates,
+    fixture_count: fixtureReports.length,
+    failed_fixture_count: failedFixtureCount,
+    failed_gate_ids: failedGateIds,
   });
 }
 
