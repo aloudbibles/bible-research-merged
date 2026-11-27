@@ -28,12 +28,12 @@ None newly assigned.
 
 COMPLETED_GOVERNANCE:
 - AEI code-agent pilot implementation brief
-- D1/D2 historical compatibility records
-- Historical calibration artifact import preparation and persistence acceptance record
+- D1/D2 historical compatibility records remain current supporting governance and are referenced by AGENTS.md and persistence preparation contracts
+- Historical calibration artifact import preparation and persistence acceptance record remains current supporting governance and is referenced by AGENTS.md and persistence preparation contracts
 
 ACTIVE_PILOTS:
 - P3 Question–Hint import remains a read-only/dry-run implementation with no apply or production persistence authority
-- P3 database pilot specification remains proposed/bounded pending owner review
+- P3 database pilot specification remains a current supporting authority for bounded implemented Slice A/B pilot behavior
 
 COMPLETED_PILOTS:
 - P3 Question–Hint import evidence set
@@ -44,18 +44,23 @@ No additional remaining architecture file was moved to historical archive.
 FILES_LEFT_IN_PLACE:
 25 remaining root architecture files, historical compatibility records, P3 pilot specification, implementation briefs not moved, and active supporting authority records.
 
+FINAL_CLASSIFICATION_FOR_REMAINING_REQUESTED_ITEMS:
+- BRM-GITHUB-COPILOT-AGENT-DB-P3-PILOT-SPEC-V1.md — CURRENT_SUPPORTING_AUTHORITY — LEFT_IN_PLACE
+- FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md — CURRENT_SUPPORTING_AUTHORITY — LEFT_IN_PLACE
+- FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md — CURRENT_SUPPORTING_AUTHORITY — LEFT_IN_PLACE
+- HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md — CURRENT_SUPPORTING_AUTHORITY — LEFT_IN_PLACE
+
 FILES_MOVED:
-- 1 AEI completed pilot governance brief
-- 4 P3 Question–Hint import pilot evidence/design/schema files
+- No files moved in the final pass
+- Earlier lifecycle control remains:
+  - 1 AEI completed pilot governance brief
+  - 4 P3 Question–Hint import pilot evidence/design/schema files
 
 FILES_DELETED:
 0
 
 OWNER_REVIEW_REQUIRED_FILES:
-- BRM-GITHUB-COPILOT-AGENT-DB-P3-PILOT-SPEC-V1.md
-- FP-SQLITE-HISTORICAL-AMBIGUITY-COMPATIBILITY-D1.md
-- FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md
-- HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md
+None
 
 OLD_PATH_REFERENCE_RESULT:
 0 old resolving paths for the AEI brief and P3 review JSON after path updates.
@@ -70,8 +75,7 @@ TEST_POLICY_RESULT:
 The P3 review JSON is consumed by `scripts/research/p3QuestionHintSource.ts`, so the directly affected P3 import test file is required. No build or full suite is required.
 
 REMAINING_DOCUMENT_CONTROL_WORK:
-- Individually adjudicate the proposed P3 database pilot specification.
-- Individually adjudicate the historical compatibility/import family if owner chooses to relocate it despite Contract/AGENTS references.
+None
 
 CLOSURE_STATUS:
-COMPLETE_WITH_OWNER_REVIEW_ITEMS
+COMPLETE
