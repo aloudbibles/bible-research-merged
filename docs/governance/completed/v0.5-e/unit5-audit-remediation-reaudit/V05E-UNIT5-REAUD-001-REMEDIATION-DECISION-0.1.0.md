@@ -378,7 +378,7 @@ protections and R-B composition rules MUST NOT be weakened.
   touched test files); `npm run build`; `git diff --check`; and the
   complete current corpus (`npm test`). If default execution regresses
   into a non-assertion resource failure, apply
-  `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+  `docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
   without redesign.
 - Byte-identity proof for protected paths (Section 9) against this
   checkpoint.

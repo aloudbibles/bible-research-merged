@@ -5,7 +5,7 @@ REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B
 (prompt V05E-VALBASE-OOM-ALTREVAL-RARB-001, single-use).
 
 Governing policy:
-`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+`docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
 (0.1.0, frozen). This gate re-executed the policy against the
 R-A/R-B-remediated candidate; it did not redesign the policy, modify
 the remediation, complete the Unit #5 checkpoint, or independently

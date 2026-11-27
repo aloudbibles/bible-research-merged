@@ -44,7 +44,7 @@ Documents read in full or where they govern Unit #5: `AGENTS.md`;
 `docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md`
 (Sections 17–23, 28–32, 34);
 `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`;
-`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`;
+`docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`;
 `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`;
 `docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`;
 `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
@@ -91,7 +91,7 @@ Documentation:
 
 - `AGENTS.md`
 - `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`
-- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+- `docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
 - `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`
 - `docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`
 - `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md` (added at 9c39280)

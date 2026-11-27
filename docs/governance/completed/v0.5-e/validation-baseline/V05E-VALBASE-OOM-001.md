@@ -38,7 +38,7 @@ checkpoint while OPEN. It did not resolve or reject the implementation.
 
 The V0.5-E VALIDATION POLICY DECISION gate (POLICY-002) defined the
 governing narrow fail-closed policy in
-`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+`docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
 The authorized alternative-validation gate (ALTVAL-001) then executed
 that policy and returned **ALTERNATIVE VALIDATION FAIL**; the full
 evidence record is
@@ -207,7 +207,7 @@ The **V0.5-E VALIDATION POLICY DECISION** gate for
 `V05E-VALBASE-OOM-001` is complete. It authorized a narrow
 BASELINE-EQUIVALENCE + COMPLETE BOUNDED-PARTITION alternative
 validation path, defined in
-`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+`docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
 
 The **V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
 VALIDATION** gate executed that policy and returned

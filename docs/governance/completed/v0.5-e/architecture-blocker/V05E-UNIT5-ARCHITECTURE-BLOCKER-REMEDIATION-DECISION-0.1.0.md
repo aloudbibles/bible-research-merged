@@ -9,7 +9,7 @@ DECISION (prompt V05E-UNIT5-ARCHBLOCK-DECISION-001).
 
 ## Authority
 
-- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+- `docs/governance/completed/v0.5e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
   (frozen validation policy; unchanged by this decision).
 - `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`
   (ALTVAL-001 evidence record; verdict ALTERNATIVE VALIDATION FAIL).
