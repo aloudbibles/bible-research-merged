@@ -20,8 +20,8 @@ Normative inputs:
 - `docs/contracts/BRM_L2_Observation_Contract_v0.2.1_Complete.md`
 - `docs/contracts/BRM_L3_v0.6.2_Complete.md`
 - `docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete_Draft.md`
-- `docs/architecture/BRM_AEI_v0.1_CONTRACT_FREEZE_REVIEW_AUTHORIZED.md`
-- `docs/architecture/BRM_AEI_v0.1_OWNER_NORMATIVE_CORRECTION_AUTHORIZATION.md`
+- `docs/governance/completed/aei-v0.1/BRM_AEI_v0.1_CONTRACT_FREEZE_REVIEW_AUTHORIZED.md`
+- `docs/governance/completed/aei-v0.1/BRM_AEI_v0.1_OWNER_NORMATIVE_CORRECTION_AUTHORIZATION.md`
 - `src/core/fingerprint/aei/aeiTypes.ts`
 - `src/core/fingerprint/aei/aeiPilot.ts`
 - `src/core/fingerprint/aei/index.ts`
@@ -36,8 +36,8 @@ Tracked blob identities at baseline `d4de374f`:
 | `docs/contracts/BRM_L2_Observation_Contract_v0.2.1_Complete.md` | `e5154323a2992fa9f29f368818741ce5b4207376` |
 | `docs/contracts/BRM_L3_v0.6.2_Complete.md` | `1bdaba948a943124bb24c6bfed9de38a4c7125cc` |
 | `docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete_Draft.md` | `22c80485cf87624241a36e7f842651fa131c46cb` |
-| `docs/architecture/BRM_AEI_v0.1_CONTRACT_FREEZE_REVIEW_AUTHORIZED.md` | `1b2b0b8162a20688aea17a1f77dc2e409fc71490` |
-| `docs/architecture/BRM_AEI_v0.1_OWNER_NORMATIVE_CORRECTION_AUTHORIZATION.md` | `38f39f2ad589aebc94d2569942380e9307dc4a59` |
+| `docs/governance/completed/aei-v0.1/BRM_AEI_v0.1_CONTRACT_FREEZE_REVIEW_AUTHORIZED.md` | `1b2b0b8162a20688aea17a1f77dc2e409fc71490` |
+| `docs/governance/completed/aei-v0.1/BRM_AEI_v0.1_OWNER_NORMATIVE_CORRECTION_AUTHORIZATION.md` | `38f39f2ad589aebc94d2569942380e9307dc4a59` |
 | `docs/architecture/implementation-briefs/AEI_Code_Agent_Pilot_Implementation_Brief.md` | `05fecbf7c1fd7dfa35aa7bbc63f6f28dfe1a55b0` |
 | `src/core/fingerprint/aei/aeiTypes.ts` | `d412eb1184a532bb0203009432356512563a3586` |
 | `src/core/fingerprint/aei/aeiPilot.ts` | `05ae8906dbd32c8df1c6cb96d49a5bb194460551` |

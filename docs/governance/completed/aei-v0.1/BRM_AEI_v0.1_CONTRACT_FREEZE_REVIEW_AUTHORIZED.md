@@ -722,7 +722,7 @@ Direction capability: 0
 ## 9.2 Deliverable 2 — Contract Closure Report
 
 ```text
-docs/architecture/BRM-AEI-V0.1-CONTRACT-FREEZE-CLOSURE.md
+docs/governance/completed/aei-v0.1/BRM-AEI-V0.1-CONTRACT-FREEZE-CLOSURE.md
 ```
 
 Owner-facing report 必须包含：
