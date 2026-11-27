@@ -1,0 +1,20 @@
+# Mechanical Fact Research Isolation 1.0.0 archive
+
+DOCUMENT_FAMILY:
+MECHANICAL_FACT_RESEARCH_ISOLATION_1_0_0
+
+CURRENT_AUTHORITY:
+docs/architecture/MECHANICAL-FACT-RESEARCH-ISOLATION-1.0.0.md
+
+ARCHIVED_RECORDS:
+- rc1
+- rc2
+
+ARCHIVE_REASON:
+Superseded release-candidate history
+
+CURRENT_AUTHORITY_STATUS:
+FINAL
+
+FILES_DELETED:
+0
