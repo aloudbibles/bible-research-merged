@@ -407,6 +407,35 @@ describe("Synthetic preparation projects", () => {
     expect(() => validatePreparationSourceSelection({ ...base.selection, extraAuthority: true })).toThrow();
   });
 
+  it("accepts the frozen KJV_GATE_B canonical profile and rejects local ordinals", () => {
+    const selected = base.selection.projects[1]!;
+    const gateB = {
+      ...base.selection,
+      projects: [{
+        ...selected,
+        parserProfile: {
+          family: "KJV_GATE_B",
+          version: 1,
+          ordinalMode: "CANONICAL",
+          bookAliases: {},
+        },
+      }],
+    };
+    expect(() => validatePreparationSourceSelection(gateB)).not.toThrow();
+    expect(() => validatePreparationSourceSelection({
+      ...gateB,
+      projects: [{
+        ...gateB.projects[0]!,
+        parserProfile: {
+          family: "KJV_GATE_B",
+          version: 1,
+          ordinalMode: "PROJECT_LOCAL",
+          bookAliases: {},
+        },
+      }],
+    })).toThrow("SOURCE_SELECTION_MISMATCH");
+  });
+
   it("domain-separates Work/passage keys while source and package corrections retain chapter keys", async () => {
     const coordinate = { bookCode: "Num", chapter: 1 };
     const key = await workAwareArtifactKey("CUVS", coordinate, hash);

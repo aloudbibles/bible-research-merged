@@ -36,11 +36,12 @@ export function validatePreparationSourceSelection(value: unknown): PreparationS
     exactPreparationKeys(project, ["projectId", "parserProfile", "sources", "chapters"]);
     const profile = preparationRecord(project.parserProfile);
     exactPreparationKeys(profile, ["family", "version", "ordinalMode", "bookAliases"]);
-    if (profile.family !== "FP01_LEGACY" && profile.family !== "V05") {
+    if (profile.family !== "FP01_LEGACY" && profile.family !== "V05" && profile.family !== "KJV_GATE_B") {
       failPreparation("FORMAT_FAMILY_UNSUPPORTED", "Selection requires an explicit supported format family.");
     }
     if (profile.version !== 1 || (profile.ordinalMode !== "CANONICAL" && profile.ordinalMode !== "PROJECT_LOCAL") ||
-        (profile.family === "FP01_LEGACY" && profile.ordinalMode !== "CANONICAL")) {
+        (profile.family === "FP01_LEGACY" && profile.ordinalMode !== "CANONICAL") ||
+        (profile.family === "KJV_GATE_B" && profile.ordinalMode !== "CANONICAL")) {
       failPreparation("SOURCE_SELECTION_MISMATCH", "Unsupported parser profile.");
     }
     const aliases = Object.fromEntries(Object.entries(preparationRecord(profile.bookAliases)).map(([alias, code]) => {
@@ -53,6 +54,9 @@ export function validatePreparationSourceSelection(value: unknown): PreparationS
       }
       return [alias, preparationText(code)];
     }));
+    if (profile.family === "KJV_GATE_B" && Object.keys(aliases).length > 0) {
+      failPreparation("SOURCE_SELECTION_MISMATCH", "Gate B KJV profile cannot define book aliases.");
+    }
     if (new Set(Object.keys(aliases).map((alias) => alias.trim().toLowerCase())).size !== Object.keys(aliases).length ||
         Object.keys(aliases).some((alias) => alias !== alias.trim())) {
       failPreparation("SOURCE_SELECTION_MISMATCH", "Book aliases must be distinct and unpadded.");

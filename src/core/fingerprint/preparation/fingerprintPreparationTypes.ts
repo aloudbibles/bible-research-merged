@@ -61,13 +61,20 @@ export interface RawEvidenceIdentity {
   readonly byteLength: number;
 }
 export interface ParserProfile {
-  readonly family: "FP01_LEGACY" | "V05";
+  readonly family: "FP01_LEGACY" | "V05" | "KJV_GATE_B";
   readonly version: 1;
   readonly ordinalMode: "CANONICAL" | "PROJECT_LOCAL";
   readonly bookAliases: Readonly<Record<string, string>>;
 }
+export const KJV_GATE_B_PARSER_PROFILE: ParserProfile = {
+  family: "KJV_GATE_B",
+  version: 1,
+  ordinalMode: "CANONICAL",
+  bookAliases: {},
+};
 export interface SelectedPreparationSource extends RawEvidenceIdentity {
   readonly sourceId: string;
+  readonly manifestIndex?: number;
 }
 export interface SelectedPreparationChapter extends ChapterCoordinate {
   readonly sourceId: string;

@@ -260,6 +260,8 @@ export function normalizeFingerprintSource(
     });
   } else if (profile.family === "V05") {
     blocks = v05Blocks(lines, source, profile);
+  } else if (profile.family === "KJV_GATE_B") {
+    failPreparation("FORMAT_FAMILY_UNSUPPORTED", "KJV_GATE_B is handled by the Gate B normalization bridge, not this inventory adapter.");
   } else {
     failPreparation("FORMAT_FAMILY_UNSUPPORTED", "Unsupported parser family.");
   }
