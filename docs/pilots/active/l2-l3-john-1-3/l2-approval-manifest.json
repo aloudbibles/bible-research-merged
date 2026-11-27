@@ -1,0 +1,84 @@
+{
+  "manifest_type": "BRM_L2_APPROVAL_MANIFEST",
+  "status": "APPROVED_FOR_L3_INPUT",
+  "pilot_id": "BRM-L2-L3-JOHN-1-3-PILOT-01",
+  "work_code": "CUVS",
+  "book": "John",
+  "chapters": [
+    1,
+    2,
+    3
+  ],
+  "l2_contract": "brm.l2.observation.v0.2.1",
+  "approved_record_count": 16,
+  "extraction_commit": "7f36006e59e3a04ae5fec1a36beeda454d5e004c",
+  "independent_review_commit": "a4eb06db35c6d3ecad769a3cb8636c1e499cf452",
+  "review_verdict": "PASS_FOR_OWNER_GATE",
+  "owner_decision": "APPROVE_L2_FOR_L3_INPUT",
+  "owner_approval_date": "2026-11-28",
+  "l3_input_authorized": true,
+  "l3_execution_authorized_by_this_gate": false,
+  "l3_started": false,
+  "external_evidence_acquisition": "NOT_AUTHORIZED_BY_THIS_GATE",
+  "aei_execution": "NOT_AUTHORIZED_BY_THIS_GATE",
+  "direction_output": "NOT_AUTHORIZED",
+  "owner_task_manifest": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/owner-task-manifest.json",
+    "sha256": "eedff8e815808396e0bc1902d6faae424a35804d6e5d983a41c0a42e51bd8908"
+  },
+  "authorized_source_artifact": {
+    "path": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+    "sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+    "byte_length": 1248278
+  },
+  "approved_l2_artifacts": [
+    {
+      "label": "John 1",
+      "chapter": 1,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-1.l2.json",
+      "sha256": "8e1bf6b66b1a77e8a539699eafd960f8e64ea1d02e5f03c013e366bd91fbc1ae",
+      "chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "approved_record_count": 7
+    },
+    {
+      "label": "John 2",
+      "chapter": 2,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-2.l2.json",
+      "sha256": "f503fc93ce4080acf4088565b13ae8f81dc803d76f725d12429cbcbdaf78a9ae",
+      "chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "approved_record_count": 4
+    },
+    {
+      "label": "John 3",
+      "chapter": 3,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-3.l2.json",
+      "sha256": "9d823e02a931ba8442a31e3bf0489ced591fbd75cd4cae83988786fd9f0b55c3",
+      "chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "approved_record_count": 5
+    }
+  ],
+  "extraction_report": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/l2-extraction-report.md",
+    "sha256": "51b1f8cde322835feff11a1c045e5805393b37e0b5e035f6a811e106dadbfa62"
+  },
+  "independent_review": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/l2-independent-review.md",
+    "sha256": "5ea3319bac3c03f3c60daece9233227f86411e3bfac335dc7d6d44fa34c58c64",
+    "verdict": "PASS_FOR_OWNER_GATE"
+  },
+  "gate_results": {
+    "schema": "PASS",
+    "identity": "PASS",
+    "order": "PASS",
+    "traceability": "PASS",
+    "raw_observation_fidelity": "PASS",
+    "provenance": "PASS",
+    "interpretation_leakage_count": 0,
+    "unapproved_evidence_count": 0,
+    "open_blockers": 0,
+    "approved_artifact_count": 3,
+    "approved_record_count": 16
+  },
+  "approval_notice": "This manifest approves the reviewed L2 artifacts as input to a later, separately authorized L3 task. It does not authorize or begin L3 execution.",
+  "notes": "This approval-manifest creation gate does not authorize L3 execution, L3 artifact generation, AEI execution, Direction, source-chain analysis, six-chain classification, four-mirror classification, external evidence acquisition, or modification or regeneration of L2 artifacts."
+}
