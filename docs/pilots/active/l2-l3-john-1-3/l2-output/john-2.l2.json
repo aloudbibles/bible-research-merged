@@ -1,0 +1,488 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+      "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+      "source_byte_length": 1248278,
+      "project_id": "FP-PROVISIONING-06",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 2,
+      "chapter_line_start": 4682,
+      "chapter_line_end": 4728
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "FP-PROVISIONING-06",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+      "sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+      "byte_length": 1248278
+    },
+    "parser_profile": {
+      "family": "V05",
+      "version": 1,
+      "ordinal_mode": "PROJECT_LOCAL",
+      "book_aliases": {
+        "约书亚记": "Josh",
+        "士师记": "Judg",
+        "路得记": "Ruth",
+        "撒母耳记上": "1Sam",
+        "撒母耳记下": "2Sam",
+        "列王记上": "1Kgs",
+        "列王记下": "2Kgs",
+        "历代记上": "1Chr",
+        "历代记下": "2Chr",
+        "以斯拉": "Ezra",
+        "尼希米": "Neh",
+        "以斯贴": "Esth",
+        "约伯记": "Job",
+        "诗篇": "Ps",
+        "箴言书": "Prov",
+        "传道书": "Eccl",
+        "雅歌": "Song",
+        "以赛亚书": "Isa",
+        "耶利米书": "Jer",
+        "耶利米哀歌": "Lam",
+        "以西结书": "Ezek",
+        "但以理书": "Dan",
+        "何西阿书": "Hos",
+        "约珥书": "Joel",
+        "阿摩司书": "Amos",
+        "俄巴底亚书": "Obad",
+        "约拿书": "Jonah",
+        "弥迦书": "Mic",
+        "那鸿书": "Nah",
+        "哈巴谷书": "Hab",
+        "西番雅书": "Zeph",
+        "哈该书": "Hag",
+        "撒迦利亚书": "Zech",
+        "玛拉基书": "Mal",
+        "马太福音": "Matt",
+        "马可福音": "Mark",
+        "路加福音": "Luke",
+        "约翰福音": "John",
+        "使徒行传": "Acts",
+        "罗马书": "Rom",
+        "哥林多前书": "1Cor",
+        "哥林多后书": "2Cor",
+        "加拉太书": "Gal",
+        "以弗所书": "Eph",
+        "腓立比书": "Phil",
+        "歌罗西书": "Col",
+        "贴撒罗尼迦前书": "1Thess",
+        "贴撒罗尼迦后书": "2Thess",
+        "提摩太前书": "1Tim",
+        "提摩太后书": "2Tim",
+        "提多书": "Titus",
+        "腓利门书": "Phlm",
+        "希伯来书": "Heb",
+        "雅各书": "Jas",
+        "彼得前书": "1Pet",
+        "彼得后书": "2Pet",
+        "约翰一书": "1John",
+        "约翰二书": "2John",
+        "约翰三书": "3John",
+        "犹大书": "Jude",
+        "启示录": "Rev"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 4682,
+      "line_end": 4728
+    },
+    "parsed_chapter_span": {
+      "line_start": 4682,
+      "line_end": 4728
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5R",
+      "projectLocalOrdinal": 70,
+      "passage": "John 2 (约翰福音 2:1-25)",
+      "headingChinese": "约翰福音2",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [
+        "bounded consistency fix (Luke 9 only) — MAJOR_MOVEMENTS_IDENTIFIED/REPRESENTED 10→11 and mapping note MM=10→MM=11, because S10 (9:51-62) carries two movements (9:51-56, 9:57-62) per the frozen MAP; Step boundaries and semantic fields unchanged; MAJOR_MOVEMENTS totals 1354→1355; movement–Step difference 3 = Mark 6 (+1), Mark 11 (+1), Luke 9 (+1); source artifact SHA-256 18ec831cae004fcf8f6a7a796e8b3305fa0aae2f1878a034c4f6e3c617a8cb13 preserved unmodified"
+      ],
+      "unrecognizedFields": []
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 2
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2,
+          "chapter_line_start": 4682,
+          "chapter_line_end": 4728,
+          "step_line_start": 4689,
+          "step_line_end": 4697,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2
+        },
+        "source_range_raw": "John 2:1-11",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 2,
+          "start_verse": 1,
+          "end_chapter": 2,
+          "end_verse": 11,
+          "canonical_label": "John.2:1-11"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4689,
+          "line_end": 4697
+        },
+        "raw_path": "$.steps[0]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "第三日迦拿有娶亲筵席，耶稣母亲和他门徒都在，酒用尽了母亲说他们没有酒了，他说母亲我与你有什么相干，我的时候还没有到；母亲对用人说他告诉你们什么就作什么；他叫用人把六口洁净用的石缸倒满水，又叫舀出送给管筵席的，管筵席的尝了水变的酒不知来处，叫新郎说你倒把好酒留到如今；这是头一件神迹，显出他的荣耀，门徒就信他了。",
+        "actor_observation_raw": "耶稣的母亲，告知缺酒者；耶稣，使水变酒者；用人，照吩咐倒水舀水者",
+        "action_observation_raw": "告知、吩咐并照办；变水为酒",
+        "target_observation_raw": "迦拿婚筵上的六口石缸",
+        "resulting_state_observation_raw": "水已变酒，管筵席的称赞，门徒信了他",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 2:7-8用人照吩咐倒满并送去；2:9“水变的酒”确认"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 2:1-11",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:7-8用人照吩咐倒满并送去；2:9“水变的酒”确认",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 2:1-11",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:7-8用人照吩咐倒满并送去；2:9“水变的酒”确认",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2,
+          "chapter_line_start": 4682,
+          "chapter_line_end": 4728,
+          "step_line_start": 4699,
+          "step_line_end": 4707,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2
+        },
+        "source_range_raw": "John 2:12",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 2,
+          "start_verse": 12,
+          "end_chapter": 2,
+          "end_verse": 12,
+          "canonical_label": "John.2:12"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4699,
+          "line_end": 4707
+        },
+        "raw_path": "$.steps[1]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "这事以后耶稣与母亲弟兄和门徒下迦百农去，在那里住了不多几日。",
+        "actor_observation_raw": "耶稣，带家人门徒下迦百农者",
+        "action_observation_raw": "迁往并小住",
+        "target_observation_raw": "迦百农",
+        "resulting_state_observation_raw": "在迦百农住了不多几日",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 2:12单节记行程，作为婚筵与上耶路撒冷之间的过渡"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 2:12",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:12单节记行程，作为婚筵与上耶路撒冷之间的过渡",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 2:12",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:12单节记行程，作为婚筵与上耶路撒冷之间的过渡",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2,
+          "chapter_line_start": 4682,
+          "chapter_line_end": 4728,
+          "step_line_start": 4709,
+          "step_line_end": 4717,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2
+        },
+        "source_range_raw": "John 2:13-22",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 2,
+          "start_verse": 13,
+          "end_chapter": 2,
+          "end_verse": 22,
+          "canonical_label": "John.2:13-22"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4709,
+          "line_end": 4717
+        },
+        "raw_path": "$.steps[2]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "犹太人逾越节近了，耶稣上耶路撒冷，见殿里有卖牛羊鸽子和兑换银钱的，就用绳子作成鞭子把牛羊赶出殿，倒出银钱推翻桌子，对卖鸽子的说不要将我父的殿当作买卖的地方，门徒想起经上说我为你的殿心里焦急如同火烧；犹太人问你显什么神迹，他说你们拆毁这殿我三日内要再建立起来，他们说这殿造了四十六年，经文说明他是以身体为殿，到他复活以后门徒想起来就信了圣经和他的话。",
+        "actor_observation_raw": "耶稣，以绳鞭洁净圣殿者；犹太人，要求神迹者",
+        "action_observation_raw": "赶出商贩并回答神迹要求",
+        "target_observation_raw": "殿里卖牛羊鸽子与兑换银钱的人",
+        "resulting_state_observation_raw": "商贩被赶出，“三日再建”的话已说出，门徒的明白在他复活以后",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 2:21为叙述者解释“以他的身体为殿”；2:22指向将来的明白"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 2:13-22",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:21为叙述者解释“以他的身体为殿”；2:22指向将来的明白",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 2:13-22",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:21为叙述者解释“以他的身体为殿”；2:22指向将来的明白",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2,
+          "chapter_line_start": 4682,
+          "chapter_line_end": 4728,
+          "step_line_start": 4719,
+          "step_line_end": 4727,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 2
+        },
+        "source_range_raw": "John 2:23-25",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 2,
+          "start_verse": 23,
+          "end_chapter": 2,
+          "end_verse": 25,
+          "canonical_label": "John.2:23-25"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4719,
+          "line_end": 4727
+        },
+        "raw_path": "$.steps[3]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "耶稣在耶路撒冷过逾越节时，许多人看见他所行的神迹就信了他的名，耶稣却不将自己交托他们，因他知道万人，也用不着谁见证人怎样，因他知道人心里所存的。",
+        "actor_observation_raw": "耶稣，看透人心而不交托者",
+        "action_observation_raw": "不交托自己",
+        "target_observation_raw": "因神迹而信他名的许多人",
+        "resulting_state_observation_raw": "信他名的人多了，他仍不交托自己",
+        "relation_order_observation_raw": "CONTRAST"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 2:24“却不将自己交托他们”与2:23之信相对"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 2:23-25",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:24“却不将自己交托他们”与2:23之信相对",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 2:23-25",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "2:24“却不将自己交托他们”与2:23之信相对",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "第三日加利利迦拿有娶亲的筵席，酒用尽了，耶稣的母亲告诉他，他说时候还没有到，她却吩咐用人照他所说的作；耶稣叫用人把六口石缸倒满水再舀出送给管筵席的，管筵席的尝了水变的酒称赞新郎留好酒，这是头一件神迹，门徒就信了他。他下迦百农住了几日，逾越节上耶路撒冷，用绳鞭把卖牛羊鸽子和兑换银钱的赶出殿，犹太人要神迹，他说你们拆毁这殿他三日内要再建立，经文说明他是以身体为殿；许多人因神迹信他，他却不将自己交托他们。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5R",
+      "projectLocalOrdinal": 70,
+      "passage": "John 2 (约翰福音 2:1-25)",
+      "headingChinese": "约翰福音2",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [
+        "bounded consistency fix (Luke 9 only) — MAJOR_MOVEMENTS_IDENTIFIED/REPRESENTED 10→11 and mapping note MM=10→MM=11, because S10 (9:51-62) carries two movements (9:51-56, 9:57-62) per the frozen MAP; Step boundaries and semantic fields unchanged; MAJOR_MOVEMENTS totals 1354→1355; movement–Step difference 3 = Mark 6 (+1), Mark 11 (+1), Luke 9 (+1); source artifact SHA-256 18ec831cae004fcf8f6a7a796e8b3305fa0aae2f1878a034c4f6e3c617a8cb13 preserved unmodified"
+      ],
+      "unrecognizedFields": []
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "0.2.1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

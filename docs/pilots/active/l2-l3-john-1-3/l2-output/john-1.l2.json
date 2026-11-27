@@ -1,0 +1,731 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+      "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+      "source_byte_length": 1248278,
+      "project_id": "FP-PROVISIONING-06",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 1,
+      "chapter_line_start": 4605,
+      "chapter_line_end": 4681
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "FP-PROVISIONING-06",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+      "sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+      "byte_length": 1248278
+    },
+    "parser_profile": {
+      "family": "V05",
+      "version": 1,
+      "ordinal_mode": "PROJECT_LOCAL",
+      "book_aliases": {
+        "约书亚记": "Josh",
+        "士师记": "Judg",
+        "路得记": "Ruth",
+        "撒母耳记上": "1Sam",
+        "撒母耳记下": "2Sam",
+        "列王记上": "1Kgs",
+        "列王记下": "2Kgs",
+        "历代记上": "1Chr",
+        "历代记下": "2Chr",
+        "以斯拉": "Ezra",
+        "尼希米": "Neh",
+        "以斯贴": "Esth",
+        "约伯记": "Job",
+        "诗篇": "Ps",
+        "箴言书": "Prov",
+        "传道书": "Eccl",
+        "雅歌": "Song",
+        "以赛亚书": "Isa",
+        "耶利米书": "Jer",
+        "耶利米哀歌": "Lam",
+        "以西结书": "Ezek",
+        "但以理书": "Dan",
+        "何西阿书": "Hos",
+        "约珥书": "Joel",
+        "阿摩司书": "Amos",
+        "俄巴底亚书": "Obad",
+        "约拿书": "Jonah",
+        "弥迦书": "Mic",
+        "那鸿书": "Nah",
+        "哈巴谷书": "Hab",
+        "西番雅书": "Zeph",
+        "哈该书": "Hag",
+        "撒迦利亚书": "Zech",
+        "玛拉基书": "Mal",
+        "马太福音": "Matt",
+        "马可福音": "Mark",
+        "路加福音": "Luke",
+        "约翰福音": "John",
+        "使徒行传": "Acts",
+        "罗马书": "Rom",
+        "哥林多前书": "1Cor",
+        "哥林多后书": "2Cor",
+        "加拉太书": "Gal",
+        "以弗所书": "Eph",
+        "腓立比书": "Phil",
+        "歌罗西书": "Col",
+        "贴撒罗尼迦前书": "1Thess",
+        "贴撒罗尼迦后书": "2Thess",
+        "提摩太前书": "1Tim",
+        "提摩太后书": "2Tim",
+        "提多书": "Titus",
+        "腓利门书": "Phlm",
+        "希伯来书": "Heb",
+        "雅各书": "Jas",
+        "彼得前书": "1Pet",
+        "彼得后书": "2Pet",
+        "约翰一书": "1John",
+        "约翰二书": "2John",
+        "约翰三书": "3John",
+        "犹大书": "Jude",
+        "启示录": "Rev"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 4605,
+      "line_end": 4681
+    },
+    "parsed_chapter_span": {
+      "line_start": 4605,
+      "line_end": 4681
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5R",
+      "projectLocalOrdinal": 69,
+      "passage": "John 1 (约翰福音 1:1-51)",
+      "headingChinese": "约翰福音1",
+      "majorMovementsIdentified": 7,
+      "majorMovementsRepresented": 7,
+      "movementMappingNote": null,
+      "correctionV05R": [
+        "bounded consistency fix (Luke 9 only) — MAJOR_MOVEMENTS_IDENTIFIED/REPRESENTED 10→11 and mapping note MM=10→MM=11, because S10 (9:51-62) carries two movements (9:51-56, 9:57-62) per the frozen MAP; Step boundaries and semantic fields unchanged; MAJOR_MOVEMENTS totals 1354→1355; movement–Step difference 3 = Mark 6 (+1), Mark 11 (+1), Luke 9 (+1); source artifact SHA-256 18ec831cae004fcf8f6a7a796e8b3305fa0aae2f1878a034c4f6e3c617a8cb13 preserved unmodified"
+      ],
+      "unrecognizedFields": []
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 1
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4612,
+          "step_line_end": 4620,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:1-5",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 1,
+          "end_chapter": 1,
+          "end_verse": 5,
+          "canonical_label": "John.1:1-5"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4612,
+          "line_end": 4620
+        },
+        "raw_path": "$.steps[0]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "经文陈述太初有道，道与神同在，道就是神；万物是借着他造的，生命在他里头，这生命就是人的光，光照在黑暗里，黑暗却不接受光。",
+        "actor_observation_raw": "叙述者，陈述道之本源者",
+        "action_observation_raw": "陈述",
+        "target_observation_raw": "太初就有的道",
+        "resulting_state_observation_raw": "道与神同在、生命是光的陈述已确立，属论述状态",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:1-5为陈述句，无叙事动作"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:1-5",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:1-5为陈述句，无叙事动作",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:1-5",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:1-5为陈述句，无叙事动作",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4622,
+          "step_line_end": 4630,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:6-13",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 6,
+          "end_chapter": 1,
+          "end_verse": 13,
+          "canonical_label": "John.1:6-13"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4622,
+          "line_end": 4630
+        },
+        "raw_path": "$.steps[1]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "有一个从神差来名叫约翰的人，来为光作见证叫众人因他可以信，他不是那光；真光照亮一切生在世上的人，他在世界世界却不认识他，到自己地方自己人不接待他，凡接待他、信他名的，他就赐权柄作神的儿女，这等人是从神生的。",
+        "actor_observation_raw": "约翰，为光作见证的被差者；真光，赐权柄者",
+        "action_observation_raw": "作见证；赐权柄作神儿女",
+        "target_observation_raw": "不接待他的世人与信他名的人",
+        "resulting_state_observation_raw": "拒绝与接待两种反应及“作神的儿女”的权柄已陈明",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:8明说“他不是那光”"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:6-13",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:8明说“他不是那光”",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:6-13",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:8明说“他不是那光”",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4632,
+          "step_line_end": 4640,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:14-18",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 14,
+          "end_chapter": 1,
+          "end_verse": 18,
+          "canonical_label": "John.1:14-18"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4632,
+          "line_end": 4640
+        },
+        "raw_path": "$.steps[2]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "道成了肉身住在我们中间，充充满满有恩典有真理，我们见过他的荣光正是父独生子的荣光；约翰喊着见证在他以后来的反成了在他以前的；从他丰满的恩典里我们都领受了恩上加恩，律法借摩西传，恩典真理由耶稣基督来，只有在父怀里的独生子将神表明出来。",
+        "actor_observation_raw": "道，成了肉身者；约翰，喊着见证者",
+        "action_observation_raw": "成为肉身并表明神",
+        "target_observation_raw": "“我们”这些见过荣光的人",
+        "resulting_state_observation_raw": "道成肉身与恩典真理由耶稣基督而来的宣告已作出",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:17首次在本章点出“耶稣基督”之名"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:14-18",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:17首次在本章点出“耶稣基督”之名",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:14-18",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:17首次在本章点出“耶稣基督”之名",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4642,
+          "step_line_end": 4650,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:19-28",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 19,
+          "end_chapter": 1,
+          "end_verse": 28,
+          "canonical_label": "John.1:19-28"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4642,
+          "line_end": 4650
+        },
+        "raw_path": "$.steps[3]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "犹太人从耶路撒冷差祭司和利未人问约翰你是谁，他明说我不是基督，也不是以利亚，不是那先知；他们追问，他说我就是那在旷野有人声喊着修直主的道路，正如以赛亚所说；法利赛人差来的人问既然都不是为什么施洗，他说我用水施洗，有一位站在你们中间是你们不认识的，在我以后来，我给他解鞋带也不配，这是在约但河外伯大尼作的见证。",
+        "actor_observation_raw": "约翰，否认自己是基督的施洗者；祭司和利未人，盘问者",
+        "action_observation_raw": "盘问；否认并自述身份",
+        "target_observation_raw": "耶路撒冷差来盘问的祭司与利未人",
+        "resulting_state_observation_raw": "约翰的三重否认与“旷野人声”的自述已说出",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:24与1:28括注“或作”“有古卷作伯大巴喇”按原文保留"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:19-28",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:24与1:28括注“或作”“有古卷作伯大巴喇”按原文保留",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:19-28",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:24与1:28括注“或作”“有古卷作伯大巴喇”按原文保留",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4652,
+          "step_line_end": 4660,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:29-34",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 29,
+          "end_chapter": 1,
+          "end_verse": 34,
+          "canonical_label": "John.1:29-34"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4652,
+          "line_end": 4660
+        },
+        "raw_path": "$.steps[4]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "次日约翰看见耶稣来就说看哪神的羔羊除去世人罪孽的，这就是他说在他以后来反在他以前的，他先前不认识他，用水施洗为要叫他显明给以色列人；他见证曾看见圣灵仿佛鸽子从天降下住在他身上，差他施洗的说圣灵降在谁身上谁就是用圣灵施洗的，他看见了就证明这是神的儿子。",
+        "actor_observation_raw": "约翰，指认神羔羊的见证者",
+        "action_observation_raw": "指认并作见证",
+        "target_observation_raw": "来到他那里的耶稣",
+        "resulting_state_observation_raw": "约翰已证明“这是神的儿子”",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:32-33圣灵降下为约翰转述所见，非本步当场叙述"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:29-34",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:32-33圣灵降下为约翰转述所见，非本步当场叙述",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:29-34",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:32-33圣灵降下为约翰转述所见，非本步当场叙述",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4662,
+          "step_line_end": 4670,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:35-42",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 35,
+          "end_chapter": 1,
+          "end_verse": 42,
+          "canonical_label": "John.1:35-42"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4662,
+          "line_end": 4670
+        },
+        "raw_path": "$.steps[5]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "再次日约翰见耶稣行走说看哪这是神的羔羊，两个门徒听见就跟从耶稣；耶稣问你们要什么，他们问拉比在哪里住，他说来看，他们就与他同住那天，约申正；其中一个是安得烈，他先找着哥哥西门说我们遇见弥赛亚了，领他去见耶稣，耶稣看着他说你是约翰的儿子西门，你要称为矶法。",
+        "actor_observation_raw": "约翰的两个门徒，转而跟从者；安得烈，领哥哥来见者；耶稣，给西门改名者",
+        "action_observation_raw": "跟从、同住、引荐并改名",
+        "target_observation_raw": "西门彼得",
+        "resulting_state_observation_raw": "两个门徒已跟从，西门被称为矶法",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:38、1:41、1:42括注翻译按原文保留"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:35-42",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:38、1:41、1:42括注翻译按原文保留",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:35-42",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:38、1:41、1:42括注翻译按原文保留",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1,
+          "chapter_line_start": 4605,
+          "chapter_line_end": 4681,
+          "step_line_start": 4672,
+          "step_line_end": 4680,
+          "step_order": 7
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 1
+        },
+        "source_range_raw": "John 1:43-51",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 1,
+          "start_verse": 43,
+          "end_chapter": 1,
+          "end_verse": 51,
+          "canonical_label": "John.1:43-51"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4672,
+          "line_end": 4680
+        },
+        "raw_path": "$.steps[6]"
+      },
+      "observation": {
+        "step_label": "S07",
+        "step_order": 7,
+        "source_summary_raw": "又次日耶稣想往加利利去，遇见伯赛大人腓力说来跟从我；腓力找着拿但业说摩西和众先知所写的那一位就是约瑟的儿子拿撒勒人耶稣，拿但业问拿撒勒还能出什么好的，腓力说你来看；耶稣说这是个真以色列人心里没有诡诈，说腓力招呼前在无花果树底下就看见他，拿但业说拉比你是神的儿子以色列的王，耶稣说你将要看见更大的事，你们将看见天开了神的使者在人子身上上去下来。",
+        "actor_observation_raw": "耶稣，呼召腓力并识透拿但业者；腓力，引荐者；拿但业，认信者",
+        "action_observation_raw": "呼召、引荐、认信并应许",
+        "target_observation_raw": "无花果树下的拿但业",
+        "resulting_state_observation_raw": "拿但业已认信，看见天开为将来应许",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1:50-51“将要看见”为将来"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 1:43-51",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:50-51“将要看见”为将来",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 1:43-51",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1:50-51“将要看见”为将来",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "本章先陈述太初有道、道与神同在、万物借他而造、生命是人的光，约翰被差来为光作见证，世界不认识他而接待他的得作神的儿女，道成了肉身充满恩典真理。随后记约翰对耶路撒冷差来的祭司利未人否认自己是基督、以利亚或那先知，称自己是旷野的人声；次日他指耶稣为神的羔羊并见证圣灵降在他身上；两个门徒跟从耶稣，安得烈领西门来被改名矶法；耶稣呼召腓力，腓力领拿但业来，拿但业认他是神的儿子以色列的王，耶稣应许他们要看见天开。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5R",
+      "projectLocalOrdinal": 69,
+      "passage": "John 1 (约翰福音 1:1-51)",
+      "headingChinese": "约翰福音1",
+      "majorMovementsIdentified": 7,
+      "majorMovementsRepresented": 7,
+      "movementMappingNote": null,
+      "correctionV05R": [
+        "bounded consistency fix (Luke 9 only) — MAJOR_MOVEMENTS_IDENTIFIED/REPRESENTED 10→11 and mapping note MM=10→MM=11, because S10 (9:51-62) carries two movements (9:51-56, 9:57-62) per the frozen MAP; Step boundaries and semantic fields unchanged; MAJOR_MOVEMENTS totals 1354→1355; movement–Step difference 3 = Mark 6 (+1), Mark 11 (+1), Luke 9 (+1); source artifact SHA-256 18ec831cae004fcf8f6a7a796e8b3305fa0aae2f1878a034c4f6e3c617a8cb13 preserved unmodified"
+      ],
+      "unrecognizedFields": []
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "0.2.1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

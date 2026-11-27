@@ -1,0 +1,15 @@
+{
+  "manifest_type": "BRM_L2_EXTRACTION_TASK",
+  "status": "AUTHORIZED",
+  "pilot_id": "BRM-L2-L3-JOHN-1-3-PILOT-01",
+  "work_code": "CUVS",
+  "book": "John",
+  "chapters": [1, 2, 3],
+  "source_artifact": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+  "source_artifact_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+  "l2_contract": "brm.l2.observation.v0.2.1",
+  "authorized_stage": "L2_EXTRACTION_ONLY",
+  "l3_start_authorized": false,
+  "external_evidence_acquisition": "PROHIBITED",
+  "direction_output": "NOT_AUTHORIZED"
+}
