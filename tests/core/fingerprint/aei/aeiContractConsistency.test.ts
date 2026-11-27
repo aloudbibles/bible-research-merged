@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
 const FREEZE_CANDIDATE = "docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Freeze_Candidate.md";
+const COMPLETE_CONTRACT = "docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete.md";
 const COMPLETE_DRAFT = "docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete_Draft.md";
 const EXECUTABLE_TYPES = "src/core/fingerprint/aei/aeiTypes.ts";
 const PILOT = "src/core/fingerprint/aei/aeiPilot.ts";
@@ -12,9 +13,25 @@ async function read(relativePath: string): Promise<string> {
 }
 
 describe("AEI v0.1 contract freeze consistency", () => {
-  it("preserves the exact executable Bundle field set", async () => {
-    const [candidate, executable] = await Promise.all([
+  it("has zero semantic diff from the approved Freeze Candidate", async () => {
+    const [candidate, complete] = await Promise.all([
       read(FREEZE_CANDIDATE),
+      read(COMPLETE_CONTRACT),
+    ]);
+
+    const normativeSections = (text: string) => {
+      const start = text.indexOf("## 1. Purpose and ownership");
+      const end = text.indexOf("## 26.");
+      expect(start).toBeGreaterThanOrEqual(0);
+      expect(end).toBeGreaterThan(start);
+      return text.slice(start, end);
+    };
+
+    expect(normativeSections(complete)).toBe(normativeSections(candidate));
+  });
+  it("preserves the exact executable Bundle field set", async () => {
+    const [complete, executable] = await Promise.all([
+      read(COMPLETE_CONTRACT),
       read(EXECUTABLE_TYPES),
     ]);
 
@@ -39,12 +56,12 @@ describe("AEI v0.1 contract freeze consistency", () => {
 
     for (const field of fields) {
       expect(executable).toContain(`readonly ${field}:`);
-      expect(candidate).toContain(`| \`${field}\` |`);
+      expect(complete).toContain(`| \`${field}\` |`);
     }
 
-    expect(candidate).not.toContain("readonly binding_admission:");
-    expect(candidate).not.toContain("`binding_admission` is a field");
-    expect(candidate).toContain("bundle.execution_summary.final_status");
+    expect(complete).not.toContain("readonly binding_admission:");
+    expect(complete).not.toContain("`binding_admission` is a field");
+    expect(complete).toContain("bundle.execution_summary.final_status");
   });
 
   it("closes exactly 24 invariants, 12 gates and 6 fixtures", async () => {
