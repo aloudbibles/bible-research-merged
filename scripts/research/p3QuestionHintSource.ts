@@ -382,7 +382,7 @@ function sourcePaths(repositoryRoot: string): SourcePaths {
     output: join(repositoryRoot, "local-output", "fingerprint-analysis", "p3-gca-db-v1", "output"),
     acceptance: join(repositoryRoot, "local-output", "fingerprint-analysis", "p3-gca-db-v1", "slice-c-acceptance.json"),
     databaseProof: join(repositoryRoot, "local-output", "fingerprint-analysis", "p3-gca-db-v1", "database-proof.json"),
-    review: join(repositoryRoot, "docs", "architecture", "p3-question-hint-import", "BRM-P3-IMPORT-REVIEW-V1.json"),
+    review: join(repositoryRoot, "docs", "pilots", "completed", "p3-question-hint-import", "BRM-P3-IMPORT-REVIEW-V1.json"),
   };
 }
 

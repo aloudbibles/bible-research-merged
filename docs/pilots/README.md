@@ -24,3 +24,7 @@ ARCHIVED
   ↓
 DELETE_ELIGIBLE only after explicit Owner authorization
 ```
+
+## Completed pilots
+
+- `completed/p3-question-hint-import/` — completed read-only P3 Question–Hint import pilot evidence. Production persistence apply remains unauthorized.

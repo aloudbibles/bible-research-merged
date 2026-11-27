@@ -23,3 +23,9 @@ The completed V0.5-E governance and audit chain moved to:
 
 This is a governance relocation, not an archive-family row. Current V0.5-E
 architecture authority remains in `docs/architecture/`.
+
+## Pilot relocation cross-reference
+
+The completed P3 Question–Hint import pilot evidence moved to:
+
+`docs/pilots/completed/p3-question-hint-import/`
