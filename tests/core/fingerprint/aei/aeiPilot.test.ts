@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import {
   buildAEIPilotReport,
@@ -13,13 +13,16 @@ import {
   runAEIPilot,
   runL3AEIContractConsistencyChecks,
   validateAEIForbiddenOutputs,
-  validateAEIInvariants,
   validateAlignmentPackageBinding,
   validateOriginalOrderSubsequence,
   validateTrajectoryTransitionReference,
   type AlignmentAddress,
+  type AlignmentEvidenceBundle,
   type AlignmentEvidenceInput,
   type AlignmentQuestion,
+  type AEIPilotFixtureKind,
+  type AEIPilotFixtureReport,
+  type ContinuityAssessment,
   type L3RelationalPackage,
 } from "../../../../src/core/fingerprint/aei/index.js";
 import { transformNormalizedFingerprintChapterToL2 } from "../../../../src/core/fingerprint/l2/l2ObservationTransformer.js";
@@ -53,12 +56,12 @@ function question(): AlignmentQuestion {
   };
 }
 
-async function buildL2(stepCount = 5) {
+async function buildL2(stepCount = 5, chapterNumber = 1) {
   const normalized: NormalizedFingerprintChapter = {
     workCode: "CUVS",
     projectId: "AEI-PILOT",
     bookCode: "John",
-    chapter: 1,
+    chapter: chapterNumber,
     source: {
       sourceId: "john.txt",
       sha256: SHA_A,
@@ -77,7 +80,7 @@ async function buildL2(stepCount = 5) {
     steps: Array.from({ length: stepCount }, (_, index) => ({
       stepLabel: `S${String(index + 1).padStart(2, "0")}`,
       stepOrder: index + 1,
-      sourceRange: `John 1:${index + 1}`,
+      sourceRange: `John ${chapterNumber}:${index + 1}`,
       sourceSummary: `Step ${index + 1} summary`,
       actorObservation: `Actor ${index + 1}`,
       actionObservation: `Action ${index + 1}`,
@@ -179,6 +182,34 @@ function inputFor(
   };
 }
 
+type PilotExecution = ReturnType<typeof executeTwice>;
+
+function executeTwice(input: AlignmentEvidenceInput) {
+  const binding = validateAlignmentPackageBinding(input);
+  const bundle = runAEIPilot(input);
+  return {
+    input,
+    binding,
+    bundle,
+    hashes: [
+      calculatePilotStructureHash(binding, bundle),
+      calculatePilotStructureHash(validateAlignmentPackageBinding(input), runAEIPilot(input)),
+    ] as const,
+  };
+}
+
+function fixtureReport(
+  kind: AEIPilotFixtureKind,
+  expectedStatus: AEIPilotFixtureReport["expected_status"],
+  execution: PilotExecution,
+  options?: Parameters<typeof calculateAEIPilotFixtureAcceptance>[8],
+) {
+  return buildAEIPilotFixtureReport(calculateAEIPilotFixtureAcceptance(
+    `case-${kind}`, kind, expectedStatus, execution.input, execution.binding, execution.bundle,
+    ...execution.hashes, options,
+  ));
+}
+
 describe("BRM AEI v0.1 Pilot", () => {
   it("builds the deterministic L3 package binding key and deduplicates Chapter IDs", async () => {
     const l2 = await buildL2();
@@ -190,6 +221,278 @@ describe("BRM AEI v0.1 Pilot", () => {
       referenced_l2_chapter_record_ids: [chapterId, chapterId],
     });
     expect(key).toMatch(/^[0-9a-f]{64}$/u);
+  });
+
+  describe("AEI fixture acceptance and report", () => {
+    const consistency = { required_checks: 14, passed_checks: 14, failed_checks: 0 };
+    let happy: PilotExecution;
+    let omission: PilotExecution;
+    let counter: PilotExecution;
+    let ambiguity: PilotExecution;
+    let insufficient: PilotExecution;
+    let multi: PilotExecution;
+    let bindingCases: NonNullable<NonNullable<Parameters<typeof fixtureReport>[3]>["bindingCases"]>;
+    let reports: readonly AEIPilotFixtureReport[];
+
+    beforeAll(async () => {
+      const one = await buildL2(1);
+      const step = one.steps[0]!.identity.record_id;
+      happy = executeTwice(inputFor(one, [basePackage([step])]));
+      insufficient = executeTwice(inputFor(one, [basePackage()]));
+
+      const five = await buildL2();
+      const ids = five.steps.map((unit) => unit.identity.record_id);
+      omission = executeTwice(inputFor(five, [basePackage([ids[0]!, ids[2]!, ids[4]!])]));
+
+      const two = await buildL2(2);
+      const [first, second] = two.steps.map((unit) => unit.identity.record_id);
+      counter = executeTwice(inputFor(two, [basePackage([first!, second!], {
+        contradiction_log: [{
+          contradiction_id: "contradiction-first",
+          actor_id: "actor-a",
+          earlier_trait_ids: ["trait-1"],
+          later_trait_ids: [],
+          contradiction_type: "TEMPORAL_CHANGE",
+          evidence_refs: [first!],
+          interpretation: "Existing contradiction.",
+          resolution: "NEEDS_REVIEW",
+        }],
+      })]));
+      ambiguity = executeTwice(inputFor(two, [basePackage([second!], {
+        reference_resolutions: [{
+          reference_id: "unresolved-first",
+          l2_record_id: first!,
+          source_range: "John 1:1",
+          expression: "ambiguous reference",
+          resolution_status: "AMBIGUOUS_MATERIAL",
+          selected_referent: null,
+          semantic_impact: "MATERIAL",
+          decision_lane: "UNCERTAIN",
+          review: "REQUIRED",
+          evidence_refs: [first!],
+          reasoning_note: "Existing unresolved reference.",
+        }],
+      })]));
+
+      const chapterTwo = await buildL2(1, 2);
+      const secondChapterStep = chapterTwo.steps[0]!.identity.record_id;
+      // Both packages bind to the fixed address, with assertions from different source chapters.
+      const sharedAddress = {
+        address_type: "CHAPTER_RANGE",
+        canonical_address: "John 1–2",
+        work_code: "CUVS",
+        source_identity_key: SHA_A,
+      } as const;
+      const johnOne = basePackage([step, step], { passage_address: sharedAddress });
+      const johnTwo = basePackage([secondChapterStep], { passage_address: sharedAddress });
+      const multiInput: AlignmentEvidenceInput = {
+        ...inputFor(one, [johnOne, {
+          ...johnTwo,
+          relational_traits: johnTwo.relational_traits.map((trait) => ({
+            ...trait, trait_id: "john-two-trait", source_range: "John 2:1",
+          })),
+        }]),
+        alignment_address: { ...address(), ...sharedAddress, alignment_address_id: "john-1-2" },
+        fixed_question: { ...question(), question_scope: sharedAddress.canonical_address },
+        l2_packages: [one, chapterTwo],
+      };
+      multi = executeTwice(multiInput);
+      bindingCases = {
+        duplicate: { ...multiInput, l3_packages: [...multiInput.l3_packages, johnOne] },
+        work_code_mismatch: { ...multiInput, l3_packages: [{ ...johnOne, work_code: "JND" }, multiInput.l3_packages[1]!] },
+        source_identity_mismatch: { ...multiInput, l3_packages: [{ ...johnOne, source_identity_key: SHA_B }, multiInput.l3_packages[1]!] },
+      };
+      reports = [
+        fixtureReport("HAPPY_PATH", "READY_FOR_COMPARISON", happy),
+        fixtureReport("SELECTION_OMISSION", "READY_FOR_COMPARISON", omission),
+        fixtureReport("COUNTEREVIDENCE_BEFORE_PATTERN", "READY_WITH_REVIEW_ITEMS", counter),
+        fixtureReport("AMBIGUITY_PROPAGATION", "READY_WITH_REVIEW_ITEMS", ambiguity),
+        fixtureReport("INSUFFICIENT_EVIDENCE", "INSUFFICIENT_EVIDENCE", insufficient),
+        fixtureReport("MULTI_PACKAGE_BINDING", "READY_FOR_COMPARISON", multi, { bindingCases }),
+      ];
+    });
+
+    it("accepts six real fixtures, all 24 invariants and 12 aggregate gates", () => {
+      expect(happy.bundle.evidence_coverage.coverage_status).toBe("SUFFICIENT_FOR_COMPARISON");
+      expect(omission.bundle.excluded_evidence_units.map((unit) => unit.evidence_order)).toEqual([2, 4]);
+      expect(omission.bundle.continuity_assessments).toHaveLength(2);
+      expect(counter.bundle.counterevidence_records).toEqual([expect.objectContaining({
+        candidate_pattern_id: null, comparison_impact: "REVIEW_REQUIRED",
+      })]);
+      expect(ambiguity.bundle.blocked_evidence_units).toHaveLength(1);
+      expect(ambiguity.bundle.included_evidence_units).toHaveLength(1);
+      expect(ambiguity.bundle.unresolved_dependencies).toEqual(["unresolved-first"]);
+      expect(insufficient.bundle.excluded_evidence_units[0]?.state_relation_projection.projection_status)
+        .toBe("UNAVAILABLE");
+      expect(multi.binding.admission_status).toBe("AEI_ADMITTED");
+      expect(multi.bundle.included_evidence_units[0]?.l3_trait_ids).toEqual(["trait-1", "trait-2"]);
+      expect(multi.bundle.ordered_comparison_sequence).toHaveLength(2);
+      expect(multi.bundle.ordered_comparison_sequence).toEqual(multi.bundle.included_evidence_units.map(
+        (unit) => unit.source_l2_record_ids[0]));
+      expect(validateAlignmentPackageBinding(bindingCases.duplicate).duplicate_l3_package_keys)
+        .toEqual([buildL3PackageBindingKey({
+          l3_schema_version: "brm.l3.relational.v0.6.2",
+          input_l2_schema_version_actual: multi.input.l2_packages[0]!.schema_version,
+          passage_address_key: multi.input.alignment_address.canonical_address,
+          referenced_l2_chapter_record_ids: [multi.input.l2_packages[0]!.identity.chapter_record_id],
+        })]);
+      for (const [input, code] of [
+        [bindingCases.work_code_mismatch, "WORK_CODE_MISMATCH"],
+        [bindingCases.source_identity_mismatch, "SOURCE_IDENTITY_MISMATCH"],
+      ] as const) {
+        expect(validateAlignmentPackageBinding(input).cross_package_conflicts.map((fault) => fault.code))
+          .toEqual([code]);
+      }
+      for (const input of Object.values(bindingCases)) {
+        expect(runAEIPilot(input).execution_summary.final_status).toBe("FAIL");
+      }
+      for (const report of reports) {
+        expect(report.failures).toEqual([]);
+        expect(report.expected_status).toBe(report.actual_status);
+        expect(report.deterministic).toBe(true);
+        expect(report.invariant_results).toHaveLength(24);
+        expect(report.invariant_results.filter((invariant) => !invariant.passed)).toEqual([]);
+      }
+      const checks = runL3AEIContractConsistencyChecks(
+        [happy, omission, counter, ambiguity, insufficient, multi].flatMap(({ input }) => input.l3_packages),
+      );
+      expect(checks).toHaveLength(consistency.required_checks);
+      expect(checks.filter((check) => !check.passed)).toEqual([]);
+      const aggregate = calculateAEIPilotAggregateAcceptance(reports);
+      expect(aggregate).toMatchObject({
+        fixture_count: 6, failed_fixture_count: 0, failed_gate_ids: [],
+        missing_fixture_kinds: [], duplicate_fixture_kinds: [], invalid_fixture_ids: [],
+      });
+      expect(Object.values(aggregate.gates)).toEqual(Array.from({ length: 12 }, () => "PASS"));
+      const required_checks = checks.length;
+      const passed_checks = checks.filter((check) => check.passed).length;
+      const report = buildAEIPilotReport(reports, {
+        required_checks, passed_checks, failed_checks: required_checks - passed_checks,
+      });
+      expect(report.pilot_acceptance).toEqual(aggregate.gates);
+      expect(report.final_status).toBe("PASS_WITH_REVIEW_ITEMS");
+      expect(buildAEIPilotReport(reports, { required_checks: 14, passed_checks: 13, failed_checks: 1 })
+        .final_status).toBe("FAIL");
+      expect(buildAEIPilotReport(reports, { required_checks: 13, passed_checks: 13, failed_checks: 0 })
+        .final_status).toBe("FAIL");
+    });
+
+    it.each([
+      ["COUNTEREVIDENCE_BEFORE_PATTERN", "counterevidence_preserved"],
+      ["AMBIGUITY_PROPAGATION", "ambiguity_propagated"],
+      ["INSUFFICIENT_EVIDENCE", "insufficient_evidence_terminates_normally"],
+      ["SELECTION_OMISSION", "continuity_complete"],
+      ["MULTI_PACKAGE_BINDING", "package_binding"],
+    ] as const)("rejects a happy bundle supplied for %s", (kind, gate) => {
+      const invalid = fixtureReport(kind, "READY_FOR_COMPARISON", happy);
+      expect(invalid.failures.map((issue) => issue.code)).toContain("FIXTURE_KIND_EVIDENCE_MISMATCH");
+      const fixtures = reports.map((report) => report.fixture_kind === kind ? invalid : report);
+      expect(calculateAEIPilotAggregateAcceptance(fixtures)).toMatchObject({
+        failed_fixture_count: 1, gates: { [gate]: "FAIL" },
+      });
+      expect(buildAEIPilotReport(fixtures, consistency).final_status).toBe("FAIL");
+    });
+
+    it("does not credit display text, missing kinds, duplicates, or unknown kinds", () => {
+      const happyNamedCounter = {
+        ...reports[0]!, fixture_id: "Counterevidence", description: "Counterevidence fixture",
+      };
+      const fixtures = reports.filter((report) => report.fixture_kind !== "COUNTEREVIDENCE_BEFORE_PATTERN");
+      expect(calculateAEIPilotAggregateAcceptance([happyNamedCounter, ...fixtures.slice(1)])).toMatchObject({
+        missing_fixture_kinds: ["COUNTEREVIDENCE_BEFORE_PATTERN"],
+        gates: { counterevidence_preserved: "FAIL" },
+      });
+      expect(calculateAEIPilotAggregateAcceptance([...reports, happyNamedCounter])).toMatchObject({
+        duplicate_fixture_kinds: ["HAPPY_PATH"], failed_fixture_count: 2,
+      });
+      // @ts-expect-error The runtime boundary must also reject unknown kinds from untyped callers.
+      const unknown = fixtureReport("UNKNOWN", "READY_FOR_COMPARISON", happy);
+      expect(unknown.failures.map((issue) => issue.code)).toContain("UNKNOWN_FIXTURE_KIND");
+      expect(calculateAEIPilotAggregateAcceptance([...reports, unknown]).invalid_fixture_ids)
+        .toEqual([unknown.fixture_id]);
+    });
+
+    it("fails a status mismatch and cannot override it with a manual PASS map", () => {
+      const mismatch = fixtureReport("HAPPY_PATH", "INSUFFICIENT_EVIDENCE", happy);
+      expect(mismatch.failures.map((issue) => issue.code)).toContain("FIXTURE_STATUS_MISMATCH");
+      const fixtures = [mismatch, ...reports.slice(1)];
+      const aggregate = calculateAEIPilotAggregateAcceptance(fixtures);
+      expect(aggregate.failed_fixture_count).toBe(1);
+      expect(buildAEIPilotReport(fixtures, consistency).final_status).toBe("FAIL");
+      const manualPass = calculateAEIPilotAggregateAcceptance(reports).gates;
+      // @ts-expect-error A caller-authored acceptance map is not a report argument.
+      const ignored = buildAEIPilotReport(fixtures, manualPass);
+      expect(ignored.pilot_acceptance).toEqual(aggregate.gates);
+      expect(ignored.final_status).toBe("FAIL");
+    });
+
+    it("fails missing bundle or invariant evidence and invalid report replay", () => {
+      const happyReport = reports[0]!;
+      for (const invalid of [
+        // @ts-expect-error Simulate a report arriving without the now-required bundle evidence.
+        { ...happyReport, bundle_acceptance: undefined } satisfies AEIPilotFixtureReport,
+        { ...happyReport, invariant_results: happyReport.invariant_results.slice(1) },
+        { ...happyReport, structure_hash_run_1: "", structure_hash_run_2: "" },
+        { ...happyReport, structure_hash_run_1: SHA_A, structure_hash_run_2: SHA_A },
+        { ...happyReport, bundle_acceptance: reports[1]!.bundle_acceptance },
+      ]) {
+        // @ts-expect-error Exercise missing required evidence at runtime.
+        const aggregate = calculateAEIPilotAggregateAcceptance([invalid, ...reports.slice(1)]);
+        expect(aggregate.invalid_fixture_ids).toEqual([happyReport.fixture_id]);
+      }
+    });
+
+    it("requires the actual binding fault cases even for the admitted multi-package bundle", () => {
+      const missing = fixtureReport("MULTI_PACKAGE_BINDING", "READY_FOR_COMPARISON", multi);
+      const wrongSource = fixtureReport("MULTI_PACKAGE_BINDING", "READY_FOR_COMPARISON", multi, {
+        bindingCases: { ...bindingCases, source_identity_mismatch: bindingCases.work_code_mismatch },
+      });
+      for (const invalid of [missing, wrongSource]) {
+        expect(invalid.failures.map((issue) => issue.code)).toContain("FIXTURE_KIND_EVIDENCE_MISMATCH");
+      }
+    });
+
+    it("passes exact A–C [B] and C–E [D] continuity", () => {
+      const { input, binding, bundle, hashes } = omission;
+      const [a, b, c, d, e] = input.l2_packages[0]!.steps.map((step) => step.identity.record_id);
+      expect(bundle.continuity_assessments.map((gap) => [
+        gap.from_evidence_unit_id, gap.to_evidence_unit_id, gap.omitted_evidence_unit_ids,
+      ])).toEqual([[a, c, [b]], [c, e, [d]]]);
+      const evidence = calculateAEIPerBundleAcceptanceEvidence(input, binding, bundle, hashes);
+      expect(evidence.bundle_id).toBe(bundle.bundle_id);
+      expect(evidence.gates.continuity_complete).toBe("PASS");
+    });
+
+    it.each([
+      ["merged across C", (ac, ce) => [{ ...ac, to_evidence_unit_id: ce.to_evidence_unit_id,
+        omitted_evidence_unit_ids: [...ac.omitted_evidence_unit_ids, ...ce.omitted_evidence_unit_ids] }]],
+      ["missing A–C", (_ac, ce) => [ce]],
+      ["missing C–E", (ac) => [ac]],
+      ["unknown from", (ac, ce) => [{ ...ac, from_evidence_unit_id: "missing" }, ce]],
+      ["unknown to", (ac, ce) => [{ ...ac, to_evidence_unit_id: "missing" }, ce]],
+      ["reversed endpoints", (ac, ce) => [{
+        ...ac, from_evidence_unit_id: ac.to_evidence_unit_id, to_evidence_unit_id: ac.from_evidence_unit_id,
+      }, ce]],
+      ["omission outside gap", (ac, ce) => [{ ...ac, omitted_evidence_unit_ids: ce.omitted_evidence_unit_ids }, ce]],
+      ["duplicate omitted ID", (ac, ce) => [{
+        ...ac, omitted_evidence_unit_ids: [...ac.omitted_evidence_unit_ids, ...ac.omitted_evidence_unit_ids],
+      }, ce]],
+      ["duplicate assessment", (ac, ce) => [ac, ce, ac]],
+      ["extra non-gap", (ac, ce) => [ac, ce, { ...ac, to_evidence_unit_id: ac.omitted_evidence_unit_ids[0]! }]],
+      ["untraceable evidence", (ac, ce) => [{ ...ac, evidence_refs: [ce.to_evidence_unit_id] }, ce]],
+      ["missing dimension", (ac, ce) => {
+        const incomplete = { ...ac };
+        Reflect.deleteProperty(incomplete, "state_continuity");
+        return [incomplete, ce];
+      }],
+    ] satisfies [string, (ac: ContinuityAssessment, ce: ContinuityAssessment) => ContinuityAssessment[]][])(
+      "rejects continuity with %s", (_label, mutate) => {
+        const { input, binding, bundle } = omission;
+        const [ac, ce] = bundle.continuity_assessments;
+        const broken: AlignmentEvidenceBundle = { ...bundle, continuity_assessments: mutate(ac!, ce!) };
+        expect(calculateAEIPilotAcceptance(input, binding, broken).continuity_complete).toBe("FAIL");
+      },
+    );
   });
 
   it("resolves actual L3 target, snapshot, and trajectory objects", async () => {
@@ -392,65 +695,6 @@ describe("BRM AEI v0.1 Pilot", () => {
     expect(validateAlignmentPackageBinding(inputFor(l2, [chapterAsStep])).admission_status).toBe("AEI_REJECTED");
   });
 
-  it("evaluates all 24 invariants and all 12 pilot gates", async () => {
-    const l2 = await buildL2(1);
-    const pkg = basePackage([l2.steps[0]!.identity.record_id]);
-    const input = inputFor(l2, [pkg]);
-    const bundle = runAEIPilot(input);
-    const invariants = validateAEIInvariants(input, validateAlignmentPackageBinding(input), bundle);
-    expect(invariants).toHaveLength(24);
-    expect(invariants.every((result) => result.passed)).toBe(true);
-    const acceptance = calculateAEIPilotAcceptance(
-      input,
-      validateAlignmentPackageBinding(input),
-      bundle,
-    );
-    expect(Object.values(acceptance).every((result) => result === "PASS")).toBe(true);
-    const perBundleEvidence = calculateAEIPerBundleAcceptanceEvidence(
-      input,
-      validateAlignmentPackageBinding(input),
-      bundle,
-      ["a".repeat(64), "a".repeat(64)],
-    );
-    expect(perBundleEvidence.bundle_id).toBe(bundle.bundle_id);
-    expect(perBundleEvidence.gates).toEqual(acceptance);
-
-    const hash1 = "a".repeat(64);
-    const hash2 = "a".repeat(64);
-    const binding = validateAlignmentPackageBinding(input);
-    const fixtureTypes = [
-      "Fixture A Happy",
-      "Fixture B Selection and Omission",
-      "Fixture C Counterevidence",
-      "Fixture D Ambiguity",
-      "Fixture E Insufficient",
-    ];
-    const fixtureReports = fixtureTypes.map((fixtureType, index) =>
-      buildAEIPilotFixtureReport(
-        calculateAEIPilotFixtureAcceptance(
-          `fixture-${index + 1}`,
-          fixtureType,
-          "READY_FOR_COMPARISON",
-          input,
-          binding,
-          bundle,
-          hash1,
-          hash2,
-        ),
-        validateAEIInvariants(input, binding, bundle),
-        [],
-      ));
-    const aggregate = calculateAEIPilotAggregateAcceptance(fixtureReports);
-    expect(aggregate.gates.package_binding).toBe("PASS");
-    expect(aggregate.failed_gate_ids).toHaveLength(0);
-    const report = buildAEIPilotReport(fixtureReports, {
-      required_checks: 14,
-      passed_checks: 14,
-      failed_checks: 0,
-    });
-    expect(report.pilot_acceptance).toEqual(aggregate.gates);
-  });
-
   it("rejects forbidden nested fields and concepts recursively", () => {
     const forbidden = validateAEIForbiddenOutputs({
       nested: {
@@ -461,15 +705,17 @@ describe("BRM AEI v0.1 Pilot", () => {
     expect(forbidden.length).toBeGreaterThan(0);
   });
 
-  it("produces identical replay hashes for identical admitted inputs", async () => {
+  it("requires two explicit, equal, well-formed replay hashes", async () => {
     const l2 = await buildL2(2);
     const pkg = basePackage([l2.steps[0]!.identity.record_id]);
     const input = inputFor(l2, [pkg]);
-    const binding = validateAlignmentPackageBinding(input);
-    const first = runAEIPilot(input);
-    const second = runAEIPilot(input);
-    expect(calculatePilotStructureHash(binding, first))
-      .toBe(calculatePilotStructureHash(binding, second));
+    const { binding, bundle, hashes } = executeTwice(input);
+    expect(calculateAEIPilotAcceptance(input, binding, bundle).deterministic_structure).toBe("FAIL");
+    expect(calculateAEIPilotAcceptance(input, binding, bundle, ["A".repeat(64), "A".repeat(64)])
+      .deterministic_structure).toBe("FAIL");
+    expect(calculateAEIPilotAcceptance(input, binding, bundle, [SHA_A, SHA_B])
+      .deterministic_structure).toBe("FAIL");
+    expect(calculateAEIPilotAcceptance(input, binding, bundle, hashes).deterministic_structure).toBe("PASS");
   });
 
   it("allows each AEI pilot gate to become FAIL independently", async () => {
@@ -478,7 +724,7 @@ describe("BRM AEI v0.1 Pilot", () => {
     const input = inputFor(l2, [pkg]);
     const binding = validateAlignmentPackageBinding(input);
     const bundle = runAEIPilot(input);
-    const base = calculateAEIPilotAcceptance(input, binding, bundle);
+    const base = calculateAEIPilotAcceptance(input, binding, bundle, executeTwice(input).hashes);
     expect(Object.values(base).every((result) => result === "PASS")).toBe(true);
 
     const rejectedBinding = Object.freeze({ ...binding, admission_status: "AEI_REJECTED" as const });

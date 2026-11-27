@@ -406,17 +406,38 @@ export interface AEIPilotAcceptance {
 
 export interface AEIPerBundleAcceptanceEvidence {
   readonly bundle_id: string;
+  readonly actual_status: AEIFinalStatus;
   readonly gates: AEIPilotAcceptance;
   readonly invariant_results: readonly AEIInvariantResult[];
   readonly failures: readonly AlignmentValidationIssue[];
 }
 
+export type AEIPilotFixtureKind =
+  | "HAPPY_PATH"
+  | "SELECTION_OMISSION"
+  | "COUNTEREVIDENCE_BEFORE_PATTERN"
+  | "AMBIGUITY_PROPAGATION"
+  | "INSUFFICIENT_EVIDENCE"
+  | "MULTI_PACKAGE_BINDING";
+
+export interface AEIMultiPackageBindingCases {
+  readonly duplicate: AlignmentEvidenceInput;
+  readonly work_code_mismatch: AlignmentEvidenceInput;
+  readonly source_identity_mismatch: AlignmentEvidenceInput;
+}
+
+interface AEIPilotFixtureEvidence extends AEIPerBundleAcceptanceEvidence {
+  readonly fixture_kind: AEIPilotFixtureKind;
+  readonly bundle_structure_hash: string;
+}
+
 export interface AEIPilotFixtureAcceptance {
   readonly fixture_id: string;
-  readonly fixture_type: string;
+  readonly fixture_kind: AEIPilotFixtureKind;
+  readonly description?: string;
   readonly expected_status: AEIFinalStatus;
   readonly actual_status: AEIFinalStatus;
-  readonly bundle_evidence: AEIPerBundleAcceptanceEvidence;
+  readonly bundle_evidence: AEIPilotFixtureEvidence;
   readonly structure_hash_run_1: string;
   readonly structure_hash_run_2: string;
   readonly deterministic: boolean;
@@ -427,6 +448,9 @@ export interface AEIPilotAggregateAcceptance {
   readonly fixture_count: number;
   readonly failed_fixture_count: number;
   readonly failed_gate_ids: readonly (keyof AEIPilotAcceptance)[];
+  readonly missing_fixture_kinds: readonly AEIPilotFixtureKind[];
+  readonly duplicate_fixture_kinds: readonly AEIPilotFixtureKind[];
+  readonly invalid_fixture_ids: readonly string[];
 }
 
 export type AEIBundleAcceptanceEvidence = AEIPerBundleAcceptanceEvidence;
@@ -435,15 +459,16 @@ export type AEIPilotAggregateResult = AEIPilotAggregateAcceptance;
 
 export interface AEIPilotFixtureReport {
   readonly fixture_id: string;
-  readonly fixture_type: string;
-  readonly expected_status: string;
+  readonly fixture_kind: AEIPilotFixtureKind;
+  readonly description?: string;
+  readonly expected_status: AEIFinalStatus;
   readonly actual_status: AEIFinalStatus;
   readonly structure_hash_run_1: string;
   readonly structure_hash_run_2: string;
   readonly deterministic: boolean;
   readonly invariant_results: readonly AEIInvariantResult[];
   readonly failures: readonly AlignmentValidationIssue[];
-  readonly bundle_acceptance?: AEIPerBundleAcceptanceEvidence;
+  readonly bundle_acceptance: AEIPilotFixtureEvidence;
 }
 
 export interface AEIPilotReport {
