@@ -152,7 +152,7 @@ describe("AEI v0.1 contract freeze consistency", () => {
 
   it("retains a stable validation evidence manifest", async () => {
     const [report, pilotTest] = await Promise.all([
-      read("docs/architecture/BRM-AEI-V0.1-CONTRACT-FREEZE-CLOSURE.md"),
+      read("docs/governance/completed/aei-v0.1/BRM-AEI-V0.1-CONTRACT-FREEZE-CLOSURE.md"),
       read(PILOT_TEST),
     ]);
     expect(report).toContain("F1_EVIDENCE_LOCATION:");
