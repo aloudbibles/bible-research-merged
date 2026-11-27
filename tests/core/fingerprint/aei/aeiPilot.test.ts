@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import {
   buildAEIPilotReport,
+  calculateAEIPilotAcceptance,
   buildL3PackageBindingKey,
   calculatePilotStructureHash,
   projectAlignmentEvidenceUnits,
@@ -340,8 +341,14 @@ describe("BRM AEI v0.1 Pilot", () => {
     const invariants = validateAEIInvariants(input, validateAlignmentPackageBinding(input), bundle);
     expect(invariants).toHaveLength(24);
     expect(invariants.every((result) => result.passed)).toBe(true);
+    const acceptance = calculateAEIPilotAcceptance(
+      input,
+      validateAlignmentPackageBinding(input),
+      bundle,
+    );
+    expect(Object.values(acceptance).every((result) => result === "PASS")).toBe(true);
 
-    const acceptance: Parameters<typeof buildAEIPilotReport>[1] = {
+    const reportAcceptance: Parameters<typeof buildAEIPilotReport>[1] = {
       package_binding: "PASS",
       projection_only: "PASS",
       relevance_auditable: "PASS",
@@ -355,7 +362,7 @@ describe("BRM AEI v0.1 Pilot", () => {
       state_relation_refs_resolve: "PASS",
       no_duplicate_l2_step_in_comparison_sequence: "PASS",
     };
-    const report = buildAEIPilotReport([], acceptance, {
+    const report = buildAEIPilotReport([], reportAcceptance, {
       required_checks: 14,
       passed_checks: 14,
       failed_checks: 0,

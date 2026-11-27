@@ -1068,6 +1068,82 @@ export function buildAEIPilotReport(
   });
 }
 
+export function calculateAEIPilotAcceptance(
+  input: AlignmentEvidenceInput,
+  binding: AlignmentPackageBindingAdmission,
+  bundle: AlignmentEvidenceBundle,
+): AEIPilotAcceptance {
+  const orderIssues = validateOriginalOrderSubsequence(
+    bundle.included_evidence_units
+      .concat(bundle.excluded_evidence_units)
+      .concat(bundle.counterevidence_units)
+      .concat(bundle.blocked_evidence_units),
+    bundle.included_evidence_units.concat(bundle.counterevidence_units),
+  );
+  const forbiddenIssues = validateAEIForbiddenOutputs(bundle);
+  const stateRefsResolve = bundle.included_evidence_units
+    .concat(bundle.counterevidence_units)
+    .concat(bundle.blocked_evidence_units)
+    .every((unit) => {
+      const projection = unit.state_relation_projection;
+      if (projection.source_type === "NONE") {
+        return projection.source_ids.length === 0 &&
+          projection.state_before_ref === null &&
+          projection.state_after_ref === null &&
+          projection.relation_before_ref === null &&
+          projection.relation_after_ref === null;
+      }
+      return projection.source_ids.length > 0 &&
+        projection.state_before_ref === null &&
+        projection.state_after_ref === null &&
+        projection.relation_before_ref === null &&
+        projection.relation_after_ref === null;
+    });
+  const counterevidencePreserved = bundle.counterevidence_units.every((unit) =>
+    bundle.counterevidence_records.some((record) =>
+      record.evidence_unit_ids.includes(unit.evidence_unit_id)));
+  const omissionIds = new Set(bundle.excluded_evidence_units.map((unit) => unit.evidence_unit_id));
+  const continuityComplete = omissionIds.size === 0 ||
+    bundle.continuity_assessments.reduce(
+      (count, assessment) => count + assessment.omitted_evidence_unit_ids.length,
+      0,
+    ) >= omissionIds.size;
+  const ambiguityPropagated = bundle.blocked_evidence_units.every((unit) =>
+    unit.relevance_status === "BLOCKED" &&
+    unit.state_relation_projection.projection_status === "BLOCKED");
+  const relevanceAuditable = bundle.relevance_assessments.every((assessment) =>
+    assessment.reasoning_note.length > 0 &&
+    (assessment.status !== "BLOCKED" ||
+      (assessment.decision_lane === "BLOCKED" && assessment.review === "REQUIRED")));
+  const duplicateSequence = new Set(bundle.ordered_comparison_sequence).size !== bundle.ordered_comparison_sequence.length;
+  const insufficientNormal = bundle.evidence_coverage.coverage_status !== "INSUFFICIENT" ||
+    bundle.execution_summary.final_status === "INSUFFICIENT_EVIDENCE";
+
+  return Object.freeze({
+    package_binding: binding.admission_status === "AEI_ADMITTED" ? "PASS" : "FAIL",
+    projection_only: binding.admission_status === "AEI_ADMITTED" &&
+      bundle.included_evidence_units
+        .concat(bundle.counterevidence_units)
+        .concat(bundle.blocked_evidence_units)
+        .every((unit) => unit.state_relation_projection.source_type !== "L3_TRAIT" ||
+          unit.l3_trait_ids.length > 0)
+      ? "PASS" : "FAIL",
+    relevance_auditable: relevanceAuditable ? "PASS" : "FAIL",
+    original_order: orderIssues.length === 0 ? "PASS" : "FAIL",
+    continuity_complete: continuityComplete ? "PASS" : "FAIL",
+    counterevidence_preserved: counterevidencePreserved ? "PASS" : "FAIL",
+    ambiguity_propagated: ambiguityPropagated ? "PASS" : "FAIL",
+    insufficient_evidence_terminates_normally: insufficientNormal ? "PASS" : "FAIL",
+    no_direction_or_higher_layer_output: forbiddenIssues.length === 0 ? "PASS" : "FAIL",
+    deterministic_structure: !input.fixed_question.fixed_before_evidence_scan ||
+      !input.alignment_address.fixed_before_evidence_scan
+      ? "FAIL"
+      : "PASS",
+    state_relation_refs_resolve: stateRefsResolve ? "PASS" : "FAIL",
+    no_duplicate_l2_step_in_comparison_sequence: duplicateSequence ? "FAIL" : "PASS",
+  });
+}
+
 export function runL3AEIContractConsistencyChecks(
   l3Packages: readonly L3RelationalPackage[],
 ): readonly { readonly check: string; readonly passed: boolean }[] {
