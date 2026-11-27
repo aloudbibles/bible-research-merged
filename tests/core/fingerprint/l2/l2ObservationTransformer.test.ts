@@ -7,6 +7,9 @@ import {
   rfc8785Serialize,
   transformNormalizedFingerprintChapterToL2,
   transformNormalizedFingerprintChaptersToL2,
+  transformNormalizedFingerprintChapterToL2Result,
+  transformNormalizedFingerprintChaptersToL2Result,
+  L2_OBSERVATION_SCHEMA_V021,
   validateL2ObservationEnvelope,
 } from "../../../../src/core/fingerprint/l2/index.js";
 import {
@@ -202,6 +205,125 @@ describe("BRM L2 observation contract v0.2.1", () => {
     const second = syntheticChapter({ chapter: 2 });
     const batch = await transformNormalizedFingerprintChaptersToL2([first, second], { sha256 });
     expect(batch.map((chapter) => chapter.address.chapter)).toEqual([1, 2]);
+  });
+
+  it("RFC 8785 exposes official number and Unicode serialization vectors", () => {
+    expect(rfc8785Serialize({
+      one: 1e21,
+      seven: 1e-7,
+      decimal: 333333333.33333329,
+      negativeZero: -0,
+    })).toBe('{"decimal":333333333.3333333,"negativeZero":0,"one":1e+21,"seven":1e-7}');
+    expect(rfc8785Serialize({
+      quotation: "\"",
+      reverseSolidus: "\\",
+      controls: "\b\t\n\f\r",
+      bmp: "漢字",
+      supplementary: "\u{1D11E}",
+      u2028: "\u2028",
+      u2029: "\u2029",
+    })).toBe('{"bmp":"漢字","controls":"\\b\\t\\n\\f\\r","quotation":"\\"","reverseSolidus":"\\\\","supplementary":"𝄞","u2028":" ","u2029":" "}');
+  });
+
+  it("rejects invalid JCS scalar values", () => {
+    expect(() => rfc8785Serialize(Number.NaN)).toThrow();
+    expect(() => rfc8785Serialize(Number.POSITIVE_INFINITY)).toThrow();
+    expect(() => rfc8785Serialize(undefined)).toThrow();
+  });
+
+  it("returns typed failure instead of invented Record-ID provenance", async () => {
+    const invalid = syntheticChapter({
+      source: { sourceId: "", sha256: "z".repeat(64), byteLength: -1 },
+      projectId: "",
+      workCode: "",
+      bookCode: "Invalid",
+      parsedChapterSpan: { lineStart: 0, lineEnd: 0 },
+    });
+    const result = await transformNormalizedFingerprintChapterToL2Result(invalid, { sha256 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe("invalid_raw");
+      expect(result.issues.map((issue) => issue.code)).toContain("L2_RECORD_ID_INPUT_INVALID");
+      expect(result.issues.map((issue) => issue.code)).toEqual(
+        expect.arrayContaining([
+          "L2_SOURCE_ID_MISSING",
+          "L2_SOURCE_SHA256_INVALID",
+          "L2_PROJECT_ID_MISSING",
+        ]),
+      );
+    }
+  });
+
+  it("batch transformation retains failures attributable to input indexes", async () => {
+    const valid = syntheticChapter();
+    const invalid = syntheticChapter({ projectId: "" });
+    const batch = await transformNormalizedFingerprintChaptersToL2Result(
+      [valid, invalid], { sha256 });
+    expect(batch.map((entry) => entry.index)).toEqual([0, 1]);
+    expect(batch[0]!.result.ok).toBe(true);
+    expect(batch[1]!.result.ok).toBe(false);
+  });
+
+  it("rejects unknown parser profiles without fallback values", async () => {
+    const invalid = syntheticChapter({
+      parserProfile: {
+        family: "UNKNOWN" as "FP01_LEGACY",
+        version: 1,
+        ordinalMode: "UNKNOWN" as "CANONICAL",
+        bookAliases: {},
+      },
+    });
+    const result = await transformNormalizedFingerprintChapterToL2Result(invalid, { sha256 });
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects a [1, 3] complete Step-order sequence", async () => {
+    const input = syntheticChapter({
+      steps: [
+        syntheticChapter().steps[0]!,
+        { ...syntheticChapter().steps[0]!, stepOrder: 3, stepLabel: "S03",
+          parsedStepSpan: { lineStart: 9, lineEnd: 12 } },
+      ],
+    });
+    const envelope = await transformNormalizedFingerprintChapterToL2(input, { sha256 });
+    expect(envelope.transform.status).toBe("partial");
+    expect(() => validateL2ObservationEnvelope(envelope)).not.toThrow();
+  });
+
+  it("rejects unknown envelope fields under full schema validation", async () => {
+    const envelope = await transformNormalizedFingerprintChapterToL2(syntheticChapter(), { sha256 });
+    expect(() => validateL2ObservationEnvelope({
+      ...envelope,
+      unknownField: true,
+    })).toThrow(/JSON Schema validation failed/u);
+  });
+
+  it("executable Schema structurally matches the Contract Markdown", async () => {
+    const contract = await readFile(join(process.cwd(), "docs/contracts/BRM_L2_Observation_Contract_v0.2.1_Complete.md"), "utf8");
+    const marker = "```json";
+    const endMarker = "```";
+    let position = 0;
+    let contractSchema: unknown = null;
+    while (position < contract.length) {
+      const start = contract.indexOf(marker, position);
+      if (start < 0) break;
+      const end = contract.indexOf(endMarker, start + marker.length);
+      if (end < 0) break;
+      const candidateText = contract.slice(start + marker.length, end).trim();
+      try {
+        const candidate = JSON.parse(candidateText) as { readonly $schema?: unknown };
+        if (candidate.$schema === "https://json-schema.org/draft/2020-12/schema") {
+          contractSchema = candidate;
+          break;
+        }
+      } catch {
+        // The Contract also contains non-Schema JSON examples.
+      }
+      position = end + endMarker.length;
+    }
+    expect(contractSchema).not.toBeNull();
+    expect(rfc8785Serialize(L2_OBSERVATION_SCHEMA_V021))
+      .toBe(rfc8785Serialize(contractSchema));
   });
 });
 

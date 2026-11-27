@@ -6,11 +6,15 @@ import { rfc8785Serialize } from "./l2Jcs.js";
 import { aggregateL2Status, l2Issue, l2Json, validateUnrecognizedFields } from "./l2ObservationValidation.js";
 import type {
   L2ChapterEnvelope,
+  L2ChapterRawInstanceIdentity,
+  L2ChapterTransformBatchEntry,
   L2IssueCode,
   L2Json,
   L2ParsedSourceRange,
   L2StepObservation,
+  L2StepRawInstanceIdentity,
   L2TransformIssue,
+  L2TransformResult,
   L2TransformStatus,
 } from "./l2ObservationTypes.js";
 
@@ -46,7 +50,7 @@ function toProvenanceJson(value: unknown): L2Json {
   }
 }
 
-function sourceRangeParse(raw: string, profileFamily: unknown): {
+function sourceRangeParse(raw: string, profile: ParserProfile | null): {
   readonly parsed: L2ParsedSourceRange | null;
   readonly issues: readonly L2TransformIssue[];
 } {
@@ -69,15 +73,6 @@ function sourceRangeParse(raw: string, profileFamily: unknown): {
     };
   }
   try {
-    const profile: ParserProfile | null =
-      profileFamily === "FP01_LEGACY" || profileFamily === "V05" || profileFamily === "KJV_GATE_B"
-      ? {
-          family: profileFamily as "FP01_LEGACY" | "V05" | "KJV_GATE_B",
-          version: 1 as const,
-          ordinalMode: "CANONICAL",
-          bookAliases: {},
-        }
-      : null;
     if (!profile) throw new Error("unknown parser profile");
     const parsed = parsePreparationSourceRange(raw, profile);
     const canonicalLabel = parsed.endVerse === parsed.startVerse
@@ -121,7 +116,217 @@ async function shaText(dependencies: L2TransformerDependencies, text: string): P
   return hash;
 }
 
+export type L2IdentityInputFailure =
+  | { readonly ok: false; readonly issues: readonly L2TransformIssue[] };
+
+export function buildL2StepRawInstanceIdentity(input: {
+  readonly sourceId: unknown;
+  readonly sourceSha256: unknown;
+  readonly sourceByteLength: unknown;
+  readonly projectId: unknown;
+  readonly workCode: unknown;
+  readonly bookCode: unknown;
+  readonly chapter: unknown;
+  readonly chapterLineStart: unknown;
+  readonly chapterLineEnd: unknown;
+  readonly stepLineStart: unknown;
+  readonly stepLineEnd: unknown;
+  readonly stepOrder: unknown;
+}): { readonly ok: true; readonly identity: L2StepRawInstanceIdentity } | L2IdentityInputFailure {
+  const issues: L2TransformIssue[] = [];
+  const add = (code: L2IssueCode, path: string, value: unknown, message: string) => {
+    issues.push(l2Issue(code, "error", "identity", "record_invalid", path, null, value, message));
+  };
+  if (typeof input.sourceId !== "string" || !input.sourceId) add("L2_SOURCE_ID_MISSING", "$.source.sourceId", input.sourceId, "Source ID is missing.");
+  if (typeof input.sourceSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(input.sourceSha256)) add("L2_SOURCE_SHA256_INVALID", "$.source.sha256", input.sourceSha256, "Source SHA-256 is invalid.");
+  if (typeof input.sourceByteLength !== "number" || !Number.isSafeInteger(input.sourceByteLength) || input.sourceByteLength < 0) add("L2_SOURCE_BYTE_LENGTH_INVALID", "$.source.byteLength", input.sourceByteLength, "Source byte length is invalid.");
+  if (typeof input.projectId !== "string" || !input.projectId) add("L2_PROJECT_ID_MISSING", "$.projectId", input.projectId, "Project ID is missing.");
+  if (typeof input.workCode !== "string" || !input.workCode) add("L2_WORK_CODE_MISSING", "$.workCode", input.workCode, "Work code is missing.");
+  if (typeof input.bookCode !== "string" || !CANONICAL_BOOKS.some((book) => book.osisId === input.bookCode)) add("L2_BOOK_CODE_INVALID", "$.bookCode", input.bookCode, "Book code is invalid.");
+  if (typeof input.chapter !== "number" || !Number.isSafeInteger(input.chapter) || input.chapter < 1) add("L2_CHAPTER_INVALID", "$.chapter", input.chapter, "Chapter is invalid.");
+  for (const [key, value, path] of [
+    ["chapterLineStart", input.chapterLineStart, "$.chapterLineStart"],
+    ["chapterLineEnd", input.chapterLineEnd, "$.chapterLineEnd"],
+    ["stepLineStart", input.stepLineStart, "$.stepLineStart"],
+    ["stepLineEnd", input.stepLineEnd, "$.stepLineEnd"],
+  ] as const) {
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1 ||
+        (key === "chapterLineEnd" && typeof input.chapterLineStart === "number" && value < input.chapterLineStart) ||
+        (key === "stepLineEnd" && typeof input.stepLineStart === "number" && value < input.stepLineStart)) {
+      add(key.startsWith("chapter") ? "L2_CHAPTER_SPAN_INVALID" : "L2_STEP_SPAN_INVALID", path, value, "Identity line span is invalid.");
+    }
+  }
+  if (typeof input.stepOrder !== "number" || !Number.isSafeInteger(input.stepOrder) || input.stepOrder < 1) add("L2_STEP_ORDER_INVALID", "$.stepOrder", input.stepOrder, "Step order is invalid.");
+  if (issues.length > 0) return Object.freeze({ ok: false, issues: Object.freeze(issues) });
+  return Object.freeze({
+    ok: true,
+    identity: Object.freeze({
+      identity_recipe: "brm.l2.observation.step-record-id.v1",
+      schema_version: "brm.l2.observation.v0.2.1",
+      source_id: input.sourceId as string,
+      source_sha256: input.sourceSha256 as string,
+      source_byte_length: input.sourceByteLength as number,
+      project_id: input.projectId as string,
+      work_code: input.workCode as string,
+      book_code: input.bookCode as string,
+      chapter: input.chapter as number,
+      chapter_line_start: input.chapterLineStart as number,
+      chapter_line_end: input.chapterLineEnd as number,
+      step_line_start: input.stepLineStart as number,
+      step_line_end: input.stepLineEnd as number,
+      step_order: input.stepOrder as number,
+    }),
+  });
+}
+
+export function buildL2ChapterRawInstanceIdentity(input: {
+  readonly sourceId: unknown;
+  readonly sourceSha256: unknown;
+  readonly sourceByteLength: unknown;
+  readonly projectId: unknown;
+  readonly workCode: unknown;
+  readonly bookCode: unknown;
+  readonly chapter: unknown;
+  readonly chapterLineStart: unknown;
+  readonly chapterLineEnd: unknown;
+}): { readonly ok: true; readonly identity: L2ChapterRawInstanceIdentity } | L2IdentityInputFailure {
+  const issues: L2TransformIssue[] = [];
+  const add = (code: L2IssueCode, path: string, value: unknown, message: string) => {
+    issues.push(l2Issue(code, "error", "identity", "record_invalid", path, null, value, message));
+  };
+  if (typeof input.sourceId !== "string" || !input.sourceId) add("L2_SOURCE_ID_MISSING", "$.source.sourceId", input.sourceId, "Source ID is missing.");
+  if (typeof input.sourceSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(input.sourceSha256)) add("L2_SOURCE_SHA256_INVALID", "$.source.sha256", input.sourceSha256, "Source SHA-256 is invalid.");
+  if (typeof input.sourceByteLength !== "number" || !Number.isSafeInteger(input.sourceByteLength) || input.sourceByteLength < 0) add("L2_SOURCE_BYTE_LENGTH_INVALID", "$.source.byteLength", input.sourceByteLength, "Source byte length is invalid.");
+  if (typeof input.projectId !== "string" || !input.projectId) add("L2_PROJECT_ID_MISSING", "$.projectId", input.projectId, "Project ID is missing.");
+  if (typeof input.workCode !== "string" || !input.workCode) add("L2_WORK_CODE_MISSING", "$.workCode", input.workCode, "Work code is missing.");
+  if (typeof input.bookCode !== "string" || !CANONICAL_BOOKS.some((book) => book.osisId === input.bookCode)) add("L2_BOOK_CODE_INVALID", "$.bookCode", input.bookCode, "Book code is invalid.");
+  if (typeof input.chapter !== "number" || !Number.isSafeInteger(input.chapter) || input.chapter < 1) add("L2_CHAPTER_INVALID", "$.chapter", input.chapter, "Chapter is invalid.");
+  if (typeof input.chapterLineStart !== "number" || !Number.isSafeInteger(input.chapterLineStart) || input.chapterLineStart < 1) add("L2_CHAPTER_SPAN_INVALID", "$.chapterLineStart", input.chapterLineStart, "Chapter line start is invalid.");
+  if (typeof input.chapterLineEnd !== "number" || !Number.isSafeInteger(input.chapterLineEnd) || input.chapterLineEnd < 1 ||
+      (typeof input.chapterLineStart === "number" && input.chapterLineEnd < input.chapterLineStart)) add("L2_CHAPTER_SPAN_INVALID", "$.chapterLineEnd", input.chapterLineEnd, "Chapter line end is invalid.");
+  if (issues.length > 0) return Object.freeze({ ok: false, issues: Object.freeze(issues) });
+  return Object.freeze({
+    ok: true,
+    identity: Object.freeze({
+      identity_recipe: "brm.l2.observation.chapter-record-id.v1",
+      schema_version: "brm.l2.observation.v0.2.1",
+      source_id: input.sourceId as string,
+      source_sha256: input.sourceSha256 as string,
+      source_byte_length: input.sourceByteLength as number,
+      project_id: input.projectId as string,
+      work_code: input.workCode as string,
+      book_code: input.bookCode as string,
+      chapter: input.chapter as number,
+      chapter_line_start: input.chapterLineStart as number,
+      chapter_line_end: input.chapterLineEnd as number,
+    }),
+  });
+}
+
+export async function transformNormalizedFingerprintChapterToL2Result(
+  input: unknown,
+  dependencies: L2TransformerDependencies,
+): Promise<L2TransformResult> {
+  if (!input || typeof input !== "object" || Array.isArray(input) ||
+      Object.getPrototypeOf(input) !== Object.prototype) {
+    return Object.freeze({
+      ok: false,
+      status: "invalid_raw",
+      issues: Object.freeze([l2Issue(
+        "L2_RECORD_ID_INPUT_INVALID", "error", "identity", "record_invalid",
+        "$", null, input, "NormalizedFingerprintChapter is missing or is not a plain record.",
+      )]),
+    });
+  }
+  const chapter = input as unknown as NormalizedFingerprintChapter;
+  const chapterSpan = positiveSpan({
+    lineStart: chapter.inventorySelectedSpan?.lineStart,
+    lineEnd: chapter.inventorySelectedSpan?.lineEnd,
+  });
+  const parsedChapterSpan = positiveSpan({
+    lineStart: chapter.parsedChapterSpan?.lineStart,
+    lineEnd: chapter.parsedChapterSpan?.lineEnd,
+  });
+  const chapterIdentity = buildL2ChapterRawInstanceIdentity({
+    sourceId: chapter.source?.sourceId,
+    sourceSha256: chapter.source?.sha256,
+    sourceByteLength: chapter.source?.byteLength,
+    projectId: chapter.projectId,
+    workCode: chapter.workCode,
+    bookCode: chapter.bookCode,
+    chapter: chapter.chapter,
+    chapterLineStart: parsedChapterSpan?.line_start,
+    chapterLineEnd: parsedChapterSpan?.line_end,
+  });
+  const issues: L2TransformIssue[] = chapterIdentity.ok ? [] : [...chapterIdentity.issues];
+
+  const profile = chapter.parserProfile;
+  if (!profile ||
+      !["FP01_LEGACY", "V05", "KJV_GATE_B"].includes(profile.family) ||
+      profile.version !== 1 ||
+      !["CANONICAL", "PROJECT_LOCAL"].includes(profile.ordinalMode) ||
+      !profile.bookAliases || typeof profile.bookAliases !== "object" ||
+      Array.isArray(profile.bookAliases)) {
+    issues.push(l2Issue(
+      "L2_NORMALIZATION_UNKNOWN_VALUE", "warning", "normalization", "record_unresolved",
+      "$.parserProfile", null, profile, "Parser profile is invalid or unknown.",
+    ));
+  }
+
+  if (Array.isArray(chapter.steps)) {
+    for (const step of chapter.steps) {
+      const stepSpan = positiveSpan({
+        lineStart: step?.parsedStepSpan?.lineStart,
+        lineEnd: step?.parsedStepSpan?.lineEnd,
+      });
+      const identity = buildL2StepRawInstanceIdentity({
+        sourceId: chapter.source?.sourceId,
+        sourceSha256: chapter.source?.sha256,
+        sourceByteLength: chapter.source?.byteLength,
+        projectId: chapter.projectId,
+        workCode: chapter.workCode,
+        bookCode: chapter.bookCode,
+        chapter: chapter.chapter,
+        chapterLineStart: parsedChapterSpan?.line_start,
+        chapterLineEnd: parsedChapterSpan?.line_end,
+        stepLineStart: stepSpan?.line_start,
+        stepLineEnd: stepSpan?.line_end,
+        stepOrder: step?.stepOrder,
+      });
+      if (!identity.ok) issues.push(...identity.issues);
+    }
+  }
+
+  if (!profile ||
+      !["FP01_LEGACY", "V05", "KJV_GATE_B"].includes(profile.family) ||
+      !chapterIdentity.ok || issues.some((issue) => issue.disposition === "record_invalid")) {
+    issues.push(l2Issue(
+      "L2_RECORD_ID_INPUT_INVALID", "error", "identity", "record_invalid",
+      "$", null, input, "L2 Record-ID identity inputs are invalid.",
+    ));
+    return Object.freeze({
+      ok: false,
+      status: "invalid_raw",
+      issues: Object.freeze(issues),
+    });
+  }
+
+  const envelope = await transformNormalizedFingerprintChapterToL2Internal(chapter, dependencies);
+  return Object.freeze({ ok: true, envelope });
+}
+
 export async function transformNormalizedFingerprintChapterToL2(
+  input: NormalizedFingerprintChapter,
+  dependencies: L2TransformerDependencies,
+): Promise<L2ChapterEnvelope> {
+  const result = await transformNormalizedFingerprintChapterToL2Result(input, dependencies);
+  if (!result.ok) {
+    throw new Error("L2_RECORD_ID_INPUT_INVALID");
+  }
+  return result.envelope;
+}
+
+async function transformNormalizedFingerprintChapterToL2Internal(
   input: NormalizedFingerprintChapter,
   dependencies: L2TransformerDependencies,
 ): Promise<L2ChapterEnvelope> {
@@ -339,7 +544,10 @@ export async function transformNormalizedFingerprintChapterToL2(
       ));
     }
 
-    const rangeResult = sourceRangeParse(typeof step.sourceRange === "string" ? step.sourceRange : "", parserProfile?.family);
+    const rangeResult = sourceRangeParse(
+      typeof step.sourceRange === "string" ? step.sourceRange : "",
+      parserProfile ?? null,
+    );
     stepIssues.push(...rangeResult.issues);
     if (rangeResult.parsed) {
       if (rangeResult.parsed.start_chapter !== chapterNumber ||
@@ -369,7 +577,7 @@ export async function transformNormalizedFingerprintChapterToL2(
 
     const effectiveOrder = typeof order === "number" && Number.isSafeInteger(order) && order >= 1
       ? order
-      : 1;
+      : (() => { throw new Error("L2_RECORD_ID_INPUT_INVALID"); })();
     let stepStatus: L2TransformStatus =
       stepIssues.some((issue) => issue.disposition === "record_invalid" ||
         issue.disposition === "field_omitted") ? "invalid_raw" :
@@ -387,10 +595,10 @@ export async function transformNormalizedFingerprintChapterToL2(
       work_code: workCode,
       book_code: bookCode,
       chapter: chapterNumber,
-      chapter_line_start: parsedSpan?.line_start ?? 1,
-      chapter_line_end: parsedSpan?.line_end ?? 1,
-      step_line_start: span?.line_start ?? 1,
-      step_line_end: span?.line_end ?? 1,
+      chapter_line_start: parsedSpan!.line_start,
+      chapter_line_end: parsedSpan!.line_end,
+      step_line_start: span!.line_start,
+      step_line_end: span!.line_end,
       step_order: effectiveOrder,
     };
     const canonicalIdentity = serialize(rawIdentity);
@@ -411,10 +619,10 @@ export async function transformNormalizedFingerprintChapterToL2(
       source_locator: Object.freeze({
         source_id: sourceId,
         source_sha256: sourceSha,
-        parsed_step_span: span ? Object.freeze({
-          line_start: span.line_start,
-          line_end: span.line_end,
-        }) : Object.freeze({ line_start: 1, line_end: 1 }),
+        parsed_step_span: Object.freeze({
+          line_start: span!.line_start,
+          line_end: span!.line_end,
+        }),
         raw_path: `$.steps[${index}]`,
       }),
       observation: Object.freeze({
@@ -466,8 +674,8 @@ export async function transformNormalizedFingerprintChapterToL2(
     work_code: workCode,
     book_code: bookCode,
     chapter: chapterNumber,
-    chapter_line_start: parsedSpan?.line_start ?? 1,
-    chapter_line_end: parsedSpan?.line_end ?? 1,
+    chapter_line_start: parsedSpan!.line_start,
+    chapter_line_end: parsedSpan!.line_end,
   };
   const chapterRecordHash = await shaText(dependencies, serialize(chapterRawIdentity));
   const chapterRecordId = `sha256:${chapterRecordHash}` as const;
@@ -483,13 +691,9 @@ export async function transformNormalizedFingerprintChapterToL2(
 
   const parserFamily = parserProfile?.family;
   const parserProfileOutput = {
-    family: (["FP01_LEGACY", "V05", "KJV_GATE_B"].includes(parserFamily)
-      ? parserFamily
-      : "FP01_LEGACY") as "FP01_LEGACY" | "V05" | "KJV_GATE_B",
+    family: parserFamily as "FP01_LEGACY" | "V05" | "KJV_GATE_B",
     version: 1 as const,
-    ordinal_mode: (parserProfile?.ordinalMode === "PROJECT_LOCAL"
-      ? "PROJECT_LOCAL"
-      : "CANONICAL") as "CANONICAL" | "PROJECT_LOCAL",
+    ordinal_mode: parserProfile!.ordinalMode,
     book_aliases: parserProfile?.bookAliases &&
       typeof parserProfile.bookAliases === "object"
       ? parserProfile.bookAliases
@@ -512,12 +716,14 @@ export async function transformNormalizedFingerprintChapterToL2(
         byte_length: sourceByteLength,
       }),
       parser_profile: Object.freeze(parserProfileOutput),
-      inventory_selected_span: inventorySpan
-        ? Object.freeze({ line_start: inventorySpan.line_start, line_end: inventorySpan.line_end })
-        : Object.freeze({ line_start: 1, line_end: 1 }),
-      parsed_chapter_span: parsedSpan
-        ? Object.freeze({ line_start: parsedSpan.line_start, line_end: parsedSpan.line_end })
-        : Object.freeze({ line_start: 1, line_end: 1 }),
+      inventory_selected_span: Object.freeze({
+        line_start: inventorySpan!.line_start,
+        line_end: inventorySpan!.line_end,
+      }),
+      parsed_chapter_span: Object.freeze({
+        line_start: parsedSpan!.line_start,
+        line_end: parsedSpan!.line_end,
+      }),
       raw_provenance: chapterRawProvenance,
       unrecognized_fields: chapterUnrecognized.fields,
     }),
@@ -552,4 +758,20 @@ export async function transformNormalizedFingerprintChaptersToL2(
     result.push(await transformNormalizedFingerprintChapterToL2(chapter, dependencies));
   }
   return Object.freeze(result);
+}
+
+export async function transformNormalizedFingerprintChaptersToL2Result(
+  chapters: readonly unknown[],
+  dependencies: L2TransformerDependencies,
+): Promise<readonly L2ChapterTransformBatchEntry[]> {
+  const entries: L2ChapterTransformBatchEntry[] = [];
+  for (let index = 0; index < chapters.length; index += 1) {
+    const input = chapters[index];
+    entries.push(Object.freeze({
+      index,
+      input,
+      result: await transformNormalizedFingerprintChapterToL2Result(input, dependencies),
+    }));
+  }
+  return Object.freeze(entries);
 }

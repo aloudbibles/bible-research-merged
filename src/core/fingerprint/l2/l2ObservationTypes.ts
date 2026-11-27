@@ -213,3 +213,17 @@ export interface L2ChapterEnvelope {
   readonly extensions: L2ChapterExtensions;
   readonly transform: L2ChapterTransform;
 }
+
+export type L2TransformResult =
+  | { readonly ok: true; readonly envelope: L2ChapterEnvelope }
+  | {
+      readonly ok: false;
+      readonly status: "invalid_raw";
+      readonly issues: readonly L2TransformIssue[];
+    };
+
+export interface L2ChapterTransformBatchEntry {
+  readonly index: number;
+  readonly input: unknown;
+  readonly result: L2TransformResult;
+}

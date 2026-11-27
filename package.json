@@ -34,6 +34,8 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "ajv": "^8.20.0",
+    "canonicalize": "^5.1.0",
     "jszip": "^3.10.2",
     "lucide-react": "latest",
     "react": "latest",
