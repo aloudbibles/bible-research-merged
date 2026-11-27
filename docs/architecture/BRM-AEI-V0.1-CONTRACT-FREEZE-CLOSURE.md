@@ -7,7 +7,9 @@
 - **Baseline HEAD:** `d4de374fb8ec93c70871ae4f6544d9a562cc7f4c`
 - **Result:** `COMPLETE_AND_COMMITTED`
 - **Freeze recommendation:** `READY_FOR_OWNER_APPROVAL`
-- **Owner-only transition:** The Freeze Candidate remains a candidate and is not renamed or declared Complete by this report.
+- **OWNER_REVIEW_STATUS:** `COMPLETE`
+- **OWNER_APPROVAL:** `APPROVED`
+- **FINAL_CONTRACT:** `BRM_Alignment_Evidence_Interface_v0.1_Complete.md`
 
 ## Authority and evidence baseline
 
