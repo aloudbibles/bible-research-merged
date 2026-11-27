@@ -37,7 +37,7 @@ findings: 0. New observations (non-findings): 3.
 | Repository root / branch | `C:\Projects\bible-research-merged` / `master` |
 | Entry HEAD | `9cb1904a22f6219875719e200140440d9ee77336` (expected; matched) |
 | HEAD sole parent | `157556c13154cf868ecaa4c92b165918b7a51c81` (matched) |
-| HEAD paths | exactly two: `AGENTS.md` (M), `docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` (A) |
+| HEAD paths | exactly two: `AGENTS.md` (M), `docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` (A) |
 | Worktree / index / untracked | clean (`git status --porcelain --untracked-files=all` empty); `git worktree list` shows only the active worktree |
 | Predecessor documentation-only | `git diff --stat 157556c1 HEAD -- src tests package.json package-lock.json tsconfig.json vite.config.ts index.html` empty; tree OIDs `src` = `80e3f62ddcc192c29c6782e61ad6a6f698dcc140`, `tests` = `c4f6714d550e84275bcc9454531850765090744d` identical at both commits |
 | Predecessor result | V05E-UNIT5-FINAL-STATUS-ROADMAP-001 = Unit #5 INDEPENDENTLY ACCEPTED / remaining implementation units 0 / phase not yet complete (read from the roadmap artifact Sections 3, 7, 8) |

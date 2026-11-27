@@ -40,7 +40,7 @@ false acknowledgment, or wedge. Unit #5 is **INDEPENDENTLY ACCEPTED**.
 | Repository root / branch | `C:\Projects\bible-research-merged` / `master` |
 | Entry HEAD | `09bf6355b08deab4acd15c969707aa60aeb8ce33` (expected; matched) |
 | HEAD sole parent | `a70a3083fd35c95cb120995852f28747c1f09ca1` (matched) |
-| HEAD paths | exactly five: `AGENTS.md` (M), `docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md` (A), `src/application/evidence/EvidenceWorkbenchService.ts` (M), `tests/application/evidence/EvidenceWorkbenchService.test.ts` (M), `tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts` (M) |
+| HEAD paths | exactly five: `AGENTS.md` (M), `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md` (A), `src/application/evidence/EvidenceWorkbenchService.ts` (M), `tests/application/evidence/EvidenceWorkbenchService.test.ts` (M), `tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts` (M) |
 | Worktree / index / untracked | clean |
 | Ancestry | `d70019af`, `eb50c69d`, `e0a5dbd2`, `a70a3083`, `09bf6355` all ancestors of HEAD |
 | Predecessor result (AGENTS.md) | R-D REMEDIATION IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT ROUND 2 |

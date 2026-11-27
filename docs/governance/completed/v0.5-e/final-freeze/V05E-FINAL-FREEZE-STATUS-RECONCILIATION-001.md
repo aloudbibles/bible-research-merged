@@ -36,7 +36,7 @@ for subsequent work.
 | Repository root / branch | `C:\Projects\bible-research-merged` / `master` |
 | Entry HEAD | `d8ac0ed365749aa6c170f4be040a80188c69e898` (expected; matched) |
 | HEAD sole parent | `9cb1904a22f6219875719e200140440d9ee77336` (matched) |
-| HEAD paths | exactly two: `AGENTS.md` (M), `docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md` (A) |
+| HEAD paths | exactly two: `AGENTS.md` (M), `docs/governance/completed/v0.5-e/phase-completion/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md` (A) |
 | Worktree / index / untracked | clean (`git status --porcelain --untracked-files=all` empty) |
 | Phase-audit checkpoint documentation-only | `src` and `tests` tree OIDs identical at `d8ac0ed3` and `9cb1904a`; `git diff --stat 9cb1904a d8ac0ed3` over `package.json`, `package-lock.json`, `tsconfig*.json`, `vite.config.ts`, `vitest.config.ts` empty |
 | Predecessor result | V05E-PHASE-COMPLETION-INDEPENDENT-AUDIT-001 = PASS (read from the phase-audit record Verdict and Section 13) |
@@ -59,12 +59,12 @@ Read in full or at the cited sections, at entry HEAD:
   authorization state at specification freeze; that is a historical
   statement inside an immutable frozen document and is superseded by
   the later authorization checkpoint `977bb3df` and by this freeze.
-- `docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`
+- `docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`
   Sections 6–8: derived remaining implementation units `NONE`;
   `Remaining planned V0.5-E implementation units: 0`; closure gates
   named as (1) phase-completion independent implementation acceptance
   audit and (2) freeze reconciliation.
-- `docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`
+- `docs/governance/completed/v0.5-e/phase-completion/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`
   Verdict, Sections 1, 7.5, 8, 10–14: verdict PASS; independently
   counted matrix 22 INV + 38 AC + 52 Negative + 21 AuditTargets = 133
   items, 133 VERIFIED / 0 EVIDENCE-GAP / 0 VIOLATED / 0 DEFERRED /

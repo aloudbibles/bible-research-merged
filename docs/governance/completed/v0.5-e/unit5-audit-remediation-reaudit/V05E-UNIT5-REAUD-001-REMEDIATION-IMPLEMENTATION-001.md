@@ -6,10 +6,10 @@ Gate: V0.5-E UNIT #5 REAUD-001 REMEDIATION IMPLEMENTATION — R-D
 (prompt V05E-UNIT5-REAUD001-RD-IMPL-001, single-use; 151 non-empty
 lines verified against the declared total of 151).
 
-Authority: `docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`
+Authority: `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`
 (R-D AUTHORIZED at checkpoint `a70a3083fd35c95cb120995852f28747c1f09ca1`);
 finding record
-`docs/architecture/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`.
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`.
 
 Status after this gate: **V05E-UNIT5-REAUD-001: REMEDIATION IMPLEMENTED /
 PENDING CONTROLLED INDEPENDENT RE-AUDIT ROUND 2.** V05E-UNIT5-AUD-001
@@ -175,7 +175,7 @@ exposed to the UI; tests assert behavior and blocked-reason text.
 | `tests/application/evidence/EvidenceWorkbenchService.test.ts` | deterministic REAUD-001 regressions + AUD-002 closure regressions (12 tests) |
 | `tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts` | real-adapter REAUD-001 regression (1 test) |
 | `AGENTS.md` | status reconciliation |
-| `docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md` (new) | R-D implementation evidence |
+| `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md` (new) | R-D implementation evidence |
 
 ## 5. Regressions added
 

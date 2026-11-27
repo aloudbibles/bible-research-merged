@@ -37,7 +37,7 @@ INDEPENDENTLY CLOSED**; Unit #5 remains **NOT INDEPENDENTLY ACCEPTED**.
 | Branch | `master` |
 | Entry HEAD | `eb50c69d36cc42931abbd86b36651e2a47d20412` (expected; matched) |
 | HEAD sole parent | `00ffdb8e5a770804eb37ea63b6998cbf9121103c` (expected; matched) |
-| HEAD paths (`git show --name-status`) | exactly the seven R-C paths: `AGENTS.md`, `docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md` (A), `src/application/evidence/EvidenceWorkbenchService.ts`, `src/components/EvidenceWorkbench.tsx`, `tests/application/evidence/EvidenceWorkbenchService.test.ts`, `tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts` (A), `tests/components/EvidenceWorkbench.test.tsx` |
+| HEAD paths (`git show --name-status`) | exactly the seven R-C paths: `AGENTS.md`, `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md` (A), `src/application/evidence/EvidenceWorkbenchService.ts`, `src/components/EvidenceWorkbench.tsx`, `tests/application/evidence/EvidenceWorkbenchService.test.ts`, `tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts` (A), `tests/components/EvidenceWorkbench.test.tsx` |
 | Worktree / index / untracked | clean (`git status --porcelain --untracked-files=all` empty) |
 | Ancestry | `d70019af` (original audit), `00ffdb8e` (R-C decision), `eb50c69d` (R-C implementation): all ancestors of HEAD |
 | Predecessor result (AGENTS.md) | R-C REMEDIATION IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT |

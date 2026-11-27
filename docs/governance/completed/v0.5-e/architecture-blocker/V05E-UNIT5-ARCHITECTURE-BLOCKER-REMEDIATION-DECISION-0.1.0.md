@@ -9,11 +9,11 @@ DECISION (prompt V05E-UNIT5-ARCHBLOCK-DECISION-001).
 
 ## Authority
 
-- `docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
   (frozen validation policy; unchanged by this decision).
-- `docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`
   (ALTVAL-001 evidence record; verdict ALTERNATIVE VALIDATION FAIL).
-- `docs/architecture/V05E-VALBASE-OOM-001.md` (blocker record).
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md` (blocker record).
 - Frozen V0.5-E phase definition and normative specification
   (unchanged; this decision does not amend them).
 - Accepted Unit #1–#4 checkpoints recorded in `AGENTS.md`.

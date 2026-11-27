@@ -15,7 +15,7 @@ accept Unit #5.
 ## 1. Finding authority
 
 - Independent audit record:
-  `docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`
+  `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`
   (verdict FAIL; checkpoint `d70019af93696c26740f878414c53ac63e6cea57`).
 - Primary finding: **V05E-UNIT5-AUD-001 — BLOCKER** (demonstrated
   semantic defect).
@@ -306,7 +306,7 @@ dependency rules and the R-A scanner protections MUST NOT be weakened.
 - The ordinary complete test corpus under repository rules
   (`npm test`). If default execution regresses into a non-assertion
   resource failure, apply the frozen
-  `docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+  `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
   without redesigning it.
 
 ## 10. Next gate

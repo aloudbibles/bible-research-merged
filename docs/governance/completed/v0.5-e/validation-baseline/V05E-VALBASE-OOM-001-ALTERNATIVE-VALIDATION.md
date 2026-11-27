@@ -5,7 +5,7 @@ VALIDATION — V05E-VALBASE-OOM-001
 (prompt V05E-VALBASE-OOM-ALTVAL-001, single-use).
 
 Governing policy:
-`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
 (0.1.0, frozen). This gate executed the policy; it did not redesign it.
 
 ## Verdict
@@ -47,7 +47,7 @@ relabeled PASS by this record.
 ## Baseline-equivalence eligibility
 
 **BASELINE-EQUIVALENCE ELIGIBLE**, established from the durable prior
-evidence recorded in `docs/architecture/V05E-VALBASE-OOM-001.md`:
+evidence recorded in `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`:
 
 - the candidate default runs (`npm test` and
   `npm run test -- tests/architecture/researchDependencyDirection.test.ts`)

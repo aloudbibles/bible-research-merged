@@ -20,7 +20,7 @@ recorded in Section 12.
 | Repository root / branch | `C:\Projects\bible-research-merged` / `master` |
 | Entry HEAD | `157556c13154cf868ecaa4c92b165918b7a51c81` (expected; matched) |
 | HEAD sole parent | `09bf6355b08deab4acd15c969707aa60aeb8ce33` (matched) |
-| HEAD paths | exactly two: `AGENTS.md` (M), `docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md` (A) |
+| HEAD paths | exactly two: `AGENTS.md` (M), `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md` (A) |
 | Worktree / index / untracked | clean (`git status --porcelain --untracked-files=all` empty) |
 | Round 2 documentation-only | `src`, `tests`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html` tree OIDs identical between `157556c1` and `09bf6355` (`src` `80e3f62d…`, `tests` `c4f6714d…`) |
 | Unit #1–#4 accepted content | `git diff --stat b1be6b39 HEAD` over `src/core/evidence`, `EvidenceStartupCoordinator.ts`, `EvidenceAdmissionCoordinator.ts`, `evidencePersistence.ts`, `IndexedDbEvidencePersistence.ts`, and their tests: empty |
@@ -570,7 +570,7 @@ reported in the gate's final report and will be recorded by the next
 gate's entry verification):
 
 - Authorized documentation inventory: `AGENTS.md` (M),
-  `docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` (A).
+  `docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` (A).
 - `git diff --cached --name-status` limited to that inventory.
 - `git diff --check` and `git diff --cached --check`: PASS.
 - `src`, `tests`, `package.json`, `package-lock.json`, `tsconfig.json`,

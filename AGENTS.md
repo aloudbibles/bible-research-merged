@@ -953,7 +953,7 @@ COMPLETE / ACCEPTED / FROZEN
 V0.5-E final freeze and status reconciliation:
 
 V0.5-E FINAL FREEZE AND STATUS RECONCILIATION: COMPLETE
-(`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`;
+(`docs/governance/completed/v0.5-e/final-freeze/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`;
 frozen implementation tree identical to phase-audit checkpoint
 d8ac0ed365749aa6c170f4be040a80188c69e898: `src`
 80e3f62ddcc192c29c6782e61ad6a6f698dcc140, `tests`
@@ -1544,13 +1544,13 @@ independent re-audit Round 2 PASS)
 V05E-VALBASE-OOM-001: CLOSED — ALTERNATIVE REVALIDATION PASS AFTER
 R-A + R-B
 V0.5-E UNIT #5 INDEPENDENT IMPLEMENTATION AUDIT: FAIL
-(`docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`)
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`)
 V0.5-E UNIT #5 AUD-001 REMEDIATION DECISION: R-C AUTHORIZED
-(`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`)
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`)
 V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C: IMPLEMENTED
-(`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
 V0.5-E UNIT #5 AUD-001 CONTROLLED INDEPENDENT RE-AUDIT: FAIL
-(`docs/architecture/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`)
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`)
 V05E-UNIT5-AUD-001: CLOSED (independently, Round 2) — audited entry
 (recover during saving) and real-adapter wedge remediated by R-C;
 underlying frozen violation closed via V05E-UNIT5-REAUD-001
@@ -1571,15 +1571,15 @@ previously-acknowledged-but-missing report during the hydration READY
 window; unreachable with the accepted adapter; no data loss, false
 acknowledgment, or wedge; routed to the next gate
 V0.5-E UNIT #5 REAUD-001 REMEDIATION DECISION: R-D AUTHORIZED
-(`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`)
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`)
 V0.5-E UNIT #5 REAUD-001 REMEDIATION IMPLEMENTATION — R-D: IMPLEMENTED
-(`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md`)
 V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND 2: PASS
-(`docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`;
+(`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`;
 checkpoint 157556c13154cf868ecaa4c92b165918b7a51c81)
 V0.5-E UNIT #5 FINAL AUDIT STATUS RECONCILIATION / REMAINING-UNITS
 ROADMAP REVIEW: COMPLETE
-(`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
+(`docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
 V05E-UNIT5-REAUD2-001 disposition: DEFERRED NON-BLOCKING BACKLOG ITEM
 (MINOR / NON-BLOCKING / OPEN; `hydrate()` hardening permitted by the
 R-D decision Section 4.6, not required; mandatory input to the
@@ -1600,7 +1600,7 @@ they describe and are superseded by this block and by the final freeze
 status at the top of this section.
 V0.5-E PHASE-COMPLETION INDEPENDENT IMPLEMENTATION ACCEPTANCE AUDIT:
 PASS
-(`docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`;
+(`docs/governance/completed/v0.5-e/phase-completion/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`;
 audited tree identical to `9cb1904a22f6219875719e200140440d9ee77336`
 and `157556c13154cf868ecaa4c92b165918b7a51c81`)
 Independently counted frozen contract matrix: 133 / 133 VERIFIED
@@ -1628,7 +1628,7 @@ V0.5-E implementation was recorded as INDEPENDENTLY ACCEPTED / PENDING
 FINAL FREEZE AND STATUS RECONCILIATION (not FROZEN or COMPLETE by that
 gate), with next gate V0.5-E FINAL FREEZE AND STATUS RECONCILIATION.
 That gate has since completed
-(`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`):
+(`docs/governance/completed/v0.5-e/final-freeze/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`):
 V0.5-E is COMPLETE / ACCEPTED / FROZEN, and the next boundary is
 NEXT PHASE: UNAUTHORIZED / ROADMAP DECISION REQUIRED.
 The earlier next-gate line below (`V0.5-E PHASE-COMPLETION INDEPENDENT
@@ -2034,11 +2034,11 @@ mutation and no checkpoint. The replacement single-use gate
 (V05E-VALBASE-OOM-POLICY-002) completed the V0.5-E VALIDATION POLICY
 DECISION and defined the narrow fail-closed BASELINE-EQUIVALENCE +
 COMPLETE BOUNDED-PARTITION policy in
-`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
 The authorized alternative-validation gate
 (V05E-VALBASE-OOM-ALTVAL-001) then executed the frozen policy and
 returned ALTERNATIVE VALIDATION FAIL, recorded in
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`:
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`:
 32 of 33 manifest files passed in bounded partitions (526 tests, 0
 failures) and the clean-baseline bounded architecture run passed
 11/11, but the candidate's architecture run is non-terminating —
@@ -2051,7 +2051,7 @@ validation remains DEFAULT VALIDATION INCOMPLETE / BASELINE-BLOCKED.
 The V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION DECISION gate
 (V05E-UNIT5-ARCHBLOCK-DECISION-001) has authorized exactly two
 remediation units in
-`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`:
+`docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`:
 R-A, a minimal scanner progress-invariant repair in the committed
 architecture test with committed positive/negative regressions and no
 weakening of assertions, roots, scope, or forbidden patterns; and R-B,
@@ -2088,7 +2088,7 @@ AUTHORIZED ALTERNATIVE REVALIDATION gate
 against the remediated candidate at
 8029b4eef7ad97f3898ff0257505aae230690d09 and returned ALTERNATIVE
 REVALIDATION PASS, recorded in
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`:
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`:
 all 33 manifest files passed in 7 bounded partitions (542 tests, 0
 failures, no subdivision; reconciliation 33 assigned / 0 duplicate /
 0 missing / 0 extraneous); the corrected architecture test produced
@@ -2104,7 +2104,7 @@ architecture non-termination is resolved without heap, worker, or
 timeout changes. Default validation remains historically DEFAULT
 VALIDATION INCOMPLETE / BASELINE-BLOCKED. Blocker V05E-VALBASE-OOM-001
 is CLOSED — ALTERNATIVE REVALIDATION PASS AFTER R-A + R-B. See
-`docs/architecture/V05E-VALBASE-OOM-001.md`. The V0.5-E UNIT #5
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`. The V0.5-E UNIT #5
 IMPLEMENTATION CHECKPOINT COMPLETION gate
 (V05E-UNIT5-CHECKPOINT-COMPLETION-001) then verified, without any
 implementation change, that the Unit #5 implementation content entered
@@ -2123,7 +2123,7 @@ recorded as unresolved or PARTIAL. The V0.5-E UNIT #5 INDEPENDENT
 IMPLEMENTATION AUDIT gate (V05E-UNIT5-INDEPENDENT-AUDIT-001) then
 audited the complete range b980f3d..8029b4e independently and returned
 **FAIL**, recorded in
-`docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
 Composition boundaries, the R-A scanner, protected scope, and every
 validation command passed (repository-default `npm test` completed in
 the audit environment: 33 files, 542 tests; architecture 15/15;
@@ -2156,7 +2156,7 @@ V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION gate
 (V05E-UNIT5-AUD001-REMEDIATION-DECISION-001) then re-verified AUD-001
 against the unchanged source and authorized exactly one remediation
 unit, R-C, in
-`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`:
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`:
 a minimal Unit #5 orchestration-layer correction in which `recover()`
 uses an explicit safe-to-recover predicate derived from accepted public
 coordinator state, fails closed (programmatically, not merely via UI
@@ -2199,7 +2199,7 @@ OPEN. Next gate: V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION —
 R-C, followed by a separate independent controlled re-audit. The
 V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C gate
 (V05E-UNIT5-AUD001-RC-IMPL-001) then implemented R-C, recorded in
-`docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`.
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`.
 Predecessor failure was proven in a temporary worktree against both a
 test double and the real `IndexedDbEvidencePersistence` wedge path
 before implementation. `EvidenceWorkbenchService.recover()` now
@@ -2238,7 +2238,7 @@ IMPLEMENTED / PENDING CONTROLLED INDEPENDENT RE-AUDIT and not
 independently closed. The V0.5-E UNIT #5 AUD-001 CONTROLLED
 INDEPENDENT RE-AUDIT gate (V05E-UNIT5-AUD001-CONTROLLED-REAUDIT-001)
 then returned FAIL, recorded in
-`docs/architecture/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`.
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`.
 Fresh probes confirmed that programmatic and UI `recover()` during
 `saving` fails closed without hydration, that the real
 `IndexedDbEvidencePersistence` wedge is no longer reproducible, that
@@ -2267,7 +2267,7 @@ V0.5-E UNIT #5 AUDIT-FINDING REMEDIATION DECISION —
 V05E-UNIT5-REAUD-001 gate (V05E-UNIT5-REAUD001-REMEDIATION-DECISION-001)
 then re-confirmed the P3 race in source and authorized exactly one
 remediation unit, R-D, in
-`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`:
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-DECISION-0.1.0.md`:
 a monotonic acknowledgment witness owned by the
 `EvidenceWorkbenchService` lifetime, advanced synchronously at every
 acknowledged semantic mutation publication (never by known-non-commit,
@@ -2292,7 +2292,7 @@ OBSERVATION. This decision does not implement R-D, does not close
 REAUD-001 or AUD-001, and does not accept Unit #5. The V0.5-E UNIT #5
 REAUD-001 REMEDIATION IMPLEMENTATION — R-D gate
 (V05E-UNIT5-REAUD001-RD-IMPL-001) then implemented R-D, recorded in
-`docs/architecture/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md`.
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-REMEDIATION-IMPLEMENTATION-001.md`.
 Predecessor failure was proven nondestructively: the deterministic P3
 regression, the fastest-path scheduling variant, the monotonic
 multi-acknowledgment regression, and the fast-uncertain regression all
@@ -2330,7 +2330,7 @@ gate: V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND
 2, which must not inherit acceptance from this implementation gate.
 The V0.5-E UNIT #5 REAUD-001 CONTROLLED INDEPENDENT RE-AUDIT — ROUND 2
 gate (V05E-UNIT5-REAUD001-ROUND2-001) then returned PASS, recorded in
-`docs/architecture/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`.
+`docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-REAUD-001-CONTROLLED-INDEPENDENT-REAUDIT-ROUND2.md`.
 Fresh independent probes (an independent ledger persistence double with
 tick-controlled settlement and a publication tracer) reproduced the P3
 race and seven settlement schedules: synchronous and one-hop
@@ -2377,7 +2377,7 @@ precedent (V0.5-C, V0.5-D) requires a phase-level independent
 implementation acceptance audit over the integrated accepted units
 against the complete frozen acceptance contract, followed by AGENTS.md
 freeze reconciliation. The review is recorded in
-`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`; it
+`docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`; it
 performed no implementation and granted no new implementation
 authority. Next gate at that checkpoint: V0.5-E PHASE-COMPLETION
 INDEPENDENT IMPLEMENTATION ACCEPTANCE AUDIT, which subsequently passed
@@ -4345,12 +4345,12 @@ AUTHORIZED (historical; implementation complete)
 V0.5-E final freeze and status reconciliation:
 
 COMPLETE
-(`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`;
+(`docs/governance/completed/v0.5-e/final-freeze/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`;
 Units #1–#5 INDEPENDENTLY ACCEPTED; remaining implementation units: 0;
 phase-completion independent implementation acceptance audit PASS —
-`docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`,
+`docs/governance/completed/v0.5-e/phase-completion/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`,
 133 / 133 frozen requirement items VERIFIED; roadmap review —
-`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
+`docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md`)
 
 Post-V0.5-E non-blocking backlog (preserved; not closed by the freeze):
 V05E-UNIT5-REAUD2-001 MINOR / NON-BLOCKING / OPEN;
@@ -4526,13 +4526,13 @@ after `V0.5-D IMPLEMENTATION ACCEPTANCE FINAL RE-AUDIT: ACCEPTED —
 READY FOR IMPLEMENTATION FREEZE`. V0.5-E Evidence Promotion + Audit is
 the latest frozen implementation phase and is COMPLETE / ACCEPTED /
 FROZEN: Units #1–#5 are INDEPENDENTLY ACCEPTED, the roadmap review in
-`docs/architecture/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` derived
+`docs/governance/completed/v0.5-e/phase-completion/V05E-REMAINING-UNITS-ROADMAP-REVIEW-001.md` derived
 zero remaining implementation units, the phase-completion independent
 implementation acceptance audit in
-`docs/architecture/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`
+`docs/governance/completed/v0.5-e/phase-completion/V05E-PHASE-COMPLETION-INDEPENDENT-IMPLEMENTATION-ACCEPTANCE-AUDIT-001.md`
 returned PASS (133 / 133 frozen requirement items VERIFIED), and the
 final freeze and status reconciliation is recorded in
-`docs/architecture/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`.
+`docs/governance/completed/v0.5-e/final-freeze/V05E-FINAL-FREEZE-STATUS-RECONCILIATION-001.md`.
 The current implementation phase is NONE. The post-V0.5-E non-blocking
 backlog items V05E-UNIT5-REAUD2-001 (MINOR / NON-BLOCKING / OPEN),
 V05E-UNIT5-AUD-004 (OBSERVATION), and V05E-IMPL1-AUD-001 (TEST-GAP /

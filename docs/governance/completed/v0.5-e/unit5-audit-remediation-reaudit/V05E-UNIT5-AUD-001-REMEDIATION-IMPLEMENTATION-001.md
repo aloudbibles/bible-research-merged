@@ -5,9 +5,9 @@ Record ID: V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001
 Gate: V0.5-E UNIT #5 AUD-001 REMEDIATION IMPLEMENTATION — R-C
 (prompt V05E-UNIT5-AUD001-RC-IMPL-001).
 
-Authority: `docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`
+Authority: `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`
 (R-C AUTHORIZED at checkpoint `00ffdb8e5a770804eb37ea63b6998cbf9121103c`);
-finding record `docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
+finding record `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
 
 Status after this gate: **V05E-UNIT5-AUD-001: REMEDIATION IMPLEMENTED /
 PENDING CONTROLLED INDEPENDENT RE-AUDIT.** Unit #5 remains
@@ -121,7 +121,7 @@ button.
 | `tests/application/evidence/EvidenceWorkbenchServiceIndexedDb.test.ts` (new) | AUD-002 real-adapter integration regression |
 | `tests/components/EvidenceWorkbench.test.tsx` | AUD-002 UI-reflection + programmatic fail-closed regression |
 | `AGENTS.md` | finding-status documentation |
-| `docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md` (new) | evidence record |
+| `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md` (new) | evidence record |
 
 ## 5. Regressions added
 

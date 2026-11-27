@@ -17,7 +17,7 @@ and does not independently accept Unit #5.
 ## 1. Finding authority
 
 - Controlled re-audit record:
-  `docs/architecture/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`
+  `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-CONTROLLED-INDEPENDENT-REAUDIT-001.md`
   (verdict FAIL; checkpoint `e0a5dbd292117e622b388edba2a3116ab8eb17db`).
 - Primary finding: **V05E-UNIT5-REAUD-001 — MAJOR / ACCEPTANCE-BLOCKING**
   (AUD-001 class).
@@ -26,11 +26,11 @@ and does not independently accept Unit #5.
   reproducible via REAUD-001); V05E-UNIT5-AUD-002 PARTIAL;
   V05E-UNIT5-AUD-003 CLOSED; V05E-UNIT5-AUD-004 OBSERVATION.
 - Prior decision/implementation records (unchanged, remain in force):
-  `docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`
+  `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-DECISION-0.1.0.md`
   (R-C) and
-  `docs/architecture/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`;
+  `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-AUD-001-REMEDIATION-IMPLEMENTATION-001.md`;
   original audit
-  `docs/architecture/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
+  `docs/governance/completed/v0.5-e/unit5-audit-remediation-reaudit/V05E-UNIT5-INDEPENDENT-IMPLEMENTATION-AUDIT-001.md`.
 - Frozen authority: `docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md`
   Sections 20–22 and 28.2–28.4; INV-21, INV-22; AC-29–AC-34;
   Negative-38, Negative-40–43, Negative-51; AuditTarget-11;
@@ -378,7 +378,7 @@ protections and R-B composition rules MUST NOT be weakened.
   touched test files); `npm run build`; `git diff --check`; and the
   complete current corpus (`npm test`). If default execution regresses
   into a non-assertion resource failure, apply
-  `docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+  `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
   without redesign.
 - Byte-identity proof for protected paths (Section 9) against this
   checkpoint.

@@ -43,11 +43,11 @@ Documents read in full or where they govern Unit #5: `AGENTS.md`;
 `docs/architecture/V0.5-E-PHASE-DEFINITION-0.1.0.md`;
 `docs/architecture/V0.5-E-EVIDENCE-PROMOTION-AUDIT-0.1.0.md`
 (Sections 17–23, 28–32, 34);
-`docs/architecture/V05E-VALBASE-OOM-001.md`;
-`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`;
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`;
-`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`;
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`;
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`;
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`;
+`docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`;
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
 
 ## 2. Audit independence
 
@@ -90,11 +90,11 @@ Tests:
 Documentation:
 
 - `AGENTS.md`
-- `docs/architecture/V05E-VALBASE-OOM-001.md`
-- `docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
-- `docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`
-- `docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`
-- `docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md` (added at 9c39280)
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`
+- `docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`
+- `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md` (added at 9c39280)
 
 Tree identity: `git rev-parse 8029b4e:src HEAD:src` →
 `ec35e0cb035f833c25d87852fc9cb198ffe4a73b` (identical);

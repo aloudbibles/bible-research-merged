@@ -5,7 +5,7 @@ REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B
 (prompt V05E-VALBASE-OOM-ALTREVAL-RARB-001, single-use).
 
 Governing policy:
-`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`
 (0.1.0, frozen). This gate re-executed the policy against the
 R-A/R-B-remediated candidate; it did not redesign the policy, modify
 the remediation, complete the Unit #5 checkpoint, or independently
@@ -40,7 +40,7 @@ record of the pre-remediation candidate.
 - Changed-path inventory, decision checkpoint → remediation checkpoint
   (exactly nine paths, matching the remediation report):
   - `M AGENTS.md`
-  - `M docs/architecture/V05E-VALBASE-OOM-001.md`
+  - `M docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md`
   - `M src/App.tsx`
   - `A src/application/evidence/EvidenceWorkbenchService.ts`
   - `A src/components/EvidenceWorkbench.tsx`
@@ -57,8 +57,8 @@ record of the pre-remediation candidate.
 ## Baseline-equivalence eligibility
 
 **BASELINE-EQUIVALENCE ELIGIBLE**, carried from the durable prior
-evidence in `docs/architecture/V05E-VALBASE-OOM-001.md` and
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`:
+evidence in `docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001.md` and
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`:
 before remediation, the repository-default candidate runs (`npm test`
 and the standalone architecture test) and a repository-default
 `npm test` in a temporary clean worktree at `b980f3d3…` produced

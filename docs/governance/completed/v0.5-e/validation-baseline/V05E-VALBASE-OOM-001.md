@@ -9,7 +9,7 @@ REVALIDATION gate (V05E-VALBASE-OOM-ALTREVAL-RARB-001) re-executed the
 frozen policy against the R-A/R-B-remediated candidate at
 `8029b4eef7ad97f3898ff0257505aae230690d09` and returned
 **ALTERNATIVE REVALIDATION PASS**; the full evidence record is
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
 All 33 manifest files passed in 7 bounded partitions (542 tests, 0
 failures, 0 subdivisions, reconciliation 33/0/0/0); the corrected
 architecture test produced 15/15 actual assertions standalone under the
@@ -38,11 +38,11 @@ checkpoint while OPEN. It did not resolve or reject the implementation.
 
 The V0.5-E VALIDATION POLICY DECISION gate (POLICY-002) defined the
 governing narrow fail-closed policy in
-`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
 The authorized alternative-validation gate (ALTVAL-001) then executed
 that policy and returned **ALTERNATIVE VALIDATION FAIL**; the full
 evidence record is
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`.
 The precisely failed policy criteria are: (1) no semantics-preserving
 bounded execution yields an actual architecture assertion result for
 the candidate; (2) candidate-specific resource amplification — the
@@ -59,7 +59,7 @@ invariant repair with positive/negative regressions) and R-B (Unit #5
 composition-boundary correction removing the forbidden
 UI-to-`application/evidence` dependency while preserving accepted
 behavior) — in
-`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
+`docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
 The decision defines authorization only.
 
 The V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION IMPLEMENTATION gate
@@ -207,23 +207,23 @@ The **V0.5-E VALIDATION POLICY DECISION** gate for
 `V05E-VALBASE-OOM-001` is complete. It authorized a narrow
 BASELINE-EQUIVALENCE + COMPLETE BOUNDED-PARTITION alternative
 validation path, defined in
-`docs/architecture/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALIDATION-BASELINE-RESOURCE-POLICY-0.1.0.md`.
 
 The **V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
 VALIDATION** gate executed that policy and returned
 **ALTERNATIVE VALIDATION FAIL**; see
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-VALIDATION.md`.
 Default validation remains DEFAULT VALIDATION INCOMPLETE /
 BASELINE-BLOCKED.
 
 The **V0.5-E UNIT #5 ARCHITECTURE BLOCKER REMEDIATION DECISION** gate
 authorized remediation units R-A and R-B in
-`docs/architecture/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
+`docs/governance/completed/v0.5-e/architecture-blocker/V05E-UNIT5-ARCHITECTURE-BLOCKER-REMEDIATION-DECISION-0.1.0.md`.
 
 The **V0.5-E VALIDATION BASELINE BLOCKER AUTHORIZED ALTERNATIVE
 REVALIDATION — V05E-VALBASE-OOM-001 AFTER R-A + R-B** gate then reran
 the frozen policy and returned **ALTERNATIVE REVALIDATION PASS**; see
-`docs/architecture/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
+`docs/governance/completed/v0.5-e/validation-baseline/V05E-VALBASE-OOM-001-ALTERNATIVE-REVALIDATION-AFTER-R-A-R-B.md`.
 This blocker is CLOSED.
 
 The next gate is exactly:
