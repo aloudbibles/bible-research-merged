@@ -7,5 +7,6 @@
   - Freeze review authorization
   - Owner normative-correction authorization
   - Contract freeze closure report
+  - [Completed AEI code-agent pilot implementation brief](AEI_Code_Agent_Pilot_Implementation_Brief.md)
 - **AUTHORITY_RULE:** These files are historical governance evidence. The Complete Contract is the current normative AEI v0.1 authority.
 - **DIRECTION_IMPLEMENTATION:** `NOT_AUTHORIZED`

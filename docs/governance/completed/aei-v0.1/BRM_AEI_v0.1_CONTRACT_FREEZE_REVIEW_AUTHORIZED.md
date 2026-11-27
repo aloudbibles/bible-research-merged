@@ -111,7 +111,7 @@ validated executable AEI Contract surfaces used by the validated Pilot
 
 ```text
 docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Review_Candidate.md
-docs/architecture/implementation-briefs/AEI_Code_Agent_Pilot_Implementation_Brief.md
+docs/governance/completed/aei-v0.1/AEI_Code_Agent_Pilot_Implementation_Brief.md
 Pilot validation reports / diffs / fixture evidence
 ```
 
