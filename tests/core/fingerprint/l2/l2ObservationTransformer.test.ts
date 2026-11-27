@@ -207,6 +207,135 @@ describe("BRM L2 observation contract v0.2.1", () => {
     expect(batch.map((chapter) => chapter.address.chapter)).toEqual([1, 2]);
   });
 
+  it("GT-01 Simple complete Step", async () => {
+    const envelope = await transformNormalizedFingerprintChapterToL2(syntheticChapter(), { sha256 });
+    expect(envelope.transform.status).toBe("complete");
+    expect(envelope.identity.chapter_record_id).toBe("sha256:d2d0ef9c30ce76634223cfabc04bc868000f54577271969b0a78008d6a51a4ae");
+    expect(envelope.steps.map((step) => step.identity.record_id)).toEqual([
+      "sha256:6979dec5a2032de157269a64adf2c7fe9a9c01c7362d2ad810c76612a525f458",
+    ]);
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe(
+      "ed11ae3f69db0cd61b9f98da172fb8725d82e11d587b6d4831a9fa0143f18722");
+  });
+
+  it("GT-02 Multiple ordered Steps", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [
+        base.steps[0]!,
+        { ...base.steps[0]!, stepLabel: "S02", stepOrder: 2, parsedStepSpan: { lineStart: 9, lineEnd: 12 } },
+        { ...base.steps[0]!, stepLabel: "S03", stepOrder: 3, parsedStepSpan: { lineStart: 13, lineEnd: 16 } },
+      ],
+    }, { sha256 });
+    expect(envelope.steps.map((step) => step.observation.step_label)).toEqual(["S01", "S02", "S03"]);
+    expect(envelope.steps.map((step) => step.identity.record_id)).toEqual([
+      "sha256:6979dec5a2032de157269a64adf2c7fe9a9c01c7362d2ad810c76612a525f458",
+      "sha256:cec051cc56fcb0894cb07b0ffe5d3ec881c6a7ae0ca4a5650262758e745da45b",
+      "sha256:0a9405cbb024c0ccc3531e2141b4cd3fadbd8c9eda2453c229e0ac505cfb37a0",
+    ]);
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("8de8e7db4cc07e9bf86b22e3e14c3396d92f771c4194baa70e3c723f553a6cce");
+  });
+
+  it("GT-03 Transport array differs from authoritative order", async () => {
+    const base = syntheticChapter();
+    const s1 = { ...base.steps[0]!, stepLabel: "S01", stepOrder: 1 };
+    const s2 = { ...base.steps[0]!, stepLabel: "S02", stepOrder: 2, parsedStepSpan: { lineStart: 9, lineEnd: 12 } };
+    const s3 = { ...base.steps[0]!, stepLabel: "S03", stepOrder: 3, parsedStepSpan: { lineStart: 13, lineEnd: 16 } };
+    const envelope = await transformNormalizedFingerprintChapterToL2({ ...base, steps: [s2, s1, s3] }, { sha256 });
+    expect(envelope.steps.map((step) => step.observation.step_label)).toEqual(["S01", "S02", "S03"]);
+    expect(envelope.transform.status).toBe("partial");
+    expect(envelope.transform.issues.some((issue) => issue.code === "L2_STEP_ARRAY_ORDER_MISMATCH")).toBe(true);
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("55c179f7e0b0ca121ae59f696374e9d310b3e90891f1866644a13d7011e3c94b");
+  });
+
+  it("GT-04 Multiple actors/actions in text", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [{ ...base.steps[0]!, actorObservation: "Actors A and B", actionObservation: "Actions X and Y", targetObservation: "Targets C and D" }],
+    }, { sha256 });
+    expect(envelope.steps[0]!.observation.actor_observation_raw).toBe("Actors A and B");
+    expect(envelope.steps[0]!.observation.action_observation_raw).toBe("Actions X and Y");
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("589a2a75f51bd8af2b317b978f3022379df9c1690d55fa39b236cec550a495e6");
+  });
+
+  it("GT-05 Resulting state without before", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [{ ...base.steps[0]!, actorObservation: "", actionObservation: "", targetObservation: "", resultingStateObservation: "Result only" }],
+    }, { sha256 });
+    expect(envelope.steps[0]!.observation.resulting_state_observation_raw).toBe("Result only");
+    expect(envelope.steps[0]!.observation.actor_observation_raw).toBe("");
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("5f09b42ba487662fb8b40eae946128e7b1643102b2770b84643cddf4aa7cb209");
+  });
+
+  it("GT-06 Relation/order text", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [{ ...base.steps[0]!, relationOrderObservation: "A precedes B; B follows A" }],
+    }, { sha256 });
+    expect(envelope.steps[0]!.observation.relation_order_observation_raw).toBe("A precedes B; B follows A");
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("321d502082c3cdcfcac4c222145bf5162cd25fa5445e3b86d00691ee7bc5b071");
+  });
+
+  it("GT-07 Source-range parse failure", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [{ ...base.steps[0]!, sourceRange: "not a range" }],
+    }, { sha256 });
+    expect(envelope.steps[0]!.address.source_range_raw).toBe("not a range");
+    expect(envelope.steps[0]!.address.source_range_parsed).toBeNull();
+    expect(envelope.steps[0]!.transform.status).toBe("partial");
+    expect(envelope.steps[0]!.transform.issues.some((issue) => issue.code === "L2_SOURCE_RANGE_PARSE_FAILED")).toBe(true);
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("0073ccb498eb56e6e137a17e344f5bffbb83b9ea9dac1d40b63ae778a5dfad1f");
+  });
+
+  it("GT-08 Ambiguous source range", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [{ ...base.steps[0]!, sourceRange: "1 Kings 1:1 / 1 Kings 1:2" }],
+    }, { sha256 });
+    expect(envelope.steps[0]!.address.source_range_parsed).toBeNull();
+    expect(envelope.transform.status).toBe("unresolved");
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("1f8e7f48860279b9910efbd1d77c363f84556ddff9169835250ef6ebf723ddd5");
+  });
+
+  it("GT-09 Invalid Raw order", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [
+        base.steps[0]!,
+        { ...base.steps[0]!, stepLabel: "S02", stepOrder: 1, parsedStepSpan: { lineStart: 9, lineEnd: 12 } },
+      ],
+    }, { sha256 });
+    expect(envelope.transform.status).toBe("invalid_raw");
+    expect(envelope.transform.issues.some((issue) => issue.code === "L2_STEP_ORDER_DUPLICATE")).toBe(true);
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("e90aef1ae2b4d3d8f81b43692568c0e4f9e136c44ac46214035b6ebff3769db2");
+  });
+
+  it("GT-10 Gapped order and empty observation", async () => {
+    const base = syntheticChapter();
+    const envelope = await transformNormalizedFingerprintChapterToL2({
+      ...base,
+      steps: [
+        base.steps[0]!,
+        { ...base.steps[0]!, stepLabel: "S02", stepOrder: 2, actorObservation: "", parsedStepSpan: { lineStart: 9, lineEnd: 12 } },
+        { ...base.steps[0]!, stepLabel: "S04", stepOrder: 4, parsedStepSpan: { lineStart: 13, lineEnd: 16 } },
+      ],
+    }, { sha256 });
+    expect(envelope.transform.status).toBe("partial");
+    expect(envelope.steps.map((step) => step.observation.step_order)).toEqual([1, 2, 4]);
+    expect(envelope.steps[1]!.observation.actor_observation_raw).toBe("");
+    expect(envelope.transform.issues.some((issue) => issue.code === "L2_STEP_ORDER_GAP")).toBe(true);
+    expect(createHash("sha256").update(rfc8785Serialize(envelope)).digest("hex")).toBe("833c6edaea1b258cf5de2d253c216b1eb0f555227813bec33a2a21271da7b3ec");
+  });
+
   it("RFC 8785 exposes official number and Unicode serialization vectors", () => {
     expect(rfc8785Serialize({
       one: 1e21,
@@ -275,6 +404,46 @@ describe("BRM L2 observation contract v0.2.1", () => {
     });
     const result = await transformNormalizedFingerprintChapterToL2Result(invalid, { sha256 });
     expect(result.ok).toBe(false);
+  });
+
+  it("rejects parser profile version !== 1 as typed invalid_raw", async () => {
+    const invalid = syntheticChapter({
+      parserProfile: { family: "KJV_GATE_B", version: 2 as 1, ordinalMode: "CANONICAL", bookAliases: {} },
+    });
+    const result = await transformNormalizedFingerprintChapterToL2Result(invalid, { sha256 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe("invalid_raw");
+      expect(result.issues.map((issue) => issue.code)).toContain("L2_RECORD_ID_INPUT_INVALID");
+      expect(result.issues.map((issue) => issue.code)).toContain("L2_NORMALIZATION_UNKNOWN_VALUE");
+    }
+  });
+
+  it("rejects invalid ordinalMode as typed invalid_raw", async () => {
+    const invalid = syntheticChapter({
+      parserProfile: { family: "KJV_GATE_B", version: 1, ordinalMode: "UNKNOWN" as "CANONICAL", bookAliases: {} },
+    });
+    const result = await transformNormalizedFingerprintChapterToL2Result(invalid, { sha256 });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.status).toBe("invalid_raw");
+      expect(result.issues.map((issue) => issue.code)).toContain("L2_RECORD_ID_INPUT_INVALID");
+    }
+  });
+
+  it("rejects non-record and non-string bookAliases as typed invalid_raw", async () => {
+    for (const bookAliases of [null, [] as unknown, { Kings: 1 }]) {
+      const invalid = syntheticChapter({
+        parserProfile: { family: "KJV_GATE_B", version: 1, ordinalMode: "CANONICAL",
+          bookAliases: bookAliases as unknown as Record<string, string> },
+      });
+      const result = await transformNormalizedFingerprintChapterToL2Result(invalid, { sha256 });
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.status).toBe("invalid_raw");
+        expect(result.issues.map((issue) => issue.code)).toContain("L2_RECORD_ID_INPUT_INVALID");
+      }
+    }
   });
 
   it("rejects a [1, 3] complete Step-order sequence", async () => {
@@ -367,6 +536,7 @@ describe.skipIf(!root)("Gate B end-to-end L2", () => {
     const second = await transformNormalizedFingerprintChaptersToL2(
       bridge.chapters, { sha256: bridgeSha });
     const l2End = performance.now();
+    const totalEnd = l2End;
 
     expect(first).toEqual(second);
     expect(first).toHaveLength(5);
@@ -376,6 +546,7 @@ describe.skipIf(!root)("Gate B end-to-end L2", () => {
       return counts;
     }, {});
     console.log(`L2_STATUS_COUNTS=${JSON.stringify(chapterStatusCounts)}`);
+    expect(chapterStatusCounts).toEqual({ complete: 5 });
     expect(first.map((chapter) => chapter.address.chapter)).toEqual([1, 2, 3, 4, 5]);
     for (const chapter of first) {
       validateL2ObservationEnvelope(chapter);
@@ -387,7 +558,16 @@ describe.skipIf(!root)("Gate B end-to-end L2", () => {
         expect(step.extensions).not.toHaveProperty("entity");
       }
     }
+    const prepared = await readFile(join(process.cwd(), "local-output", "fingerprint-provisioning", "kjv-native", "KJV-BRM-PREPARED-PROJECT-V1.json"));
+    expect(prepared.byteLength).toBe(8268588);
+    expect(await sha256(prepared)).toBe("648e41940e4d8583b0b625e0c3a354ee037c8b33de8d4bdf42620da9f6a044ba");
+    const preparedJson = JSON.parse(prepared.toString("utf8")) as { readonly packageIdentity: string };
+    expect(preparedJson.packageIdentity).toBe("90f7b916c37b529befeb9d74506def626a6d3217d2af3d881bc06a198389c336");
+    const nativeAsset = await readFile(join(process.cwd(), "assets", "fingerprint", "kjv", "brm-fingerprint-kjv.sqlite"));
+    expect(nativeAsset.byteLength).toBe(84320256);
+    expect(await sha256(nativeAsset)).toBe("e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67");
     console.log(`BRIDGE_TIME_MS=${(bridgeEnd - bridgeStart).toFixed(3)}`);
     console.log(`L2_TIME_MS=${(l2End - l2Start).toFixed(3)}`);
+    console.log(`TOTAL_TIME_MS=${(totalEnd - bridgeStart).toFixed(3)}`);
   }, 120_000);
 });

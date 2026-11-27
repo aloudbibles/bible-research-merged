@@ -98,20 +98,26 @@ export function validateUnrecognizedFields(
     const fieldValue = record.value;
     const originalOrder = record.originalOrder;
     const span = record.sourceSpan;
+    const spanRecord = span && typeof span === "object" && !Array.isArray(span)
+      ? span as Record<string, unknown>
+      : null;
+    const spanValid = spanRecord !== null &&
+      Number.isSafeInteger(spanRecord.lineStart) &&
+      Number.isSafeInteger(spanRecord.lineEnd) &&
+      (spanRecord.lineStart as number) >= 1 &&
+      (spanRecord.lineEnd as number) >= 1 &&
+      (spanRecord.lineEnd as number) >= (spanRecord.lineStart as number);
     if (typeof name !== "string" || typeof fieldValue !== "string" ||
         typeof originalOrder !== "number" || !Number.isSafeInteger(originalOrder) || originalOrder < 0 ||
-        (span !== undefined && span !== null &&
-          (!span || typeof span !== "object" ||
-            !Number.isSafeInteger((span as Record<string, unknown>).lineStart) ||
-            !Number.isSafeInteger((span as Record<string, unknown>).lineEnd)))) {
+        (span !== undefined && span !== null && spanRecord === null)) {
       issues.push(l2Issue("L2_UNRECOGNIZED_FIELD_INVALID", "warning", "field", "record_partial",
         `${rawPath}[${index}]`, null, entry, "Unrecognized field provenance is invalid."));
       continue;
     }
-    const sourceSpan = span == null ? null : {
+    const sourceSpan = spanValid ? {
       line_start: (span as Record<string, number>).lineStart,
       line_end: (span as Record<string, number>).lineEnd,
-    };
+    } : null;
     fields.push(Object.freeze({
       name,
       value: fieldValue,

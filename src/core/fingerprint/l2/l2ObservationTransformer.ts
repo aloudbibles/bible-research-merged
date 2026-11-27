@@ -261,12 +261,16 @@ export async function transformNormalizedFingerprintChapterToL2Result(
   const issues: L2TransformIssue[] = chapterIdentity.ok ? [] : [...chapterIdentity.issues];
 
   const profile = chapter.parserProfile;
+  const validBookAliases = profile?.bookAliases !== undefined &&
+    profile.bookAliases !== null &&
+    typeof profile.bookAliases === "object" &&
+    !Array.isArray(profile.bookAliases) &&
+    Object.values(profile.bookAliases).every((value) => typeof value === "string");
   if (!profile ||
       !["FP01_LEGACY", "V05", "KJV_GATE_B"].includes(profile.family) ||
       profile.version !== 1 ||
       !["CANONICAL", "PROJECT_LOCAL"].includes(profile.ordinalMode) ||
-      !profile.bookAliases || typeof profile.bookAliases !== "object" ||
-      Array.isArray(profile.bookAliases)) {
+      !validBookAliases) {
     issues.push(l2Issue(
       "L2_NORMALIZATION_UNKNOWN_VALUE", "warning", "normalization", "record_unresolved",
       "$.parserProfile", null, profile, "Parser profile is invalid or unknown.",
@@ -299,6 +303,9 @@ export async function transformNormalizedFingerprintChapterToL2Result(
 
   if (!profile ||
       !["FP01_LEGACY", "V05", "KJV_GATE_B"].includes(profile.family) ||
+      profile.version !== 1 ||
+      !["CANONICAL", "PROJECT_LOCAL"].includes(profile.ordinalMode) ||
+      !validBookAliases ||
       !chapterIdentity.ok || issues.some((issue) => issue.disposition === "record_invalid")) {
     issues.push(l2Issue(
       "L2_RECORD_ID_INPUT_INVALID", "error", "identity", "record_invalid",
@@ -392,12 +399,16 @@ async function transformNormalizedFingerprintChapterToL2Internal(
   ));
 
   const parserProfile = input.parserProfile;
+  const validBookAliases = parserProfile?.bookAliases !== undefined &&
+    parserProfile.bookAliases !== null &&
+    typeof parserProfile.bookAliases === "object" &&
+    !Array.isArray(parserProfile.bookAliases) &&
+    Object.values(parserProfile.bookAliases).every((value) => typeof value === "string");
   if (!parserProfile ||
       !["FP01_LEGACY", "V05", "KJV_GATE_B"].includes(parserProfile.family) ||
       parserProfile.version !== 1 ||
       !["CANONICAL", "PROJECT_LOCAL"].includes(parserProfile.ordinalMode) ||
-      !parserProfile.bookAliases ||
-      typeof parserProfile.bookAliases !== "object") {
+      !validBookAliases) {
     chapterIssues.push(l2Issue(
       "L2_NORMALIZATION_UNKNOWN_VALUE", "warning", "normalization", "record_unresolved",
       "$.parserProfile", null, input.parserProfile, "Parser profile contains an unknown or invalid value.",
