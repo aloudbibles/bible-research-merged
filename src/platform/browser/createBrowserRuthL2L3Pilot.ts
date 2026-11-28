@@ -3,11 +3,15 @@ import {
   isRuthL2L3PilotAddress,
   type L2ObservationReadRepository,
   type L3RelationshipReadRepository,
+  type PilotStepAddress,
   type RuthL2L3PilotCapability,
 } from "../../application/l2l3/ruthL2L3ReadModel.js";
 import { WebCryptoSha256Provider } from "../crypto/WebCryptoSha256Provider.js";
 import l2ManifestRaw from "../../../assets/l2-l3-pilot/ruth-1-4/l2-approval-manifest.json?raw";
 import l2ArtifactRaw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-1.l2.json?raw";
+import l2Artifact2Raw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-2.l2.json?raw";
+import l2Artifact3Raw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-3.l2.json?raw";
+import l2Artifact4Raw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-4.l2.json?raw";
 import l3ManifestRaw from "../../../assets/l2-l3-pilot/ruth-1-4/l3-approval-manifest.json?raw";
 import l3PackageRaw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-1-4.l3.json?raw";
 import cuvsToKjvProjectionRaw from "../../../assets/fingerprint-projection/cuvs-to-kjv/CUVS-TO-KJV-FINGERPRINT-PROJECTION-GUIDE-V1.json?raw";
@@ -22,6 +26,9 @@ import { parseCrossWorkFingerprintGuide } from "../../application/fingerprint/cr
 export const RUTH_L2_L3_PILOT_ASSET_HASHES = Object.freeze({
   l2Manifest: "18c40d528a9bba22ee7ddb488eba18548255fe06438b2421fd3a6aab6038eec5",
   l2Artifact: "d03d95fd1753f91c0c7dcf3e42927476a6aff34605e50013e97d6f2a1ef5c306",
+  l2Artifact2: "89c760e233f7473cf3c97ba5f27bb3a8c54c229a11e6f4d66ef2c62869833c4b",
+  l2Artifact3: "c0893026b576cc0b37dd5380f66cc787f6def4875281315b9bbb86a1c1fd86fd",
+  l2Artifact4: "90cf3eea9ed620e9d433644742dad748a988cb62c83e85d933d2f6f8c8d807e1",
   l3Manifest: "0a57232f579b0a312c9b17296471ceec44d4b3b6b0cc4dea9f20c56df70af18b",
   l3Package: "22ae4ba57030c546e8202d5333090cf1d746b586cae16741ffd80a7ecebe8125",
 });
@@ -29,6 +36,9 @@ export const RUTH_L2_L3_PILOT_ASSET_HASHES = Object.freeze({
 export interface RuthL2L3PilotRawAssets {
   readonly l2Manifest: string;
   readonly l2Artifact: string;
+  readonly l2Artifact2?: string;
+  readonly l2Artifact3?: string;
+  readonly l2Artifact4?: string;
   readonly l3Manifest: string;
   readonly l3Package: string;
   readonly projectionGuideRaw?: string;
@@ -37,6 +47,9 @@ export interface RuthL2L3PilotRawAssets {
 const BUNDLED_ASSETS: RuthL2L3PilotRawAssets = {
   l2Manifest: l2ManifestRaw,
   l2Artifact: l2ArtifactRaw,
+  l2Artifact2: l2Artifact2Raw,
+  l2Artifact3: l2Artifact3Raw,
+  l2Artifact4: l2Artifact4Raw,
   l3Manifest: l3ManifestRaw,
   l3Package: l3PackageRaw,
   projectionGuideRaw: cuvsToKjvProjectionRaw,
@@ -50,16 +63,31 @@ export interface BrowserRuthL2L3PilotRuntime {
 async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotCapability> {
   const sha = new WebCryptoSha256Provider();
   const encoder = new TextEncoder();
+  const effective = {
+    l2Manifest: raw.l2Manifest,
+    l2Artifact: raw.l2Artifact,
+    l2Artifact2: raw.l2Artifact2 ?? l2Artifact2Raw,
+    l2Artifact3: raw.l2Artifact3 ?? l2Artifact3Raw,
+    l2Artifact4: raw.l2Artifact4 ?? l2Artifact4Raw,
+    l3Manifest: raw.l3Manifest,
+    l3Package: raw.l3Package,
+  };
   for (const key of Object.keys(RUTH_L2_L3_PILOT_ASSET_HASHES) as (keyof typeof RUTH_L2_L3_PILOT_ASSET_HASHES)[]) {
-    if (await sha.digest(encoder.encode(raw[key])) !== RUTH_L2_L3_PILOT_ASSET_HASHES[key]) {
+    if (await sha.digest(encoder.encode(effective[key as keyof typeof effective])) !== RUTH_L2_L3_PILOT_ASSET_HASHES[key]) {
       throw new Error(`Approved pilot asset integrity verification failed: ${key}.`);
     }
   }
   return createRuthL2L3PilotCapability({
-    l2Manifest: JSON.parse(raw.l2Manifest),
-    l2Artifact: JSON.parse(raw.l2Artifact),
-    l3Manifest: JSON.parse(raw.l3Manifest),
-    l3Package: JSON.parse(raw.l3Package),
+    l2Manifest: JSON.parse(effective.l2Manifest),
+    l2Artifact: JSON.parse(effective.l2Artifact),
+    l2Artifacts: [
+      JSON.parse(effective.l2Artifact),
+      JSON.parse(effective.l2Artifact2),
+      JSON.parse(effective.l2Artifact3),
+      JSON.parse(effective.l2Artifact4),
+    ],
+    l3Manifest: JSON.parse(effective.l3Manifest),
+    l3Package: JSON.parse(effective.l3Package),
   });
 }
 
@@ -87,7 +115,36 @@ export function createBrowserRuthL2L3PilotRuntime(
         : { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: false, relationships: [], hotspots: [] };
     },
   };
-  const capability = Object.freeze({ appliesTo: isRuthL2L3PilotAddress, l2, l3 });
+  let catalogCapability: RuthL2L3PilotCapability | null = null;
+  try {
+    catalogCapability = createRuthL2L3PilotCapability({
+      l2Manifest: JSON.parse(assets.l2Manifest),
+      l2Artifacts: [
+        JSON.parse(assets.l2Artifact),
+        JSON.parse(assets.l2Artifact2 ?? l2Artifact2Raw),
+        JSON.parse(assets.l2Artifact3 ?? l2Artifact3Raw),
+        JSON.parse(assets.l2Artifact4 ?? l2Artifact4Raw),
+      ],
+      l3Manifest: JSON.parse(assets.l3Manifest),
+      l3Package: JSON.parse(assets.l3Package),
+    });
+  } catch {
+    catalogCapability = null;
+  }
+  const capability: RuthL2L3PilotCapability = Object.freeze({
+    appliesTo(address: PilotStepAddress) {
+      return catalogCapability?.approvedStepCatalog.hasExact(address) ??
+        isRuthL2L3PilotAddress(address);
+    },
+    approvedStepCatalog: catalogCapability?.approvedStepCatalog ?? Object.freeze({
+      entries: Object.freeze([]),
+      findExact() { return null; },
+      hasExact() { return false; },
+      findByL2RecordId() { return null; },
+    }),
+    l2,
+    l3,
+  });
   let projectionGuide: AnalysisProjectionGuideShape;
   try {
     const parsed = parseCrossWorkFingerprintGuide(JSON.parse(

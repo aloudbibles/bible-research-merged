@@ -471,6 +471,46 @@ export function StructureStepResearchCard({
   );
 }
 
+function withApprovedRuthStepMarkers(
+  steps: readonly import("./application/fingerprint/projectPassageFingerprintStructure.js").PassageFingerprintStructureStep[],
+  capability: RuthL2L3PilotCapability | undefined,
+  workCode: string | null,
+  bookCode: string,
+  chapter: number,
+) {
+  if (!capability || workCode === null || workCode === "JND" || bookCode !== "Ruth") return steps;
+  const entries = capability.approvedStepCatalog.entries.filter((entry) =>
+    entry.chapter === chapter);
+  if (entries.length === 0) return steps;
+  const result: import("./application/fingerprint/projectPassageFingerprintStructure.js").PassageFingerprintStructureStep[] = [];
+  for (const entry of entries) {
+    if (steps.some((step) =>
+      step.stepOrder === entry.stepOrder &&
+      step.startVerse === entry.startVerse &&
+      step.endVerse === entry.endVerse)) continue;
+    result.push({
+      key: JSON.stringify(["approved-ruth-l2l3", workCode, entry.chapter, entry.stepOrder]),
+      artifactId: `approved-ruth-l2l3-${workCode.toLowerCase()}-${entry.chapter}`,
+      revisionId: "approved-ruth-l2l3",
+      stepId: `approved-ruth-l2l3:${entry.chapter}:${entry.stepOrder}`,
+      stepOrder: entry.stepOrder,
+      bookCode: "Ruth",
+      chapter: entry.chapter,
+      startVerse: entry.startVerse,
+      endVerse: entry.endVerse,
+    });
+  }
+  for (const step of steps) {
+    if (!result.some((candidate) =>
+      candidate.stepOrder === step.stepOrder &&
+      candidate.startVerse === step.startVerse &&
+      candidate.endVerse === step.endVerse)) {
+      result.push(step);
+    }
+  }
+  return result.sort((a, b) => a.startVerse - b.startVerse);
+}
+
 function Passage({
   pane,
   side,
@@ -992,7 +1032,15 @@ function Passage({
             } : null
         }
       >
-      {(structure) => (
+      {(structure) => {
+        const effectiveStructureSteps = withApprovedRuthStepMarkers(
+          structure.steps,
+          l2l3Pilot,
+          pane.workCode,
+          pane.location.book.osisId,
+          pane.location.chapterNumber,
+        );
+        return (
       <div
         ref={combinedScrollRef}
         className="verses"
@@ -1045,8 +1093,24 @@ function Passage({
                     hoveredStepId ?? focusedStepId ?? selectedOverlayStepId,
                   );
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
-                    structure.steps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
+                    effectiveStructureSteps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
                   ) : undefined;
+                  const approvedRuthEntry = pane.location.book.osisId === "Ruth" &&
+                    pane.workCode && l2l3Pilot
+                    ? l2l3Pilot.approvedStepCatalog.entries.find((entry) =>
+                        entry.chapter === pane.location.chapterNumber &&
+                        entry.startVerse === verse.verseNumber)
+                    : undefined;
+                  const approvedRuthMarkerKey = approvedRuthEntry
+                    ? JSON.stringify(["approved-ruth-l2l3", pane.workCode, approvedRuthEntry.chapter, approvedRuthEntry.stepOrder])
+                    : null;
+                  const approvedRuthMarkerAlreadyShown = Boolean(
+                    approvedRuthEntry &&
+                    stepDecoration?.isMarker &&
+                    stepDecoration.step.stepOrder === approvedRuthEntry.stepOrder &&
+                    stepDecoration.rangeStart === approvedRuthEntry.startVerse &&
+                    stepDecoration.rangeEnd === approvedRuthEntry.endVerse,
+                  );
                   const researchResult = stepDecoration
                     ? researchResults[stepDecoration.step.key] ?? null
                     : null;
@@ -1076,6 +1140,30 @@ function Passage({
                     data-structure-end={stepDecoration?.isEnd || undefined}
                     data-structure-range-start={stepDecoration?.rangeStart}
                     data-structure-range-end={stepDecoration?.rangeEnd}>
+                  {approvedRuthEntry && !approvedRuthMarkerAlreadyShown && approvedRuthMarkerKey && (
+                    <button
+                      ref={(element) => {
+                        if (element) markerElements.current[approvedRuthMarkerKey] = element;
+                      }}
+                      type="button"
+                      className="structure-marker"
+                      aria-label={`Focus Step ${approvedRuthEntry.stepOrder} in ${side} Ruth L2/L3 observation and relationship`}
+                      onClick={() => {
+                        presentationControls.closeAnalysis();
+                        setOpenResearchStepKey(approvedRuthMarkerKey);
+                        setResearchResults((current) => ({
+                          ...current,
+                          [approvedRuthMarkerKey]: {
+                            kind: "UNAVAILABLE",
+                            reason: "THEME_CHAIN_READER_NO_DATA",
+                            message: "Theme Chain is unavailable.",
+                          },
+                        }));
+                      }}
+                    >
+                      Step {approvedRuthEntry.stepOrder}
+                    </button>
+                  )}
                   {stepDecoration?.isMarker && (
                     <button
                       ref={(element) => {
@@ -1248,7 +1336,7 @@ function Passage({
                   const markerElement = markerElements.current[openResearchStepKey];
                   const result = researchResults[openResearchStepKey];
                   if (!markerElement || !result) return null;
-                  const structureStep = structure.steps.find((step) => step.key === openResearchStepKey);
+                  const structureStep = effectiveStructureSteps.find((step) => step.key === openResearchStepKey);
                   let fingerprintStep: import("./application/fingerprint/getFingerprintsForPassage.js").PassageFingerprintStep | null = null;
                   for (const fp of structure.model.fingerprints) {
                     for (const revision of fp.revisions) {
@@ -1300,7 +1388,8 @@ function Passage({
           </>
         )}
       </div>
-      )}
+        );
+      }}
       </PassageFingerprintPanel>
     </section>
   );

@@ -7,7 +7,6 @@ import type {
   L3StepRelationshipReadModel,
   PilotStepAddress,
 } from "./ruthL2L3ReadModel.js";
-import { RUTH_PILOT_L2_RECORD_ID } from "./ruthL2L3ReadModel.js";
 
 export type AnalysisProjectionMode = "NATIVE_EXACT" | "PROJECTED_CANONICAL";
 export type AnalysisProjectionKind = "NATIVE_EXACT" | "SAME_CANONICAL_RANGE" | "EXPLICIT_VERSE_MAPPING";
@@ -70,6 +69,14 @@ export interface ApprovedAnalysisCatalog {
     readonly osisBookCode: string;
     readonly chapter: number;
   }): boolean;
+  hasExactAddress(input: {
+    readonly sourceWorkCode: string;
+    readonly osisBookCode: string;
+    readonly chapter: number;
+    readonly stepOrder: number;
+    readonly startVerse: number;
+    readonly endVerse: number;
+  }): boolean;
 }
 
 export const approvedRuthAnalysisCatalog: ApprovedAnalysisCatalog = Object.freeze({
@@ -77,6 +84,25 @@ export const approvedRuthAnalysisCatalog: ApprovedAnalysisCatalog = Object.freez
     return input.sourceWorkCode === "CUVS" &&
       input.osisBookCode === "Ruth" &&
       input.chapter >= 1 && input.chapter <= 4;
+  },
+  hasExactAddress(input: {
+    readonly sourceWorkCode: string;
+    readonly osisBookCode: string;
+    readonly chapter: number;
+    readonly stepOrder: number;
+    readonly startVerse: number;
+    readonly endVerse: number;
+  }) {
+    if (input.sourceWorkCode !== "CUVS" || input.osisBookCode !== "Ruth") return false;
+    const ranges: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
+      1: [[1,5],[6,14],[15,18],[19,22]],
+      2: [[1,7],[8,16],[17,18],[19,23]],
+      3: [[1,5],[6,9],[10,15],[16,18]],
+      4: [[1,8],[9,12],[13,17],[18,22]],
+    };
+    const chapterRanges = ranges[input.chapter];
+    const range = chapterRanges?.[input.stepOrder - 1];
+    return Boolean(range && range[0] === input.startVerse && range[1] === input.endVerse);
   },
 });
 
@@ -289,6 +315,20 @@ export function createStepAnalysisAdapter(input: {
       osisBookCode: validated.osisBookCode,
       reason: "本段暂无已批准的分析。",
     });
+    if (!nativeCatalog.hasExactAddress({
+      sourceWorkCode: "CUVS",
+      osisBookCode: validated.osisBookCode,
+      chapter: validated.chapter,
+      stepOrder: validated.stepOrder,
+      startVerse: validated.startVerse,
+      endVerse: validated.endVerse,
+    })) return Object.freeze({
+      availability: "NO_APPROVED_SOURCE",
+      displayedWorkCode: validated.displayedWorkCode,
+      sourceWorkCode: null,
+      osisBookCode: validated.osisBookCode,
+      reason: "本段暂无已批准的分析。",
+    });
 
     let projectionKind: AnalysisProjectionKind =
       sourceSelection.mode === "NATIVE_EXACT" ? "NATIVE_EXACT" : "SAME_CANONICAL_RANGE";
@@ -335,7 +375,10 @@ export function createStepAnalysisAdapter(input: {
       stepOrder: validated.stepOrder,
     });
     if (!observation ||
-        observation.recordId !== RUTH_PILOT_L2_RECORD_ID ||
+        observation.workCode !== "CUVS" ||
+        observation.bookCode !== "Ruth" ||
+        observation.chapter !== validated.chapter ||
+        observation.stepOrder !== validated.stepOrder ||
         observation.startVerse !== validated.startVerse ||
         observation.endVerse !== validated.endVerse) return Object.freeze({
       availability: "NO_APPROVED_SOURCE",
@@ -392,9 +435,15 @@ export function createStepAnalysisAdapter(input: {
   };
   return Object.freeze({
     appliesTo(address: PilotStepAddress) {
-      if (address.bookCode !== "Ruth" || address.chapter !== 1 ||
-          address.stepOrder !== 1 || address.startVerse !== 1 || address.endVerse !== 5) return false;
-      return address.workCode === "CUVS" || address.workCode === "KJV";
+      if (address.workCode !== "CUVS" && address.workCode !== "KJV") return false;
+      return nativeCatalog.hasExactAddress({
+        sourceWorkCode: "CUVS",
+        osisBookCode: address.bookCode,
+        chapter: address.chapter,
+        stepOrder: address.stepOrder,
+        startVerse: address.startVerse,
+        endVerse: address.endVerse,
+      });
     },
     read(runtimeAddress: CanonicalRuntimeAddress) {
       return read(runtimeAddress);

@@ -18,6 +18,13 @@ const guideValue = JSON.parse(readFileSync(
 const parsedGuide = parseCrossWorkFingerprintGuide(guideValue);
 const projectionPolicy = createAnalysisProjectionPolicy(parsedGuide);
 
+const ALL_RUTH_RANGES = [
+  [1,1,1,5],[1,2,6,14],[1,3,15,18],[1,4,19,22],
+  [2,1,1,7],[2,2,8,16],[2,3,17,18],[2,4,19,23],
+  [3,1,1,5],[3,2,6,9],[3,3,10,15],[3,4,16,18],
+  [4,1,1,8],[4,2,9,12],[4,3,13,17],[4,4,18,22],
+] as const;
+
 describe("cross-Work approved L2/L3 canonical catalog", () => {
   it("wraps canonical Ruth identity without using display names or storage IDs", () => {
     expect(canonicalBookCatalog.findByOsisId("Ruth")).toEqual({ osisBookCode: "Ruth", bookNumber: 8 });
@@ -117,6 +124,31 @@ describe("cross-Work source selection and projection", () => {
 });
 
 describe("complete StepAnalysisAdapter", () => {
+  it.each(ALL_RUTH_RANGES)(
+    "covers Ruth %i Step %i for CUVS and safely projected KJV",
+    async (chapter, stepOrder, startVerse, endVerse) => {
+      const runtime = createBrowserRuthL2L3PilotRuntime();
+      const cuvs = await runtime.stepAnalysis.read({
+        displayedWorkCode: "CUVS", osisBookCode: "Ruth", chapter,
+        stepOrder, startVerse, endVerse,
+      });
+      expect(cuvs.availability).toBe("AVAILABLE");
+      if (cuvs.availability !== "AVAILABLE") throw new Error("CUVS expected available.");
+      expect(cuvs.projectionMode).toBe("NATIVE_EXACT");
+      expect(cuvs.sourceStartVerse).toBe(startVerse);
+      expect(cuvs.sourceEndVerse).toBe(endVerse);
+      const kjv = await runtime.stepAnalysis.read({
+        displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter,
+        stepOrder, startVerse, endVerse,
+      });
+      expect(kjv.availability).toBe("AVAILABLE");
+      if (kjv.availability !== "AVAILABLE") throw new Error("KJV expected available.");
+      expect(kjv.projectionMode).toBe("PROJECTED_CANONICAL");
+      expect(kjv.observation.recordId).toBe(cuvs.observation.recordId);
+      expect(kjv.relationships.supportingL2RecordId).toBe(cuvs.relationships.supportingL2RecordId);
+    },
+  );
+
   it("returns the approved CUVS record for native CUVS", async () => {
     const runtime = createBrowserRuthL2L3PilotRuntime();
     const result = await runtime.stepAnalysis.read({

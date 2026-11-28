@@ -1,0 +1,484 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:5ceefb1eb7b5e78b656eef80d96063424ef611fc10151cdc6cfab5c13ee8011e",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+      "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+      "source_byte_length": 950586,
+      "project_id": "FP-PROVISIONING-03",
+      "work_code": "CUVS",
+      "book_code": "Ruth",
+      "chapter": 2,
+      "chapter_line_start": 2206,
+      "chapter_line_end": 2252
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "FP-PROVISIONING-03",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+      "sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+      "byte_length": 950586
+    },
+    "parser_profile": {
+      "family": "V05",
+      "version": 1,
+      "ordinal_mode": "PROJECT_LOCAL",
+      "book_aliases": {
+        "约书亚记": "Josh",
+        "士师记": "Judg",
+        "路得记": "Ruth",
+        "撒母耳记上": "1Sam",
+        "撒母耳记下": "2Sam",
+        "列王记上": "1Kgs",
+        "列王记下": "2Kgs",
+        "历代记上": "1Chr",
+        "历代记下": "2Chr",
+        "以斯拉": "Ezra",
+        "尼希米": "Neh",
+        "以斯贴": "Esth",
+        "约伯记": "Job",
+        "诗篇": "Ps",
+        "箴言书": "Prov",
+        "传道书": "Eccl",
+        "雅歌": "Song",
+        "以赛亚书": "Isa",
+        "耶利米书": "Jer",
+        "耶利米哀歌": "Lam",
+        "以西结书": "Ezek",
+        "但以理书": "Dan",
+        "何西阿书": "Hos",
+        "约珥书": "Joel",
+        "阿摩司书": "Amos",
+        "俄巴底亚书": "Obad",
+        "约拿书": "Jonah",
+        "弥迦书": "Mic",
+        "那鸿书": "Nah",
+        "哈巴谷书": "Hab",
+        "西番雅书": "Zeph",
+        "哈该书": "Hag",
+        "撒迦利亚书": "Zech",
+        "玛拉基书": "Mal",
+        "马太福音": "Matt",
+        "马可福音": "Mark",
+        "路加福音": "Luke",
+        "约翰福音": "John",
+        "使徒行传": "Acts",
+        "罗马书": "Rom",
+        "哥林多前书": "1Cor",
+        "哥林多后书": "2Cor",
+        "加拉太书": "Gal",
+        "以弗所书": "Eph",
+        "腓立比书": "Phil",
+        "歌罗西书": "Col",
+        "贴撒罗尼迦前书": "1Thess",
+        "贴撒罗尼迦后书": "2Thess",
+        "提摩太前书": "1Tim",
+        "提摩太后书": "2Tim",
+        "提多书": "Titus",
+        "腓利门书": "Phlm",
+        "希伯来书": "Heb",
+        "雅各书": "Jas",
+        "彼得前书": "1Pet",
+        "彼得后书": "2Pet",
+        "约翰一书": "1John",
+        "约翰二书": "2John",
+        "约翰三书": "3John",
+        "犹大书": "Jude",
+        "启示录": "Rev"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 2206,
+      "line_end": 2252
+    },
+    "parsed_chapter_span": {
+      "line_start": 2206,
+      "line_end": 2252
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5",
+      "projectLocalOrdinal": 47,
+      "passage": "Ruth 2 (路得记 2:1-23)",
+      "headingChinese": "路得记2",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [],
+      "unrecognizedFields": []
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "Ruth",
+    "chapter": 2
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:6797abb1b915e5ec189e5ba6cb0c4f150f875993597799a10020250581c5ba39",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2,
+          "chapter_line_start": 2206,
+          "chapter_line_end": 2252,
+          "step_line_start": 2213,
+          "step_line_end": 2221,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2
+        },
+        "source_range_raw": "Ruth 2:1-7",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 2,
+          "start_verse": 1,
+          "end_chapter": 2,
+          "end_verse": 7,
+          "canonical_label": "Ruth.2:1-7"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2213,
+          "line_end": 2221
+        },
+        "raw_path": "$.steps[0]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "经文先介绍以利米勒的亲族、大财主波阿斯；路得请求去田间拾麦穗，恰巧到了波阿斯的田，波阿斯从城里来向收割的人问安，问监工那女子是谁，得知是随拿俄米回来的摩押女子，从早到现在都在拾穗。",
+        "actor_observation_raw": "路得，在收割者身后拾穗的摩押寡妇",
+        "action_observation_raw": "在田间拾取遗穗",
+        "target_observation_raw": "波阿斯的大麦田",
+        "resulting_state_observation_raw": "路得已进入亲族波阿斯的田并被他注意到",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1-7节为拾穗与被注意"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 2:1-7",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1-7节为拾穗与被注意",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 2:1-7",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1-7节为拾穗与被注意",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2,
+          "chapter_line_start": 2206,
+          "chapter_line_end": 2252,
+          "step_line_start": 2223,
+          "step_line_end": 2231,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2
+        },
+        "source_range_raw": "Ruth 2:8-16",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 2,
+          "start_verse": 8,
+          "end_chapter": 2,
+          "end_verse": 16,
+          "canonical_label": "Ruth.2:8-16"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2223,
+          "line_end": 2231
+        },
+        "raw_path": "$.steps[1]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "波阿斯叫路得不要往别人田里去，要跟着他的使女，吩咐仆人不可欺负她并许她喝水；路得俯伏问为何恩待外邦人，波阿斯说已听说她对婆婆的作为，愿她在耶和华翅膀下得满足的赏赐；吃饭时请她蘸饼吃烘穗子，又命仆人从捆里抽穗留给她。",
+        "actor_observation_raw": "波阿斯，恩待路得的大财主亲族",
+        "action_observation_raw": "保护路得并暗中为她多留麦穗",
+        "target_observation_raw": "路得的安全、饮食与拾穗收获",
+        "resulting_state_observation_raw": "路得从陌生拾穗者变为受波阿斯保护和优待的人",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 8-16节为波阿斯的恩待"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 2:8-16",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "8-16节为波阿斯的恩待",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 2:8-16",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "8-16节为波阿斯的恩待",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:cb66c16bc0dbf2cdbb7d87f8a8c54b63cec6aa460df4d0dab6be91745c30867f",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2,
+          "chapter_line_start": 2206,
+          "chapter_line_end": 2252,
+          "step_line_start": 2233,
+          "step_line_end": 2241,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2
+        },
+        "source_range_raw": "Ruth 2:17-18",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 2,
+          "start_verse": 17,
+          "end_chapter": 2,
+          "end_verse": 18,
+          "canonical_label": "Ruth.2:17-18"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2233,
+          "line_end": 2241
+        },
+        "raw_path": "$.steps[2]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "路得拾穗到晚上，打出约一伊法大麦，带进城给婆婆看，又把吃饱余下的给了婆婆。",
+        "actor_observation_raw": "路得，满载而归的儿妇",
+        "action_observation_raw": "打出所拾的大麦带回供养婆婆",
+        "target_observation_raw": "约一伊法大麦与午饭剩下的食物",
+        "resulting_state_observation_raw": "婆媳二人得到一日的丰足粮食",
+        "relation_order_observation_raw": "RESULT"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 17-18节为一天的成果"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 2:17-18",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "17-18节为一天的成果",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 2:17-18",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "17-18节为一天的成果",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:a79a12cd69ab9c3936ab33fa39f7b8d39dfcadea1b060db98770c029b0274b86",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2,
+          "chapter_line_start": 2206,
+          "chapter_line_end": 2252,
+          "step_line_start": 2243,
+          "step_line_end": 2251,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 2
+        },
+        "source_range_raw": "Ruth 2:19-23",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 2,
+          "start_verse": 19,
+          "end_chapter": 2,
+          "end_verse": 23,
+          "canonical_label": "Ruth.2:19-23"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2243,
+          "line_end": 2251
+        },
+        "raw_path": "$.steps[3]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "拿俄米问她在谁那里做工，听说是波阿斯，就祝他蒙耶和华赐福，说他恩待活人死人，是至近的亲属；路得说波阿斯要她紧随仆人直到收完，拿俄米叫她跟着使女免遇他人，路得就与使女拾穗到大麦小麦收完，仍与婆婆同住。",
+        "actor_observation_raw": "拿俄米，识出波阿斯身份的婆婆",
+        "action_observation_raw": "指出波阿斯是至近亲属并安排路得留在他田中",
+        "target_observation_raw": "波阿斯的亲属身份与整季的收割",
+        "resulting_state_observation_raw": "路得在波阿斯田中拾穗直到小麦收完，拿俄米开始看到赎回的可能",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 19-23节为婆媳对话与收割季结束"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 2:19-23",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "19-23节为婆媳对话与收割季结束",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 2:19-23",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "19-23节为婆媳对话与收割季结束",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "路得到田间拾麦穗，恰巧进了以利米勒的亲族、大财主波阿斯的田。波阿斯得知她对婆婆的忠心，嘱她留在他田里，供她饮食并命仆人故意留穗；她拾得约一伊法大麦带回，拿俄米得知波阿斯是至近的亲属，就让她跟着他的使女直到大麦小麦收完。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5",
+      "projectLocalOrdinal": 47,
+      "passage": "Ruth 2 (路得记 2:1-23)",
+      "headingChinese": "路得记2",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [],
+      "unrecognizedFields": []
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "0.2.1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}
