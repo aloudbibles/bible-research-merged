@@ -923,6 +923,28 @@ aside {
   font-size: 0.72rem;
 }
 
+.step-l2l3-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.step-l2l3-tabs button {
+  padding: 2px 10px;
+}
+
+.step-l2l3-tabs button[aria-selected="true"] {
+  font-weight: 700;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.step-l2l3-panel details {
+  font-size: 0.72rem;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
 .structure-step-card-relation,
 .structure-step-cross-pane {
   border-top: 1px solid #e2e8f0;

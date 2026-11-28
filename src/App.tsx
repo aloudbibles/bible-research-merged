@@ -123,6 +123,8 @@ import {
   validatePersistedHistoryTimeline,
   type HistoryPersistencePort,
 } from "./application/comparison-history/historyPersistence.js";
+import { StepObservationRelationshipPanel } from "./components/StepObservationRelationshipPanel.js";
+import type { PilotStepAddress, RuthL2L3PilotCapability } from "./application/l2l3/ruthL2L3ReadModel.js";
 import "./styles.css";
 
 type Availability =
@@ -260,7 +262,11 @@ export function StructureStepResearchCard({
   onSelectCandidate,
   onOpenCandidate,
   onDisconnect,
+  l2l3Pilot,
+  pilotAddress,
 }: {
+  readonly l2l3Pilot?: RuthL2L3PilotCapability;
+  readonly pilotAddress?: PilotStepAddress | null;
   readonly side: PaneSide;
   readonly paneElement: HTMLDivElement;
   readonly anchorElement: HTMLElement;
@@ -322,6 +328,8 @@ export function StructureStepResearchCard({
     return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
+  const pilotActive = Boolean(l2l3Pilot && pilotAddress && l2l3Pilot.appliesTo(pilotAddress));
+
   const selectedCandidate = result.kind === "THEME_CHAIN_AMBIGUOUS"
     ? result.candidates.find((candidate) => candidate.themeStepId === selectedCandidateId) ?? null
     : null;
@@ -341,6 +349,9 @@ export function StructureStepResearchCard({
         <button type="button" aria-label={`Close Step ${stepOrder} research card`} onClick={onClose}>Close</button>
       </div>
       {chapterTheme && <p><strong>当前章主题：</strong>{chapterTheme}</p>}
+      {pilotActive && l2l3Pilot && pilotAddress && (
+        <StepObservationRelationshipPanel capability={l2l3Pilot} address={pilotAddress} />
+      )}
       {result.kind === "THEME_CHAIN_MATCH" && (
         <>
           {result.step.focus && <p><strong>焦点</strong>：{result.step.focus}</p>}
@@ -428,7 +439,7 @@ export function StructureStepResearchCard({
           )}
         </>
       )}
-      {result.kind === "FINGERPRINT_FALLBACK" && fingerprintStep && (
+      {result.kind === "FINGERPRINT_FALLBACK" && fingerprintStep && !pilotActive && (
         <div>
           <p role="status">来源：Fingerprint（未视为 Theme Chain 研究结论）</p>
           {fingerprintStep.sourceSummary && <p>{fingerprintStep.sourceSummary}</p>}
@@ -459,6 +470,7 @@ function Passage({
   themeStepAnchors,
   selectedThemeStepId,
   themeChainReader,
+  l2l3Pilot,
   themeChainOverview,
   paneMemberId,
   paneMembers,
@@ -488,6 +500,7 @@ function Passage({
   readonly repository: BibleRepository;
   readonly scriptureClipboard?: ScriptureClipboard;
   readonly themeChainReader?: ReviewedThemeChainReader;
+  readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly themeChainOverview: ReviewedThemeChainOverview | null;
   readonly paneMemberId: string | null;
   readonly paneMembers: readonly import("./application/reviewedThemeChain/resolveStructureStepResearch.js").StructureStepResearchPaneMember[];
@@ -1204,6 +1217,15 @@ function Passage({
                       anchorElement={markerElement}
                       stepKey={openResearchStepKey}
                       stepOrder={structureStep?.stepOrder ?? 0}
+                      l2l3Pilot={l2l3Pilot}
+                      pilotAddress={structureStep && pane.workCode ? {
+                        workCode: pane.workCode,
+                        bookCode: structureStep.bookCode,
+                        chapter: structureStep.chapter,
+                        stepOrder: structureStep.stepOrder,
+                        startVerse: structureStep.startVerse,
+                        endVerse: structureStep.endVerse,
+                      } : null}
                       result={result}
                       fingerprintStep={fingerprintStep}
                       chapterTheme={chapterTheme}
@@ -1241,6 +1263,7 @@ export default function App({
   fingerprintCapability,
   bibleLibraryManagement,
   themeChainReader,
+  l2l3Pilot,
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
@@ -1256,6 +1279,7 @@ export default function App({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
+  readonly l2l3Pilot?: RuthL2L3PilotCapability;
 }) {
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
@@ -3432,6 +3456,7 @@ export default function App({
           side="left"
           repository={repository}
           scriptureClipboard={scriptureClipboard}
+          l2l3Pilot={l2l3Pilot}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.left}
@@ -3478,6 +3503,7 @@ export default function App({
           side="right"
           repository={repository}
           scriptureClipboard={scriptureClipboard}
+          l2l3Pilot={l2l3Pilot}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.right}

@@ -26,6 +26,7 @@ import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayM
 import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
 import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
 import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/createBrowserReviewedThemeChainRuntime.js";
+import { createBrowserRuthL2L3PilotRuntime } from "./platform/browser/createBrowserRuthL2L3Pilot.js";
 import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalStorageCustomCandidateRouteStore.js";
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
@@ -33,6 +34,7 @@ import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
 const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
+const ruthL2L3PilotRuntime = createBrowserRuthL2L3PilotRuntime();
 let customCandidateRouteStore: CustomCandidateRouteStore | undefined;
 try {
   customCandidateRouteStore =
@@ -226,6 +228,7 @@ function BrowserApplication() {
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
         themeChainReader={reviewedThemeChainRuntime.reader}
+        l2l3Pilot={ruthL2L3PilotRuntime.capability}
       />
       </>
     );

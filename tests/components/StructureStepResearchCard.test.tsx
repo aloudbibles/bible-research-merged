@@ -1,8 +1,10 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StructureStepResearchCard } from "../../src/App.js";
+import { createBrowserRuthL2L3PilotRuntime } from "../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import type { StructureStepResearchResult } from "../../src/application/reviewedThemeChain/resolveStructureStepResearch.js";
 import type { PassageFingerprintStep } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
 
@@ -22,7 +24,11 @@ const revision = {
   supersedesRevisionId: null,
 };
 
-function setup(result: StructureStepResearchResult, fingerprintStep: PassageFingerprintStep | null = null) {
+function setup(
+  result: StructureStepResearchResult,
+  fingerprintStep: PassageFingerprintStep | null = null,
+  extra: Partial<ComponentProps<typeof StructureStepResearchCard>> = {},
+) {
   const pane = document.createElement("div");
   pane.setAttribute("data-testid", "pane");
   Object.defineProperty(pane, "getBoundingClientRect", {
@@ -37,7 +43,7 @@ function setup(result: StructureStepResearchResult, fingerprintStep: PassageFing
   const onClose = vi.fn();
   render(<StructureStepResearchCard side="left" paneElement={pane} anchorElement={anchor}
     stepKey="step-1" stepOrder={1} result={result} fingerprintStep={fingerprintStep}
-    chapterTheme="The theme" onClose={onClose} />);
+    chapterTheme="The theme" onClose={onClose} {...extra} />);
   return { onClose, pane, anchor };
 }
 
@@ -115,5 +121,35 @@ describe("Structure Step research card", () => {
       message: "Theme Chain read failed.",
     });
     expect(screen.getByRole("alert")).toHaveTextContent("Theme Chain read failed.");
+  });
+
+  describe("Ruth L2/L3 pilot", () => {
+    const fingerprintStep: PassageFingerprintStep = {
+      stepId: "fp-step", stepLabel: "Fallback", stepOrder: 1, sourceRange: "Ruth 1:1-5",
+      sourceSummary: "Fingerprint source summary", actorObservation: "Actor",
+      actionObservation: "Action", targetObservation: "Target",
+      resultingStateObservation: "Result", relationOrderObservation: "Relation",
+      uncertainty: null, resolutions: [],
+    };
+    const fallback: StructureStepResearchResult = {
+      kind: "FINGERPRINT_FALLBACK", reason: "NO_SAFE_THEME_CHAIN_STEP", revision,
+    };
+    const pilotAddress = {
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1, startVerse: 1, endVerse: 5,
+    };
+    const l2l3Pilot = createBrowserRuthL2L3PilotRuntime().capability;
+
+    it("shows 观察/关系 for the pinned Step and suppresses the legacy fallback", async () => {
+      setup(fallback, fingerprintStep, { l2l3Pilot, pilotAddress });
+      expect(screen.getByTestId("step-l2l3-panel")).toBeInTheDocument();
+      expect(await screen.findByText(/Ruth 1:1-5/)).toBeInTheDocument();
+      expect(screen.queryByText("来源：Fingerprint")).not.toBeInTheDocument();
+    });
+
+    it("keeps legacy behavior for any other address", () => {
+      setup(fallback, fingerprintStep, { l2l3Pilot, pilotAddress: { ...pilotAddress, stepOrder: 2 } });
+      expect(screen.queryByTestId("step-l2l3-panel")).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("来源：Fingerprint");
+    });
   });
 });
