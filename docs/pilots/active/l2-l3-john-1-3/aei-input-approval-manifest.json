@@ -1,0 +1,81 @@
+{
+  "manifest_type": "BRM_AEI_INPUT_APPROVAL_MANIFEST",
+  "status": "APPROVED_FOR_AEI_INPUT",
+  "pilot_id": "BRM-AEI-REAL-EVIDENCE-JOHN-1-3-01",
+  "scope": {
+    "work_code": "CUVS",
+    "book": "John",
+    "chapters": [1, 2, 3]
+  },
+  "fixed_question": {
+    "question_id": "aei-question:john-1-3:source-and-response:v1",
+    "question_text": "这些章节中的证据如何表明生命、话语、权柄或行动的来源，以及人物如何回应这一来源？",
+    "fixed_before_evidence_scan": true
+  },
+  "prepared_input": {
+    "manifest_path": "docs/pilots/active/l2-l3-john-1-3/aei-input-manifest.json",
+    "manifest_sha256": "82cb4b027c139b9bd585737d925382074e19df3fa7b37d766465376975d4ffe9",
+    "preparation_report_path": "docs/pilots/active/l2-l3-john-1-3/aei-input-preparation-report.md",
+    "preparation_report_sha256": "4741ea8329f5ff98062cac6562be6df70acb41d2144a1fc32e0762f6ef83ad03",
+    "preparation_commit": "c8b20c664d26e578c01924a3620800c8eb4793f9"
+  },
+  "upstream_approvals": {
+    "l2_approval_manifest_path": "docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json",
+    "l2_approval_manifest_sha256": "224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6",
+    "l3_approval_manifest_path": "docs/pilots/active/l2-l3-john-1-3/l3-approval-manifest.json",
+    "l3_approval_manifest_sha256": "5b570a7b1314eeb0d9542aff3834b746f0e086ecba9d7dc2c39be27abe650bc6"
+  },
+  "approved_input_counts": {
+    "l2_artifacts": 3,
+    "l2_records": 16,
+    "l3_packages": 1,
+    "l3_actors": 13,
+    "l3_relational_traits": 14,
+    "l3_hotspots": 1
+  },
+  "address_compatibility": {
+    "approval_manifest_path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-compatibility-approval.json",
+    "approval_manifest_sha256": "119a14dc2b2174d36a82a4bf7e88da647aa4782e2056380a357f1f219cd38fb0",
+    "approval_commit": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3",
+    "projection_owner": "AEI_INPUT_BOUNDARY",
+    "projection_mechanism": "DETERMINISTIC_BOUNDARY_PROJECTION",
+    "projected_canonical_address": "John 1-3",
+    "workcode_binding": "CUVS"
+  },
+  "binding_admission": {
+    "admission_status": "AEI_ADMITTED",
+    "resolved_l2_record_count": 16,
+    "resolved_l3_package_count": 1,
+    "duplicate_l2_reference_count": 0,
+    "duplicate_l3_package_key_count": 0,
+    "unresolved_reference_count": 0,
+    "cross_package_conflict_count": 0,
+    "issue_count": 0
+  },
+  "accepted_upstream_findings": [
+    {
+      "finding_id": "L3-JOHN-REVIEW-001",
+      "disposition": "ACCEPTED_NON_BLOCKING_FOLLOW_UP",
+      "approval_blocking": false,
+      "repair_authorized": false
+    }
+  ],
+  "owner_gate": {
+    "decision": "APPROVE_AEI_INPUT",
+    "approved_for_later_aei_execution_input": true,
+    "approved_at": "2026-11-28T01:56:49.078Z"
+  },
+  "authorization": {
+    "aei_execution_authorized": false,
+    "alignment_evidence_bundle_authorized": false,
+    "relevance_assessment_authorized": false,
+    "continuity_assessment_authorized": false,
+    "counterevidence_classification_authorized": false,
+    "coverage_calculation_authorized": false,
+    "direction_authorized": false,
+    "source_chain_authorized": false,
+    "six_chain_authorized": false,
+    "four_mirror_authorized": false,
+    "external_evidence_authorized": false
+  }
+}
