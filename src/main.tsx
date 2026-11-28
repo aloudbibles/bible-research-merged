@@ -229,6 +229,7 @@ function BrowserApplication() {
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
         themeChainReader={reviewedThemeChainRuntime.reader}
         l2l3Pilot={ruthL2L3PilotRuntime.capability}
+        l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
       />
       </>
     );

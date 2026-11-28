@@ -61,4 +61,20 @@ describe("StepObservationRelationshipPanel", () => {
     fireEvent.click(screen.getByRole("tab", { name: "关系" }));
     expect(await screen.findByText(L3_EMPTY_MESSAGE)).toBeInTheDocument();
   });
+
+  it("shows native CUVS and projected KJV source attribution", async () => {
+    const runtime = createBrowserRuthL2L3PilotRuntime();
+    const { rerender } = render(<StepObservationRelationshipPanel
+      capability={runtime.capability} address={address} stepAnalysis={runtime.stepAnalysis} />);
+    expect(await screen.findByTestId("step-l2l3-source")).toHaveTextContent("当前经文：CUVS");
+    expect(screen.getByTestId("step-l2l3-source")).toHaveTextContent("分析来源：CUVS");
+
+    rerender(<StepObservationRelationshipPanel
+      capability={runtime.capability}
+      address={{ ...address, workCode: "KJV" }}
+      stepAnalysis={runtime.stepAnalysis} />);
+    expect(await screen.findByTestId("step-l2l3-source")).toHaveTextContent("当前经文：KJV");
+    expect(screen.getByTestId("step-l2l3-source")).toHaveTextContent("分析来源：CUVS");
+    expect(screen.getByTestId("step-l2l3-source")).toHaveTextContent("同规范章节目");
+  });
 });

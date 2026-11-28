@@ -10,6 +10,14 @@ import l2ManifestRaw from "../../../assets/l2-l3-pilot/ruth-1-4/l2-approval-mani
 import l2ArtifactRaw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-1.l2.json?raw";
 import l3ManifestRaw from "../../../assets/l2-l3-pilot/ruth-1-4/l3-approval-manifest.json?raw";
 import l3PackageRaw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-1-4.l3.json?raw";
+import cuvsToKjvProjectionRaw from "../../../assets/fingerprint-projection/cuvs-to-kjv/CUVS-TO-KJV-FINGERPRINT-PROJECTION-GUIDE-V1.json?raw";
+import {
+  createAnalysisProjectionPolicy,
+  createStepAnalysisAdapter,
+  type StepAnalysisAdapter,
+  type AnalysisProjectionGuideShape,
+} from "../../application/l2l3/crossWorkAnalysisAdapter.js";
+import { parseCrossWorkFingerprintGuide } from "../../application/fingerprint/crossWorkFingerprintProjection.js";
 
 export const RUTH_L2_L3_PILOT_ASSET_HASHES = Object.freeze({
   l2Manifest: "18c40d528a9bba22ee7ddb488eba18548255fe06438b2421fd3a6aab6038eec5",
@@ -34,6 +42,7 @@ const BUNDLED_ASSETS: RuthL2L3PilotRawAssets = {
 
 export interface BrowserRuthL2L3PilotRuntime {
   readonly capability: RuthL2L3PilotCapability;
+  readonly stepAnalysis: StepAnalysisAdapter;
 }
 
 async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotCapability> {
@@ -76,7 +85,29 @@ export function createBrowserRuthL2L3PilotRuntime(
         : { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: false, relationships: [], hotspots: [] };
     },
   };
-  return Object.freeze({
-    capability: Object.freeze({ appliesTo: isRuthL2L3PilotAddress, l2, l3 }),
+  const capability = Object.freeze({ appliesTo: isRuthL2L3PilotAddress, l2, l3 });
+  let projectionGuide: AnalysisProjectionGuideShape;
+  try {
+    const parsed = parseCrossWorkFingerprintGuide(JSON.parse(cuvsToKjvProjectionRaw));
+    projectionGuide = Object.freeze({
+      mappings: parsed.mappings.map((mapping) => Object.freeze({
+        bookCode: mapping.bookCode,
+        chapterNumber: mapping.chapterNumber,
+        source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
+        target: mapping.target.map((range) => Object.freeze({
+          startVerse: range.startVerse,
+          endVerse: range.endVerse,
+        })),
+      })),
+      uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
+    });
+  } catch {
+    projectionGuide = Object.freeze({ mappings: Object.freeze([]), uncolored: Object.freeze([]) });
+  }
+  const stepAnalysis = createStepAnalysisAdapter({
+    l2,
+    l3,
+    projectionPolicy: createAnalysisProjectionPolicy(projectionGuide),
   });
+  return Object.freeze({ capability, stepAnalysis });
 }

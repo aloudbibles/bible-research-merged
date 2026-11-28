@@ -125,6 +125,7 @@ import {
 } from "./application/comparison-history/historyPersistence.js";
 import { StepObservationRelationshipPanel } from "./components/StepObservationRelationshipPanel.js";
 import type { PilotStepAddress, RuthL2L3PilotCapability } from "./application/l2l3/ruthL2L3ReadModel.js";
+import type { StepAnalysisAdapter } from "./application/l2l3/crossWorkAnalysisAdapter.js";
 import "./styles.css";
 
 type Availability =
@@ -263,9 +264,11 @@ export function StructureStepResearchCard({
   onOpenCandidate,
   onDisconnect,
   l2l3Pilot,
+  l2l3StepAnalysis,
   pilotAddress,
 }: {
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
+  readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly pilotAddress?: PilotStepAddress | null;
   readonly side: PaneSide;
   readonly paneElement: HTMLDivElement;
@@ -328,7 +331,10 @@ export function StructureStepResearchCard({
     return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
-  const pilotActive = Boolean(l2l3Pilot && pilotAddress && l2l3Pilot.appliesTo(pilotAddress));
+  const pilotActive = Boolean(pilotAddress && (
+    l2l3StepAnalysis?.appliesTo(pilotAddress) ||
+    l2l3Pilot?.appliesTo(pilotAddress)
+  ));
 
   const selectedCandidate = result.kind === "THEME_CHAIN_AMBIGUOUS"
     ? result.candidates.find((candidate) => candidate.themeStepId === selectedCandidateId) ?? null
@@ -350,7 +356,11 @@ export function StructureStepResearchCard({
       </div>
       {chapterTheme && <p><strong>当前章主题：</strong>{chapterTheme}</p>}
       {pilotActive && l2l3Pilot && pilotAddress && (
-        <StepObservationRelationshipPanel capability={l2l3Pilot} address={pilotAddress} />
+        <StepObservationRelationshipPanel
+          capability={l2l3Pilot}
+          address={pilotAddress}
+          stepAnalysis={l2l3StepAnalysis}
+        />
       )}
       {!pilotActive && result.kind === "THEME_CHAIN_MATCH" && (
         <>
@@ -471,6 +481,7 @@ function Passage({
   selectedThemeStepId,
   themeChainReader,
   l2l3Pilot,
+  l2l3StepAnalysis,
   themeChainOverview,
   paneMemberId,
   paneMembers,
@@ -501,6 +512,7 @@ function Passage({
   readonly scriptureClipboard?: ScriptureClipboard;
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
+  readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly themeChainOverview: ReviewedThemeChainOverview | null;
   readonly paneMemberId: string | null;
   readonly paneMembers: readonly import("./application/reviewedThemeChain/resolveStructureStepResearch.js").StructureStepResearchPaneMember[];
@@ -1081,14 +1093,21 @@ function Passage({
                         researchAmbiguous ? "structure-marker-ambiguous" : "",
                       ].filter(Boolean).join(" ")}
                       aria-label={`Focus Step ${stepDecoration.step.stepOrder} in ${side} ${
-                        l2l3Pilot?.appliesTo({
+                        (l2l3StepAnalysis?.appliesTo({
                           workCode: pane.workCode ?? "",
                           bookCode: pane.location.book.osisId,
                           chapter: pane.location.chapterNumber,
                           stepOrder: stepDecoration.step.stepOrder,
                           startVerse: stepDecoration.rangeStart,
                           endVerse: stepDecoration.rangeEnd,
-                        }) ? "Ruth L2/L3 observation and relationship" :
+                        }) || l2l3Pilot?.appliesTo({
+                          workCode: pane.workCode ?? "",
+                          bookCode: pane.location.book.osisId,
+                          chapter: pane.location.chapterNumber,
+                          stepOrder: stepDecoration.step.stepOrder,
+                          startVerse: stepDecoration.rangeStart,
+                          endVerse: stepDecoration.rangeEnd,
+                        })) ? "Ruth L2/L3 observation and relationship" :
                           researchMatch ? "Theme Chain matched structure" :
                           researchAmbiguous ? "Theme Chain ambiguous structure with multiple candidates" :
                           "Fingerprint analysis"
@@ -1117,7 +1136,8 @@ function Passage({
                                 endVerse: stepDecoration.rangeEnd,
                               }
                             : null;
-                        if (l2l3Pilot && pilotAddress && l2l3Pilot.appliesTo(pilotAddress)) {
+                        if (l2l3Pilot && pilotAddress &&
+                            (l2l3StepAnalysis?.appliesTo(pilotAddress) || l2l3Pilot.appliesTo(pilotAddress))) {
                           presentationControls.closeAnalysis();
                           setOpenResearchStepKey(key);
                           const result: StructureStepResearchResult = {
@@ -1249,6 +1269,7 @@ function Passage({
                       stepKey={openResearchStepKey}
                       stepOrder={structureStep?.stepOrder ?? 0}
                       l2l3Pilot={l2l3Pilot}
+                      l2l3StepAnalysis={l2l3StepAnalysis}
                       pilotAddress={structureStep && pane.workCode ? {
                         workCode: pane.workCode,
                         bookCode: pane.location.book.osisId,
@@ -1295,6 +1316,7 @@ export default function App({
   bibleLibraryManagement,
   themeChainReader,
   l2l3Pilot,
+  l2l3StepAnalysis,
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
@@ -1311,6 +1333,7 @@ export default function App({
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
+  readonly l2l3StepAnalysis?: StepAnalysisAdapter;
 }) {
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
@@ -3488,6 +3511,7 @@ export default function App({
           repository={repository}
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
+          l2l3StepAnalysis={l2l3StepAnalysis}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.left}
@@ -3535,6 +3559,7 @@ export default function App({
           repository={repository}
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
+          l2l3StepAnalysis={l2l3StepAnalysis}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.right}

@@ -80,3 +80,35 @@ The execution prompt was truncated after "Step 6: implement the bounded read
 repository" (it ends at the two repository interfaces). The UI wiring, tests
 and acceptance criteria above were inferred from the stated objective and
 rules, not from explicit instructions.
+
+## Cross-Work Approved Analysis Adapter V1
+
+The approved Ruth package remains CUVS-native. Canonical OSIS identity `Ruth`
+and canonical `bookNumber: 8` are metadata for cross-Work coordination;
+display names and physical storage IDs do not participate in identity matching.
+
+`src/application/l2l3/canonicalBookCatalog.ts` wraps the existing canonical
+catalog. `src/application/l2l3/crossWorkAnalysisAdapter.ts` provides the
+runtime-address, approved-source catalog, native/projected source selection,
+projection policy, and combined Step analysis boundary. CUVS remains native;
+KJV may safely display the same approved CUVS L2/L3 record only through the
+reviewed CUVS-to-KJV projection guide. It does not create or relabel native KJV
+L2/L3 records.
+
+The browser runtime reuses the existing hash-verified Ruth assets and the
+unchanged projection guide. Ruth 1 Step 1, Verses 1-5, uses
+`NATIVE_EXACT` for CUVS and `PROJECTED_CANONICAL` with
+`SAME_CANONICAL_RANGE` for KJV. Both views retain L2 record
+`sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f`
+and L3 trait `trait:r1s1-naomi-separated`. Unknown sources and unsafe ranges
+fail closed. The UI distinguishes the displayed Scripture Work from the CUVS
+analysis source.
+
+Protected artifacts, projection mappings, Scripture, and History/Research data
+remain unchanged. No KJV L2/L3 artifacts or identities are created.
+
+Focused validation:
+
+- `npx vitest run tests/application/l2l3/crossWorkAnalysisAdapter.test.ts tests/application/l2l3/ruthL2L3ReadModel.test.ts tests/platform/browser/createBrowserRuthL2L3Pilot.test.ts tests/components/StepObservationRelationshipPanel.test.tsx tests/components/StructureStepResearchCard.test.tsx tests/application/fingerprint/crossWorkFingerprintProjection.test.ts`
+- `npx tsc -p tsconfig.json --noEmit`
+- `npm run build`

@@ -5,6 +5,10 @@ import type {
   PilotStepAddress,
   RuthL2L3PilotCapability,
 } from "../application/l2l3/ruthL2L3ReadModel.js";
+import type {
+  StepAnalysisAdapter,
+  StepAnalysisModel,
+} from "../application/l2l3/crossWorkAnalysisAdapter.js";
 
 type TabId = "observation" | "relationship";
 
@@ -25,20 +29,59 @@ export const L3_EMPTY_MESSAGE = "当前 Step 暂无关系判断。";
 export function StepObservationRelationshipPanel({
   capability,
   address,
+  stepAnalysis,
 }: {
   readonly capability: RuthL2L3PilotCapability;
   readonly address: PilotStepAddress;
+  readonly stepAnalysis?: StepAnalysisAdapter;
 }) {
   const [tab, setTab] = useState<TabId>("observation");
   const [l2, setL2] = useState<L2State>({ kind: "loading" });
   const [l3, setL3] = useState<L3State>({ kind: "loading" });
+  const [stepAnalysisState, setStepAnalysisState] =
+    useState<{ readonly kind: "loading" } | StepAnalysisModel>({ kind: "loading" });
   const { workCode, bookCode, chapter, stepOrder } = address;
 
   useEffect(() => {
     let current = true;
     setL2({ kind: "loading" });
     setL3({ kind: "loading" });
+    setStepAnalysisState({ kind: "loading" });
     void (async () => {
+      if (stepAnalysis) {
+        try {
+          const result = await stepAnalysis.read({
+            displayedWorkCode: address.workCode,
+            osisBookCode: address.bookCode,
+            chapter: address.chapter,
+            stepOrder: address.stepOrder,
+            startVerse: address.startVerse,
+            endVerse: address.endVerse,
+          });
+          if (!current) return;
+          setStepAnalysisState(result);
+          if (result.availability === "AVAILABLE") {
+            setL2({ kind: "ready", model: result.observation });
+            setL3({ kind: "ready", model: result.relationships });
+          } else {
+            setL2({ kind: "unavailable" });
+            setL3({ kind: "unavailable" });
+          }
+        } catch {
+          if (current) {
+            setStepAnalysisState({
+              availability: "IDENTITY_FAILURE",
+              displayedWorkCode: address.workCode,
+              sourceWorkCode: null,
+              osisBookCode: null,
+              reason: "无法确认本段的规范经文地址。",
+            });
+            setL2({ kind: "unavailable" });
+            setL3({ kind: "unavailable" });
+          }
+        }
+        return;
+      }
       let observation: L2StepObservationReadModel | null = null;
       try {
         observation = await capability.l2.readStep({ workCode, bookCode, chapter, stepOrder });
@@ -66,10 +109,13 @@ export function StepObservationRelationshipPanel({
       }
     })();
     return () => { current = false; };
-  }, [capability, workCode, bookCode, chapter, stepOrder]);
+  }, [capability, stepAnalysis, workCode, bookCode, chapter, stepOrder, address.startVerse, address.endVerse]);
 
   return (
     <div className="step-l2l3-panel" data-testid="step-l2l3-panel">
+      {stepAnalysis && !("kind" in stepAnalysisState) && (
+        <SourceAttribution model={stepAnalysisState} />
+      )}
       <div role="tablist" aria-label="Step 分析视图" className="step-l2l3-tabs">
         <button
           type="button"
@@ -97,15 +143,48 @@ export function StepObservationRelationshipPanel({
         id="step-l2l3-tabpanel"
         aria-labelledby={`step-l2l3-tab-${tab}`}
       >
-        {tab === "observation" ? <ObservationView state={l2} /> : <RelationshipView state={l3} />}
+        {tab === "observation"
+          ? <ObservationView
+              state={l2}
+              unavailableReason={stepAnalysis && !("kind" in stepAnalysisState) &&
+                stepAnalysisState.availability !== "AVAILABLE" ? stepAnalysisState.reason : null}
+            />
+          : <RelationshipView
+              state={l3}
+              unavailableReason={stepAnalysis && !("kind" in stepAnalysisState) &&
+                stepAnalysisState.availability !== "AVAILABLE" ? stepAnalysisState.reason : null}
+            />}
       </div>
     </div>
   );
 }
 
-function ObservationView({ state }: { readonly state: L2State }) {
+function SourceAttribution({ model }: { readonly model: StepAnalysisModel }) {
+  if (model.availability !== "AVAILABLE") return null;
+  return (
+    <p className="step-l2l3-source" data-testid="step-l2l3-source">
+      <strong>当前经文：</strong>{model.displayedWorkCode}
+      {" · "}
+      <strong>分析来源：</strong>{model.sourceWorkCode}
+      {" · "}
+      <strong>映射：</strong>{model.projectionMode === "NATIVE_EXACT"
+        ? "原生批准分析"
+        : model.projectionKind === "SAME_CANONICAL_RANGE"
+          ? "同规范章节目"
+          : "审核明确节映射"}
+    </p>
+  );
+}
+
+function ObservationView({
+  state,
+  unavailableReason,
+}: {
+  readonly state: L2State;
+  readonly unavailableReason?: string | null;
+}) {
   if (state.kind === "loading") return <p role="status">加载中…</p>;
-  if (state.kind === "unavailable") return <p role="status">{L2_UNAVAILABLE_MESSAGE}</p>;
+  if (state.kind === "unavailable") return <p role="status">{unavailableReason ?? L2_UNAVAILABLE_MESSAGE}</p>;
   const m = state.model;
   return (
     <div className="step-l2l3-observation">
@@ -128,9 +207,15 @@ function ObservationView({ state }: { readonly state: L2State }) {
   );
 }
 
-function RelationshipView({ state }: { readonly state: L3State }) {
+function RelationshipView({
+  state,
+  unavailableReason,
+}: {
+  readonly state: L3State;
+  readonly unavailableReason?: string | null;
+}) {
   if (state.kind === "loading") return <p role="status">加载中…</p>;
-  if (state.kind === "unavailable") return <p role="status">{L3_UNAVAILABLE_MESSAGE}</p>;
+  if (state.kind === "unavailable") return <p role="status">{unavailableReason ?? L3_UNAVAILABLE_MESSAGE}</p>;
   const { relationships, hotspots } = state.model;
   if (relationships.length === 0 && hotspots.length === 0) {
     return <p role="status">{L3_EMPTY_MESSAGE}</p>;
