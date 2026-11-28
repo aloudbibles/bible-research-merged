@@ -88,21 +88,31 @@ export function createBrowserRuthL2L3PilotRuntime(
     },
   };
   const capability = Object.freeze({ appliesTo: isRuthL2L3PilotAddress, l2, l3 });
-  const parsed = parseCrossWorkFingerprintGuide(JSON.parse(
-    assets.projectionGuideRaw ?? cuvsToKjvProjectionRaw,
-  ));
-  const projectionGuide: AnalysisProjectionGuideShape = Object.freeze({
-    mappings: parsed.mappings.map((mapping) => Object.freeze({
-      bookCode: mapping.bookCode,
-      chapterNumber: mapping.chapterNumber,
-      source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
-      target: mapping.target.map((range) => Object.freeze({
-        startVerse: range.startVerse,
-        endVerse: range.endVerse,
+  let projectionGuide: AnalysisProjectionGuideShape;
+  try {
+    const parsed = parseCrossWorkFingerprintGuide(JSON.parse(
+      assets.projectionGuideRaw ?? cuvsToKjvProjectionRaw,
+    ));
+    projectionGuide = Object.freeze({
+      valid: true,
+      mappings: parsed.mappings.map((mapping) => Object.freeze({
+        bookCode: mapping.bookCode,
+        chapterNumber: mapping.chapterNumber,
+        source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
+        target: mapping.target.map((range) => Object.freeze({
+          startVerse: range.startVerse,
+          endVerse: range.endVerse,
+        })),
       })),
-    })),
-    uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
-  });
+      uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
+    });
+  } catch {
+    projectionGuide = Object.freeze({
+      valid: false,
+      mappings: Object.freeze([]),
+      uncolored: Object.freeze([]),
+    });
+  }
   const stepAnalysis = createStepAnalysisAdapter({
     l2,
     l3,

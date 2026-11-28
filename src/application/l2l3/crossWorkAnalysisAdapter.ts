@@ -92,6 +92,7 @@ export interface AnalysisProjectionPolicyResult {
 }
 
 export interface AnalysisProjectionGuideShape {
+  readonly valid?: boolean;
   readonly mappings: readonly {
     readonly bookCode: string;
     readonly chapterNumber: number;
@@ -115,6 +116,7 @@ export function createAnalysisProjectionPolicy(
 } {
   return Object.freeze({
     projectRange(input) {
+      if (guide.valid === false) return null;
       if (input.sourceWorkCode !== "CUVS" || input.targetWorkCode !== "KJV") return null;
       if (input.startVerse < 1 || input.endVerse < input.startVerse) return null;
       const mapping = guide.mappings.find((item) =>
@@ -291,14 +293,19 @@ export function createStepAnalysisAdapter(input: {
     let projectionKind: AnalysisProjectionKind =
       sourceSelection.mode === "NATIVE_EXACT" ? "NATIVE_EXACT" : "SAME_CANONICAL_RANGE";
     if (sourceSelection.mode === "PROJECTED_CANONICAL") {
-      const projected = input.projectionPolicy.projectRange({
-        sourceWorkCode: "CUVS",
-        targetWorkCode: validated.displayedWorkCode,
-        osisBookCode: validated.osisBookCode,
-        chapter: validated.chapter,
-        startVerse: validated.startVerse,
-        endVerse: validated.endVerse,
-      });
+      let projected: AnalysisProjectionPolicyResult | null = null;
+      try {
+        projected = input.projectionPolicy.projectRange({
+          sourceWorkCode: "CUVS",
+          targetWorkCode: validated.displayedWorkCode,
+          osisBookCode: validated.osisBookCode,
+          chapter: validated.chapter,
+          startVerse: validated.startVerse,
+          endVerse: validated.endVerse,
+        });
+      } catch {
+        projected = null;
+      }
       if (!projected) return Object.freeze({
         availability: "UNPROJECTABLE_RANGE",
         displayedWorkCode: validated.displayedWorkCode,

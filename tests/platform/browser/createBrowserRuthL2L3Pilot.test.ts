@@ -34,7 +34,7 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
     })).toMatchObject({ hasApprovedPackage: false, relationships: [] });
   });
 
-  it("fails closed when the analysis projection guide is invalid", () => {
+  it("isolates an invalid analysis projection guide from native CUVS analysis", async () => {
     const bundled = (name: string) => readFileSync(`assets/l2-l3-pilot/ruth-1-4/${name}`, "utf8");
     const assets: RuthL2L3PilotRawAssets = {
       l2Manifest: bundled("l2-approval-manifest.json"),
@@ -43,11 +43,18 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
       l3Package: bundled("ruth-1-4.l3.json"),
       projectionGuideRaw: "{}",
     };
-    expect(() => createBrowserRuthL2L3PilotRuntime(assets))
-      .toThrow("Invalid Fingerprint projection guide.");
+    const runtime = createBrowserRuthL2L3PilotRuntime(assets);
+    expect((await runtime.stepAnalysis.read({
+      displayedWorkCode: "CUVS", osisBookCode: "Ruth", chapter: 1,
+      stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).availability).toBe("AVAILABLE");
+    expect((await runtime.stepAnalysis.read({
+      displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter: 1,
+      stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).availability).toBe("UNPROJECTABLE_RANGE");
   });
 
-  it("fails closed when the analysis projection guide JSON cannot be parsed", () => {
+  it("isolates malformed analysis projection JSON from native CUVS analysis", async () => {
     const bundled = (name: string) => readFileSync(`assets/l2-l3-pilot/ruth-1-4/${name}`, "utf8");
     const assets: RuthL2L3PilotRawAssets = {
       l2Manifest: bundled("l2-approval-manifest.json"),
@@ -56,6 +63,14 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
       l3Package: bundled("ruth-1-4.l3.json"),
       projectionGuideRaw: "{",
     };
-    expect(() => createBrowserRuthL2L3PilotRuntime(assets)).toThrow();
+    const runtime = createBrowserRuthL2L3PilotRuntime(assets);
+    expect((await runtime.stepAnalysis.read({
+      displayedWorkCode: "CUVS", osisBookCode: "Ruth", chapter: 1,
+      stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).availability).toBe("AVAILABLE");
+    expect((await runtime.stepAnalysis.read({
+      displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter: 1,
+      stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).availability).toBe("UNPROJECTABLE_RANGE");
   });
 });

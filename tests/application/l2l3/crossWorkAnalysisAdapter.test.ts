@@ -86,6 +86,18 @@ describe("cross-Work source selection and projection", () => {
     })).toBeNull();
   });
 
+  it("fails closed for an explicitly invalid projection guide", () => {
+    const invalid = createAnalysisProjectionPolicy({
+      valid: false,
+      mappings: [],
+      uncolored: [],
+    });
+    expect(invalid.projectRange({
+      sourceWorkCode: "CUVS", targetWorkCode: "KJV",
+      osisBookCode: "Ruth", chapter: 1, startVerse: 1, endVerse: 5,
+    })).toBeNull();
+  });
+
   it("preserves reviewed explicit verse mappings", () => {
     expect(projectionPolicy.projectRange({
       sourceWorkCode: "CUVS", targetWorkCode: "KJV",
