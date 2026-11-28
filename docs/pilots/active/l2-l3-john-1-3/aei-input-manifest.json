@@ -1,6 +1,6 @@
 {
   "manifest_type": "BRM_AEI_INPUT_PREPARATION",
-  "status": "RETURN_FOR_CONTRACT_REVIEW",
+  "status": "READY_FOR_AEI_OWNER_GATE",
   "pilot_id": "BRM-AEI-REAL-EVIDENCE-JOHN-1-3-01",
   "fixed_address": {
     "work_code": "CUVS",
@@ -125,6 +125,30 @@
       "repair_authorized": false
     }
   ],
+  "address_compatibility": {
+    "approval_manifest_path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-compatibility-approval.json",
+    "approval_manifest_sha256": "119a14dc2b2174d36a82a4bf7e88da647aa4782e2056380a357f1f219cd38fb0",
+    "approval_commit": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3",
+    "projection_owner": "AEI_INPUT_BOUNDARY",
+    "projection_mechanism": "DETERMINISTIC_BOUNDARY_PROJECTION",
+    "structured_scope": {
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapters": [1, 2, 3]
+    },
+    "projected_canonical_address": "John 1-3",
+    "workcode_binding_preserved": true
+  },
+  "binding_admission": {
+    "admission_status": "AEI_ADMITTED",
+    "resolved_l2_record_count": 16,
+    "resolved_l3_package_count": 1,
+    "duplicate_l2_reference_count": 0,
+    "duplicate_l3_package_key_count": 0,
+    "unresolved_reference_count": 0,
+    "cross_package_conflict_count": 0,
+    "issue_count": 0
+  },
   "authorized_stage": "AEI_INPUT_PREPARATION_ONLY",
   "aei_execution_started": false,
   "alignment_evidence_bundle_created": false,
@@ -141,5 +165,5 @@
   "six_chain_output": "NOT_AUTHORIZED",
   "four_mirror_output": "NOT_AUTHORIZED",
   "higher_correspondence_output": "NOT_AUTHORIZED",
-  "preparation_baseline_head": "600a8a9f68368deae4f60b18a40342e07584facc"
+  "preparation_baseline_head": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3"
 }

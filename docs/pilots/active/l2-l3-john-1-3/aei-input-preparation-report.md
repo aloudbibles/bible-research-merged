@@ -2,9 +2,9 @@
 
 ## Baseline
 
-- HEAD: `600a8a9f68368deae4f60b18a40342e07584facc`
+- HEAD: `011550dd5ab7335efc6dae099bcb8df28d0fb4b3`
 - Branch: `master`
-- Worktree before preparation: preparation package and its support files were untracked; no tracked modifications
+- Worktree before preparation: clean
 
 ## Frozen input
 
@@ -36,7 +36,26 @@
 - Address scopes match: PASS
 - WorkCode compatibility: PASS
 - ID uniqueness: PASS
-- Cross-package binding ready: HOLD - direct executable admission resolved 16 L2 IDs and one L3 package, but found PASSAGE_ADDRESS_MISMATCH because the approved L3 package uses work_code/book_code/chapters while the AEI executable binding validator requires canonical_address
+- Cross-package binding ready: PASS - approved boundary projection admitted 16 L2 IDs and one L3 package
+- Binding admission: `AEI_ADMITTED`
+- Resolved L2 record count: 16
+- Resolved L3 package count: 1
+- Duplicate L2 reference count: 0
+- Duplicate L3 package key count: 0
+- Unresolved reference count: 0
+- Cross-package conflict count: 0
+- Binding issue count: 0
+
+## Address compatibility
+
+- Approval manifest: `docs/pilots/active/l2-l3-john-1-3/aei-address-projection-compatibility-approval.json`
+- Approval manifest SHA-256: `119a14dc2b2174d36a82a4bf7e88da647aa4782e2056380a357f1f219cd38fb0`
+- Approval commit: `011550dd5ab7335efc6dae099bcb8df28d0fb4b3`
+- Projection owner: `AEI_INPUT_BOUNDARY`
+- Projection mechanism: `DETERMINISTIC_BOUNDARY_PROJECTION`
+- Structured scope: `CUVS / John / [1, 2, 3]`
+- Projected canonical address: `John 1-3`
+- WorkCode binding preserved: YES
 
 ## Boundary compliance
 
@@ -51,4 +70,4 @@
 
 ## Final status
 
-`RETURN_FOR_CONTRACT_REVIEW`
+`READY_FOR_AEI_OWNER_GATE`
