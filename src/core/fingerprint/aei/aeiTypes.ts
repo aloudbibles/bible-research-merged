@@ -42,6 +42,32 @@ export interface AlignmentAddress {
   readonly notes: readonly string[];
 }
 
+export interface ApprovedChapterScope {
+  readonly work_code: unknown;
+  readonly book_code: unknown;
+  readonly chapters: unknown;
+  readonly address_type?: unknown;
+  readonly book_codes?: unknown;
+  readonly cross_book_scope?: unknown;
+}
+
+export type AEIAddressProjectionIssueCode =
+  | "EMPTY_CHAPTER_SCOPE"
+  | "NON_POSITIVE_CHAPTER"
+  | "UNPARSEABLE_CHAPTER_IDENTITY"
+  | "DUPLICATE_CHAPTER"
+  | "NON_ASCENDING_CHAPTERS"
+  | "NON_CONTIGUOUS_CHAPTERS"
+  | "UNKNOWN_BOOK_CODE"
+  | "AMBIGUOUS_BOOK_CODE"
+  | "UNSUPPORTED_CROSS_BOOK_SCOPE"
+  | "UNSUPPORTED_ADDRESS_TYPE"
+  | "UNSUPPORTED_WORK_CODE";
+
+export type AEIAddressProjectionResult =
+  | { readonly status: "PROJECTED"; readonly address: AlignmentAddress }
+  | { readonly status: "REJECTED"; readonly code: AEIAddressProjectionIssueCode; readonly message: string };
+
 export interface AlignmentQuestion {
   readonly question_id: string;
   readonly question_text: string;
@@ -179,9 +205,11 @@ export interface L3TraitContradiction {
 }
 
 export interface L3PassageAddress {
-  readonly address_type: "CHAPTER" | "CHAPTER_RANGE" | "PASSAGE" | "MAPPED_POSITION";
-  readonly canonical_address: string;
+  readonly address_type?: "CHAPTER" | "CHAPTER_RANGE" | "PASSAGE" | "MAPPED_POSITION";
+  readonly canonical_address?: string;
   readonly work_code?: string;
+  readonly book_code?: string;
+  readonly chapters?: readonly unknown[];
   readonly source_identity_key?: string;
   readonly [key: string]: unknown;
 }

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   buildAEIPilotReport,
   buildAEIPilotFixtureReport,
@@ -10,6 +11,8 @@ import {
   buildL3PackageBindingKey,
   calculatePilotStructureHash,
   projectAlignmentEvidenceUnits,
+  projectApprovedChapterScopeToAlignmentAddress,
+  projectAlignmentEvidenceInputForBinding,
   runAEIPilot,
   runL3AEIContractConsistencyChecks,
   validateAEIForbiddenOutputs,
@@ -877,5 +880,126 @@ describe("BRM AEI v0.1 Pilot", () => {
     });
     const binding = validateAlignmentPackageBinding(inputFor(l2, [pkg]));
     expect(binding.admission_status).toBe("AEI_REJECTED");
+  });
+
+  it("projects approved single and contiguous Chapter scopes at the AEI boundary", () => {
+    const single = projectApprovedChapterScopeToAlignmentAddress({
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1],
+    });
+    expect(single.status).toBe("PROJECTED");
+    if (single.status === "PROJECTED") {
+      expect(single.address.address_type).toBe("CHAPTER");
+      expect(single.address.canonical_address).toBe("John 1");
+    }
+
+    const range = projectApprovedChapterScopeToAlignmentAddress({
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1, 2, 3],
+    });
+    expect(range.status).toBe("PROJECTED");
+    if (range.status === "PROJECTED") {
+      expect(range.address.address_type).toBe("CHAPTER_RANGE");
+      expect(range.address.canonical_address).toBe("John 1-3");
+    }
+  });
+
+  it("rejects unsupported, ambiguous, non-contiguous and cross-Book scopes", () => {
+    const cases = [
+      { work_code: "CUVS", book_code: "John", chapters: [] },
+      { work_code: "CUVS", book_code: "John", chapters: [0] },
+      { work_code: "CUVS", book_code: "John", chapters: [-1] },
+      { work_code: "CUVS", book_code: "John", chapters: [1, 3] },
+      { work_code: "CUVS", book_code: "John", chapters: [1, 2, 4] },
+      { work_code: "CUVS", book_code: "John", chapters: [1, 3, 2] },
+      { work_code: "CUVS", book_code: "John", chapters: [1, 2, 2, 3] },
+      { work_code: "CUVS", book_code: "NotABook", chapters: [1] },
+      { work_code: "CUVS", book_code: "Tim", chapters: [1] },
+      { work_code: "CUVS", book_code: "John", chapters: [1], address_type: "PASSAGE" },
+      { work_code: "CUVS", book_code: "John", chapters: [1], cross_book_scope: true },
+    ] as const;
+    for (const scope of cases) {
+      expect(projectApprovedChapterScopeToAlignmentAddress(scope).status).toBe("REJECTED");
+    }
+  });
+
+  it("projects an input boundary view and preserves WorkCode binding separation", async () => {
+    const l2 = await buildL2();
+    const pkg = basePackage(l2.steps.map((step) => step.identity.record_id), {
+      passage_address: {
+        work_code: "CUVS",
+        book_code: "John",
+        chapters: [1],
+      },
+    });
+    const baseInput = inputFor(l2, [pkg]);
+    const projected = projectAlignmentEvidenceInputForBinding(baseInput, {
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1],
+    });
+    expect(projected.status).toBe("PROJECTED");
+    if (projected.status === "PROJECTED") {
+      expect(projected.input.alignment_address.canonical_address).toBe("John 1");
+      expect(validateAlignmentPackageBinding(projected.input).admission_status).toBe("AEI_ADMITTED");
+    }
+
+    const mismatched = basePackage(l2.steps.map((step) => step.identity.record_id), {
+      work_code: "JND",
+      passage_address: {
+        work_code: "JND",
+        book_code: "John",
+        chapters: [1],
+      },
+    });
+    const mismatchInput = inputFor(l2, [mismatched]);
+    const mismatchProjected = projectAlignmentEvidenceInputForBinding(mismatchInput, {
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1],
+    });
+    expect(mismatchProjected.status).toBe("PROJECTED");
+    if (mismatchProjected.status === "PROJECTED") {
+      expect(validateAlignmentPackageBinding(mismatchProjected.input).admission_status).toBe("AEI_REJECTED");
+      expect(validateAlignmentPackageBinding(mismatchProjected.input).cross_package_conflicts
+        .map((conflict) => conflict.code)).toContain("WORK_CODE_MISMATCH");
+    }
+  });
+
+  it("runs the approved John 1-3 real-evidence projection regression read-only", () => {
+    const l2Json = ["john-1", "john-2", "john-3"].map((name) =>
+      JSON.parse(readFileSync(`docs/pilots/active/l2-l3-john-1-3/l2-output/${name}.l2.json`, "utf8")));
+    const l3 = JSON.parse(readFileSync(
+      "docs/pilots/active/l2-l3-john-1-3/l3-output/john-1-3.l3.json",
+      "utf8",
+    )) as L3RelationalPackage;
+    const projection = projectApprovedChapterScopeToAlignmentAddress({
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1, 2, 3],
+    });
+    expect(projection.status).toBe("PROJECTED");
+    if (projection.status !== "PROJECTED") return;
+    expect(projection.address.canonical_address).toBe("John 1-3");
+
+    const realInput: AlignmentEvidenceInput = {
+      interface_version: "brm.alignment.evidence.v0.1",
+      alignment_address: projection.address,
+      fixed_question: question(),
+      l2_packages: l2Json as AlignmentEvidenceInput["l2_packages"],
+      l3_packages: [l3],
+      higher_layer_context: null,
+    };
+    const projected = projectAlignmentEvidenceInputForBinding(realInput, {
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1, 2, 3],
+    });
+    expect(projected.status).toBe("PROJECTED");
+    if (projected.status === "PROJECTED") {
+      expect(validateAlignmentPackageBinding(projected.input).admission_status).toBe("AEI_ADMITTED");
+    }
   });
 });

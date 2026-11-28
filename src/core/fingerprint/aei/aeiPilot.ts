@@ -1,4 +1,5 @@
 import { rfc8785Serialize, sha256Utf8Hex } from "../l2/l2Jcs.js";
+import { CANONICAL_BOOKS } from "../../scripture/standardBookStructure.js";
 import { validateL2ObservationEnvelope } from "../l2/validateL2ObservationEnvelope.js";
 import type { L2ChapterEnvelope, L2StepObservation } from "../l2/l2ObservationTypes.js";
 import type {
@@ -21,6 +22,9 @@ import type {
   AEIPilotFixtureKind,
   AEIPilotFixtureReport,
   AEIMultiPackageBindingCases,
+  AEIAddressProjectionResult,
+  AEIAddressProjectionIssueCode,
+  ApprovedChapterScope,
   CounterevidenceRecord,
   ContinuityAssessment,
   EvidenceCoverage,
@@ -109,6 +113,190 @@ export function validateTrajectoryTransitionReference(
 function packageAddressMatches(fixed: AlignmentAddress, packageAddress: L3RelationalPackage["passage_address"]): boolean {
   if (fixed.address_type === "MAPPED_POSITION") return fixed.canonical_address === packageAddress.canonical_address;
   return fixed.canonical_address === packageAddress.canonical_address;
+}
+
+const SUPPORTED_AEI_WORK_CODES = new Set(["CUVS", "JND", "KJV"]);
+
+function rejection(
+  code: AEIAddressProjectionIssueCode,
+  message: string,
+): Extract<AEIAddressProjectionResult, { readonly status: "REJECTED" }> {
+  return Object.freeze({ status: "REJECTED", code, message });
+}
+
+export function projectApprovedChapterScopeToAlignmentAddress(
+  scope: ApprovedChapterScope,
+): AEIAddressProjectionResult {
+  if (typeof scope.work_code !== "string" || !SUPPORTED_AEI_WORK_CODES.has(scope.work_code)) {
+    return rejection("UNSUPPORTED_WORK_CODE", "The upstream WorkCode is not supported.");
+  }
+
+  if (scope.cross_book_scope === true ||
+      (Array.isArray(scope.book_codes) &&
+        (scope.book_codes.length !== 1 || scope.book_codes[0] !== scope.book_code))) {
+    return rejection("UNSUPPORTED_CROSS_BOOK_SCOPE", "The upstream scope crosses or does not identify one Book.");
+  }
+
+  if (typeof scope.book_code !== "string") {
+    return rejection("UNKNOWN_BOOK_CODE", "The upstream Book code is missing or not a string.");
+  }
+
+  let exactMatches = CANONICAL_BOOKS.filter((book) =>
+    book.osisId === scope.book_code ||
+    book.title === scope.book_code ||
+    book.abbreviation === scope.book_code);
+  if (exactMatches.length > 1) {
+    return rejection("AMBIGUOUS_BOOK_CODE", "The upstream Book code is ambiguous.");
+  }
+
+  let book = exactMatches[0];
+  if (!book) {
+    const needle = scope.book_code.toLowerCase();
+    const partialMatches = CANONICAL_BOOKS.filter((candidate) =>
+      candidate.title.toLowerCase().includes(needle) ||
+      candidate.osisId.toLowerCase().includes(needle) ||
+      candidate.abbreviation.toLowerCase().includes(needle));
+    if (partialMatches.length > 1) {
+      return rejection("AMBIGUOUS_BOOK_CODE", "The upstream Book code matches multiple Books.");
+    }
+    if (partialMatches.length === 1) {
+      book = partialMatches[0];
+    }
+  }
+  if (!book) {
+    return rejection("UNKNOWN_BOOK_CODE", "The upstream Book code is unknown.");
+  }
+
+  if (!Array.isArray(scope.chapters)) {
+    return rejection("EMPTY_CHAPTER_SCOPE", "The upstream Chapter scope is missing or is not a sequence.");
+  }
+  if (scope.chapters.length === 0) {
+    return rejection("EMPTY_CHAPTER_SCOPE", "The upstream Chapter scope is empty.");
+  }
+
+  const chapters: number[] = [];
+  for (const value of scope.chapters) {
+    if (typeof value === "number") {
+      if (!Number.isInteger(value)) {
+        return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "A Chapter identity is not an integer.");
+      }
+      chapters.push(value);
+    } else if (typeof value === "string" && /^[1-9]\d*$/.test(value)) {
+      chapters.push(Number(value));
+    } else {
+      return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "A Chapter identity cannot be parsed.");
+    }
+  }
+
+  for (const chapter of chapters) {
+    if (chapter <= 0) {
+      return rejection("NON_POSITIVE_CHAPTER", "Every Chapter identity must be positive.");
+    }
+    if (chapter > book.chapterCount) {
+      return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "A Chapter identity is outside the supported Book.");
+    }
+  }
+
+  if (new Set(chapters).size !== chapters.length) {
+    return rejection("DUPLICATE_CHAPTER", "The upstream Chapter scope contains duplicate Chapters.");
+  }
+  for (let index = 1; index < chapters.length; index += 1) {
+    if (chapters[index]! <= chapters[index - 1]!) {
+      return rejection("NON_ASCENDING_CHAPTERS", "The upstream Chapters are not strictly ascending.");
+    }
+  }
+  for (let index = 1; index < chapters.length; index += 1) {
+    if (chapters[index]! !== chapters[index - 1]! + 1) {
+      return rejection("NON_CONTIGUOUS_CHAPTERS", "The upstream Chapter scope is not contiguous.");
+    }
+  }
+
+  let addressType: "CHAPTER" | "CHAPTER_RANGE";
+  if (scope.address_type === undefined) {
+    addressType = chapters.length === 1 ? "CHAPTER" : "CHAPTER_RANGE";
+  } else if (scope.address_type === "CHAPTER" && chapters.length === 1) {
+    addressType = "CHAPTER";
+  } else if (scope.address_type === "CHAPTER_RANGE" && chapters.length > 1) {
+    addressType = "CHAPTER_RANGE";
+  } else {
+    return rejection("UNSUPPORTED_ADDRESS_TYPE", "The address type is unsupported for the supplied Chapter scope.");
+  }
+
+  const canonicalAddress = addressType === "CHAPTER"
+    ? `${book.title} ${chapters[0]}`
+    : `${book.title} ${chapters[0]}-${chapters[chapters.length - 1]}`;
+  const slug = canonicalAddress.toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return Object.freeze({
+    status: "PROJECTED",
+    address: Object.freeze({
+      alignment_address_id: `aei-address:${slug}`,
+      address_type: addressType,
+      canonical_address: canonicalAddress,
+      source_rule_id: null,
+      source_rule_version: null,
+      fixed_before_evidence_scan: true as const,
+      notes: Object.freeze([]),
+    }),
+  });
+}
+
+function projectL3PackageAddressForBoundary(
+  pkg: L3RelationalPackage,
+): { readonly status: "PROJECTED"; readonly package: L3RelationalPackage }
+  | Extract<AEIAddressProjectionResult, { readonly status: "REJECTED" }> {
+  const passageAddress = pkg.passage_address as unknown as Record<string, unknown>;
+  if (typeof passageAddress.canonical_address === "string") {
+    return Object.freeze({ status: "PROJECTED", package: pkg });
+  }
+  if (!("work_code" in passageAddress) || !("book_code" in passageAddress) || !("chapters" in passageAddress)) {
+    return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "The L3 passage address has no supported structured scope.");
+  }
+  const projection = projectApprovedChapterScopeToAlignmentAddress({
+    work_code: passageAddress.work_code,
+    book_code: passageAddress.book_code,
+    chapters: passageAddress.chapters,
+    address_type: passageAddress.address_type,
+  });
+  if (projection.status === "REJECTED") return projection;
+  const projectedPackage = Object.freeze({
+    ...pkg,
+    passage_address: Object.freeze({
+      ...passageAddress,
+      address_type: projection.address.address_type,
+      canonical_address: projection.address.canonical_address,
+    }),
+  }) as unknown as L3RelationalPackage;
+  return Object.freeze({ status: "PROJECTED", package: projectedPackage });
+}
+
+export type AEIAlignmentInputProjectionResult =
+  | { readonly status: "PROJECTED"; readonly input: AlignmentEvidenceInput }
+  | Extract<AEIAddressProjectionResult, { readonly status: "REJECTED" }>;
+
+export function projectAlignmentEvidenceInputForBinding(
+  input: AlignmentEvidenceInput,
+  scope: ApprovedChapterScope,
+): AEIAlignmentInputProjectionResult {
+  const projection = projectApprovedChapterScopeToAlignmentAddress(scope);
+  if (projection.status === "REJECTED") return projection;
+
+  const projectedPackages: L3RelationalPackage[] = [];
+  for (const pkg of input.l3_packages) {
+    const packageProjection = projectL3PackageAddressForBoundary(pkg);
+    if (packageProjection.status === "REJECTED") return packageProjection;
+    projectedPackages.push(packageProjection.package);
+  }
+
+  return Object.freeze({
+    status: "PROJECTED",
+    input: Object.freeze({
+      ...input,
+      alignment_address: projection.address,
+      l3_packages: Object.freeze(projectedPackages),
+    }),
+  });
 }
 
 function collectL3ReferencedStepIds(pkg: L3RelationalPackage): readonly string[] {
