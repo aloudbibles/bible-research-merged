@@ -1,0 +1,81 @@
+{
+  "manifest_type": "BRM_AEI_ADDRESS_PROJECTION_COMPATIBILITY_APPROVAL",
+  "status": "APPROVED",
+  "scope": {
+    "work_code": "CUVS",
+    "book": "John",
+    "chapters": [1, 2, 3]
+  },
+  "owner_normative_decision": {
+    "path": "docs/architecture/BRM-AEI-V0.1-ADDRESS-INTEROPERABILITY-DECISION.md",
+    "sha256": "c08fda909d17be0ab13d1d498cb1cc8ba627086094d2749e4807a50679b4d2e8"
+  },
+  "compatibility_review": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/aei-address-compatibility-review.md",
+    "sha256": "67a7fdbbba488406e5418af28b55c501ba117d484a5c9c8c8323ec55c9f4821f",
+    "commit": "6c251f280079a2d270753d25d9ff429bf905a9c5"
+  },
+  "initial_implementation": {
+    "commit": "4bc14a5c5cb38fd6d7ddd62b6afb09d632601fdd"
+  },
+  "failed_independent_review": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-independent-review.md",
+    "sha256": "51ed02b0b78c8d2c6d5c2c2208960405a4f069fb7a953b0efe9701ad289e8071",
+    "commit": "9e75bccac6f6331ac8d47b08b2eea822e8b0fdd5",
+    "verdict": "FAIL_RETURN_TO_COMPATIBILITY_IMPLEMENTATION"
+  },
+  "compatibility_correction": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-correction-report.md",
+    "sha256": "615a53c5c2ca82083e2e8e47e66b091ae256b4be34eb76d1c6967b87128fa722",
+    "commit": "e25c0bd00c6aaf35bf8c57f4789a45ff50b46b59"
+  },
+  "passing_rereview": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-compatibility-rereview.md",
+    "sha256": "9554a80ffe71853e28515996853b700c12c0a479d1c4a02954e27420dc2d822a",
+    "commit": "82c357c90cb1720039fde26e13476e27b60e40dd",
+    "verdict": "PASS_FOR_OWNER_COMPATIBILITY_GATE",
+    "findings": 0,
+    "open_blockers": 0
+  },
+  "approved_implementation": {
+    "production_files": [
+      "src/core/fingerprint/aei/aeiTypes.ts",
+      "src/core/fingerprint/aei/aeiPilot.ts"
+    ],
+    "test_file": "tests/core/fingerprint/aei/aeiPilot.test.ts",
+    "projection_owner": "AEI_INPUT_BOUNDARY",
+    "projection_mechanism": "DETERMINISTIC_BOUNDARY_PROJECTION",
+    "validator_normalization_added": false,
+    "manual_admission_override_added": false
+  },
+  "validation": {
+    "focused_test_file": "tests/core/fingerprint/aei/aeiPilot.test.ts",
+    "focused_tests_passed": true,
+    "focused_test_count": 48,
+    "strict_touched_module_check": "PASS",
+    "real_evidence_regression": "PASS",
+    "l2_artifacts_unchanged": true,
+    "l3_artifacts_unchanged": true,
+    "aei_input_manifest_unchanged": true
+  },
+  "authorization": {
+    "approved_for_aei_input_preparation_resumption": true,
+    "aei_input_preparation_resumed": false,
+    "aei_input_manifest_update_authorized_in_this_task": false,
+    "aei_execution_authorized": false,
+    "alignment_evidence_bundle_authorized": false,
+    "relevance_assessment_authorized": false,
+    "continuity_assessment_authorized": false,
+    "counterevidence_classification_authorized": false,
+    "coverage_calculation_authorized": false,
+    "direction_authorized": false,
+    "source_chain_authorized": false,
+    "six_chain_authorized": false,
+    "four_mirror_authorized": false,
+    "external_evidence_authorized": false
+  },
+  "owner_approval": {
+    "decision": "APPROVE_AEI_ADDRESS_PROJECTION_COMPATIBILITY",
+    "approved_at": "2026-11-28T01:31:48.361Z"
+  }
+}
