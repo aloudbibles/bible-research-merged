@@ -30,6 +30,7 @@ import {
 } from "../../../../src/core/fingerprint/aei/index.js";
 import { transformNormalizedFingerprintChapterToL2 } from "../../../../src/core/fingerprint/l2/l2ObservationTransformer.js";
 import type { NormalizedFingerprintChapter } from "../../../../src/core/fingerprint/preparation/fingerprintPreparationTypes.js";
+import { CANONICAL_BOOKS } from "../../../../src/core/scripture/standardBookStructure.js";
 
 const SHA_A = "a".repeat(64);
 const SHA_B = "b".repeat(64);
@@ -925,6 +926,118 @@ describe("BRM AEI v0.1 Pilot", () => {
     }
   });
 
+  it("accepts only exact supported canonical Book identities", () => {
+    for (const bookCode of ["John", "John  ", "  John"]) {
+      const result = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: bookCode,
+        chapters: [1],
+      });
+      expect(result.status).toBe("PROJECTED");
+      if (result.status === "PROJECTED") {
+        expect(result.address.canonical_address).toBe("John 1");
+      }
+    }
+    for (const bookCode of ["Joh", "oh", "", "   ", "Tim"]) {
+      const result = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: bookCode,
+        chapters: [1],
+      });
+      expect(result.status).toBe("REJECTED");
+      if (result.status === "REJECTED") {
+        expect(result.code).toBe("UNKNOWN_BOOK_CODE");
+      }
+    }
+
+    for (const bookCode of ["John", "John"]) {
+      const result = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: bookCode,
+        chapters: [1],
+      });
+      expect(result.status).toBe("PROJECTED");
+    }
+
+    const mutableCatalog = CANONICAL_BOOKS as unknown as Array<(typeof CANONICAL_BOOKS)[number]>;
+    const syntheticBooks = [
+      { bookNumber: 67, osisId: "Shared", title: "Shared", abbreviation: "Shared", chaptersOffset: 1189, chapterCount: 1 },
+      { bookNumber: 68, osisId: "Shared", title: "Shared", abbreviation: "Shared", chaptersOffset: 1190, chapterCount: 1 },
+    ] as const;
+    try {
+      mutableCatalog.push(...syntheticBooks);
+      const ambiguous = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: "Shared",
+        chapters: [1],
+      });
+      expect(ambiguous.status).toBe("REJECTED");
+      if (ambiguous.status === "REJECTED") {
+        expect(ambiguous.code).toBe("AMBIGUOUS_BOOK_CODE");
+      }
+    } finally {
+      mutableCatalog.splice(mutableCatalog.length - syntheticBooks.length, syntheticBooks.length);
+    }
+  });
+
+  it("rejects exact canonical title, abbreviation and OSIS fields with direct projection codes", () => {
+    for (const bookCode of ["John", "John", "John"]) {
+      const result = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: bookCode,
+        chapters: [1],
+      });
+      expect(result.status).toBe("PROJECTED");
+    }
+    expect(projectApprovedChapterScopeToAlignmentAddress({
+      work_code: "CUVS",
+      book_code: "1 Samuel",
+      chapters: [1],
+    })).toMatchObject({ status: "PROJECTED", address: { canonical_address: "1 Samuel 1" } });
+    expect(projectApprovedChapterScopeToAlignmentAddress({
+      work_code: "CUVS",
+      book_code: "1Sam",
+      chapters: [1],
+    })).toMatchObject({ status: "PROJECTED", address: { canonical_address: "1 Samuel 1" } });
+  });
+
+  it("rejects malformed and non-positive Chapter identities with stable codes", () => {
+    for (const chapter of [1.5, "one", "1x", " 1"]) {
+      const result = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: "John",
+        chapters: [chapter],
+      });
+      expect(result.status).toBe("REJECTED");
+      if (result.status === "REJECTED") {
+        expect(result.code).toBe("UNPARSEABLE_CHAPTER_IDENTITY");
+      }
+    }
+    for (const chapter of [0, -1, "-1", "0"]) {
+      const result = projectApprovedChapterScopeToAlignmentAddress({
+        work_code: "CUVS",
+        book_code: "John",
+        chapters: [chapter],
+      });
+      expect(result.status).toBe("REJECTED");
+      if (result.status === "REJECTED") {
+        expect(result.code).toBe("NON_POSITIVE_CHAPTER");
+      }
+    }
+  });
+
+  it("rejects unsupported Work identity", () => {
+    const result = projectApprovedChapterScopeToAlignmentAddress({
+      work_code: "UNKNOWN",
+      book_code: "John",
+      chapters: [1, 2, 3],
+    });
+    expect(result.status).toBe("REJECTED");
+    if (result.status === "REJECTED") {
+      expect(result.code).toBe("UNSUPPORTED_WORK_CODE");
+    }
+  });
+
   it("projects an input boundary view and preserves WorkCode binding separation", async () => {
     const l2 = await buildL2();
     const pkg = basePackage(l2.steps.map((step) => step.identity.record_id), {
@@ -965,6 +1078,93 @@ describe("BRM AEI v0.1 Pilot", () => {
       expect(validateAlignmentPackageBinding(mismatchProjected.input).admission_status).toBe("AEI_REJECTED");
       expect(validateAlignmentPackageBinding(mismatchProjected.input).cross_package_conflicts
         .map((conflict) => conflict.code)).toContain("WORK_CODE_MISMATCH");
+    }
+  });
+
+  it("validates structured L3 scope even when a canonical address already exists", async () => {
+    const l2 = await buildL2();
+    const stepIds = l2.steps.map((step) => step.identity.record_id);
+
+    const consistent = basePackage(stepIds, {
+      passage_address: {
+        work_code: "CUVS",
+        book_code: "John",
+        chapters: [1, 2, 3],
+        canonical_address: "John 1-3",
+      },
+    });
+    const consistentInput = inputFor(l2, [consistent]);
+    const consistentProjection = projectAlignmentEvidenceInputForBinding(consistentInput, {
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1, 2, 3],
+    });
+    expect(consistentProjection.status).toBe("PROJECTED");
+    if (consistentProjection.status === "PROJECTED") {
+      expect(consistentProjection.input.l3_packages[0]!.passage_address.canonical_address).toBe("John 1-3");
+      expect(consistent.passage_address.canonical_address).toBe("John 1-3");
+    }
+
+    for (const chapters of [[1, 2], [1, 2, 3, 4]]) {
+      const conflicting = basePackage(stepIds, {
+        passage_address: {
+          work_code: "CUVS",
+          book_code: "John",
+          chapters,
+          canonical_address: "John 1-3",
+        },
+      });
+      const result = projectAlignmentEvidenceInputForBinding(inputFor(l2, [conflicting]), {
+        work_code: "CUVS",
+        book_code: "John",
+        chapters: [1, 2, 3],
+      });
+      expect(result.status).toBe("REJECTED");
+      if (result.status === "REJECTED") {
+        expect(result.code).toBe("CANONICAL_SCOPE_CONFLICT");
+      }
+    }
+  });
+
+  it("rejects missing or conflicting structured L3 scope fields", async () => {
+    const l2 = await buildL2();
+    const stepIds = l2.steps.map((step) => step.identity.record_id);
+    const missingCases = [
+      { canonical_address: "John 1-3", book_code: "John", chapters: [1, 2, 3] },
+      { canonical_address: "John 1-3", work_code: "CUVS", chapters: [1, 2, 3] },
+      { canonical_address: "John 1-3", work_code: "CUVS", book_code: "John" },
+    ];
+    for (const passageAddress of missingCases) {
+      const pkg = basePackage(stepIds, {
+        passage_address: passageAddress as L3RelationalPackage["passage_address"],
+      });
+      const result = projectAlignmentEvidenceInputForBinding(inputFor(l2, [pkg]), {
+        work_code: "CUVS",
+        book_code: "John",
+        chapters: [1, 2, 3],
+      });
+      expect(result.status).toBe("REJECTED");
+      if (result.status === "REJECTED") {
+        expect(result.code).toBe("MISSING_STRUCTURED_SCOPE");
+      }
+    }
+
+    const differentBook = basePackage(stepIds, {
+      passage_address: {
+        work_code: "CUVS",
+        book_code: "Luke",
+        chapters: [1, 2, 3],
+        canonical_address: "John 1-3",
+      },
+    });
+    const differentBookResult = projectAlignmentEvidenceInputForBinding(inputFor(l2, [differentBook]), {
+      work_code: "CUVS",
+      book_code: "John",
+      chapters: [1, 2, 3],
+    });
+    expect(differentBookResult.status).toBe("REJECTED");
+    if (differentBookResult.status === "REJECTED") {
+      expect(differentBookResult.code).toBe("CANONICAL_SCOPE_CONFLICT");
     }
   });
 

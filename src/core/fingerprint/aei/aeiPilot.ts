@@ -141,30 +141,24 @@ export function projectApprovedChapterScopeToAlignmentAddress(
     return rejection("UNKNOWN_BOOK_CODE", "The upstream Book code is missing or not a string.");
   }
 
-  let exactMatches = CANONICAL_BOOKS.filter((book) =>
-    book.osisId === scope.book_code ||
-    book.title === scope.book_code ||
-    book.abbreviation === scope.book_code);
-  if (exactMatches.length > 1) {
-    return rejection("AMBIGUOUS_BOOK_CODE", "The upstream Book code is ambiguous.");
+  const needle = scope.book_code.trim().toLowerCase();
+  if (needle.length === 0) {
+    return rejection("UNKNOWN_BOOK_CODE", "The upstream Book code is empty.");
+  }
+  const exactMatches = CANONICAL_BOOKS.filter((book) =>
+    book.osisId.trim().toLowerCase() === needle ||
+    book.title.trim().toLowerCase() === needle ||
+    book.abbreviation.trim().toLowerCase() === needle);
+  if (exactMatches.length !== 1) {
+    if (exactMatches.length > 1) {
+      return rejection("AMBIGUOUS_BOOK_CODE", "The upstream Book code is ambiguous.");
+    }
+    return rejection("UNKNOWN_BOOK_CODE", "The upstream Book code is unknown.");
   }
 
-  let book = exactMatches[0];
+  const book = exactMatches[0];
   if (!book) {
-    const needle = scope.book_code.toLowerCase();
-    const partialMatches = CANONICAL_BOOKS.filter((candidate) =>
-      candidate.title.toLowerCase().includes(needle) ||
-      candidate.osisId.toLowerCase().includes(needle) ||
-      candidate.abbreviation.toLowerCase().includes(needle));
-    if (partialMatches.length > 1) {
-      return rejection("AMBIGUOUS_BOOK_CODE", "The upstream Book code matches multiple Books.");
-    }
-    if (partialMatches.length === 1) {
-      book = partialMatches[0];
-    }
-  }
-  if (!book) {
-    return rejection("UNKNOWN_BOOK_CODE", "The upstream Book code is unknown.");
+    return rejection("AMBIGUOUS_BOOK_CODE", "The upstream Book code is ambiguous.");
   }
 
   if (!Array.isArray(scope.chapters)) {
@@ -181,7 +175,10 @@ export function projectApprovedChapterScopeToAlignmentAddress(
         return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "A Chapter identity is not an integer.");
       }
       chapters.push(value);
-    } else if (typeof value === "string" && /^[1-9]\d*$/.test(value)) {
+    } else if (typeof value === "string" && /^-?\d+$/.test(value)) {
+      if (!Number.isSafeInteger(Number(value))) {
+        return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "A Chapter identity is outside the safe integer range.");
+      }
       chapters.push(Number(value));
     } else {
       return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "A Chapter identity cannot be parsed.");
@@ -246,12 +243,21 @@ function projectL3PackageAddressForBoundary(
   pkg: L3RelationalPackage,
 ): { readonly status: "PROJECTED"; readonly package: L3RelationalPackage }
   | Extract<AEIAddressProjectionResult, { readonly status: "REJECTED" }> {
-  const passageAddress = pkg.passage_address as unknown as Record<string, unknown>;
-  if (typeof passageAddress.canonical_address === "string") {
-    return Object.freeze({ status: "PROJECTED", package: pkg });
+  if (!pkg.passage_address ||
+      typeof pkg.passage_address !== "object") {
+    return rejection("MISSING_STRUCTURED_SCOPE", "The L3 passage address has no structured scope.");
   }
-  if (!("work_code" in passageAddress) || !("book_code" in passageAddress) || !("chapters" in passageAddress)) {
-    return rejection("UNPARSEABLE_CHAPTER_IDENTITY", "The L3 passage address has no supported structured scope.");
+  const passageAddress = pkg.passage_address as unknown as Record<string, unknown>;
+  if (!Object.prototype.hasOwnProperty.call(passageAddress, "work_code") ||
+      !Object.prototype.hasOwnProperty.call(passageAddress, "book_code") ||
+      !Object.prototype.hasOwnProperty.call(passageAddress, "chapters") ||
+      passageAddress.work_code === null ||
+      passageAddress.book_code === null ||
+      passageAddress.chapters === null ||
+      passageAddress.work_code === undefined ||
+      passageAddress.book_code === undefined ||
+      passageAddress.chapters === undefined) {
+    return rejection("MISSING_STRUCTURED_SCOPE", "The L3 passage address is missing structured scope fields.");
   }
   const projection = projectApprovedChapterScopeToAlignmentAddress({
     work_code: passageAddress.work_code,
@@ -260,6 +266,17 @@ function projectL3PackageAddressForBoundary(
     address_type: passageAddress.address_type,
   });
   if (projection.status === "REJECTED") return projection;
+
+  if (Object.prototype.hasOwnProperty.call(passageAddress, "canonical_address")) {
+    if (typeof passageAddress.canonical_address !== "string") {
+      return rejection("CANONICAL_SCOPE_CONFLICT", "The existing canonical address is not a string.");
+    }
+    if (passageAddress.canonical_address !== projection.address.canonical_address) {
+      return rejection("CANONICAL_SCOPE_CONFLICT",
+        "The existing canonical address conflicts with the structured Chapter scope.");
+    }
+  }
+
   const projectedPackage = Object.freeze({
     ...pkg,
     passage_address: Object.freeze({
