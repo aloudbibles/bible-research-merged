@@ -28,6 +28,7 @@ function setup(
   result: StructureStepResearchResult,
   fingerprintStep: PassageFingerprintStep | null = null,
   extra: Partial<ComponentProps<typeof StructureStepResearchCard>> = {},
+  anchorRect?: { top: number; left: number; bottom: number; right: number; width: number; height: number; x: number; y: number; toJSON(): unknown },
 ) {
   const pane = document.createElement("div");
   pane.setAttribute("data-testid", "pane");
@@ -37,7 +38,7 @@ function setup(
   document.body.appendChild(pane);
   const anchor = document.createElement("button");
   Object.defineProperty(anchor, "getBoundingClientRect", {
-    value: () => ({ top: 180, left: 40, bottom: 210, right: 100, width: 60, height: 30, x: 40, y: 180, toJSON() {} }),
+    value: () => anchorRect ?? ({ top: 180, left: 40, bottom: 210, right: 100, width: 60, height: 30, x: 40, y: 180, toJSON() {} }),
   });
   pane.appendChild(anchor);
   const onClose = vi.fn();
@@ -78,6 +79,39 @@ describe("Structure Step research card", () => {
       .toHaveTextContent("强度：Strong");
     expect(screen.getByRole("region", { name: "left Step 1 research details" }))
       .toHaveTextContent("解释：Reviewed interpretation");
+  });
+
+  it("keeps a bottom Step card close and uses the pane width", () => {
+    const match: StructureStepResearchResult = {
+      kind: "THEME_CHAIN_MATCH",
+      step: {
+        themeStepId: "theme-step-4",
+        stepNo: 4,
+        rowType: "STEP",
+        focus: "Bottom-step focus",
+        memberAnchors: [],
+        incomingTransitions: [],
+        outgoingTransitions: [],
+        matchBasis: "EXACT_VERSE_RANGE",
+        revision,
+      },
+    };
+    setup(match, null, { stepOrder: 4 }, {
+      top: 450,
+      left: 40,
+      bottom: 480,
+      right: 100,
+      width: 60,
+      height: 30,
+      x: 40,
+      y: 450,
+      toJSON() {},
+    });
+    const card = screen.getByRole("region", { name: "left Step 4 research details" });
+    expect(card).toHaveStyle({ width: "384px" });
+    expect(Number.parseFloat(card.style.top)).toBeLessThan(140);
+    expect(Number.parseFloat(card.style.top)).toBeGreaterThanOrEqual(8);
+    expect(Number.parseFloat(card.style.maxHeight)).toBeGreaterThanOrEqual(120);
   });
 
   it("shows ambiguity without selecting a candidate", () => {

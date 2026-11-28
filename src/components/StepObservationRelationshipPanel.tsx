@@ -142,6 +142,7 @@ export function StepObservationRelationshipPanel({
         role="tabpanel"
         id="step-l2l3-tabpanel"
         aria-labelledby={`step-l2l3-tab-${tab}`}
+        className="step-l2l3-tabpanel"
       >
         {tab === "observation"
           ? <ObservationView

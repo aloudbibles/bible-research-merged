@@ -39,6 +39,7 @@ describe("StepObservationRelationshipPanel", () => {
   it("shows the real approved Step 1 data: 观察 by default, then 关系", async () => {
     render(<StepObservationRelationshipPanel capability={createBrowserRuthL2L3PilotRuntime().capability} address={address} />);
     expect(screen.getByRole("tab", { name: "观察" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "观察" })).toHaveClass("step-l2l3-tabpanel");
     expect(await screen.findByText(/Ruth 1:1-5/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "关系" }));
     expect(screen.getByRole("tab", { name: "关系" })).toHaveAttribute("aria-selected", "true");

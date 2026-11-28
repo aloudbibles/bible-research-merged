@@ -889,8 +889,8 @@ aside {
 .structure-step-card {
   position: absolute;
   z-index: 20;
-  max-height: min(52vh, 360px);
-  overflow: auto;
+  max-height: min(52vh, 420px);
+  overflow: hidden;
   padding: 10px 12px;
   border: 1px solid #64748b;
   border-radius: 8px;
@@ -943,6 +943,18 @@ aside {
   font-size: 0.72rem;
   color: #64748b;
   overflow-wrap: anywhere;
+}
+
+.step-l2l3-panel {
+  min-width: 0;
+}
+
+.step-l2l3-tabpanel {
+  max-height: min(36vh, 300px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-inline-end: 4px;
 }
 
 .structure-step-card-relation,

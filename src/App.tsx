@@ -291,8 +291,8 @@ export function StructureStepResearchCard({
     themeChainResult: result,
     fingerprintStep,
   });
-  const [position, setPosition] = useState<{ top: number; left: number; width: number }>(
-    { top: 8, left: 8, width: 260 },
+  const [position, setPosition] = useState<{ top: number; left: number; width: number; maxHeight: number }>(
+    { top: 8, left: 8, width: 260, maxHeight: 360 },
   );
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
 
@@ -302,18 +302,37 @@ export function StructureStepResearchCard({
       const anchorRect = anchorElement.getBoundingClientRect();
       const card = cardRef.current;
       const cardHeight = card?.getBoundingClientRect().height ?? 220;
-      const width = Math.min(360, Math.max(220, paneRect.width - 24));
-      const left = Math.max(8, Math.min(paneRect.width - width - 8, anchorRect.left - paneRect.left));
-      const above = anchorRect.top - paneRect.top - cardHeight - 8;
-      const top = above >= 8
-        ? above
-        : Math.min(paneRect.height - cardHeight - 8, anchorRect.bottom - paneRect.top + 8);
-      setPosition({ top: Math.max(8, top), left, width });
+      const viewportTop = Math.max(paneRect.top, 0);
+      const viewportBottom = Math.min(paneRect.bottom, window.innerHeight);
+      const visiblePaneHeight = Math.max(120, viewportBottom - viewportTop);
+      const cardLimit = Math.min(420, visiblePaneHeight - 16);
+      const width = paneRect.width <= 520
+        ? Math.max(220, paneRect.width - 16)
+        : Math.min(520, paneRect.width - 16);
+      const idealLeft = anchorRect.left - paneRect.left;
+      const left = Math.max(8, Math.min(paneRect.width - width - 8, idealLeft));
+      const availableAbove = Math.max(0, anchorRect.top - viewportTop - 8);
+      const availableBelow = Math.max(0, viewportBottom - anchorRect.bottom - 8);
+      const placeAbove = availableAbove >= availableBelow;
+      const availableHeight = placeAbove ? availableAbove : availableBelow;
+      const maxHeight = Math.max(
+        120,
+        Math.min(cardLimit, availableHeight > 0 ? availableHeight : cardLimit),
+      );
+      const anchorContentTop = anchorRect.top - paneRect.top + paneElement.scrollTop;
+      const anchorContentBottom = anchorRect.bottom - paneRect.top + paneElement.scrollTop;
+      let top = placeAbove
+        ? anchorContentTop - Math.min(cardHeight, maxHeight) - 8
+        : anchorContentBottom + 8;
+      top = Math.max(paneElement.scrollTop + 8,
+        Math.min(top, paneElement.scrollTop + paneRect.height - maxHeight - 8));
+      setPosition({ top, left, width, maxHeight });
     }
     place();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(paneElement);
     observer?.observe(anchorElement);
+    if (cardRef.current) observer?.observe(cardRef.current);
     paneElement.addEventListener("scroll", place);
     window.addEventListener("resize", place);
     return () => {
@@ -346,7 +365,12 @@ export function StructureStepResearchCard({
       className={`structure-step-card structure-step-card-${result.kind.toLowerCase().replaceAll("_", "-")}`}
       role="region"
       aria-label={`${side} Step ${stepOrder} research details`}
-      style={{ top: position.top, left: position.left, width: position.width }}
+      style={{
+        top: position.top,
+        left: position.left,
+        width: position.width,
+        maxHeight: position.maxHeight,
+      }}
       data-step-key={stepKey}
       data-insight-sources={insightSources.map((source) => source.kind).join(" ")}
     >
