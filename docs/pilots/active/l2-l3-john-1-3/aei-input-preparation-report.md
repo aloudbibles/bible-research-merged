@@ -28,6 +28,16 @@
 - Contract ID: `brm.alignment.evidence.v0.1`
 - Contract path / SHA-256: `docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete.md` / `4d78715e166513a1cd79767ec9b5e55fc39b83135fbbdc6ad3a00a8ddda63b78`
 - Executable type/schema authority: `src/core/fingerprint/aei/aeiTypes.ts`, `src/core/fingerprint/aei/aeiPilot.ts`, `src/core/fingerprint/aei/index.ts`
+- Executable identity method: `SHA256_OF_RAW_GIT_BLOB_BYTES`
+- Target executable commit: `e25c0bd00c6aaf35bf8c57f4789a45ff50b46b59`
+- Reviewed by commit: `82c357c90cb1720039fde26e13476e27b60e40dd`
+- Approved by commit: `011550dd5ab7335efc6dae099bcb8df28d0fb4b3`
+- Identity review commit: `8f8d1c3df3b8218291d9bbd2043c719905320a77`
+- Identity review result: `STALE_APPROVAL_METADATA_CONFIRMED`
+- Identity review impact: `METADATA_ONLY`
+- `aeiTypes.ts` Git blob OID / raw blob SHA-256: `35ad50e70904f96e8ccfd3e1e1b1278d7532381d` / `b79fe41091b03ca3e456a4347cba665823de9ebecc7081c60999fe3a495da71e`
+- `aeiPilot.ts` Git blob OID / raw blob SHA-256: `cd447c50e122fdf864c52d470d0e120cf129274b` / `107393325a1784a9cbf466c690ef1db625ecefb39b0349bc3ebe81ecdb70b1cb`
+- `index.ts` Git blob OID / raw blob SHA-256: `51a5705ba1571231dd766427226c20ffbf119f76` / `e2ae33fb42b2451291b00022ce0a0631ac42618585b872ec4cd3aa534896e2f8`
 
 ## Validation
 
