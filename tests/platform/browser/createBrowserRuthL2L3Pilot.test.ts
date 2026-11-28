@@ -33,4 +33,29 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
       workCode: "CUVS", bookCode: "Ruth", chapter: 1, l2RecordId: "x",
     })).toMatchObject({ hasApprovedPackage: false, relationships: [] });
   });
+
+  it("fails closed when the analysis projection guide is invalid", () => {
+    const bundled = (name: string) => readFileSync(`assets/l2-l3-pilot/ruth-1-4/${name}`, "utf8");
+    const assets: RuthL2L3PilotRawAssets = {
+      l2Manifest: bundled("l2-approval-manifest.json"),
+      l2Artifact: bundled("ruth-1.l2.json"),
+      l3Manifest: bundled("l3-approval-manifest.json"),
+      l3Package: bundled("ruth-1-4.l3.json"),
+      projectionGuideRaw: "{}",
+    };
+    expect(() => createBrowserRuthL2L3PilotRuntime(assets))
+      .toThrow("Invalid Fingerprint projection guide.");
+  });
+
+  it("fails closed when the analysis projection guide JSON cannot be parsed", () => {
+    const bundled = (name: string) => readFileSync(`assets/l2-l3-pilot/ruth-1-4/${name}`, "utf8");
+    const assets: RuthL2L3PilotRawAssets = {
+      l2Manifest: bundled("l2-approval-manifest.json"),
+      l2Artifact: bundled("ruth-1.l2.json"),
+      l3Manifest: bundled("l3-approval-manifest.json"),
+      l3Package: bundled("ruth-1-4.l3.json"),
+      projectionGuideRaw: "{",
+    };
+    expect(() => createBrowserRuthL2L3PilotRuntime(assets)).toThrow();
+  });
 });

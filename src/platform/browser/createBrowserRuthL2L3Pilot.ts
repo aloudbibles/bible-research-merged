@@ -31,6 +31,7 @@ export interface RuthL2L3PilotRawAssets {
   readonly l2Artifact: string;
   readonly l3Manifest: string;
   readonly l3Package: string;
+  readonly projectionGuideRaw?: string;
 }
 
 const BUNDLED_ASSETS: RuthL2L3PilotRawAssets = {
@@ -38,6 +39,7 @@ const BUNDLED_ASSETS: RuthL2L3PilotRawAssets = {
   l2Artifact: l2ArtifactRaw,
   l3Manifest: l3ManifestRaw,
   l3Package: l3PackageRaw,
+  projectionGuideRaw: cuvsToKjvProjectionRaw,
 };
 
 export interface BrowserRuthL2L3PilotRuntime {
@@ -48,7 +50,7 @@ export interface BrowserRuthL2L3PilotRuntime {
 async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotCapability> {
   const sha = new WebCryptoSha256Provider();
   const encoder = new TextEncoder();
-  for (const key of Object.keys(RUTH_L2_L3_PILOT_ASSET_HASHES) as (keyof RuthL2L3PilotRawAssets)[]) {
+  for (const key of Object.keys(RUTH_L2_L3_PILOT_ASSET_HASHES) as (keyof typeof RUTH_L2_L3_PILOT_ASSET_HASHES)[]) {
     if (await sha.digest(encoder.encode(raw[key])) !== RUTH_L2_L3_PILOT_ASSET_HASHES[key]) {
       throw new Error(`Approved pilot asset integrity verification failed: ${key}.`);
     }
@@ -86,24 +88,21 @@ export function createBrowserRuthL2L3PilotRuntime(
     },
   };
   const capability = Object.freeze({ appliesTo: isRuthL2L3PilotAddress, l2, l3 });
-  let projectionGuide: AnalysisProjectionGuideShape;
-  try {
-    const parsed = parseCrossWorkFingerprintGuide(JSON.parse(cuvsToKjvProjectionRaw));
-    projectionGuide = Object.freeze({
-      mappings: parsed.mappings.map((mapping) => Object.freeze({
-        bookCode: mapping.bookCode,
-        chapterNumber: mapping.chapterNumber,
-        source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
-        target: mapping.target.map((range) => Object.freeze({
-          startVerse: range.startVerse,
-          endVerse: range.endVerse,
-        })),
+  const parsed = parseCrossWorkFingerprintGuide(JSON.parse(
+    assets.projectionGuideRaw ?? cuvsToKjvProjectionRaw,
+  ));
+  const projectionGuide: AnalysisProjectionGuideShape = Object.freeze({
+    mappings: parsed.mappings.map((mapping) => Object.freeze({
+      bookCode: mapping.bookCode,
+      chapterNumber: mapping.chapterNumber,
+      source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
+      target: mapping.target.map((range) => Object.freeze({
+        startVerse: range.startVerse,
+        endVerse: range.endVerse,
       })),
-      uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
-    });
-  } catch {
-    projectionGuide = Object.freeze({ mappings: Object.freeze([]), uncolored: Object.freeze([]) });
-  }
+    })),
+    uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
+  });
   const stepAnalysis = createStepAnalysisAdapter({
     l2,
     l3,
