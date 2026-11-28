@@ -352,7 +352,7 @@ export function StructureStepResearchCard({
       {pilotActive && l2l3Pilot && pilotAddress && (
         <StepObservationRelationshipPanel capability={l2l3Pilot} address={pilotAddress} />
       )}
-      {result.kind === "THEME_CHAIN_MATCH" && (
+      {!pilotActive && result.kind === "THEME_CHAIN_MATCH" && (
         <>
           {result.step.focus && <p><strong>焦点</strong>：{result.step.focus}</p>}
           {result.step.correspondence && <p><strong>Correspondence</strong>：{result.step.correspondence}</p>}
@@ -415,7 +415,7 @@ export function StructureStepResearchCard({
           取消联动
         </button>
       )}
-      {result.kind === "THEME_CHAIN_AMBIGUOUS" && (
+      {!pilotActive && result.kind === "THEME_CHAIN_AMBIGUOUS" && (
         <>
           <p role="status">存在多个研究步骤候选；尚未自动选择。</p>
           <div className="structure-step-candidates" aria-label="Theme Chain candidate selection">
@@ -454,7 +454,7 @@ export function StructureStepResearchCard({
           })}
         </div>
       )}
-      {result.kind === "UNAVAILABLE" && (
+      {!pilotActive && result.kind === "UNAVAILABLE" && (
         <p role="alert">{result.message}</p>
       )}
     </aside>
@@ -1081,9 +1081,17 @@ function Passage({
                         researchAmbiguous ? "structure-marker-ambiguous" : "",
                       ].filter(Boolean).join(" ")}
                       aria-label={`Focus Step ${stepDecoration.step.stepOrder} in ${side} ${
-                        researchMatch ? "Theme Chain matched structure" :
-                        researchAmbiguous ? "Theme Chain ambiguous structure with multiple candidates" :
-                        "Fingerprint analysis"
+                        l2l3Pilot?.appliesTo({
+                          workCode: pane.workCode ?? "",
+                          bookCode: pane.location.book.osisId,
+                          chapter: pane.location.chapterNumber,
+                          stepOrder: stepDecoration.step.stepOrder,
+                          startVerse: stepDecoration.rangeStart,
+                          endVerse: stepDecoration.rangeEnd,
+                        }) ? "Ruth L2/L3 observation and relationship" :
+                          researchMatch ? "Theme Chain matched structure" :
+                          researchAmbiguous ? "Theme Chain ambiguous structure with multiple candidates" :
+                          "Fingerprint analysis"
                       }`}
                       aria-current={stepDecoration.isActive ? "step" : undefined}
                       aria-describedby={researchAmbiguous ? `structure-ambiguous-${side}-${stepDecoration.step.stepOrder}` : undefined}
@@ -1097,8 +1105,31 @@ function Passage({
                           if (crossPaneSession?.sourceStepKey === stepDecoration.step.key) onCrossPaneClose();
                           return;
                         }
-                        structure.selectStep(stepDecoration.step.key);
                         const key = stepDecoration.step.key;
+                        const pilotAddress: PilotStepAddress | null =
+                          l2l3Pilot && pane.workCode
+                            ? {
+                                workCode: pane.workCode,
+                                bookCode: pane.location.book.osisId,
+                                chapter: pane.location.chapterNumber,
+                                stepOrder: stepDecoration.step.stepOrder,
+                                startVerse: stepDecoration.rangeStart,
+                                endVerse: stepDecoration.rangeEnd,
+                              }
+                            : null;
+                        if (l2l3Pilot && pilotAddress && l2l3Pilot.appliesTo(pilotAddress)) {
+                          presentationControls.closeAnalysis();
+                          setOpenResearchStepKey(key);
+                          const result: StructureStepResearchResult = {
+                            kind: "UNAVAILABLE",
+                            reason: "THEME_CHAIN_READER_NO_DATA",
+                            message: "Theme Chain is unavailable.",
+                          };
+                          setResearchResults((current) => ({ ...current, [key]: result }));
+                          onCrossPaneStepClick(side, key, result);
+                          return;
+                        }
+                        structure.selectStep(stepDecoration.step.key);
                         setOpenResearchStepKey(key);
                         if (!researchResults[key] && themeChainReader && themeChainOverview && paneMemberId) {
                           const requestGeneration = ++researchRequestGeneration.current;
@@ -1117,7 +1148,7 @@ function Passage({
                             setResearchResults((current) => ({ ...current, [key]: result }));
                             onCrossPaneStepClick(side, key, result);
                           }
-                        } else if (!themeChainReader || !themeChainOverview) {
+                        } else if (!researchResults[key]) {
                           const result: StructureStepResearchResult = {
                             kind: "UNAVAILABLE",
                             reason: "THEME_CHAIN_READER_NO_DATA",
@@ -1220,8 +1251,8 @@ function Passage({
                       l2l3Pilot={l2l3Pilot}
                       pilotAddress={structureStep && pane.workCode ? {
                         workCode: pane.workCode,
-                        bookCode: structureStep.bookCode,
-                        chapter: structureStep.chapter,
+                        bookCode: pane.location.book.osisId,
+                        chapter: pane.location.chapterNumber,
                         stepOrder: structureStep.stepOrder,
                         startVerse: structureStep.startVerse,
                         endVerse: structureStep.endVerse,
