@@ -221,6 +221,8 @@ Projection is informational only. It does not upgrade package readiness. No nati
 - Tracked ZIP search: `git ls-files "*.zip"` returned no ZIP paths.
 - Raw artifact hashes and manifest-bound hashes were recomputed with Node `crypto.createHash("sha256")` over the exact file bytes. The L2 artifacts, L2 manifest, L3 package, L3 manifest, and L3 task manifest matched the SHA-256 values in Sections 2 and 5.
 - L2 counts and bindings were recomputed by parsing all three approved JSON artifacts and the approved L3 JSON: 7/4/5 chapter Steps, 16 total Steps, 16 unique L2 IDs, 0 duplicate IDs, 10 unique L2 IDs referenced by L3, 6 approved-empty IDs, 0 unknown L3 references, 0 invalid L3 bindings, 14 relational traits, and 1 interpretive hotspot.
+- The authoritative John 3 Step 3 / 3:16-21 Record ID is `sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5`. Recomputed source evidence confirms this complete value in the approved L2 JSON and L3 bindings.
+- Frozen source hashes matched; the earlier incomplete expected-inventory value was a documentation/expected-inventory defect, classified as `EXPECTED_INVENTORY_MISMATCH`, not `SOURCE_IDENTITY_MISMATCH`. Approved source evidence was not defective and was not modified.
 - Focused test command: `npx vitest run tests/application/l2l3/approvedAnalysisPackage.test.ts tests/application/l2l3/ruthL2L3ReadModel.test.ts tests/application/l2l3/crossWorkAnalysisAdapter.test.ts tests/core/fingerprint/aei/aeiPilot.test.ts`
 - Focused test result: 4 test files passed, 106 tests passed, 0 failed:
   - generic approved package: 6

@@ -2,17 +2,15 @@
 
 ## 1. Status
 
-**DOCUMENT STATUS: OWNER_DECISION_REQUIRED**
+**DOCUMENT STATUS: APPROVED_OWNER_DECISION**
 
 The live repository contract and the approved John 1-3 evidence are verified.
-The external proposal is not authoritative until a final owner decision records
-the repository-compatible literals. This Slice A does not create a package,
-browser assets, loader/registry entry, or production registration.
-
-The exact package-identity value is syntactically compatible with the live
-repository. The proposed generic contract version is not the repository-used
-value and remains a substantive owner choice. Accordingly, no Slice B or
-Slice C authorization is recorded.
+The final owner-approved literals are recorded below. The John 3 Step 3
+approved-empty inventory uses the complete controlling Record ID
+`sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5`.
+This Slice B authorization prepares only a manifest candidate and browser-safe
+assets; it does not create a package loader, registry entry, or production
+registration.
 
 ## 2. Decision question
 
@@ -351,32 +349,30 @@ Before a future Slice B implementation may proceed:
 
 ## 15. Owner decision
 
-The repository-compatible proposed decisions are:
+The owner-approved decisions are:
 
 - package ID: `brm.analysis.cuvs.john.1-3`;
-- generic contract version: normalize the proposed
-  `approved-analysis-package/1` to repository-used `V1`, subject to explicit
-  owner approval;
+- generic contract version: `V1`;
 - native scope: CUVS / John / Chapters 1-3;
-- no production registration;
-- no native KJV package;
-- no approved-source mutation.
+- Slice B manifest and browser-safe asset preparation: authorized;
+- Slice C loader/read-model implementation: not authorized;
+- development/test registry wiring: not authorized;
+- production registration: not authorized;
+- native KJV package: not authorized;
+- approved-source mutation: not authorized.
 
-The owner must choose whether to approve these exact values or return a
-literal correction. This document does not record that approval.
+The complete John 3 Step 3 Record ID above is controlling. The earlier
+truncated value was a documentation/expected-inventory defect
+(`EXPECTED_INVENTORY_MISMATCH`) and not a source identity mismatch. No approved
+L2/L3 source artifact was modified.
 
 ## 16. Next decision
 
-**NEXT_DECISION: OWNER_CONFIRM_PACKAGE_ID_AND_GENERIC_CONTRACT_VERSION**
+**NEXT_DECISION: REVIEW_JOHN_1_3_SLICE_B_MANIFEST_AND_ASSET_EVIDENCE**
 
-The next owner decision must explicitly confirm:
-
-1. `brm.analysis.cuvs.john.1-3` or a replacement package ID;
-2. `V1` or a replacement generic `contractVersion`;
-3. whether a generic package manifest schema is now authorized.
-
-Until those choices are recorded, Slice B, Slice C, development registry
-wiring, and production registration remain unauthorized.
+Slice B may proceed to prepare the manifest candidate and exact-byte
+browser-safe assets. Slice C and all registration/exposure decisions remain
+separate owner gates.
 
 ## 17. Verification commands and results
 
@@ -401,18 +397,18 @@ wiring, and production registration remain unauthorized.
 
 ## Required machine-readable decision block
 
-DECISION_STATUS: OWNER_DECISION_REQUIRED
+DECISION_STATUS: APPROVED_OWNER_DECISION
 PACKAGE_ID_PROPOSED: brm.analysis.cuvs.john.1-3
 PACKAGE_ID_REPOSITORY_COMPATIBLE: brm.analysis.cuvs.john.1-3
-PACKAGE_ID_OWNER_APPROVED: NOT_YET_APPROVED
+PACKAGE_ID_OWNER_APPROVED: brm.analysis.cuvs.john.1-3
 GENERIC_CONTRACT_VERSION_PROPOSED: approved-analysis-package/1
 GENERIC_CONTRACT_VERSION_REPOSITORY_COMPATIBLE: V1
-GENERIC_CONTRACT_VERSION_OWNER_APPROVED: NOT_YET_APPROVED
+GENERIC_CONTRACT_VERSION_OWNER_APPROVED: V1
 NATIVE_SCOPE: CUVS / John / Chapters 1-3
-AUTHORIZE_SLICE_B_MANIFEST_AND_ASSET_PREPARATION: NO
+AUTHORIZE_SLICE_B_MANIFEST_AND_ASSET_PREPARATION: YES
 AUTHORIZE_SLICE_C_LOADER_READ_MODEL: NO
 AUTHORIZE_DEVELOPMENT_TEST_REGISTRY_WIRING: NO
 AUTHORIZE_PRODUCTION_REGISTRATION: NO
 AUTHORIZE_NATIVE_KJV_PACKAGE: NO
 AUTHORIZE_APPROVED_SOURCE_MUTATION: NO
-NEXT_DECISION: OWNER_CONFIRM_PACKAGE_ID_AND_GENERIC_CONTRACT_VERSION
+NEXT_DECISION: REVIEW_JOHN_1_3_SLICE_B_MANIFEST_AND_ASSET_EVIDENCE
