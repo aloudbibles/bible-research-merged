@@ -8,13 +8,23 @@ import {
   createApprovedAnalysisPackageRegistry,
 } from "../../../src/application/l2l3/approvedAnalysisPackage.js";
 import { createBrowserRuthL2L3PilotRuntime } from "../../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
+import { createProductionApprovedAnalysisRuntime } from "../../../src/platform/browser/createProductionApprovedAnalysisRuntime.js";
+import { createBrowserJohnApprovedAnalysisPackageLoader } from "../../../src/platform/browser/approved-analysis/johnApprovedAnalysisPackage.js";
+import type { ApprovedAnalysisPackageLoader } from "../../../src/platform/browser/approvedAnalysisRuntime.js";
 
 describe("John 1-3 production registration readiness", () => {
-  it("keeps the normal production composition unregistered", () => {
+  it("registers John and Ruth in normal production composition", async () => {
     const main = readFileSync("src/main.tsx", "utf8");
-    expect(main).not.toContain("johnApprovedAnalysisPackage");
-    expect(main).not.toContain("createBrowserJohnApproved");
-    expect(main).not.toContain("approved-analysis/john");
+    expect(main).toContain("createProductionApprovedAnalysisRuntime");
+    expect(main).toContain("approvedAnalysisRuntime.getRegistry()");
+    const production = createProductionApprovedAnalysisRuntime();
+    await production.load();
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+    })?.identity.packageId).toBe("BRM-L2-L3-RUTH-1-4-PILOT-01");
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+    })?.identity.packageId).toBe("brm.analysis.cuvs.john.1-3");
   });
 
   it("loads John and Ruth as isolated CUVS packages", async () => {
@@ -47,6 +57,89 @@ describe("John 1-3 production registration readiness", () => {
       .toBe(johnPackage);
     expect(reverse.findPackage({ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }))
       .toBe(ruthPackage);
+  });
+
+  it("preserves Ruth when John fails and publishes package-set change", async () => {
+    const johnFailure: ApprovedAnalysisPackageLoader = {
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "CUVS", osisBookCode: "John" }],
+        projected: [],
+      },
+      async load() { return null; },
+    };
+    const production = createProductionApprovedAnalysisRuntime({
+      johnLoader: johnFailure,
+    });
+    const published: readonly (readonly { readonly identity: { readonly packageId: string } }[])[] = [];
+    production.getRegistry().subscribePackages((nextPackages) => {
+      published.push(nextPackages);
+    });
+    await production.load();
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+    })).not.toBeNull();
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+    })).toBeNull();
+    expect(production.getRegistry().getStatusForScope({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+    })).toBe("FAILED");
+    expect(published.length).toBeGreaterThan(0);
+  });
+
+  it("preserves John when Ruth fails", async () => {
+    const ruthFailure: ApprovedAnalysisPackageLoader = {
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }],
+        projected: [{ targetWorkCode: "KJV", sourceWorkCode: "CUVS", osisBookCode: "Ruth" }],
+      },
+      async load() { return null; },
+    };
+    const production = createProductionApprovedAnalysisRuntime({
+      ruthLoader: ruthFailure,
+    });
+    await production.load();
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+    })).not.toBeNull();
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+    })).toBeNull();
+    expect(production.getRegistry().getStatusForScope({
+      sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+    })).toBe("FAILED");
+  });
+
+  it("reports loading independently and both failures without affecting unknown scopes", async () => {
+    let resolveJohn: ((value: never) => void) | undefined;
+    const johnLoading: ApprovedAnalysisPackageLoader = {
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "CUVS", osisBookCode: "John" }],
+        projected: [],
+      },
+      load: () => new Promise((resolve) => {
+        resolveJohn = () => resolve(null as never);
+      }),
+    };
+    const production = createProductionApprovedAnalysisRuntime({
+      johnLoader: johnLoading,
+      ruthLoader: {
+        applicabilityScope: {
+          native: [{ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }],
+          projected: [],
+        },
+        async load() { return null; },
+      },
+    });
+    const pending = production.load();
+    expect(production.getRegistry().getStatusForScope({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+    })).toBe("LOADING");
+    expect(production.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "Unknown",
+    })).toBeNull();
+    resolveJohn?.();
+    await pending;
   });
 
   it("rejects duplicate package IDs and duplicate CUVS/John applicability", async () => {

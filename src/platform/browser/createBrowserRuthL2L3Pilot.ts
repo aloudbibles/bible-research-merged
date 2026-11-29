@@ -159,6 +159,18 @@ export function createBrowserRuthL2L3PilotRuntime(
   const emptyRegistry = createApprovedAnalysisPackageRegistry([], {
     getStatus: () => runtimeState,
     subscribe: subscribeStatus,
+    getStatusForScope: (input) => {
+      if (input.targetWorkCode) {
+        return input.targetWorkCode === "KJV" &&
+          input.sourceWorkCode === "CUVS" &&
+          input.osisBookCode === "Ruth"
+          ? runtimeState
+          : null;
+      }
+      return input.sourceWorkCode === "CUVS" && input.osisBookCode === "Ruth"
+        ? runtimeState
+        : null;
+    },
     applicabilityScope: {
       native: Object.freeze([
         Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }),
@@ -364,8 +376,14 @@ export function createBrowserRuthL2L3PilotRuntime(
       getApplicabilityScope() {
         return registry.getApplicabilityScope();
       },
+      getStatusForScope(input: { readonly sourceWorkCode: string; readonly osisBookCode: string; readonly targetWorkCode?: string }) {
+        return registry.getStatusForScope(input);
+      },
       subscribeRuntimeStatus(listener: (status: "LOADING" | "READY" | "FAILED") => void) {
         return registry.subscribeRuntimeStatus(listener);
+      },
+      subscribePackages(listener: (packages: readonly ApprovedAnalysisPackage[]) => void) {
+        return registry.subscribePackages(listener);
       },
       replacePackages(packages: readonly ApprovedAnalysisPackage[]) {
         registry.replacePackages(packages);

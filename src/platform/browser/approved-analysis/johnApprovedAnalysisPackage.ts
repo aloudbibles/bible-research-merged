@@ -628,7 +628,19 @@ export function createBrowserJohnApprovedAnalysisPackage(
 ) {
   let capability: JohnL2L3PilotCapability | null = null;
   let packageValue: ApprovedAnalysisPackage | null = null;
-  let registry: ApprovedAnalysisPackageRegistry = createApprovedAnalysisPackageRegistry([]);
+  let registry: ApprovedAnalysisPackageRegistry = createApprovedAnalysisPackageRegistry([], {
+    getStatus: () => runtimeState,
+    applicabilityScope: Object.freeze({
+      native: Object.freeze([Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "John" })]),
+      projected: Object.freeze([]),
+    }),
+    getStatusForScope: (input) => {
+      if (input.targetWorkCode) return null;
+      return input.sourceWorkCode === "CUVS" && input.osisBookCode === "John"
+        ? runtimeState
+        : null;
+    },
+  });
   let runtimeState: "LOADING" | "READY" | "FAILED" = "LOADING";
   let loading: Promise<JohnL2L3PilotCapability | null> | null = null;
 
@@ -649,13 +661,13 @@ export function createBrowserJohnApprovedAnalysisPackage(
       });
       capability = nextCapability;
       packageValue = nextPackage;
-      registry = createApprovedAnalysisPackageRegistry([nextPackage]);
+      registry.replacePackages([nextPackage]);
       runtimeState = "READY";
       return nextCapability;
     } catch {
       capability = null;
       packageValue = null;
-      registry = createApprovedAnalysisPackageRegistry([]);
+      registry.replacePackages([]);
       runtimeState = "FAILED";
       return null;
     }
@@ -708,6 +720,10 @@ export function createBrowserJohnApprovedAnalysisPackageLoader(
   assets: JohnL2L3RawAssets = BUNDLED_ASSETS,
 ): ApprovedAnalysisPackageLoader {
   return Object.freeze({
+    applicabilityScope: Object.freeze({
+      native: Object.freeze([Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "John" })]),
+      projected: Object.freeze([]),
+    }),
     async load() {
       const runtime = createBrowserJohnApprovedAnalysisPackage(assets);
       await runtime.capability.l2.readStep({

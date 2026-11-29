@@ -128,6 +128,29 @@ describe("Theme Chain UI analysis state", () => {
     }).kind).toBe("STEP_NOT_FOUND");
   });
 
+  it("classifies CUVS John chapter 4 as outside package scope", async () => {
+    const john = createBrowserJohnApprovedAnalysisPackage();
+    await john.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "John", chapter: 4, stepOrder: 1,
+    });
+    expect(resolveAnalysisUiState({
+      address: { workCode: "CUVS", bookCode: "John", chapter: 4, stepOrder: 1, startVerse: 1, endVerse: 5 },
+      registry: john.registry,
+    }).kind).toBe("STEP_NOT_FOUND");
+  });
+
+  it("keeps KJV John projection unavailable and KJV native package absent", async () => {
+    const john = createBrowserJohnApprovedAnalysisPackage();
+    await john.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "John", chapter: 1, stepOrder: 1,
+    });
+    expect(john.registry.findPackage({ sourceWorkCode: "KJV", osisBookCode: "John" })).toBeNull();
+    expect(resolveAnalysisUiState({
+      address: { workCode: "KJV", bookCode: "John", chapter: 1, stepOrder: 3, startVerse: 29, endVerse: 34 },
+      registry: john.registry,
+    }).kind).toBe("PROJECTION_NOT_AVAILABLE");
+  });
+
   it("uses structured projection evidence and identifies CUVS source", async () => {
     const john = createBrowserJohnApprovedAnalysisPackage();
     await john.capability.l2.readStep({

@@ -363,9 +363,17 @@ export function StructureStepResearchCard({
     return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
+  const approvedNativePackage = pilotAddress
+    ? approvedAnalysisRegistry?.findPackage({
+        sourceWorkCode: "CUVS",
+        osisBookCode: pilotAddress.bookCode,
+      })
+    : null;
   const pilotActive = Boolean(pilotAddress && (
     l2l3StepAnalysis?.appliesTo(pilotAddress) ||
-    l2l3Pilot?.appliesTo(pilotAddress)
+    l2l3Pilot?.appliesTo(pilotAddress) ||
+    (pilotAddress.workCode === "CUVS" &&
+     approvedNativePackage?.stepCatalog.hasExact(pilotAddress) === true)
   ));
 
   const selectedCandidate = result.kind === "THEME_CHAIN_AMBIGUOUS"
@@ -397,11 +405,12 @@ export function StructureStepResearchCard({
           {analysisUiStateText(analysisState)}
         </p>
       )}
-      {pilotActive && l2l3Pilot && pilotAddress && (
+      {pilotActive && pilotAddress && (
         <StepObservationRelationshipPanel
           capability={l2l3Pilot}
           address={pilotAddress}
           stepAnalysis={l2l3StepAnalysis}
+          approvedRegistry={approvedAnalysisRegistry}
         />
       )}
       {!pilotActive && result.kind === "THEME_CHAIN_MATCH" && (
@@ -549,14 +558,15 @@ function withApprovedAnalysisStepMarkers(
   entries = entries.filter((entry) =>
     entry.osisBookCode === bookCode &&
     entry.chapter === chapter &&
-    stepAnalysis?.appliesTo({
-      workCode,
-      bookCode,
-      chapter,
-      stepOrder: entry.stepOrder,
-      startVerse: entry.startVerse,
-      endVerse: entry.endVerse,
-    }));
+    (workCode === "CUVS" ||
+      stepAnalysis?.appliesTo({
+        workCode,
+        bookCode,
+        chapter,
+        stepOrder: entry.stepOrder,
+        startVerse: entry.startVerse,
+        endVerse: entry.endVerse,
+      }) === true));
   if (entries.length === 0) return steps;
   const result: import("./application/fingerprint/projectPassageFingerprintStructure.js").PassageFingerprintStructureStep[] = [];
   for (const entry of entries) {
@@ -1334,8 +1344,14 @@ function Passage({
                                 endVerse: stepDecoration.rangeEnd,
                               }
                             : null;
-                        if (l2l3Pilot && pilotAddress &&
-                            (l2l3StepAnalysis?.appliesTo(pilotAddress) || l2l3Pilot.appliesTo(pilotAddress))) {
+                        if (pilotAddress &&
+                            (l2l3StepAnalysis?.appliesTo(pilotAddress) ||
+                             l2l3Pilot?.appliesTo(pilotAddress) ||
+                             (pilotAddress.workCode === "CUVS" &&
+                              approvedAnalysisRegistry?.findPackage({
+                                sourceWorkCode: "CUVS",
+                                osisBookCode: pilotAddress.bookCode,
+                              })?.stepCatalog.hasExact(pilotAddress)))) {
                           presentationControls.closeAnalysis();
                           setOpenResearchStepKey(key);
                           const result: StructureStepResearchResult = {
@@ -1569,7 +1585,14 @@ export default function App({
       return;
     }
     setApprovedAnalysisLiveStatus(approvedAnalysisRegistry.getRuntimeStatus());
-    return approvedAnalysisRegistry.subscribeRuntimeStatus(setApprovedAnalysisLiveStatus);
+    const unsubscribeStatus = approvedAnalysisRegistry.subscribeRuntimeStatus(setApprovedAnalysisLiveStatus);
+    const unsubscribePackages = approvedAnalysisRegistry.subscribePackages(() => {
+      setApprovedAnalysisLiveStatus(approvedAnalysisRegistry.getRuntimeStatus());
+    });
+    return () => {
+      unsubscribeStatus();
+      unsubscribePackages();
+    };
   }, [approvedAnalysisRegistry, approvedAnalysisRuntimeStatus]);
 
   const [repository, setRepository] = useState(initialRepository);

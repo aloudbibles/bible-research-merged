@@ -27,6 +27,7 @@ import { createBrowserPassageFingerprintRuntime } from "./platform/browser/creat
 import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
 import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/createBrowserReviewedThemeChainRuntime.js";
 import { createBrowserRuthL2L3PilotRuntime } from "./platform/browser/createBrowserRuthL2L3Pilot.js";
+import { createProductionApprovedAnalysisRuntime } from "./platform/browser/createProductionApprovedAnalysisRuntime.js";
 import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalStorageCustomCandidateRouteStore.js";
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
@@ -35,6 +36,8 @@ import "./styles.css";
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
 const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
 const ruthL2L3PilotRuntime = createBrowserRuthL2L3PilotRuntime();
+const approvedAnalysisRuntime = createProductionApprovedAnalysisRuntime();
+void approvedAnalysisRuntime.load();
 let customCandidateRouteStore: CustomCandidateRouteStore | undefined;
 try {
   customCandidateRouteStore =
@@ -230,7 +233,7 @@ function BrowserApplication() {
         themeChainReader={reviewedThemeChainRuntime.reader}
         l2l3Pilot={ruthL2L3PilotRuntime.capability}
         l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
-        approvedAnalysisRegistry={ruthL2L3PilotRuntime.registry}
+        approvedAnalysisRegistry={approvedAnalysisRuntime.getRegistry()}
       />
       </>
     );

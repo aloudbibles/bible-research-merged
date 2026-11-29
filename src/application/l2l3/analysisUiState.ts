@@ -72,6 +72,27 @@ export function resolveAnalysisUiState(input: {
         osisBookCode: input.address.bookCode,
       }) !== null;
 
+  const nativeScopeStatus = nativeApplicable
+    ? registry.getStatusForScope({
+        sourceWorkCode: input.address.workCode,
+        osisBookCode: input.address.bookCode,
+      })
+    : null;
+  const projectedScopeStatus = projectedApplicable
+    ? registry.getStatusForScope({
+        sourceWorkCode: "CUVS",
+        osisBookCode: input.address.bookCode,
+        targetWorkCode: input.address.workCode,
+      })
+    : null;
+  const applicableScopeStatus = nativeScopeStatus ?? projectedScopeStatus;
+  if (applicableScopeStatus === "FAILED") {
+    return Object.freeze({ kind: "PACKAGE_FAILED" });
+  }
+  if (applicableScopeStatus === "LOADING") {
+    return Object.freeze({ kind: "PACKAGE_LOADING" });
+  }
+
   if (runtimeStatus === "FAILED" || runtimeStatus === "LOADING") {
     if (nativeApplicable || projectedApplicable) {
       return Object.freeze({

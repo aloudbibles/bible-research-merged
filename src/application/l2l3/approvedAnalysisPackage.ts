@@ -79,7 +79,13 @@ export interface ApprovedAnalysisPackageRegistry {
   listPackages(): readonly ApprovedAnalysisPackageIdentity[];
   getRuntimeStatus(): ApprovedAnalysisRuntimeStatus;
   getApplicabilityScope(): ApprovedAnalysisApplicabilityScope;
+  getStatusForScope(input: {
+    readonly sourceWorkCode: string;
+    readonly osisBookCode: string;
+    readonly targetWorkCode?: string;
+  }): ApprovedAnalysisRuntimeStatus | null;
   subscribeRuntimeStatus(listener: (status: ApprovedAnalysisRuntimeStatus) => void): () => void;
+  subscribePackages(listener: (packages: readonly ApprovedAnalysisPackage[]) => void): () => void;
   replacePackages(packages: readonly ApprovedAnalysisPackage[]): void;
 }
 
@@ -173,11 +179,22 @@ export function createApprovedAnalysisPackageRegistry(
     readonly getStatus: () => ApprovedAnalysisRuntimeStatus;
     readonly subscribe?: (listener: (status: ApprovedAnalysisRuntimeStatus) => void) => () => void;
     readonly applicabilityScope?: ApprovedAnalysisApplicabilityScope;
+    readonly getStatusForScope?: (input: {
+      readonly sourceWorkCode: string;
+      readonly osisBookCode: string;
+      readonly targetWorkCode?: string;
+    }) => ApprovedAnalysisRuntimeStatus | null;
+    readonly subscribePackages?: (listener: (packages: readonly ApprovedAnalysisPackage[]) => void) => () => void;
   },
 ): ApprovedAnalysisPackageRegistry {
   let applicability = new Map<string, ApprovedAnalysisPackage>();
   let identities = new Map<string, ApprovedAnalysisPackageIdentity>();
+  let publishedPackages = Object.freeze([...packages]);
   const listeners = new Set<(status: ApprovedAnalysisRuntimeStatus) => void>();
+  const packageListeners = new Set<(packages: readonly ApprovedAnalysisPackage[]) => void>();
+  const notifyPackageListeners = () => {
+    for (const listener of packageListeners) listener(publishedPackages);
+  };
 
   const replacePackages = (nextPackages: readonly ApprovedAnalysisPackage[]): void => {
     const nextApplicability = new Map<string, ApprovedAnalysisPackage>();
@@ -208,12 +225,19 @@ export function createApprovedAnalysisPackageRegistry(
     }
     applicability = nextApplicability;
     identities = nextIdentities;
+    publishedPackages = Object.freeze([...nextPackages]);
+    notifyPackageListeners();
   };
 
   replacePackages(packages);
   if (runtimeStatusInput?.subscribe) {
     runtimeStatusInput.subscribe((status) => {
       for (const listener of listeners) listener(status);
+    });
+  }
+  if (runtimeStatusInput?.subscribePackages) {
+    runtimeStatusInput.subscribePackages((nextPackages) => {
+      replacePackages(nextPackages);
     });
   }
   const result: ApprovedAnalysisPackageRegistry = Object.freeze({
@@ -236,9 +260,20 @@ export function createApprovedAnalysisPackageRegistry(
       return runtimeStatusInput?.applicabilityScope ??
         Object.freeze({ native: Object.freeze([]), projected: Object.freeze([]) });
     },
+    getStatusForScope(input: {
+      readonly sourceWorkCode: string;
+      readonly osisBookCode: string;
+      readonly targetWorkCode?: string;
+    }) {
+      return runtimeStatusInput?.getStatusForScope?.(input) ?? null;
+    },
     subscribeRuntimeStatus(listener: (status: ApprovedAnalysisRuntimeStatus) => void) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
+    },
+    subscribePackages(listener: (packages: readonly ApprovedAnalysisPackage[]) => void) {
+      packageListeners.add(listener);
+      return () => { packageListeners.delete(listener); };
     },
     replacePackages,
   });

@@ -15,6 +15,10 @@ export function createBrowserRuthApprovedAnalysisPackageLoader(
   assets?: RuthL2L3PilotRawAssets,
 ): ApprovedAnalysisPackageLoader {
   return Object.freeze({
+    applicabilityScope: Object.freeze({
+      native: Object.freeze([Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "Ruth" })]),
+      projected: Object.freeze([Object.freeze({ targetWorkCode: "KJV", sourceWorkCode: "CUVS", osisBookCode: "Ruth" })]),
+    }),
     async load() {
       const runtime = createBrowserRuthL2L3PilotRuntime(assets);
       await runtime.stepAnalysis.read({

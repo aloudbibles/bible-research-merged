@@ -9,6 +9,7 @@ import type {
   StepAnalysisAdapter,
   StepAnalysisModel,
 } from "../application/l2l3/crossWorkAnalysisAdapter.js";
+import type { ApprovedAnalysisPackageRegistry } from "../application/l2l3/approvedAnalysisPackage.js";
 
 type TabId = "observation" | "relationship";
 
@@ -30,10 +31,12 @@ export function StepObservationRelationshipPanel({
   capability,
   address,
   stepAnalysis,
+  approvedRegistry,
 }: {
-  readonly capability: RuthL2L3PilotCapability;
+  readonly capability?: RuthL2L3PilotCapability;
   readonly address: PilotStepAddress;
   readonly stepAnalysis?: StepAnalysisAdapter;
+  readonly approvedRegistry?: ApprovedAnalysisPackageRegistry;
 }) {
   const [tab, setTab] = useState<TabId>("observation");
   const [l2, setL2] = useState<L2State>({ kind: "loading" });
@@ -48,6 +51,57 @@ export function StepObservationRelationshipPanel({
     setL3({ kind: "loading" });
     setStepAnalysisState({ kind: "loading" });
     void (async () => {
+      if (approvedRegistry && address.workCode === "CUVS") {
+        const approvedPackage = approvedRegistry.findPackage({
+          sourceWorkCode: "CUVS",
+          osisBookCode: address.bookCode,
+        });
+        if (approvedPackage) {
+          const exact = approvedPackage.stepCatalog.findExact({
+            workCode: "CUVS",
+            bookCode: address.bookCode,
+            chapter: address.chapter,
+            stepOrder: address.stepOrder,
+            startVerse: address.startVerse,
+            endVerse: address.endVerse,
+          });
+          if (exact) {
+            const observation = await approvedPackage.l2.readStep({
+              workCode: "CUVS",
+              bookCode: address.bookCode,
+              chapter: address.chapter,
+              stepOrder: address.stepOrder,
+            });
+            if (!current) return;
+            if (observation) {
+              setL2({ kind: "ready", model: observation });
+              try {
+                const relationships = await approvedPackage.l3.readForL2Record({
+                  workCode: "CUVS",
+                  bookCode: address.bookCode,
+                  chapter: address.chapter,
+                  l2RecordId: observation.recordId,
+                });
+                if (current) {
+                  setL3(relationships.hasApprovedPackage
+                    ? { kind: "ready", model: relationships }
+                    : { kind: "unavailable" });
+                }
+              } catch {
+                if (current) setL3({ kind: "unavailable" });
+              }
+              return;
+            }
+          }
+        }
+      }
+      if (!stepAnalysis && !capability) {
+        if (current) {
+          setL2({ kind: "unavailable" });
+          setL3({ kind: "unavailable" });
+        }
+        return;
+      }
       if (stepAnalysis) {
         try {
           const result = await stepAnalysis.read({
@@ -82,6 +136,13 @@ export function StepObservationRelationshipPanel({
         }
         return;
       }
+      if (!capability) {
+        if (current) {
+          setL2({ kind: "unavailable" });
+          setL3({ kind: "unavailable" });
+        }
+        return;
+      }
       let observation: L2StepObservationReadModel | null = null;
       try {
         observation = await capability.l2.readStep({ workCode, bookCode, chapter, stepOrder });
@@ -109,7 +170,7 @@ export function StepObservationRelationshipPanel({
       }
     })();
     return () => { current = false; };
-  }, [capability, stepAnalysis, workCode, bookCode, chapter, stepOrder, address.startVerse, address.endVerse]);
+  }, [capability, stepAnalysis, approvedRegistry, workCode, bookCode, chapter, stepOrder, address.startVerse, address.endVerse]);
 
   return (
     <div className="step-l2l3-panel" data-testid="step-l2l3-panel">

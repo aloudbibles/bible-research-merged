@@ -9,6 +9,7 @@ import type { StructureStepResearchResult } from "../../src/application/reviewed
 import type { PassageFingerprintStep } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
 import { createApprovedAnalysisPackageRegistry } from "../../src/application/l2l3/approvedAnalysisPackage.js";
 import { resolveAnalysisUiState } from "../../src/application/l2l3/analysisUiState.js";
+import { createBrowserJohnApprovedAnalysisPackage } from "../../src/platform/browser/approved-analysis/johnApprovedAnalysisPackage.js";
 
 afterEach(cleanup);
 
@@ -305,6 +306,31 @@ describe("Structure Step research card", () => {
     expect(screen.queryByRole("region", { name: "left Step 1 research details" })).not.toBeInTheDocument();
     view.rerender?.({ kind: "PACKAGE_FAILED" }, 2);
     expect(screen.queryByRole("region", { name: "left Step 2 research details" })).not.toBeInTheDocument();
+  });
+
+  it("renders registered John relationship content through the generic approved registry", async () => {
+    const john = createBrowserJohnApprovedAnalysisPackage();
+    await john.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "John", chapter: 1, stepOrder: 2,
+    });
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, {
+      analysisState: { kind: "READY_WITH_RELATIONSHIPS", sourceWorkCode: "CUVS" },
+      approvedAnalysisRegistry: john.registry,
+      pilotAddress: {
+        workCode: "CUVS",
+        bookCode: "John",
+        chapter: 1,
+        stepOrder: 2,
+        startVerse: 6,
+        endVerse: 13,
+      },
+      stepOrder: 2,
+    });
+    expect((await screen.findAllByText(/赐权柄/u)).length).toBeGreaterThan(0);
   });
 
   it("renders missing-Step state text", () => {
