@@ -424,5 +424,5 @@ describe("reviewed theme chain Slice B", () => {
       await expect(importReviewedThemeChainWorkbook({ ...options, input, revisionNumber: 3, sourceProvider: "Other Provider" })).rejects.toThrow("PARITY_FAILED");
       expect([await readFile(output), await readFile(manifest)]).toEqual(before);
     } finally { await rm(directory, { recursive: true, force: true }); }
-  });
+  }, 10_000);
 });

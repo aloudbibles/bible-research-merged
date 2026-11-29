@@ -4,13 +4,13 @@
 
 **AUDIT_STATUS: COMPLETE**
 
-**READINESS_STATUS: CONDITIONAL_GO**
+**READINESS_STATUS: PRODUCTION_REGISTRATION_READY**
 
 **AUTHORIZE_PRODUCTION_REGISTRATION: NO**
 
 **NEXT_DECISION: OWNER_DECIDE_JOHN_1_3_PRODUCTION_REGISTRATION**
 
-**RESULT: CONDITIONALLY_READY_FOR_OWNER_REVIEW; PRODUCTION_REGISTRATION_REQUIRES_OWNER_ACCEPTANCE_OF_AGGREGATE_SUITE_CONDITION**
+**RESULT: READY_FOR_OWNER_DECISION; AUDIT_READY DOES NOT AUTHORIZE PRODUCTION REGISTRATION**
 
 This audit measures the existing Slice C implementation as a registration
 candidate. It adds no production registration, exposes no package to users,
@@ -223,42 +223,65 @@ Required final validation:
 - exact worktree/status/diff checks;
 - no P3 files or P3 behavior included.
 
-Final validation run:
+Final aggregate-suite stability validation:
 
-- focused suite: 7 files, 89 tests, PASS;
-- readiness-only probe: 1 file, 7 tests, PASS;
-- strict TypeScript: PASS;
-- production build: PASS;
-- isolated reviewed-theme-chain rerun: 1 file, 12 passed / 2 skipped, PASS;
-- default suite run 1: 120 files passed, 1 failed, 4 skipped; 2542 passed,
-  1 failed, 27 skipped. The sole failure was a 5000 ms timeout in
-  `tests/scripts/reviewedThemeChain.test.ts`;
-- default suite rerun 2: the same file/test timed out under aggregate load;
-  all remaining 2542 tests passed and 27 remained skipped;
-- the timed-out test passed in isolation at 3911 ms, below the 5000 ms limit.
+- exact failing test: `reviewed theme chain Slice B > publishes revised
+  workbook provenance as Revision 3 and proves exact NO_OP and provider
+  conflicts`, in `tests/scripts/reviewedThemeChain.test.ts`.
+- isolated test repeats: 5/5 PASS; measured test durations were 1.94-2.65 s.
+- reviewed-theme-chain file alone: 12 passed / 2 skipped, PASS.
+- reviewed-theme-chain file with John readiness: 19 passed / 2 skipped, PASS.
+- reviewed-theme-chain file with SQLite-heavy reader/repository tests:
+  166 passed / 2 skipped, PASS.
+- complete suite before correction: 120 passed / 1 failed / 4 skipped;
+  2543 passed / 1 failed / 27 skipped. The exact test reported 5516 ms and
+  timed out at 5000 ms under aggregate worker load.
+- complete suite post-correction run 1: 121 passed / 4 skipped;
+  2544 passed / 27 skipped, PASS.
+- the exact test measured 6048 ms under that aggregate run and passed with
+  a new narrow 10-second bound.
+- complete suite post-correction run 2: 121 passed / 4 skipped;
+  2544 passed / 27 skipped, PASS.
+- the exact test measured 5843 ms under that aggregate run and passed.
+- readiness-only probe: 1 file, 7 tests, PASS.
+- John Slice B check: PASS.
+- strict TypeScript: PASS.
+- production build: PASS.
 
-No timeout setting or test configuration was changed. The aggregate timeout is
-load-sensitive and unrelated to the John readiness changes. The repeatable
-aggregate-suite timeout must be resolved or explicitly accepted by the owner
-before production registration. This condition does not authorize registration.
+Root-cause classification: `WORKER_CONCURRENCY_CONTENTION`. The test uses
+deterministic, unique temporary paths and awaited SQLite/database and
+temporary-directory cleanup; no test resource leak, shared temporary path,
+SQLite lifecycle defect, or test-order dependency was reproduced. The exact
+workload was stable in isolation and when combined with the John and
+SQLite-heavy tests, while aggregate suite duration increased it above 5000 ms
+twice under full-worker load.
+
+Correction: the one evidence-heavy Revision 3 test now has a 10-second
+test-local bound. The default suite timeout is unchanged. The bound is
+evidence-based because the measured aggregate runtime is 5516-6048 ms; no
+assertions or frozen workbook/SQLite integrity checks were weakened.
+
+The aggregate timeout condition is resolved by the repeated passing suite
+runs. This audit readiness change does not authorize registration.
 
 ## 15. Changed-file set
 
 Expected substantive changes:
 
 - `docs/architecture/BRM-JOHN-1-3-PRODUCTION-REGISTRATION-READINESS-V1.md`
+- `tests/scripts/reviewedThemeChain.test.ts`
 - `tests/application/l2l3/johnProductionReadiness.test.ts`
 
 No production registration or UI implementation is authorized or included.
 
 ## 16. Final decision
 
-**READINESS_AUDIT: CONDITIONAL_GO**
+**READINESS_AUDIT: PRODUCTION_REGISTRATION_READY**
 
-**PRODUCTION_REGISTRATION_DECISION: DEFER_PENDING_OWNER_ACCEPTANCE**
+**PRODUCTION_REGISTRATION_DECISION: OWNER_DECISION_REQUIRED**
 
-Evidence supports owner review for a future registration decision, subject to
-resolution or explicit owner acceptance of the repeatable aggregate-suite
-5000 ms timeout. It does not constitute production registration authorization
-and it does not authorize source mutation, UI changes, native KJV package
-creation or P3 work.
+The bounded audit is ready for the owner's registration decision. Repeated
+aggregate-suite stability and all required John, TypeScript, build and Slice B
+gates pass. This result does not constitute production registration
+authorization and does not authorize source mutation, UI changes, native KJV
+package creation or P3 work.
