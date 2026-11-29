@@ -6,7 +6,7 @@ import {
   createCanonicalRuntimeAddress,
   createStepAnalysisAdapter,
   selectAnalysisSource,
-  approvedRuthAnalysisCatalog,
+  createApprovedRuthAnalysisCatalog,
 } from "../../../src/application/l2l3/crossWorkAnalysisAdapter.js";
 import { createBrowserRuthL2L3PilotRuntime } from "../../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import { parseCrossWorkFingerprintGuide } from "../../../src/application/fingerprint/crossWorkFingerprintProjection.js";
@@ -53,14 +53,21 @@ describe("cross-Work approved L2/L3 canonical catalog", () => {
 });
 
 describe("cross-Work source selection and projection", () => {
-  it("prefers native CUVS and projects KJV through CUVS", () => {
+  it("prefers native CUVS and projects KJV through CUVS", async () => {
+    const runtime = createBrowserRuthL2L3PilotRuntime();
+    await runtime.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1,
+    });
+    const nativeCatalog = createApprovedRuthAnalysisCatalog(runtime.capability);
     expect(selectAnalysisSource({
       displayedWorkCode: "CUVS", osisBookCode: "Ruth", chapter: 1,
+      nativeCatalog,
     })).toMatchObject({
       sourceWorkCode: "CUVS", mode: "NATIVE_EXACT", reason: "NATIVE_APPROVED",
     });
     expect(selectAnalysisSource({
       displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter: 1,
+      nativeCatalog,
     })).toMatchObject({
       sourceWorkCode: "CUVS", mode: "PROJECTED_CANONICAL", reason: "PROJECTED_CUVS_APPROVED",
     });
@@ -185,6 +192,10 @@ describe("complete StepAnalysisAdapter", () => {
 
   it("fails closed for unknown, identity and unprojectable cases", async () => {
     const runtime = createBrowserRuthL2L3PilotRuntime();
+    await runtime.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1,
+    });
+    const nativeCatalog = createApprovedRuthAnalysisCatalog(runtime.capability);
     expect((await runtime.stepAnalysis.read({
       displayedWorkCode: "JND", osisBookCode: "Ruth", chapter: 1,
       stepOrder: 1, startVerse: 1, endVerse: 5,
@@ -200,7 +211,7 @@ describe("complete StepAnalysisAdapter", () => {
       l2: runtime.capability.l2,
       l3: runtime.capability.l3,
       projectionPolicy: rejectingPolicy,
-      nativeCatalog: approvedRuthAnalysisCatalog,
+      nativeCatalog,
     });
     expect((await rejecting.read({
       displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter: 1,

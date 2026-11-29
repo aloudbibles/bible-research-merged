@@ -498,13 +498,24 @@ export function StructureStepResearchCard({
 function withApprovedRuthStepMarkers(
   steps: readonly import("./application/fingerprint/projectPassageFingerprintStructure.js").PassageFingerprintStructureStep[],
   capability: RuthL2L3PilotCapability | undefined,
+  stepAnalysis: StepAnalysisAdapter | undefined,
   workCode: string | null,
   bookCode: string,
   chapter: number,
 ) {
-  if (!capability || workCode === null || workCode === "JND" || bookCode !== "Ruth") return steps;
+  if (!capability || workCode === null ||
+      (workCode !== "CUVS" && workCode !== "KJV") ||
+      bookCode !== "Ruth") return steps;
   const entries = capability.approvedStepCatalog.entries.filter((entry) =>
-    entry.chapter === chapter);
+    entry.chapter === chapter &&
+    stepAnalysis?.appliesTo({
+      workCode,
+      bookCode,
+      chapter,
+      stepOrder: entry.stepOrder,
+      startVerse: entry.startVerse,
+      endVerse: entry.endVerse,
+    }));
   if (entries.length === 0) return steps;
   const result: import("./application/fingerprint/projectPassageFingerprintStructure.js").PassageFingerprintStructureStep[] = [];
   for (const entry of entries) {
@@ -1060,6 +1071,7 @@ function Passage({
         const effectiveStructureSteps = withApprovedRuthStepMarkers(
           structure.steps,
           l2l3Pilot,
+          l2l3StepAnalysis,
           pane.workCode,
           pane.location.book.osisId,
           pane.location.chapterNumber,
@@ -1119,14 +1131,25 @@ function Passage({
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
                     effectiveStructureSteps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
                   ) : undefined;
-                  const approvedRuthEntry = pane.location.book.osisId === "Ruth" &&
-                    pane.workCode && l2l3Pilot
+                  const approvedRuthWorkCode = pane.location.book.osisId === "Ruth" &&
+                    (pane.workCode === "CUVS" || pane.workCode === "KJV")
+                    ? pane.workCode
+                    : null;
+                  const approvedRuthEntry = approvedRuthWorkCode && l2l3Pilot
                     ? l2l3Pilot.approvedStepCatalog.entries.find((entry) =>
                         entry.chapter === pane.location.chapterNumber &&
-                        entry.startVerse === verse.verseNumber)
+                        entry.startVerse === verse.verseNumber &&
+                        l2l3StepAnalysis?.appliesTo({
+                          workCode: approvedRuthWorkCode,
+                          bookCode: pane.location.book.osisId,
+                          chapter: pane.location.chapterNumber,
+                          stepOrder: entry.stepOrder,
+                          startVerse: entry.startVerse,
+                          endVerse: entry.endVerse,
+                        }))
                     : undefined;
                   const approvedRuthMarkerKey = approvedRuthEntry
-                    ? JSON.stringify(["approved-ruth-l2l3", pane.workCode, approvedRuthEntry.chapter, approvedRuthEntry.stepOrder])
+                    ? JSON.stringify(["approved-ruth-l2l3", approvedRuthWorkCode, approvedRuthEntry.chapter, approvedRuthEntry.stepOrder])
                     : null;
                   const approvedRuthMarkerAlreadyShown = Boolean(
                     approvedRuthEntry &&

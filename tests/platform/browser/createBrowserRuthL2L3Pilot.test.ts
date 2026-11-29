@@ -28,10 +28,22 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
       l3Package: bundled("ruth-1-4.l3.json"),
     };
     const runtime = createBrowserRuthL2L3PilotRuntime(assets);
+    expect(runtime.capability.appliesTo({
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).toBe(false);
+    expect(runtime.capability.approvedStepCatalog.entries).toHaveLength(0);
     expect(await runtime.capability.l2.readStep(address)).toBeNull();
     expect(await runtime.capability.l3.readForL2Record({
       workCode: "CUVS", bookCode: "Ruth", chapter: 1, l2RecordId: "x",
     })).toMatchObject({ hasApprovedPackage: false, relationships: [] });
+    expect((await runtime.stepAnalysis.read({
+      displayedWorkCode: "CUVS", osisBookCode: "Ruth", chapter: 1,
+      stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).availability).toBe("NO_APPROVED_SOURCE");
+    expect((await runtime.stepAnalysis.read({
+      displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter: 1,
+      stepOrder: 1, startVerse: 1, endVerse: 5,
+    })).availability).toBe("NO_APPROVED_SOURCE");
   });
 
   it("isolates an invalid analysis projection guide from native CUVS analysis", async () => {

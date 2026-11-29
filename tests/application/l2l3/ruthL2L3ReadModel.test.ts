@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   RUTH_PILOT_L2_RECORD_ID,
   createRuthL2L3PilotCapability,
-  isRuthL2L3PilotAddress,
   type PilotStepAddress,
 } from "../../../src/application/l2l3/ruthL2L3ReadModel.js";
 
@@ -93,14 +92,15 @@ describe("Ruth L2/L3 pilot read model", () => {
   });
 
   it("applies only to the exact CUVS Ruth catalog addresses", () => {
-    expect(isRuthL2L3PilotAddress(address)).toBe(true);
-    expect(isRuthL2L3PilotAddress({
+    const capability = createRuthL2L3PilotCapability(sources());
+    expect(capability.appliesTo(address)).toBe(true);
+    expect(capability.appliesTo({
       workCode: "CUVS", bookCode: "Ruth", chapter: 4, stepOrder: 4, startVerse: 18, endVerse: 22,
     })).toBe(true);
     for (const changed of [
       { workCode: "KJV" }, { bookCode: "Gen" }, { chapter: 2, stepOrder: 2 }, { stepOrder: 2 }, { startVerse: 2 }, { endVerse: 6 },
     ]) {
-      expect(isRuthL2L3PilotAddress({ ...address, ...changed })).toBe(false);
+      expect(capability.appliesTo({ ...address, ...changed })).toBe(false);
     }
   });
 

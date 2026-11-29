@@ -6,6 +6,7 @@ import type {
   L2StepObservationReadModel,
   L3StepRelationshipReadModel,
   PilotStepAddress,
+  RuthL2L3PilotCapability,
 } from "./ruthL2L3ReadModel.js";
 
 export type AnalysisProjectionMode = "NATIVE_EXACT" | "PROJECTED_CANONICAL";
@@ -80,31 +81,40 @@ export interface ApprovedAnalysisCatalog {
 }
 
 export const approvedRuthAnalysisCatalog: ApprovedAnalysisCatalog = Object.freeze({
-  hasApprovedSource(input: { readonly sourceWorkCode: string; readonly osisBookCode: string; readonly chapter: number }) {
-    return input.sourceWorkCode === "CUVS" &&
-      input.osisBookCode === "Ruth" &&
-      input.chapter >= 1 && input.chapter <= 4;
-  },
-  hasExactAddress(input: {
-    readonly sourceWorkCode: string;
-    readonly osisBookCode: string;
-    readonly chapter: number;
-    readonly stepOrder: number;
-    readonly startVerse: number;
-    readonly endVerse: number;
-  }) {
-    if (input.sourceWorkCode !== "CUVS" || input.osisBookCode !== "Ruth") return false;
-    const ranges: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
-      1: [[1,5],[6,14],[15,18],[19,22]],
-      2: [[1,7],[8,16],[17,18],[19,23]],
-      3: [[1,5],[6,9],[10,15],[16,18]],
-      4: [[1,8],[9,12],[13,17],[18,22]],
-    };
-    const chapterRanges = ranges[input.chapter];
-    const range = chapterRanges?.[input.stepOrder - 1];
-    return Boolean(range && range[0] === input.startVerse && range[1] === input.endVerse);
-  },
+  hasApprovedSource() { return false; },
+  hasExactAddress() { return false; },
 });
+
+export function createApprovedRuthAnalysisCatalog(
+  capability: RuthL2L3PilotCapability,
+): ApprovedAnalysisCatalog {
+  return Object.freeze({
+    hasApprovedSource(input: { readonly sourceWorkCode: string; readonly osisBookCode: string; readonly chapter: number }) {
+      return input.sourceWorkCode === "CUVS" &&
+        input.osisBookCode === "Ruth" &&
+        capability.approvedStepCatalog.entries.some((entry) =>
+          entry.chapter === input.chapter);
+    },
+    hasExactAddress(input: {
+      readonly sourceWorkCode: string;
+      readonly osisBookCode: string;
+      readonly chapter: number;
+      readonly stepOrder: number;
+      readonly startVerse: number;
+      readonly endVerse: number;
+    }) {
+      if (input.sourceWorkCode !== "CUVS" || input.osisBookCode !== "Ruth") return false;
+      return capability.approvedStepCatalog.hasExact({
+        workCode: "CUVS",
+        bookCode: "Ruth",
+        chapter: input.chapter,
+        stepOrder: input.stepOrder,
+        startVerse: input.startVerse,
+        endVerse: input.endVerse,
+      });
+    },
+  });
+}
 
 export interface AnalysisProjectionPolicyResult {
   readonly kind: "SAME_CANONICAL_RANGE" | "EXPLICIT_VERSE_MAPPING";
@@ -207,7 +217,7 @@ export function selectAnalysisSource(input: {
     });
   }
   if (input.displayedWorkCode === "KJV" &&
-      approvedRuthAnalysisCatalog.hasApprovedSource({
+      nativeCatalog.hasApprovedSource({
         sourceWorkCode: "CUVS",
         osisBookCode: input.osisBookCode,
         chapter: input.chapter,

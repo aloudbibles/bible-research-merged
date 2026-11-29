@@ -1,6 +1,5 @@
 import {
   createRuthL2L3PilotCapability,
-  isRuthL2L3PilotAddress,
   type L2ObservationReadRepository,
   type L3RelationshipReadRepository,
   type PilotStepAddress,
@@ -18,6 +17,8 @@ import cuvsToKjvProjectionRaw from "../../../assets/fingerprint-projection/cuvs-
 import {
   createAnalysisProjectionPolicy,
   createStepAnalysisAdapter,
+  type ApprovedAnalysisCatalog,
+  type CanonicalRuntimeAddress,
   type StepAnalysisAdapter,
   type AnalysisProjectionGuideShape,
 } from "../../application/l2l3/crossWorkAnalysisAdapter.js";
@@ -32,6 +33,9 @@ export const RUTH_L2_L3_PILOT_ASSET_HASHES = Object.freeze({
   l3Manifest: "0a57232f579b0a312c9b17296471ceec44d4b3b6b0cc4dea9f20c56df70af18b",
   l3Package: "22ae4ba57030c546e8202d5333090cf1d746b586cae16741ffd80a7ecebe8125",
 });
+
+export const RUTH_L2_L3_PROJECTION_GUIDE_SHA256 =
+  "00ab2ca97b6342e34009107b5c77c4b6acf5391a9bee1e10c1d0120aa6e535db";
 
 export interface RuthL2L3PilotRawAssets {
   readonly l2Manifest: string;
@@ -60,7 +64,12 @@ export interface BrowserRuthL2L3PilotRuntime {
   readonly stepAnalysis: StepAnalysisAdapter;
 }
 
-async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotCapability> {
+interface VerifiedRuthL2L3PilotLoad {
+  readonly capability: RuthL2L3PilotCapability;
+  readonly projectionGuide: AnalysisProjectionGuideShape;
+}
+
+async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<VerifiedRuthL2L3PilotLoad> {
   const sha = new WebCryptoSha256Provider();
   const encoder = new TextEncoder();
   const effective = {
@@ -77,7 +86,7 @@ async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotC
       throw new Error(`Approved pilot asset integrity verification failed: ${key}.`);
     }
   }
-  return createRuthL2L3PilotCapability({
+  const capability = createRuthL2L3PilotCapability({
     l2Manifest: JSON.parse(effective.l2Manifest),
     l2Artifact: JSON.parse(effective.l2Artifact),
     l2Artifacts: [
@@ -89,6 +98,37 @@ async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotC
     l3Manifest: JSON.parse(effective.l3Manifest),
     l3Package: JSON.parse(effective.l3Package),
   });
+  const guideRaw = raw.projectionGuideRaw ?? cuvsToKjvProjectionRaw;
+  let projectionGuide: AnalysisProjectionGuideShape = Object.freeze({
+    valid: false,
+    mappings: Object.freeze([]),
+    uncolored: Object.freeze([]),
+  });
+  if (await sha.digest(encoder.encode(guideRaw)) === RUTH_L2_L3_PROJECTION_GUIDE_SHA256) {
+    try {
+      const parsed = parseCrossWorkFingerprintGuide(JSON.parse(guideRaw));
+      projectionGuide = Object.freeze({
+        valid: true,
+        mappings: parsed.mappings.map((mapping) => Object.freeze({
+          bookCode: mapping.bookCode,
+          chapterNumber: mapping.chapterNumber,
+          source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
+          target: mapping.target.map((range) => Object.freeze({
+            startVerse: range.startVerse,
+            endVerse: range.endVerse,
+          })),
+        })),
+        uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
+      });
+    } catch {
+      projectionGuide = Object.freeze({
+        valid: false,
+        mappings: Object.freeze([]),
+        uncolored: Object.freeze([]),
+      });
+    }
+  }
+  return Object.freeze({ capability, projectionGuide });
 }
 
 /**
@@ -98,82 +138,147 @@ async function loadVerified(raw: RuthL2L3PilotRawAssets): Promise<RuthL2L3PilotC
 export function createBrowserRuthL2L3PilotRuntime(
   assets: RuthL2L3PilotRawAssets = BUNDLED_ASSETS,
 ): BrowserRuthL2L3PilotRuntime {
-  let loading: Promise<RuthL2L3PilotCapability | null> | null = null;
-  const load = () => (loading ??= loadVerified(assets).catch(() => null));
-
-  const l2: L2ObservationReadRepository = {
-    async readStep(input) {
-      const capability = await load();
-      return capability ? capability.l2.readStep(input) : null;
-    },
-  };
-  const l3: L3RelationshipReadRepository = {
-    async readForL2Record(input) {
-      const capability = await load();
-      return capability
-        ? capability.l3.readForL2Record(input)
-        : { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: false, relationships: [], hotspots: [] };
-    },
-  };
-  let catalogCapability: RuthL2L3PilotCapability | null = null;
-  try {
-    catalogCapability = createRuthL2L3PilotCapability({
-      l2Manifest: JSON.parse(assets.l2Manifest),
-      l2Artifacts: [
-        JSON.parse(assets.l2Artifact),
-        JSON.parse(assets.l2Artifact2 ?? l2Artifact2Raw),
-        JSON.parse(assets.l2Artifact3 ?? l2Artifact3Raw),
-        JSON.parse(assets.l2Artifact4 ?? l2Artifact4Raw),
-      ],
-      l3Manifest: JSON.parse(assets.l3Manifest),
-      l3Package: JSON.parse(assets.l3Package),
-    });
-  } catch {
-    catalogCapability = null;
-  }
-  const capability: RuthL2L3PilotCapability = Object.freeze({
-    appliesTo(address: PilotStepAddress) {
-      return catalogCapability?.approvedStepCatalog.hasExact(address) ??
-        isRuthL2L3PilotAddress(address);
-    },
-    approvedStepCatalog: catalogCapability?.approvedStepCatalog ?? Object.freeze({
-      entries: Object.freeze([]),
-      findExact() { return null; },
-      hasExact() { return false; },
-      findByL2RecordId() { return null; },
-    }),
-    l2,
-    l3,
+  let verifiedLoad: VerifiedRuthL2L3PilotLoad | null = null;
+  let projectionGuide: AnalysisProjectionGuideShape = Object.freeze({
+    valid: false,
+    mappings: Object.freeze([]),
+    uncolored: Object.freeze([]),
   });
-  let projectionGuide: AnalysisProjectionGuideShape;
-  try {
-    const parsed = parseCrossWorkFingerprintGuide(JSON.parse(
-      assets.projectionGuideRaw ?? cuvsToKjvProjectionRaw,
-    ));
-    projectionGuide = Object.freeze({
-      valid: true,
-      mappings: parsed.mappings.map((mapping) => Object.freeze({
-        bookCode: mapping.bookCode,
-        chapterNumber: mapping.chapterNumber,
-        source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
-        target: mapping.target.map((range) => Object.freeze({
-          startVerse: range.startVerse,
-          endVerse: range.endVerse,
+  if (assets === BUNDLED_ASSETS) {
+    try {
+      const bundledCapability = createRuthL2L3PilotCapability({
+        l2Manifest: JSON.parse(assets.l2Manifest),
+        l2Artifacts: [
+          JSON.parse(assets.l2Artifact),
+          JSON.parse(assets.l2Artifact2 ?? l2Artifact2Raw),
+          JSON.parse(assets.l2Artifact3 ?? l2Artifact3Raw),
+          JSON.parse(assets.l2Artifact4 ?? l2Artifact4Raw),
+        ],
+        l3Manifest: JSON.parse(assets.l3Manifest),
+        l3Package: JSON.parse(assets.l3Package),
+      });
+      const parsed = parseCrossWorkFingerprintGuide(JSON.parse(
+        assets.projectionGuideRaw ?? cuvsToKjvProjectionRaw,
+      ));
+      projectionGuide = Object.freeze({
+        valid: true,
+        mappings: parsed.mappings.map((mapping) => Object.freeze({
+          bookCode: mapping.bookCode,
+          chapterNumber: mapping.chapterNumber,
+          source: Object.freeze({ startVerse: mapping.source.startVerse, endVerse: mapping.source.endVerse }),
+          target: mapping.target.map((range) => Object.freeze({
+            startVerse: range.startVerse,
+            endVerse: range.endVerse,
+          })),
         })),
-      })),
-      uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
-    });
-  } catch {
+        uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
+      });
+      verifiedLoad = Object.freeze({ capability: bundledCapability, projectionGuide });
+    } catch {
+      verifiedLoad = null;
+    }
+  }
+  let loading: Promise<VerifiedRuthL2L3PilotLoad | null> | null = null;
+  const load = () => (loading ??= loadVerified(assets).then((loadResult) => {
+    verifiedLoad = loadResult;
+    projectionGuide = loadResult.projectionGuide;
+    return loadResult;
+  }).catch(() => {
+    verifiedLoad = null;
     projectionGuide = Object.freeze({
       valid: false,
       mappings: Object.freeze([]),
       uncolored: Object.freeze([]),
     });
-  }
-  const stepAnalysis = createStepAnalysisAdapter({
+    return null;
+  }));
+
+  const l2: L2ObservationReadRepository = {
+    async readStep(input) {
+      const loaded = await load();
+      return loaded ? loaded.capability.l2.readStep(input) : null;
+    },
+  };
+  const l3: L3RelationshipReadRepository = {
+    async readForL2Record(input) {
+      const loaded = await load();
+      return loaded
+        ? loaded.capability.l3.readForL2Record(input)
+        : { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: false, relationships: [], hotspots: [] };
+    },
+  };
+  const emptyCatalog = Object.freeze({
+    entries: Object.freeze([]),
+    findExact() { return null; },
+    hasExact() { return false; },
+    findByL2RecordId() { return null; },
+  });
+  const capability: RuthL2L3PilotCapability = Object.freeze({
+    get approvedStepCatalog() {
+      return verifiedLoad?.capability.approvedStepCatalog ?? emptyCatalog;
+    },
+    appliesTo(address: PilotStepAddress) {
+      return address.workCode === "CUVS" &&
+        (verifiedLoad?.capability.approvedStepCatalog.hasExact(address) ?? false);
+    },
     l2,
     l3,
-    projectionPolicy: createAnalysisProjectionPolicy(projectionGuide),
   });
+  const nativeCatalog: ApprovedAnalysisCatalog = Object.freeze({
+    hasApprovedSource(input: { readonly sourceWorkCode: string; readonly osisBookCode: string; readonly chapter: number }) {
+      return input.sourceWorkCode === "CUVS" &&
+        input.osisBookCode === "Ruth" &&
+        (verifiedLoad?.capability.approvedStepCatalog.entries.some((entry) =>
+          entry.chapter === input.chapter) ?? false);
+    },
+    hasExactAddress(input: {
+      readonly sourceWorkCode: string;
+      readonly osisBookCode: string;
+      readonly chapter: number;
+      readonly stepOrder: number;
+      readonly startVerse: number;
+      readonly endVerse: number;
+    }) {
+      if (!verifiedLoad || input.sourceWorkCode !== "CUVS" || input.osisBookCode !== "Ruth") return false;
+      return verifiedLoad.capability.approvedStepCatalog.hasExact({
+        workCode: "CUVS",
+        bookCode: "Ruth",
+        chapter: input.chapter,
+        stepOrder: input.stepOrder,
+        startVerse: input.startVerse,
+        endVerse: input.endVerse,
+      });
+    },
+  });
+  const baseStepAnalysis = createStepAnalysisAdapter({
+    l2,
+    l3,
+    projectionPolicy: Object.freeze({
+      projectRange(input) {
+        return createAnalysisProjectionPolicy(projectionGuide).projectRange(input);
+      },
+    }),
+    nativeCatalog,
+  });
+  const stepAnalysis: StepAnalysisAdapter = Object.freeze({
+    appliesTo(address: PilotStepAddress) {
+      if (!verifiedLoad) return false;
+      if (address.workCode === "KJV" && projectionGuide.valid !== true) return false;
+      return baseStepAnalysis.appliesTo(address);
+    },
+    async read(address: CanonicalRuntimeAddress) {
+      const loaded = await load();
+      if (!loaded) return Object.freeze({
+        availability: "NO_APPROVED_SOURCE",
+        displayedWorkCode: address.displayedWorkCode,
+        sourceWorkCode: null,
+        osisBookCode: address.osisBookCode,
+        reason: "本段暂无已批准的分析。",
+      });
+      projectionGuide = loaded.projectionGuide;
+      return baseStepAnalysis.read(address);
+    },
+  });
+  void load();
   return Object.freeze({ capability, stepAnalysis });
 }

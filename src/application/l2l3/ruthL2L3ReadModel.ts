@@ -35,19 +35,6 @@ export interface ApprovedRuthStepCatalog {
   findByL2RecordId(recordId: string): ApprovedRuthStepIdentity | null;
 }
 
-/** Backward-compatible exact applicability export. */
-export function isRuthL2L3PilotAddress(address: PilotStepAddress): boolean {
-  if (address.workCode !== "CUVS" || address.bookCode !== "Ruth") return false;
-  const ranges: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
-    1: [[1,5],[6,14],[15,18],[19,22]],
-    2: [[1,7],[8,16],[17,18],[19,23]],
-    3: [[1,5],[6,9],[10,15],[16,18]],
-    4: [[1,8],[9,12],[13,17],[18,22]],
-  };
-  const range = ranges[address.chapter]?.[address.stepOrder - 1];
-  return Boolean(range && range[0] === address.startVerse && range[1] === address.endVerse);
-}
-
 export interface L2StepObservationReadModel {
   readonly workCode: string;
   readonly bookCode: string;
