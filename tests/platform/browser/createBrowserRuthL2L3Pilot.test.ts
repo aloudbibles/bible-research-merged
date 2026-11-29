@@ -10,6 +10,8 @@ const address = { workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1 }
 describe("browser Ruth L2/L3 pilot runtime", () => {
   it("publishes exactly one generic registered Ruth package", () => {
     const runtime = createBrowserRuthL2L3PilotRuntime();
+    expect(runtime.getState()).toBe("READY");
+    expect(runtime.registry.getRuntimeStatus()).toBe("READY");
     expect(runtime.registry.listPackages()).toHaveLength(1);
     expect(runtime.registry.findPackage({
       sourceWorkCode: "CUVS",
@@ -41,6 +43,9 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
       l3Package: bundled("ruth-1-4.l3.json"),
     };
     const runtime = createBrowserRuthL2L3PilotRuntime(assets);
+    expect(runtime.registry.getRuntimeStatus()).toBe("LOADING");
+    const observed: string[] = [];
+    const unsubscribe = runtime.registry.subscribeRuntimeStatus((status) => observed.push(status));
     expect(runtime.capability.appliesTo({
       workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1, startVerse: 1, endVerse: 5,
     })).toBe(false);
@@ -53,6 +58,10 @@ describe("browser Ruth L2/L3 pilot runtime", () => {
       displayedWorkCode: "CUVS", osisBookCode: "Ruth", chapter: 1,
       stepOrder: 1, startVerse: 1, endVerse: 5,
     })).availability).toBe("NO_APPROVED_SOURCE");
+    unsubscribe();
+    expect(runtime.getState()).toBe("FAILED");
+    expect(runtime.registry.getRuntimeStatus()).toBe("FAILED");
+    expect(observed).toContain("FAILED");
     expect((await runtime.stepAnalysis.read({
       displayedWorkCode: "KJV", osisBookCode: "Ruth", chapter: 1,
       stepOrder: 1, startVerse: 1, endVerse: 5,

@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -11,6 +12,8 @@ import {
   within,
 } from "@testing-library/react";
 import App from "../../src/App.js";
+import { createApprovedAnalysisPackageRegistry } from "../../src/application/l2l3/approvedAnalysisPackage.js";
+import { createBrowserRuthL2L3PilotRuntime } from "../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import type { BibleLibraryManagementCapability } from "../../src/application/bible-library/bibleLibraryManagement.js";
 import type { PassageFingerprintCapability } from "../../src/components/PassageFingerprintPanel.js";
 import type { PassageFingerprintReadModel } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
@@ -352,6 +355,8 @@ function renderApp(
   bibleLibraryManagement?: BibleLibraryManagementCapability,
   customCandidateRouteStore?: CustomCandidateRouteStore,
   scriptureClipboard?: ScriptureClipboard,
+  approvedAnalysisRuntimeStatus?: "LOADING" | "READY" | "FAILED",
+  approvedAnalysisRegistry?: ComponentProps<typeof App>["approvedAnalysisRegistry"],
 ) {
   return render(
     <App
@@ -362,6 +367,8 @@ function renderApp(
       bibleLibraryManagement={bibleLibraryManagement}
       customCandidateRouteStore={customCandidateRouteStore}
       scriptureClipboard={scriptureClipboard}
+      approvedAnalysisRuntimeStatus={approvedAnalysisRuntimeStatus}
+      approvedAnalysisRegistry={approvedAnalysisRegistry}
     />,
   );
 }
@@ -438,15 +445,81 @@ describe("Theme Chain toggle and comparison summary", () => {
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("status")).toHaveTextContent("Theme Chain is unavailable.");
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
     expect(screen.queryByRole("region", { name: "Candidate chapter panel" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Structure")).toBeChecked();
     expect(screen.getByLabelText("Fingerprint analysis")).not.toBeChecked();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByText("Theme Chain is unavailable.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No approved Theme Chain analysis is available for this location.")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
+  });
+
+  it("distinguishes sidebar loading and actual package failure", async () => {
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "LOADING",
+      createApprovedAnalysisPackageRegistry([]),
+    );
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading approved Theme Chain analysis...");
+
+    cleanup();
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      "FAILED",
+      createApprovedAnalysisPackageRegistry([]),
+    );
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Approved Theme Chain analysis could not be loaded.");
+  });
+
+  it("connects real Ruth runtime loading and failure state without blocking Scripture", async () => {
+    const bundled = (name: string) => readFileSync(`assets/l2-l3-pilot/ruth-1-4/${name}`, "utf8");
+    const runtime = createBrowserRuthL2L3PilotRuntime({
+      l2Manifest: bundled("l2-approval-manifest.json"),
+      l2Artifact: bundled("ruth-1.l2.json") + " ",
+      l3Manifest: bundled("l3-approval-manifest.json"),
+      l3Package: bundled("ruth-1-4.l3.json"),
+    });
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      runtime.registry,
+    );
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading approved Theme Chain analysis...");
+
+    await runtime.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1,
+    });
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("Approved Theme Chain analysis could not be loaded."),
+    );
+    await waitForInitialVerses();
+    expect(screen.getAllByText(/ONE · Work One John 1/).length).toBeGreaterThan(0);
   });
 });
 

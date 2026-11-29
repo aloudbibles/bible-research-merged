@@ -644,6 +644,8 @@ export function createBrowserJohnApprovedAnalysisPackage(
         stepCatalog: nextCapability.approvedStepCatalog,
         l2: nextCapability.l2,
         l3: nextCapability.l3,
+        approvedEmptyRecordIds: JOHN_APPROVED_EMPTY_RECORD_IDS,
+        runtimeStatus: "READY",
       });
       capability = nextCapability;
       packageValue = nextPackage;

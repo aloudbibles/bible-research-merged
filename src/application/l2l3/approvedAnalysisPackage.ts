@@ -22,6 +22,28 @@ export interface ApprovedAnalysisPackageIdentity {
   readonly contractVersion: string;
 }
 
+export type ApprovedAnalysisRuntimeStatus = "LOADING" | "READY" | "FAILED";
+
+export interface ApprovedAnalysisApplicabilityScope {
+  readonly native: readonly {
+    readonly sourceWorkCode: string;
+    readonly osisBookCode: string;
+  }[];
+  readonly projected: readonly {
+    readonly targetWorkCode: string;
+    readonly sourceWorkCode: string;
+    readonly osisBookCode: string;
+  }[];
+}
+
+export type ApprovedAnalysisProjectionLookupResult =
+  | {
+      readonly kind: "AVAILABLE";
+      readonly sourceWorkCode: string;
+      readonly sourceAddress: CanonicalStepAddress;
+    }
+  | { readonly kind: "NOT_AVAILABLE" };
+
 export interface ApprovedAnalysisStepIdentity {
   readonly sourceWorkCode: string;
   readonly osisBookCode: string;
@@ -44,6 +66,9 @@ export interface ApprovedAnalysisPackage {
   readonly stepCatalog: ApprovedAnalysisStepCatalog;
   readonly l2: L2ObservationReadRepository;
   readonly l3: L3RelationshipReadRepository;
+  readonly approvedEmptyRecordIds?: readonly string[];
+  readonly runtimeStatus?: ApprovedAnalysisRuntimeStatus;
+  readonly projectAddress?: (address: CanonicalStepAddress) => ApprovedAnalysisProjectionLookupResult;
 }
 
 export interface ApprovedAnalysisPackageRegistry {
@@ -52,6 +77,10 @@ export interface ApprovedAnalysisPackageRegistry {
     readonly osisBookCode: string;
   }): ApprovedAnalysisPackage | null;
   listPackages(): readonly ApprovedAnalysisPackageIdentity[];
+  getRuntimeStatus(): ApprovedAnalysisRuntimeStatus;
+  getApplicabilityScope(): ApprovedAnalysisApplicabilityScope;
+  subscribeRuntimeStatus(listener: (status: ApprovedAnalysisRuntimeStatus) => void): () => void;
+  replacePackages(packages: readonly ApprovedAnalysisPackage[]): void;
 }
 
 export function createApprovedAnalysisStepCatalog(input: {
@@ -140,47 +169,80 @@ export function createApprovedAnalysisStepCatalog(input: {
 
 export function createApprovedAnalysisPackageRegistry(
   packages: readonly ApprovedAnalysisPackage[],
+  runtimeStatusInput?: {
+    readonly getStatus: () => ApprovedAnalysisRuntimeStatus;
+    readonly subscribe?: (listener: (status: ApprovedAnalysisRuntimeStatus) => void) => () => void;
+    readonly applicabilityScope?: ApprovedAnalysisApplicabilityScope;
+  },
 ): ApprovedAnalysisPackageRegistry {
-  const applicability = new Map<string, ApprovedAnalysisPackage>();
-  const identities = new Map<string, ApprovedAnalysisPackageIdentity>();
-  for (const packageValue of packages) {
-    const identity = packageValue.identity;
-    if (!identity.packageId.trim() ||
-        !identity.sourceWorkCode.trim() ||
-        !identity.osisBookCode.trim()) {
-      throw new Error("Approved analysis registry: invalid package identity.");
+  let applicability = new Map<string, ApprovedAnalysisPackage>();
+  let identities = new Map<string, ApprovedAnalysisPackageIdentity>();
+  const listeners = new Set<(status: ApprovedAnalysisRuntimeStatus) => void>();
+
+  const replacePackages = (nextPackages: readonly ApprovedAnalysisPackage[]): void => {
+    const nextApplicability = new Map<string, ApprovedAnalysisPackage>();
+    const nextIdentities = new Map<string, ApprovedAnalysisPackageIdentity>();
+    for (const packageValue of nextPackages) {
+      const identity = packageValue.identity;
+      if (!identity.packageId.trim() ||
+          !identity.sourceWorkCode.trim() ||
+          !identity.osisBookCode.trim()) {
+        throw new Error("Approved analysis registry: invalid package identity.");
+      }
+      const key = `${identity.sourceWorkCode}|${identity.osisBookCode}`;
+      if (nextApplicability.has(key)) {
+        throw new Error("Approved analysis registry: duplicate package applicability.");
+      }
+      const existing = nextIdentities.get(identity.packageId);
+      if (existing &&
+          (existing.sourceWorkCode !== identity.sourceWorkCode ||
+           existing.osisBookCode !== identity.osisBookCode ||
+           existing.contractVersion !== identity.contractVersion)) {
+        throw new Error("Approved analysis registry: conflicting duplicate packageId.");
+      }
+      if (existing) {
+        throw new Error("Approved analysis registry: duplicate packageId.");
+      }
+      nextApplicability.set(key, packageValue);
+      nextIdentities.set(identity.packageId, Object.freeze({ ...identity }));
     }
-    const key = `${identity.sourceWorkCode}|${identity.osisBookCode}`;
-    if (applicability.has(key)) {
-      throw new Error("Approved analysis registry: duplicate package applicability.");
-    }
-    const existing = identities.get(identity.packageId);
-    if (existing &&
-        (existing.sourceWorkCode !== identity.sourceWorkCode ||
-         existing.osisBookCode !== identity.osisBookCode ||
-         existing.contractVersion !== identity.contractVersion)) {
-      throw new Error("Approved analysis registry: conflicting duplicate packageId.");
-    }
-    if (existing) {
-      throw new Error("Approved analysis registry: duplicate packageId.");
-    }
-    applicability.set(key, packageValue);
-    identities.set(identity.packageId, Object.freeze({ ...identity }));
+    applicability = nextApplicability;
+    identities = nextIdentities;
+  };
+
+  replacePackages(packages);
+  if (runtimeStatusInput?.subscribe) {
+    runtimeStatusInput.subscribe((status) => {
+      for (const listener of listeners) listener(status);
+    });
   }
-  const sorted = Object.freeze(
-    [...identities.values()].sort((a, b) =>
-      a.sourceWorkCode.localeCompare(b.sourceWorkCode) ||
-      a.osisBookCode.localeCompare(b.osisBookCode) ||
-      a.packageId.localeCompare(b.packageId)),
-  );
-  return Object.freeze({
+  const result: ApprovedAnalysisPackageRegistry = Object.freeze({
     findPackage(input: { readonly sourceWorkCode: string; readonly osisBookCode: string }) {
       return applicability.get(`${input.sourceWorkCode}|${input.osisBookCode}`) ?? null;
     },
     listPackages() {
-      return sorted;
+      return Object.freeze(
+        [...identities.values()].sort((a, b) =>
+          a.sourceWorkCode.localeCompare(b.sourceWorkCode) ||
+          a.osisBookCode.localeCompare(b.osisBookCode) ||
+          a.packageId.localeCompare(b.packageId)),
+      );
     },
+    getRuntimeStatus() {
+      return runtimeStatusInput?.getStatus() ??
+        "READY";
+    },
+    getApplicabilityScope() {
+      return runtimeStatusInput?.applicabilityScope ??
+        Object.freeze({ native: Object.freeze([]), projected: Object.freeze([]) });
+    },
+    subscribeRuntimeStatus(listener: (status: ApprovedAnalysisRuntimeStatus) => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    replacePackages,
   });
+  return result;
 }
 
 export async function createApprovedAnalysisPackage(input: {
@@ -188,6 +250,9 @@ export async function createApprovedAnalysisPackage(input: {
   readonly stepCatalog: ApprovedAnalysisStepCatalog;
   readonly l2: L2ObservationReadRepository;
   readonly l3: L3RelationshipReadRepository;
+  readonly approvedEmptyRecordIds?: readonly string[];
+  readonly runtimeStatus?: ApprovedAnalysisRuntimeStatus;
+  readonly projectAddress?: (address: CanonicalStepAddress) => ApprovedAnalysisProjectionLookupResult;
   readonly catalog?: CanonicalBookCatalog;
 }): Promise<ApprovedAnalysisPackage> {
   const canonical = (input.catalog ?? canonicalBookCatalog).findByOsisId(input.identity.osisBookCode);
@@ -217,5 +282,10 @@ export async function createApprovedAnalysisPackage(input: {
     stepCatalog: input.stepCatalog,
     l2: input.l2,
     l3: input.l3,
+    approvedEmptyRecordIds: input.approvedEmptyRecordIds
+      ? Object.freeze([...new Set(input.approvedEmptyRecordIds)])
+      : undefined,
+    runtimeStatus: input.runtimeStatus,
+    projectAddress: input.projectAddress,
   });
 }

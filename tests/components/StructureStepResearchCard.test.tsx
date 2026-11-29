@@ -1,12 +1,14 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StructureStepResearchCard } from "../../src/App.js";
 import { createBrowserRuthL2L3PilotRuntime } from "../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import type { StructureStepResearchResult } from "../../src/application/reviewedThemeChain/resolveStructureStepResearch.js";
 import type { PassageFingerprintStep } from "../../src/application/fingerprint/getFingerprintsForPassage.js";
+import { createApprovedAnalysisPackageRegistry } from "../../src/application/l2l3/approvedAnalysisPackage.js";
+import { resolveAnalysisUiState } from "../../src/application/l2l3/analysisUiState.js";
 
 afterEach(cleanup);
 
@@ -42,10 +44,30 @@ function setup(
   });
   pane.appendChild(anchor);
   const onClose = vi.fn();
-  render(<StructureStepResearchCard side="left" paneElement={pane} anchorElement={anchor}
+  const props: ComponentProps<typeof StructureStepResearchCard> = {
+    side: "left",
+    paneElement: pane,
+    anchorElement: anchor,
+    stepKey: "step-1",
+    stepOrder: 1,
+    result,
+    fingerprintStep,
+    chapterTheme: "The theme",
+    onClose,
+    ...extra,
+  };
+  const view = render(<StructureStepResearchCard
+    side="left" paneElement={pane} anchorElement={anchor}
     stepKey="step-1" stepOrder={1} result={result} fingerprintStep={fingerprintStep}
     chapterTheme="The theme" onClose={onClose} {...extra} />);
-  return { onClose, pane, anchor };
+  return {
+    onClose,
+    pane,
+    anchor,
+    rerenderAnalysisState(next: ComponentProps<typeof StructureStepResearchCard>["analysisState"]) {
+      view.rerender(<StructureStepResearchCard {...props} analysisState={next} />);
+    },
+  };
 }
 
 describe("Structure Step research card", () => {
@@ -148,13 +170,169 @@ describe("Structure Step research card", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("shows unavailable messages without empty field titles", () => {
+  it("renders approved-empty state text", () => {
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState: { kind: "APPROVED_EMPTY" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain relationships for this Step.");
+  });
+
+  it("renders package-not-applicable state text", () => {
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState: { kind: "PACKAGE_NOT_APPLICABLE" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
+  });
+
+  it("renders neutral text when no registry or analysisState exists", () => {
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "Approved Theme Chain analysis could not be loaded.",
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
+    expect(screen.queryByText("Approved Theme Chain analysis could not be loaded.")).not.toBeInTheDocument();
+  });
+
+  it("renders loading state text", () => {
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState: { kind: "PACKAGE_LOADING" } });
+    expect(screen.getByRole("status")).toHaveTextContent("Loading approved Theme Chain analysis...");
+  });
+
+  it("renders failed state text", () => {
+    const registry = createApprovedAnalysisPackageRegistry([], {
+      getStatus: () => "FAILED",
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }],
+        projected: [],
+      },
+    });
+    const analysisState = resolveAnalysisUiState({
+      address: {
+        workCode: "CUVS",
+        bookCode: "Ruth",
+        chapter: 1,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 5,
+      },
+      registry,
+    });
+    expect(analysisState.kind).toBe("PACKAGE_FAILED");
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState });
+    expect(screen.getByRole("alert")).toHaveTextContent("Approved Theme Chain analysis could not be loaded.");
+  });
+
+  it("updates an already-open loading card to failed", () => {
+    const { rerenderAnalysisState } = setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState: { kind: "PACKAGE_LOADING" } });
+    expect(screen.getByRole("status")).toHaveTextContent("Loading approved Theme Chain analysis...");
+    rerenderAnalysisState({ kind: "PACKAGE_FAILED" });
+    expect(screen.queryByText("Loading approved Theme Chain analysis...")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Approved Theme Chain analysis could not be loaded.");
+  });
+
+  it("updates an already-open loading card to ready package states", () => {
+    const unavailable = {
+      kind: "UNAVAILABLE" as const,
+      reason: "THEME_CHAIN_READER_NO_DATA" as const,
+      message: "raw fallback",
+    };
+    const first = setup(unavailable, null, { analysisState: { kind: "PACKAGE_LOADING" } });
+    first.rerenderAnalysisState({ kind: "APPROVED_EMPTY", sourceWorkCode: "CUVS" });
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain relationships for this Step.");
+    first.rerenderAnalysisState({ kind: "READY_WITH_RELATIONSHIPS", sourceWorkCode: "CUVS" });
+    expect(screen.queryByText("No approved Theme Chain relationships for this Step.")).not.toBeInTheDocument();
+  });
+
+  it("keeps a closed card closed across lifecycle transitions and switches no stale Step", () => {
+    function CardHarness({ status, stepOrder }: {
+      status: ComponentProps<typeof StructureStepResearchCard>["analysisState"];
+      stepOrder: number;
+    }) {
+      const [open, setOpen] = useState(true);
+      const pane = document.querySelector<HTMLElement>("[data-testid='pane']")!;
+      const anchor = document.querySelector<HTMLElement>("[data-testid='anchor']")!;
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>Open Step</button>
+          {open && (
+            <StructureStepResearchCard
+              side="left"
+              paneElement={pane as HTMLDivElement}
+              anchorElement={anchor}
+              stepKey={`step-${stepOrder}`}
+              stepOrder={stepOrder}
+              result={{ kind: "UNAVAILABLE", reason: "THEME_CHAIN_READER_NO_DATA", message: "raw fallback" }}
+              fingerprintStep={null}
+              chapterTheme={null}
+              analysisState={status}
+              onClose={() => setOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+    const pane = document.createElement("div");
+    pane.dataset.testid = "pane";
+    document.body.appendChild(pane);
+    const anchor = document.createElement("button");
+    anchor.dataset.testid = "anchor";
+    pane.appendChild(anchor);
+    const view = {
+      rerender: null as null | ((status: ComponentProps<typeof StructureStepResearchCard>["analysisState"], stepOrder: number) => void),
+    };
+    const renderHarness = (status: ComponentProps<typeof StructureStepResearchCard>["analysisState"], stepOrder: number) =>
+      <CardHarness status={status} stepOrder={stepOrder} />;
+    const rendered = render(renderHarness({ kind: "PACKAGE_LOADING" }, 1));
+    view.rerender = (status, stepOrder) => rendered.rerender(renderHarness(status, stepOrder));
+    fireEvent.click(screen.getByRole("button", { name: "Close Step 1 research card" }));
+    expect(screen.queryByRole("region", { name: "left Step 1 research details" })).not.toBeInTheDocument();
+    view.rerender?.({ kind: "PACKAGE_FAILED" }, 2);
+    expect(screen.queryByRole("region", { name: "left Step 2 research details" })).not.toBeInTheDocument();
+  });
+
+  it("renders missing-Step state text", () => {
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState: { kind: "STEP_NOT_FOUND" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain Step matches this location.");
+  });
+
+  it("renders KJV projection-not-available state text", () => {
+    setup({
+      kind: "UNAVAILABLE",
+      reason: "THEME_CHAIN_READER_NO_DATA",
+      message: "raw fallback",
+    }, null, { analysisState: { kind: "PROJECTION_NOT_AVAILABLE" } });
+    expect(screen.getByRole("status")).toHaveTextContent("No CUVS-sourced Theme Chain projection is available for this KJV Step.");
+  });
+
+  it("shows neutral fallback text instead of raw unavailable messages", () => {
     setup({
       kind: "UNAVAILABLE",
       reason: "THEME_CHAIN_READER_FAILURE",
       message: "Theme Chain read failed.",
     });
-    expect(screen.getByRole("alert")).toHaveTextContent("Theme Chain read failed.");
+    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
+    expect(screen.queryByText("Theme Chain read failed.")).not.toBeInTheDocument();
   });
 
   describe("Ruth L2/L3 pilot", () => {

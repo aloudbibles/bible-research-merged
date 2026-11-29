@@ -89,6 +89,11 @@ import type { ThemeChainMatchedStep } from "./application/reviewedThemeChain/res
 import { buildStepInsightSources } from "./application/stepInsightSource.js";
 import type { ScriptureClipboard } from "./application/scripture-copy/ScriptureClipboard.js";
 import {
+  analysisUiStateText,
+  resolveAnalysisUiState,
+  type AnalysisUiState,
+} from "./application/l2l3/analysisUiState.js";
+import {
   formatChapterForCopy,
   formatVersesForCopy,
   type ScriptureCopyPassage,
@@ -125,7 +130,10 @@ import {
 } from "./application/comparison-history/historyPersistence.js";
 import { StepObservationRelationshipPanel } from "./components/StepObservationRelationshipPanel.js";
 import type { PilotStepAddress, RuthL2L3PilotCapability } from "./application/l2l3/ruthL2L3ReadModel.js";
-import type { ApprovedAnalysisPackageRegistry } from "./application/l2l3/approvedAnalysisPackage.js";
+import type {
+  ApprovedAnalysisPackageRegistry,
+  ApprovedAnalysisRuntimeStatus,
+} from "./application/l2l3/approvedAnalysisPackage.js";
 import type { StepAnalysisAdapter } from "./application/l2l3/crossWorkAnalysisAdapter.js";
 import "./styles.css";
 
@@ -268,11 +276,13 @@ export function StructureStepResearchCard({
   l2l3StepAnalysis,
   approvedAnalysisRegistry,
   pilotAddress,
+  analysisState,
 }: {
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly pilotAddress?: PilotStepAddress | null;
+  readonly analysisState?: AnalysisUiState;
   readonly side: PaneSide;
   readonly paneElement: HTMLDivElement;
   readonly anchorElement: HTMLElement;
@@ -382,6 +392,11 @@ export function StructureStepResearchCard({
         <button type="button" aria-label={`Close Step ${stepOrder} research card`} onClick={onClose}>Close</button>
       </div>
       {chapterTheme && <p><strong>当前章主题：</strong>{chapterTheme}</p>}
+      {analysisState && analysisState.kind !== "READY_WITH_RELATIONSHIPS" && (
+        <p role={analysisState.kind === "PACKAGE_FAILED" ? "alert" : "status"}>
+          {analysisUiStateText(analysisState)}
+        </p>
+      )}
       {pilotActive && l2l3Pilot && pilotAddress && (
         <StepObservationRelationshipPanel
           capability={l2l3Pilot}
@@ -491,8 +506,13 @@ export function StructureStepResearchCard({
           })}
         </div>
       )}
-      {!pilotActive && result.kind === "UNAVAILABLE" && (
-        <p role="alert">{result.message}</p>
+      {!pilotActive && result.kind === "UNAVAILABLE" &&
+        (!analysisState || analysisState.kind === "READY_WITH_RELATIONSHIPS") && (
+        !analysisState ? (
+          <p role="status">
+            No approved Theme Chain analysis is available for this location.
+          </p>
+        ) : null
       )}
     </aside>
   );
@@ -579,6 +599,7 @@ function Passage({
   l2l3Pilot,
   l2l3StepAnalysis,
   approvedAnalysisRegistry,
+  approvedAnalysisRuntimeStatus,
   themeChainOverview,
   paneMemberId,
   paneMembers,
@@ -611,6 +632,7 @@ function Passage({
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
+  readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
   readonly themeChainOverview: ReviewedThemeChainOverview | null;
   readonly paneMemberId: string | null;
   readonly paneMembers: readonly import("./application/reviewedThemeChain/resolveStructureStepResearch.js").StructureStepResearchPaneMember[];
@@ -1244,7 +1266,7 @@ function Passage({
                           [approvedMarkerKey]: {
                             kind: "UNAVAILABLE",
                             reason: "THEME_CHAIN_READER_NO_DATA",
-                            message: "Theme Chain is unavailable.",
+                            message: "No approved Theme Chain analysis is available for this location.",
                           },
                         }));
                       }}
@@ -1319,7 +1341,7 @@ function Passage({
                           const result: StructureStepResearchResult = {
                             kind: "UNAVAILABLE",
                             reason: "THEME_CHAIN_READER_NO_DATA",
-                            message: "Theme Chain is unavailable.",
+                            message: "No approved Theme Chain analysis is available for this location.",
                           };
                           setResearchResults((current) => ({ ...current, [key]: result }));
                           onCrossPaneStepClick(side, key, result);
@@ -1348,7 +1370,7 @@ function Passage({
                           const result: StructureStepResearchResult = {
                             kind: "UNAVAILABLE",
                             reason: "THEME_CHAIN_READER_NO_DATA",
-                            message: "Theme Chain is unavailable.",
+                            message: "No approved Theme Chain analysis is available for this location.",
                           };
                           setResearchResults((current) => ({
                             ...current,
@@ -1447,6 +1469,20 @@ function Passage({
                       l2l3Pilot={l2l3Pilot}
                       l2l3StepAnalysis={l2l3StepAnalysis}
                       approvedAnalysisRegistry={approvedAnalysisRegistry}
+                      analysisState={structureStep && pane.workCode && approvedAnalysisRegistry
+                        ? resolveAnalysisUiState({
+                            address: {
+                              workCode: pane.workCode,
+                              bookCode: pane.location.book.osisId,
+                              chapter: pane.location.chapterNumber,
+                              stepOrder: structureStep.stepOrder,
+                              startVerse: structureStep.startVerse,
+                              endVerse: structureStep.endVerse,
+                            },
+                            registry: approvedAnalysisRegistry,
+                            runtimeStatus: approvedAnalysisRuntimeStatus,
+                          })
+                        : undefined}
                       pilotAddress={structureStep && pane.workCode ? {
                         workCode: pane.workCode,
                         bookCode: pane.location.book.osisId,
@@ -1496,6 +1532,7 @@ export default function App({
   l2l3Pilot,
   l2l3StepAnalysis,
   approvedAnalysisRegistry,
+  approvedAnalysisRuntimeStatus,
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
@@ -1514,7 +1551,27 @@ export default function App({
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
+  readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
 }) {
+  const [approvedAnalysisLiveStatus, setApprovedAnalysisLiveStatus] =
+    useState<ApprovedAnalysisRuntimeStatus>(
+      approvedAnalysisRuntimeStatus ??
+      approvedAnalysisRegistry?.getRuntimeStatus?.() ??
+      "READY",
+    );
+  useEffect(() => {
+    if (approvedAnalysisRuntimeStatus) {
+      setApprovedAnalysisLiveStatus(approvedAnalysisRuntimeStatus);
+      return;
+    }
+    if (!approvedAnalysisRegistry) {
+      setApprovedAnalysisLiveStatus("READY");
+      return;
+    }
+    setApprovedAnalysisLiveStatus(approvedAnalysisRegistry.getRuntimeStatus());
+    return approvedAnalysisRegistry.subscribeRuntimeStatus(setApprovedAnalysisLiveStatus);
+  }, [approvedAnalysisRegistry, approvedAnalysisRuntimeStatus]);
+
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
@@ -3550,7 +3607,13 @@ export default function App({
             <div className="theme-chain-sidebar-content">
               <h3>Theme Chain</h3>
               <p className="theme-chain-sidebar-error" role="status">
-                Theme Chain is unavailable.
+                {approvedAnalysisLiveStatus === "FAILED"
+                  ? "Approved Theme Chain analysis could not be loaded."
+                  : approvedAnalysisLiveStatus === "LOADING"
+                    ? "Loading approved Theme Chain analysis..."
+                    : approvedAnalysisRegistry && approvedAnalysisRegistry.listPackages().length > 0
+                      ? "No approved Theme Chain package is applicable to the current selection."
+                      : "No approved Theme Chain analysis is available for this location."}
               </p>
             </div>
           </aside>
@@ -3693,6 +3756,7 @@ export default function App({
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}
           approvedAnalysisRegistry={approvedAnalysisRegistry}
+          approvedAnalysisRuntimeStatus={approvedAnalysisLiveStatus}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.left}
@@ -3741,6 +3805,8 @@ export default function App({
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}
+          approvedAnalysisRegistry={approvedAnalysisRegistry}
+          approvedAnalysisRuntimeStatus={approvedAnalysisLiveStatus}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.right}

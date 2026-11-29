@@ -8,6 +8,7 @@ import {
 } from "../../application/l2l3/ruthL2L3ReadModel.js";
 import {
   createApprovedAnalysisPackageRegistry,
+  type ApprovedAnalysisPackage,
   type ApprovedAnalysisPackageRegistry,
 } from "../../application/l2l3/approvedAnalysisPackage.js";
 import { WebCryptoSha256Provider } from "../crypto/WebCryptoSha256Provider.js";
@@ -147,7 +148,26 @@ export function createBrowserRuthL2L3PilotRuntime(
 ): BrowserRuthL2L3PilotRuntime {
   let verifiedLoad: VerifiedRuthL2L3PilotLoad | null = null;
   let runtimeState: "LOADING" | "READY" | "FAILED" = "LOADING";
-  const emptyRegistry = createApprovedAnalysisPackageRegistry([]);
+  const statusListeners = new Set<(status: "LOADING" | "READY" | "FAILED") => void>();
+  const notifyStatus = (status: "LOADING" | "READY" | "FAILED") => {
+    for (const listener of statusListeners) listener(status);
+  };
+  const subscribeStatus = (listener: (status: "LOADING" | "READY" | "FAILED") => void) => {
+    statusListeners.add(listener);
+    return () => { statusListeners.delete(listener); };
+  };
+  const emptyRegistry = createApprovedAnalysisPackageRegistry([], {
+    getStatus: () => runtimeState,
+    subscribe: subscribeStatus,
+    applicabilityScope: {
+      native: Object.freeze([
+        Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }),
+      ]),
+      projected: Object.freeze([
+        Object.freeze({ targetWorkCode: "KJV", sourceWorkCode: "CUVS", osisBookCode: "Ruth" }),
+      ]),
+    },
+  });
   let registry: ApprovedAnalysisPackageRegistry = emptyRegistry;
   let projectionGuide: AnalysisProjectionGuideShape = Object.freeze({
     valid: false,
@@ -184,29 +204,85 @@ export function createBrowserRuthL2L3PilotRuntime(
         uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
       });
       verifiedLoad = Object.freeze({ capability: bundledCapability, projectionGuide });
-      registry = createApprovedAnalysisPackageRegistry([
-        createApprovedRuthAnalysisPackage(bundledCapability),
+      registry.replacePackages([
+        createApprovedRuthAnalysisPackage(bundledCapability, {
+          runtimeStatus: "READY",
+          projectAddress(address) {
+            const projected = createAnalysisProjectionPolicy(projectionGuide).projectRange({
+              sourceWorkCode: "CUVS",
+              targetWorkCode: address.workCode,
+              osisBookCode: address.bookCode,
+              chapter: address.chapter,
+              startVerse: address.startVerse,
+              endVerse: address.endVerse,
+            });
+            return projected
+              ? Object.freeze({
+                  kind: "AVAILABLE" as const,
+                  sourceWorkCode: "CUVS",
+                  sourceAddress: Object.freeze({
+                    workCode: "CUVS",
+                    bookCode: projected.osisBookCode,
+                    chapter: projected.sourceChapter,
+                    stepOrder: address.stepOrder,
+                    startVerse: projected.source.startVerse,
+                    endVerse: projected.source.endVerse,
+                  }),
+                })
+              : Object.freeze({ kind: "NOT_AVAILABLE" as const });
+          },
+        }),
       ]);
       runtimeState = "READY";
+      notifyStatus("READY");
     } catch {
       verifiedLoad = null;
-      registry = emptyRegistry;
+      registry.replacePackages([]);
       runtimeState = "FAILED";
+      notifyStatus("FAILED");
     }
   }
   let loading: Promise<VerifiedRuthL2L3PilotLoad | null> | null = null;
   const load = () => (loading ??= loadVerified(assets).then((loadResult) => {
     verifiedLoad = loadResult;
     projectionGuide = loadResult.projectionGuide;
-    registry = createApprovedAnalysisPackageRegistry([
-      createApprovedRuthAnalysisPackage(loadResult.capability),
+    registry.replacePackages([
+      createApprovedRuthAnalysisPackage(loadResult.capability, {
+        runtimeStatus: "READY",
+        projectAddress(address) {
+          const projected = createAnalysisProjectionPolicy(projectionGuide).projectRange({
+            sourceWorkCode: "CUVS",
+            targetWorkCode: address.workCode,
+            osisBookCode: address.bookCode,
+            chapter: address.chapter,
+            startVerse: address.startVerse,
+            endVerse: address.endVerse,
+          });
+          return projected
+            ? Object.freeze({
+                kind: "AVAILABLE" as const,
+                sourceWorkCode: "CUVS",
+                sourceAddress: Object.freeze({
+                  workCode: "CUVS",
+                  bookCode: projected.osisBookCode,
+                  chapter: projected.sourceChapter,
+                  stepOrder: address.stepOrder,
+                  startVerse: projected.source.startVerse,
+                  endVerse: projected.source.endVerse,
+                }),
+              })
+            : Object.freeze({ kind: "NOT_AVAILABLE" as const });
+        },
+      }),
     ]);
     runtimeState = "READY";
+    notifyStatus("READY");
     return loadResult;
   }).catch(() => {
     verifiedLoad = null;
-    registry = emptyRegistry;
+    registry.replacePackages([]);
     runtimeState = "FAILED";
+    notifyStatus("FAILED");
     projectionGuide = Object.freeze({
       valid: false,
       mappings: Object.freeze([]),
@@ -282,6 +358,18 @@ export function createBrowserRuthL2L3PilotRuntime(
       listPackages() {
         return registry.listPackages();
       },
+      getRuntimeStatus() {
+        return registry.getRuntimeStatus();
+      },
+      getApplicabilityScope() {
+        return registry.getApplicabilityScope();
+      },
+      subscribeRuntimeStatus(listener: (status: "LOADING" | "READY" | "FAILED") => void) {
+        return registry.subscribeRuntimeStatus(listener);
+      },
+      replacePackages(packages: readonly ApprovedAnalysisPackage[]) {
+        registry.replacePackages(packages);
+      },
     }),
     projectionPolicy: Object.freeze({
       projectRange(input) {
@@ -309,7 +397,6 @@ export function createBrowserRuthL2L3PilotRuntime(
       return baseStepAnalysis.read(address);
     },
   });
-  void load();
   return Object.freeze({
     capability,
     stepAnalysis,

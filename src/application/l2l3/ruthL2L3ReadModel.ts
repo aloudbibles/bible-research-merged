@@ -392,11 +392,17 @@ export function createRuthL2L3PilotCapability(
 
 export function createApprovedRuthAnalysisPackage(
   capability: RuthL2L3PilotCapability,
+  options: {
+    readonly projectAddress?: ApprovedAnalysisPackage["projectAddress"];
+    readonly runtimeStatus?: ApprovedAnalysisPackage["runtimeStatus"];
+  } = {},
 ): ApprovedAnalysisPackage {
   return Object.freeze({
     identity: APPROVED_RUTH_ANALYSIS_PACKAGE_IDENTITY,
     stepCatalog: capability.approvedStepCatalog,
     l2: capability.l2,
     l3: capability.l3,
+    projectAddress: options.projectAddress,
+    runtimeStatus: options.runtimeStatus,
   });
 }
