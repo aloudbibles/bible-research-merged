@@ -148,6 +148,19 @@ Focused tests verify:
 Publication reuses the existing John and Ruth loaders and package factories.
 No parsing or hashing logic was duplicated.
 
+## Package-set publication follow-up
+
+The stable approved-analysis registry is the sole package-set publication
+authority. The production runtime owns independent loader state and the union
+of successfully loaded packages, then calls the registry once for each actual
+union transition. The registry notifies `subscribePackages` once and suppresses
+identity-identical replacement as no transition. The production runtime has no
+package-listener relay.
+
+App remains reactive to every registry package publication independently of
+aggregate runtime status. A later John publication therefore updates App
+without requiring an aggregate status transition.
+
 Each loader retains raw SHA-256 verification, manifest validation,
 source-authority validation, exact applicability, catalog validation,
 approved-empty exact-set validation, unknown-reference rejection and

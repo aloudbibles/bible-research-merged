@@ -143,6 +143,23 @@ describe("generic approved analysis package registry", () => {
       .toThrow();
   });
 
+  it("publishes one transition for an identical package set replacement", async () => {
+    const packageValue = await syntheticPackage();
+    const registry = createApprovedAnalysisPackageRegistry([]);
+    const observed: readonly (readonly ApprovedAnalysisPackage[])[] = [];
+    registry.subscribePackages((nextPackages) => {
+      observed.push(nextPackages);
+    });
+
+    registry.replacePackages([packageValue]);
+    registry.replacePackages([packageValue]);
+    registry.replacePackages([packageValue]);
+
+    expect(observed).toHaveLength(1);
+    expect(observed[0]?.map((item) => item.identity.packageId))
+      .toEqual(["synthetic-book-v1"]);
+  });
+
   it("does not use localized names or storage IDs as identity", () => {
     expect(identity.osisBookCode).toBe("John");
     expect(identity.bookNumber).toBe(43);

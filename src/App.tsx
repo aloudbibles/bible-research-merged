@@ -1575,6 +1575,7 @@ export default function App({
       approvedAnalysisRegistry?.getRuntimeStatus?.() ??
       "READY",
     );
+  const [, setApprovedAnalysisPackageRevision] = useState(0);
   useEffect(() => {
     if (approvedAnalysisRuntimeStatus) {
       setApprovedAnalysisLiveStatus(approvedAnalysisRuntimeStatus);
@@ -1588,6 +1589,7 @@ export default function App({
     const unsubscribeStatus = approvedAnalysisRegistry.subscribeRuntimeStatus(setApprovedAnalysisLiveStatus);
     const unsubscribePackages = approvedAnalysisRegistry.subscribePackages(() => {
       setApprovedAnalysisLiveStatus(approvedAnalysisRegistry.getRuntimeStatus());
+      setApprovedAnalysisPackageRevision((revision) => revision + 1);
     });
     return () => {
       unsubscribeStatus();

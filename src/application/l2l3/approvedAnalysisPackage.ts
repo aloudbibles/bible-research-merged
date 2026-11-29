@@ -189,11 +189,30 @@ export function createApprovedAnalysisPackageRegistry(
 ): ApprovedAnalysisPackageRegistry {
   let applicability = new Map<string, ApprovedAnalysisPackage>();
   let identities = new Map<string, ApprovedAnalysisPackageIdentity>();
-  let publishedPackages = Object.freeze([...packages]);
+  let publishedPackages: readonly ApprovedAnalysisPackage[] = Object.freeze([]);
   const listeners = new Set<(status: ApprovedAnalysisRuntimeStatus) => void>();
   const packageListeners = new Set<(packages: readonly ApprovedAnalysisPackage[]) => void>();
   const notifyPackageListeners = () => {
     for (const listener of packageListeners) listener(publishedPackages);
+  };
+  const isIdenticalPackageSet = (
+    current: readonly ApprovedAnalysisPackage[],
+    next: readonly ApprovedAnalysisPackage[],
+  ): boolean => {
+    if (current.length !== next.length) return false;
+    const currentKeys = new Map(current.map((packageValue) => [
+      packageValue.identity.packageId,
+      `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${packageValue.identity.contractVersion}`,
+    ]));
+    if (currentKeys.size !== current.length) return false;
+    for (const packageValue of next) {
+      const currentKey = currentKeys.get(packageValue.identity.packageId);
+      if (currentKey !==
+          `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${packageValue.identity.contractVersion}`) {
+        return false;
+      }
+    }
+    return true;
   };
 
   const replacePackages = (nextPackages: readonly ApprovedAnalysisPackage[]): void => {
@@ -223,6 +242,9 @@ export function createApprovedAnalysisPackageRegistry(
       nextApplicability.set(key, packageValue);
       nextIdentities.set(identity.packageId, Object.freeze({ ...identity }));
     }
+    if (isIdenticalPackageSet(publishedPackages, nextPackages)) {
+      return;
+    }
     applicability = nextApplicability;
     identities = nextIdentities;
     publishedPackages = Object.freeze([...nextPackages]);
@@ -233,11 +255,6 @@ export function createApprovedAnalysisPackageRegistry(
   if (runtimeStatusInput?.subscribe) {
     runtimeStatusInput.subscribe((status) => {
       for (const listener of listeners) listener(status);
-    });
-  }
-  if (runtimeStatusInput?.subscribePackages) {
-    runtimeStatusInput.subscribePackages((nextPackages) => {
-      replacePackages(nextPackages);
     });
   }
   const result: ApprovedAnalysisPackageRegistry = Object.freeze({

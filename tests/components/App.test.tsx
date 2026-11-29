@@ -521,6 +521,53 @@ describe("Theme Chain toggle and comparison summary", () => {
     await waitForInitialVerses();
     expect(screen.getAllByText(/ONE · Work One John 1/).length).toBeGreaterThan(0);
   });
+
+  it("reacts to an App package publication while runtime status remains READY", async () => {
+    const bundled = (name: string) => readFileSync(`assets/l2-l3-pilot/ruth-1-4/${name}`, "utf8");
+    const runtime = createBrowserRuthL2L3PilotRuntime({
+      l2Manifest: bundled("l2-approval-manifest.json"),
+      l2Artifact: bundled("ruth-1.l2.json"),
+      l3Manifest: bundled("l3-approval-manifest.json"),
+      l3Package: bundled("ruth-1-4.l3.json"),
+    });
+    await runtime.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1,
+    });
+    const ruthPackage = runtime.registry.findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+    });
+    expect(ruthPackage).not.toBeNull();
+
+    const registry = createApprovedAnalysisPackageRegistry([], {
+      getStatus: () => "READY",
+      subscribe: () => () => undefined,
+    });
+    renderApp(
+      new SyntheticBibleRepository(),
+      NO_HISTORY,
+      new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID()),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      registry,
+    );
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "No approved Theme Chain analysis is available for this location.",
+    );
+
+    registry.replacePackages([ruthPackage!]);
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "No approved Theme Chain package is applicable to the current selection.",
+      ),
+    );
+    expect(registry.getRuntimeStatus()).toBe("READY");
+  });
 });
 
 describe("Bible library management integration", () => {

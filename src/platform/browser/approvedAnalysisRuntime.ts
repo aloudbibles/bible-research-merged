@@ -35,7 +35,6 @@ export function createApprovedAnalysisRuntime(
 ): ApprovedAnalysisRuntime {
   const statuses = new Map<string, ApprovedAnalysisRuntimeStatus>();
   const aggregateListeners = new Set<(status: ApprovedAnalysisRuntimeStatus) => void>();
-  const packageListeners = new Set<(packages: readonly ApprovedAnalysisPackage[]) => void>();
   let packages: readonly ApprovedAnalysisPackage[] = Object.freeze([]);
   let aggregateStatus: ApprovedAnalysisRuntimeStatus = "LOADING";
   const scopeStatusKey = (input: {
@@ -66,10 +65,6 @@ export function createApprovedAnalysisRuntime(
       return () => { aggregateListeners.delete(listener); };
     },
     getStatusForScope: (input) => statuses.get(scopeStatusKey(input)) ?? null,
-    subscribePackages: (listener) => {
-      packageListeners.add(listener);
-      return () => { packageListeners.delete(listener); };
-    },
   });
   let state: ApprovedAnalysisRuntimeState = Object.freeze({
     status: "LOADING",
@@ -79,9 +74,6 @@ export function createApprovedAnalysisRuntime(
 
   const notifyAggregateStatus = () => {
     for (const listener of aggregateListeners) listener(aggregateStatus);
-  };
-  const notifyPackages = () => {
-    for (const listener of packageListeners) listener(packages);
   };
   const publishPackages = (nextPackages: readonly ApprovedAnalysisPackage[]) => {
     const identities = new Set<string>();
@@ -97,9 +89,12 @@ export function createApprovedAnalysisRuntime(
       }
       applicability.add(key);
     }
-    packages = Object.freeze([...nextPackages]);
-    registry.replacePackages(packages);
-    notifyPackages();
+    const nextSet = Object.freeze(
+      [...nextPackages].sort((a, b) =>
+        a.identity.packageId.localeCompare(b.identity.packageId)),
+    );
+    registry.replacePackages(nextSet);
+    packages = nextSet;
   };
 
   const load = () => (loading ??= (async () => {

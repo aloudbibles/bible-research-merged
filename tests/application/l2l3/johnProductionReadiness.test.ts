@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createBrowserJohnApprovedAnalysisPackage,
   JOHN_APPROVED_ANALYSIS_PACKAGE_ASSET_HASHES,
@@ -10,7 +10,11 @@ import {
 import { createBrowserRuthL2L3PilotRuntime } from "../../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import { createProductionApprovedAnalysisRuntime } from "../../../src/platform/browser/createProductionApprovedAnalysisRuntime.js";
 import { createBrowserJohnApprovedAnalysisPackageLoader } from "../../../src/platform/browser/approved-analysis/johnApprovedAnalysisPackage.js";
-import type { ApprovedAnalysisPackageLoader } from "../../../src/platform/browser/approvedAnalysisRuntime.js";
+import {
+  createApprovedAnalysisRuntime,
+  type ApprovedAnalysisPackageLoader,
+} from "../../../src/platform/browser/approvedAnalysisRuntime.js";
+import type { ApprovedAnalysisPackage } from "../../../src/application/l2l3/approvedAnalysisPackage.js";
 
 describe("John 1-3 production registration readiness", () => {
   it("registers John and Ruth in normal production composition", async () => {
@@ -84,7 +88,64 @@ describe("John 1-3 production registration readiness", () => {
     expect(production.getRegistry().getStatusForScope({
       sourceWorkCode: "CUVS", osisBookCode: "John",
     })).toBe("FAILED");
-    expect(published.length).toBeGreaterThan(0);
+    expect(published).toHaveLength(1);
+    expect(published[0]?.map((item) => item.identity.packageId))
+      .toEqual(["BRM-L2-L3-RUTH-1-4-PILOT-01"]);
+  });
+
+  it("publishes Ruth then John exactly once and in deterministic identity order", async () => {
+    const john = createBrowserJohnApprovedAnalysisPackage();
+    await john.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "John", chapter: 1, stepOrder: 1,
+    });
+    const johnPackage = john.registry.findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+    });
+    const ruth = createBrowserRuthL2L3PilotRuntime();
+    await ruth.capability.l2.readStep({
+      workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1,
+    });
+    const ruthPackage = ruth.registry.findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+    });
+    expect(johnPackage).not.toBeNull();
+    expect(ruthPackage).not.toBeNull();
+
+    let resolveRuth!: (packageValue: ApprovedAnalysisPackage | null) => void;
+    let resolveJohn!: (packageValue: ApprovedAnalysisPackage | null) => void;
+    const ruthLoader: ApprovedAnalysisPackageLoader = {
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "CUVS", osisBookCode: "Ruth" }],
+        projected: [{ targetWorkCode: "KJV", sourceWorkCode: "CUVS", osisBookCode: "Ruth" }],
+      },
+      load: () => new Promise((resolve) => { resolveRuth = resolve; }),
+    };
+    const johnLoader: ApprovedAnalysisPackageLoader = {
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "CUVS", osisBookCode: "John" }],
+        projected: [],
+      },
+      load: () => new Promise((resolve) => { resolveJohn = resolve; }),
+    };
+    const runtime = createApprovedAnalysisRuntime([ruthLoader, johnLoader]);
+    const observed: string[][] = [];
+    runtime.getRegistry().subscribePackages((nextPackages) => {
+      observed.push(nextPackages.map((item) => item.identity.packageId));
+    });
+
+    const pending = runtime.load();
+    resolveRuth(ruthPackage!);
+    await vi.waitFor(() => expect(observed).toEqual([
+      ["BRM-L2-L3-RUTH-1-4-PILOT-01"],
+    ]));
+
+    resolveJohn(johnPackage!);
+    await pending;
+
+    expect(observed).toEqual([
+      ["BRM-L2-L3-RUTH-1-4-PILOT-01"],
+      ["BRM-L2-L3-RUTH-1-4-PILOT-01", "brm.analysis.cuvs.john.1-3"],
+    ]);
   });
 
   it("preserves John when Ruth fails", async () => {
