@@ -201,6 +201,148 @@ describe("generic approved analysis package registry", () => {
     ])).toThrow(/invalid chapter range/u);
   });
 
+  it("rejects unbounded and ranged applicability symmetrically", async () => {
+    const unbounded = await syntheticPackage();
+    const rangeCatalog = createApprovedAnalysisStepCatalog({
+      identity: { ...identity, packageId: "synthetic-range-4-6" },
+      entries: [{
+        sourceWorkCode: "TEST",
+        osisBookCode: "John",
+        chapter: 4,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 3,
+        l2RecordId: "l2:john:4:1",
+      }],
+    });
+    const ranged = await createApprovedAnalysisPackage({
+      identity: { ...identity, packageId: "synthetic-range-4-6" },
+      chapterRange: { startChapter: 4, endChapter: 6 },
+      stepCatalog: rangeCatalog,
+      l2: unbounded.l2,
+      l3: unbounded.l3,
+    });
+
+    expect(() => createApprovedAnalysisPackageRegistry([unbounded, ranged]))
+      .toThrow(/unbounded and ranged/u);
+    expect(() => createApprovedAnalysisPackageRegistry([ranged, unbounded]))
+      .toThrow(/unbounded and ranged/u);
+  });
+
+  it("allows adjacent ranges and rejects overlapping ranges", async () => {
+    const first = { ...await syntheticPackage(), chapterRange: { startChapter: 1, endChapter: 3 } };
+    const adjacentCatalog = createApprovedAnalysisStepCatalog({
+      identity: { ...identity, packageId: "synthetic-range-4-6" },
+      entries: [{
+        sourceWorkCode: "TEST",
+        osisBookCode: "John",
+        chapter: 4,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 3,
+        l2RecordId: "l2:john:4:1",
+      }],
+    });
+    const adjacent = await createApprovedAnalysisPackage({
+      identity: { ...identity, packageId: "synthetic-range-4-6" },
+      chapterRange: { startChapter: 4, endChapter: 6 },
+      stepCatalog: adjacentCatalog,
+      l2: first.l2,
+      l3: first.l3,
+    });
+    const overlapCatalog = createApprovedAnalysisStepCatalog({
+      identity: { ...identity, packageId: "synthetic-range-3-5" },
+      entries: [{
+        sourceWorkCode: "TEST",
+        osisBookCode: "John",
+        chapter: 3,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 3,
+        l2RecordId: "l2:john:3:1",
+      }],
+    });
+    const overlap = await createApprovedAnalysisPackage({
+      identity: { ...identity, packageId: "synthetic-range-3-5" },
+      chapterRange: { startChapter: 3, endChapter: 5 },
+      stepCatalog: overlapCatalog,
+      l2: first.l2,
+      l3: first.l3,
+    });
+
+    expect(() => createApprovedAnalysisPackageRegistry([first, adjacent])).not.toThrow();
+    expect(() => createApprovedAnalysisPackageRegistry([first, overlap]))
+      .toThrow(/overlapping/u);
+  });
+
+  it("rejects two unbounded packages for the same Work and Book", async () => {
+    const first = await syntheticPackage();
+    const second = {
+      ...await syntheticPackage(),
+      identity: { ...identity, packageId: "synthetic-unbounded-second" },
+    };
+
+    expect(() => createApprovedAnalysisPackageRegistry([first, second]))
+      .toThrow(/duplicate package applicability/u);
+  });
+
+  it("falls back from unbounded native and projected chapter statuses", async () => {
+    const nativeRuntime = createApprovedAnalysisRuntime([{
+      applicabilityScope: {
+        native: [{ sourceWorkCode: "TEST", osisBookCode: "John" }],
+        projected: [],
+      },
+      async load() { return null; },
+    }]);
+    expect(nativeRuntime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "John", chapter: 2,
+    })).toBe("LOADING");
+    await nativeRuntime.load();
+    expect(nativeRuntime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "John", chapter: 2,
+    })).toBe("FAILED");
+
+    const projectedRuntime = createApprovedAnalysisRuntime([{
+      applicabilityScope: {
+        native: [],
+        projected: [{
+          targetWorkCode: "KJV",
+          sourceWorkCode: "TEST",
+          osisBookCode: "John",
+        }],
+      },
+      async load() { return null; },
+    }]);
+    expect(projectedRuntime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST",
+      osisBookCode: "John",
+      targetWorkCode: "KJV",
+      chapter: 2,
+    })).toBe("LOADING");
+  });
+
+  it("does not let ranged status leak outside its declared chapters", async () => {
+    const runtime = createApprovedAnalysisRuntime([{
+      applicabilityScope: {
+        native: [{
+          sourceWorkCode: "TEST",
+          osisBookCode: "John",
+          chapterRange: { startChapter: 1, endChapter: 3 },
+        }],
+        projected: [],
+      },
+      async load() { return null; },
+    }]);
+    await runtime.load();
+
+    expect(runtime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "John", chapter: 3,
+    })).toBe("FAILED");
+    expect(runtime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "John", chapter: 4,
+    })).toBeNull();
+  });
+
   it("isolates loading and failure by adjacent chapter range and republishes once", async () => {
     const john13 = { ...await syntheticPackage(), chapterRange: { startChapter: 1, endChapter: 3 } };
     const catalog46 = createApprovedAnalysisStepCatalog({

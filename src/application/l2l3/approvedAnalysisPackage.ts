@@ -265,13 +265,18 @@ export function createApprovedAnalysisPackageRegistry(
       if (range) {
         for (const sibling of siblingPackages) {
           const siblingRange = sibling.chapterRange;
-          if (siblingRange &&
-              range.startChapter <= siblingRange.endChapter &&
+          if (!siblingRange) {
+            throw new Error("Approved analysis registry: unbounded and ranged package applicability collision.");
+          }
+          if (range.startChapter <= siblingRange.endChapter &&
               siblingRange.startChapter <= range.endChapter) {
             throw new Error("Approved analysis registry: overlapping package chapter ranges.");
           }
         }
       } else if (siblingPackages.length > 0) {
+        if (siblingPackages.some((sibling) => sibling.chapterRange)) {
+          throw new Error("Approved analysis registry: unbounded and ranged package applicability collision.");
+        }
         throw new Error("Approved analysis registry: duplicate package applicability.");
       }
       nextApplicability.set(key, Object.freeze([...siblingPackages, packageValue]));

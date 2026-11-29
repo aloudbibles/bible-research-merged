@@ -39,7 +39,7 @@ application and browser asset pins.
 
 ## 4. Current Applicability Model
 
-Before this correction, registry uniqueness and lookup used only
+Before range applicability, registry uniqueness and lookup used only
 `sourceWorkCode + osisBookCode`, so only one CUVS/John package could exist.
 
 The generic correction adds an immutable optional
@@ -47,6 +47,12 @@ The generic correction adds an immutable optional
 scope models. Package lookup now accepts an exact chapter and matches only the
 range containing that chapter. Without a chapter, lookup remains deterministic
 for a single package and does not infer a winner among ranged packages.
+
+For scoped runtime status, an exact chapter-specific status key is checked
+first. When the exact key is absent and the scope is unbounded, the generic
+runtime falls back to the equivalent unbounded Work/Book status key. This
+preserves native Work codes and projected target Work codes without hard-coded
+Book or Work special cases.
 
 John 1-3 and Ruth 1-4 both declare their existing ranges. Package IDs,
 contract versions and content assets remain unchanged.
@@ -70,11 +76,16 @@ The registry rejects:
 
 - invalid or empty ranges;
 - ranges whose catalog contains chapters outside the declared range;
-- overlapping ranges for the same Work and Book;
+- unbounded plus ranged applicability for the same Work and Book in either
+  registration order;
+- overlapping ranged packages for the same Work and Book;
+- two unbounded packages for the same Work and Book;
 - duplicate package IDs;
 - ambiguous range matches.
 
-Adjacent ranges are allowed and lookup is independent of registration order.
+Adjacent ranges are allowed. Ranged plus ranged applicability succeeds only
+for disjoint ranges. Lookup and collision validation are independent of
+registration order.
 
 ## 7. Lifecycle Isolation
 
@@ -82,7 +93,9 @@ Range status is represented by the existing scoped runtime status mechanism.
 Loading or failure for 4-6 affects only chapters 4-6. Chapters 1-3 remain
 available if 4-6 fails or is removed. Unknown chapters do not inherit another
 range's status. Synthetic tests cover 1-3 READY plus 4-6 READY, 4-6 failure,
-and removal.
+and removal. An unbounded scope retains native or projected chapter fallback:
+a `LOADING` or `FAILED` unbounded status is visible for chapter queries,
+while ranged scopes remain non-leaking outside their declared range.
 
 ## 8. Publication Behavior
 
@@ -117,14 +130,17 @@ The machine-readable inventory is in
 
 ## 10. Test Evidence
 
-Focused range/readiness suites: 34 tests passed across 3 files.
+Focused range/readiness suites: 50 tests passed across 5 files.
 Coverage includes:
 
 - adjacent range coexistence;
 - exact chapter lookup;
 - invalid range rejection;
 - overlap rejection;
+- symmetric unbounded/ranged collision rejection;
 - registration-order independence;
+- unbounded native/projected chapter status fallback;
+- ranged status non-leakage outside its range;
 - scoped failure/removal;
 - package-set exactly-once publication;
 - Ruth and John 1-3 frozen non-regression;
@@ -136,7 +152,8 @@ Final validation:
 
 - Strict TypeScript: PASS
 - Production build: PASS
-- Full Vitest suite: 122 files passed, 4 skipped; 2579 tests passed, 27 skipped
+- Full Vitest suite: 122 files passed, 4 skipped; 2584 tests passed, 27 skipped
+- Focused L2/L3 suite: 5 files passed; 50 tests passed
 - Frozen John Slice B check: PASS
 
 ## 12. Changed Files

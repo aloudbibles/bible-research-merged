@@ -81,7 +81,17 @@ export function createApprovedAnalysisRuntime(
       aggregateListeners.add(listener);
       return () => { aggregateListeners.delete(listener); };
     },
-    getStatusForScope: (input) => statuses.get(scopeStatusKey(input)) ?? null,
+    getStatusForScope: (input) => {
+      const exact = statuses.get(scopeStatusKey(input));
+      if (exact !== undefined) return exact;
+      if (input.chapter !== undefined) {
+        const unboundedKey = input.targetWorkCode
+          ? `PROJECTED|${input.targetWorkCode}|${input.sourceWorkCode}|${input.osisBookCode}`
+          : `NATIVE|${input.sourceWorkCode}|${input.osisBookCode}`;
+        return statuses.get(unboundedKey) ?? null;
+      }
+      return null;
+    },
   });
   let state: ApprovedAnalysisRuntimeState = Object.freeze({
     status: "LOADING",
