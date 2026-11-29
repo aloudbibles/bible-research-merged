@@ -23,7 +23,7 @@ The audit did not find a browser-safe John package, a generic `ApprovedAnalysisP
 
 ## 2. Evidence inventory
 
-The John-specific evidence directory contains 47 tracked files. No John 1-3 preparation ZIP was found in the repository.
+The John-specific evidence directory contains 48 tracked files. No John 1-3 preparation ZIP was found in the repository.
 
 | Path | Tracked | Role | Raw SHA-256 | Status |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ The John-specific evidence directory contains 47 tracked files. No John 1-3 prep
 | `docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json` | yes | L2 approval manifest | `224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6` | approved for later L3 input only |
 | `docs/pilots/active/l2-l3-john-1-3/l3-output/john-1-3.l3.json` | yes | approved John 1-3 L3 package | `2c75fb366ed2d9d193d0c61a7ab13371685fc184d12bc980a1e3326eeb57bc5d` | approved L3 package |
 | `docs/pilots/active/l2-l3-john-1-3/l3-approval-manifest.json` | yes | L3 approval manifest | `5b570a7b1314eeb0d9542aff3834b746f0e086ecba9d7dc2c39be27abe650bc6` | approved reviewed L3 package |
-| `docs/pilots/active/l2-l3-john-1-3/l3-task-manifest.json` | yes | L3 extraction authority | `71ea3b88609a52068e0973f70252e770093ba22424e1f8b1d873385f6c922` | historical authorization, not generic package approval |
+| `docs/pilots/active/l2-l3-john-1-3/l3-task-manifest.json` | yes | L3 extraction authority | `71ea3b88609a52068e0973f70252e770093ba22424e1f8b1d87345e385f6c922` | historical authorization, not generic package approval |
 | `docs/pilots/active/l2-l3-john-1-3/aei-input-approval-manifest.json` | yes | AEI input approval | `bb2b00af61a9adff29b3f5c7d68278669b841a3e99b77f83489386f5f165dd40` | AEI input only |
 | `docs/pilots/active/l2-l3-john-1-3/aei-output/john-1-3.aei.json` | yes | approved AEI bundle | `94eb82a785d00f7e3df84a59f508ec29dae8b4c844a002bb41aed85358b45102` | preparation/downstream evidence, not L2/L3 package evidence |
 | `docs/pilots/active/l2-l3-john-1-3/aei-approval-manifest.json` | yes | AEI owner approval | `bbaaaa85ca5d24c200826930d20113a9a7c4cb4a74a0677790c690a57e73cd3b` | approved AEI bundle only |
@@ -49,10 +49,10 @@ All 16 approved L2 steps have exact CUVS/John identities, unique record IDs, com
 |---|---|---|---|---|---|
 | 1 | 1 | 1:1-5 | `sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d` | `john-1.l2.json` | approved/hash PASS |
 | 1 | 2 | 1:6-13 | `sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7` | `john-1.l2.json` | approved/hash PASS |
-| 1 | 3 | 1:14-18 | `sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b` | `john-1.l2.json` | approved/hash PASS |
+| 1 | 3 | 1:14-18 | `sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739` | `john-1.l2.json` | approved/hash PASS |
 | 1 | 4 | 1:19-28 | `sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c` | `john-1.l2.json` | approved/hash PASS |
 | 1 | 5 | 1:29-34 | `sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780` | `john-1.l2.json` | approved/hash PASS |
-| 1 | 6 | 1:35-42 | `sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739` | `john-1.l2.json` | approved/hash PASS |
+| 1 | 6 | 1:35-42 | `sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8` | `john-1.l2.json` | approved/hash PASS |
 | 1 | 7 | 1:43-51 | `sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b` | `john-1.l2.json` | approved/hash PASS |
 | 2 | 1 | 2:1-11 | `sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d` | `john-2.l2.json` | approved/hash PASS |
 | 2 | 2 | 2:12 | `sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9` | `john-2.l2.json` | approved/hash PASS |
@@ -64,7 +64,9 @@ All 16 approved L2 steps have exact CUVS/John identities, unique record IDs, com
 | 3 | 4 | 3:22-30 | `sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b` | `john-3.l2.json` | approved/hash PASS |
 | 3 | 5 | 3:31-36 | `sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9` | `john-3.l2.json` | approved/hash PASS |
 
-The audit parser/count pass found 7, 4, and 5 Chapter steps respectively; 16 unique record IDs; zero duplicate addresses; zero conflicting ranges; and zero unresolved L2 transform issues. The existing AEI real-evidence Vitest regression validated the John 1-3 binding path.
+The audit parser/count pass found 7, 4, and 5 Chapter steps respectively; 16 unique record IDs; zero duplicate Record IDs; zero duplicate addresses; zero conflicting ranges; and zero unresolved L2 transform issues. The existing AEI real-evidence Vitest regression validated the John 1-3 binding path.
+
+The L2 artifact authority confirms that `sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8` belongs to John 1 Step 6, range `1:35-42`. John 3 Step 4, range `3:22-30`, is `sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b`. The corrected evidence is the John 1 Step 3 ID `sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739`; the duplicate appearance in the earlier matrix was a documentation copy error limited to the audit document.
 
 ## 4. L3 binding matrix
 
@@ -102,6 +104,7 @@ Absence of a relationship for these approved Steps is not itself failure when th
 | John 1-3 L3 package | approved | `2c75fb366ed2d9d193d0c61a7ab13371685fc184d12bc980a1e3326eeb57bc5d` | PASS |
 | L2 governing contract | complete v0.2.1 contract | `f600d3b375709908ba8306ec744f4e06234cc95494f6ea0147c7968d4a993b48` | PASS |
 | L3 governing contract | complete v0.6.2 contract | `62d828045d459f02e18c4f15e8bf29d90f0b1c661538b2611fe65cb162ef4e4b` | PASS |
+| L3 task manifest | historical extraction authority | `71ea3b88609a52068e0973f70252e770093ba22424e1f8b1d87345e385f6c922` | PASS |
 
 Approval evidence is byte-bound for the L2/L3 artifacts and both approval manifests. The L2 approval is not generic-runtime approval; the L3 approval is package approval for extraction/pilot ownership but not generic browser registration.
 
@@ -210,7 +213,22 @@ Projection is informational only. It does not upgrade package readiness. No nati
 | Direction pilot specification | `PILOT_DOCUMENTATION_ONLY` or `DRAFT_OR_CANDIDATE`; no downstream authority |
 | Named BRM John preparation ZIPs | not found |
 
-## 13. Final classification
+## 13. Validation evidence
+
+- Repository correction HEAD: `345139e74ab0cd9bf7910fa2460f690bd868142d`.
+- Starting worktree: clean.
+- Tracked John evidence count: `git ls-files "docs/pilots/active/l2-l3-john-1-3"` returned 48 tracked paths.
+- Tracked ZIP search: `git ls-files "*.zip"` returned no ZIP paths.
+- Raw artifact hashes and manifest-bound hashes were recomputed with Node `crypto.createHash("sha256")` over the exact file bytes. The L2 artifacts, L2 manifest, L3 package, L3 manifest, and L3 task manifest matched the SHA-256 values in Sections 2 and 5.
+- L2 counts and bindings were recomputed by parsing all three approved JSON artifacts and the approved L3 JSON: 7/4/5 chapter Steps, 16 total Steps, 16 unique L2 IDs, 0 duplicate IDs, 10 unique L2 IDs referenced by L3, 6 approved-empty IDs, 0 unknown L3 references, 0 invalid L3 bindings, 14 relational traits, and 1 interpretive hotspot.
+- Focused test command: `npx vitest run tests/application/l2l3/approvedAnalysisPackage.test.ts tests/application/l2l3/ruthL2L3ReadModel.test.ts tests/application/l2l3/crossWorkAnalysisAdapter.test.ts tests/core/fingerprint/aei/aeiPilot.test.ts`
+- Focused test result: 4 test files passed, 106 tests passed, 0 failed:
+  - generic approved package: 6
+  - Ruth L2/L3 read model: 26
+  - cross-Work adapter: 26
+  - AEI real-evidence: 48
+
+## 14. Final classification
 
 The upstream John 1-3 L2 and L3 evidence is complete, approved, hash-bound, and internally consistent. It is not yet an approved generic browser package because:
 
