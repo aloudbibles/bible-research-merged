@@ -230,6 +230,7 @@ function BrowserApplication() {
         themeChainReader={reviewedThemeChainRuntime.reader}
         l2l3Pilot={ruthL2L3PilotRuntime.capability}
         l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
+        approvedAnalysisRegistry={ruthL2L3PilotRuntime.registry}
       />
       </>
     );

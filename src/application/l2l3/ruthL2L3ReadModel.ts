@@ -1,3 +1,12 @@
+import {
+  createApprovedAnalysisStepCatalog,
+  type ApprovedAnalysisPackageIdentity,
+  type ApprovedAnalysisStepCatalog,
+  type ApprovedAnalysisStepIdentity,
+  type CanonicalStepAddress,
+  type ApprovedAnalysisPackage,
+} from "./approvedAnalysisPackage.js";
+
 export const RUTH_PILOT_ID = "BRM-L2-L3-RUTH-1-4-PILOT-01";
 export const RUTH_PILOT_L2_RECORD_ID =
   "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f";
@@ -18,22 +27,11 @@ export interface PilotStepAddress extends L2StepAddress {
   readonly endVerse: number;
 }
 
-export interface ApprovedRuthStepIdentity {
-  readonly workCode: "CUVS";
+export type ApprovedRuthStepIdentity = ApprovedAnalysisStepIdentity & {
+  readonly sourceWorkCode: "CUVS";
   readonly osisBookCode: "Ruth";
-  readonly chapter: 1 | 2 | 3 | 4;
-  readonly stepOrder: 1 | 2 | 3 | 4;
-  readonly startVerse: number;
-  readonly endVerse: number;
-  readonly l2RecordId: string;
-}
-
-export interface ApprovedRuthStepCatalog {
-  readonly entries: readonly ApprovedRuthStepIdentity[];
-  findExact(address: PilotStepAddress): ApprovedRuthStepIdentity | null;
-  hasExact(address: PilotStepAddress): boolean;
-  findByL2RecordId(recordId: string): ApprovedRuthStepIdentity | null;
-}
+};
+export type ApprovedRuthStepCatalog = ApprovedAnalysisStepCatalog;
 
 export interface L2StepObservationReadModel {
   readonly workCode: string;
@@ -107,6 +105,15 @@ export interface RuthL2L3PilotCapability {
   readonly l3: L3RelationshipReadRepository;
 }
 
+export const APPROVED_RUTH_ANALYSIS_PACKAGE_IDENTITY: ApprovedAnalysisPackageIdentity =
+  Object.freeze({
+    packageId: RUTH_PILOT_ID,
+    sourceWorkCode: "CUVS",
+    osisBookCode: "Ruth",
+    bookNumber: 8,
+    contractVersion: "V1",
+  });
+
 type Json = Record<string, unknown>;
 
 function isObject(value: unknown): value is Json {
@@ -179,16 +186,10 @@ function buildCatalog(l2Artifacts: readonly unknown[], l2Manifest: Json): {
     manifestByChapter.set(chapter, manifest);
   }
 
-  const entries: ApprovedRuthStepIdentity[] = [];
+  const entries: ApprovedAnalysisStepIdentity[] = [];
   const models = new Map<string, L2StepObservationReadModel>();
   const addressKeys = new Set<string>();
   const recordIds = new Set<string>();
-  const expectedRanges: Readonly<Record<number, readonly (readonly [number, number])[]>> = {
-    1: [[1,5],[6,14],[15,18],[19,22]],
-    2: [[1,7],[8,16],[17,18],[19,23]],
-    3: [[1,5],[6,9],[10,15],[16,18]],
-    4: [[1,8],[9,12],[13,17],[18,22]],
-  };
   for (const rawArtifact of l2Artifacts) {
     const artifact = obj(rawArtifact, "L2 artifact");
     const identity = obj(artifact.identity, "L2 identity");
@@ -232,18 +233,14 @@ function buildCatalog(l2Artifacts: readonly unknown[], l2Manifest: Json): {
           Number(parsed.end_chapter) !== chapter) {
         throw new Error("Approved pilot data: mismatched Ruth L2 address.");
       }
-      const expected = expectedRanges[chapter]?.[stepOrder - 1];
-      if (!expected || expected[0] !== startVerse || expected[1] !== endVerse) {
-        throw new Error(`Approved pilot data: conflicting range at Ruth ${chapter} Step ${stepOrder}.`);
-      }
       const addressKey = `${workCode}|${bookCode}|${chapter}|${stepOrder}|${startVerse}|${endVerse}`;
       if (addressKeys.has(addressKey)) throw new Error("Approved pilot data: duplicate canonical Step address.");
       addressKeys.add(addressKey);
       recordIds.add(recordId);
-      const entry: ApprovedRuthStepIdentity = Object.freeze({
-        workCode: "CUVS", osisBookCode: "Ruth",
-        chapter: chapter as 1 | 2 | 3 | 4,
-        stepOrder: stepOrder as 1 | 2 | 3 | 4,
+      const entry: ApprovedAnalysisStepIdentity = Object.freeze({
+        sourceWorkCode: "CUVS", osisBookCode: "Ruth",
+        chapter,
+        stepOrder,
         startVerse, endVerse, l2RecordId: recordId,
       });
       entries.push(entry);
@@ -271,20 +268,15 @@ function buildCatalog(l2Artifacts: readonly unknown[], l2Manifest: Json): {
       }
     }
   }
-  const sorted = Object.freeze([...entries].sort((a, b) =>
-    a.chapter - b.chapter || a.stepOrder - b.stepOrder));
-  const catalog: ApprovedRuthStepCatalog = Object.freeze({
-    entries: sorted,
-    findExact(address: PilotStepAddress) {
-      if (address.workCode !== "CUVS" || address.bookCode !== "Ruth") return null;
-      return sorted.find((entry) =>
-        entry.chapter === address.chapter && entry.stepOrder === address.stepOrder &&
-        entry.startVerse === address.startVerse && entry.endVerse === address.endVerse) ?? null;
-    },
-    hasExact(address: PilotStepAddress) { return catalog.findExact(address) !== null; },
-    findByL2RecordId(recordId: string) {
-      return sorted.find((entry) => entry.l2RecordId === recordId) ?? null;
-    },
+  const catalog = createApprovedAnalysisStepCatalog({
+    identity: Object.freeze({
+      packageId: RUTH_PILOT_ID,
+      sourceWorkCode: "CUVS",
+      osisBookCode: "Ruth",
+      bookNumber: 8,
+      contractVersion: "V1",
+    }),
+    entries,
   });
   return { catalog, models };
 }
@@ -395,5 +387,16 @@ export function createRuthL2L3PilotCapability(
     appliesTo(address: PilotStepAddress) { return catalog.hasExact(address); },
     l2,
     l3,
+  });
+}
+
+export function createApprovedRuthAnalysisPackage(
+  capability: RuthL2L3PilotCapability,
+): ApprovedAnalysisPackage {
+  return Object.freeze({
+    identity: APPROVED_RUTH_ANALYSIS_PACKAGE_IDENTITY,
+    stepCatalog: capability.approvedStepCatalog,
+    l2: capability.l2,
+    l3: capability.l3,
   });
 }

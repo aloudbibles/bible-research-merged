@@ -1,0 +1,221 @@
+import { canonicalBookCatalog, type CanonicalBookCatalog } from "./canonicalBookCatalog.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
+import type {
+  L2ObservationReadRepository,
+  L3RelationshipReadRepository,
+} from "./ruthL2L3ReadModel.js";
+
+export interface CanonicalStepAddress {
+  readonly workCode: string;
+  readonly bookCode: string;
+  readonly chapter: number;
+  readonly stepOrder: number;
+  readonly startVerse: number;
+  readonly endVerse: number;
+}
+
+export interface ApprovedAnalysisPackageIdentity {
+  readonly packageId: string;
+  readonly sourceWorkCode: string;
+  readonly osisBookCode: string;
+  readonly bookNumber: number;
+  readonly contractVersion: string;
+}
+
+export interface ApprovedAnalysisStepIdentity {
+  readonly sourceWorkCode: string;
+  readonly osisBookCode: string;
+  readonly chapter: number;
+  readonly stepOrder: number;
+  readonly startVerse: number;
+  readonly endVerse: number;
+  readonly l2RecordId: string;
+}
+
+export interface ApprovedAnalysisStepCatalog {
+  readonly entries: readonly ApprovedAnalysisStepIdentity[];
+  findExact(address: CanonicalStepAddress): ApprovedAnalysisStepIdentity | null;
+  hasExact(address: CanonicalStepAddress): boolean;
+  findByL2RecordId(recordId: string): ApprovedAnalysisStepIdentity | null;
+}
+
+export interface ApprovedAnalysisPackage {
+  readonly identity: ApprovedAnalysisPackageIdentity;
+  readonly stepCatalog: ApprovedAnalysisStepCatalog;
+  readonly l2: L2ObservationReadRepository;
+  readonly l3: L3RelationshipReadRepository;
+}
+
+export interface ApprovedAnalysisPackageRegistry {
+  findPackage(input: {
+    readonly sourceWorkCode: string;
+    readonly osisBookCode: string;
+  }): ApprovedAnalysisPackage | null;
+  listPackages(): readonly ApprovedAnalysisPackageIdentity[];
+}
+
+export function createApprovedAnalysisStepCatalog(input: {
+  readonly identity: ApprovedAnalysisPackageIdentity;
+  readonly entries: readonly ApprovedAnalysisStepIdentity[];
+  readonly catalog?: CanonicalBookCatalog;
+}): ApprovedAnalysisStepCatalog {
+  const catalog = input.catalog ?? canonicalBookCatalog;
+  if (!input.identity.packageId.trim() ||
+      !input.identity.sourceWorkCode.trim() ||
+      !input.identity.osisBookCode.trim() ||
+      !input.identity.contractVersion.trim()) {
+    throw new Error("Approved analysis package: invalid package identity.");
+  }
+  const canonical = catalog.findByOsisId(input.identity.osisBookCode);
+  if (!canonical || canonical.bookNumber !== input.identity.bookNumber) {
+    throw new Error("Approved analysis package: unknown or mismatched canonical Book.");
+  }
+  const addressKeys = new Set<string>();
+  const recordIds = new Set<string>();
+  const recordRanges = new Map<string, string>();
+  const entries: ApprovedAnalysisStepIdentity[] = [];
+  for (const entry of input.entries) {
+    if (entry.sourceWorkCode !== input.identity.sourceWorkCode ||
+        entry.osisBookCode !== input.identity.osisBookCode ||
+        !entry.l2RecordId.trim()) {
+      throw new Error("Approved analysis package: mismatched catalog identity.");
+    }
+    if (!Number.isSafeInteger(entry.chapter) || entry.chapter < 1 ||
+        !Number.isSafeInteger(entry.stepOrder) || entry.stepOrder < 1 ||
+        !Number.isSafeInteger(entry.startVerse) || entry.startVerse < 1 ||
+        !Number.isSafeInteger(entry.endVerse) || entry.endVerse < entry.startVerse) {
+      throw new Error("Approved analysis package: invalid Step coordinate.");
+    }
+    const book = catalog.findByOsisId(entry.osisBookCode);
+    if (!book || book.bookNumber !== input.identity.bookNumber ||
+        !Number.isSafeInteger(entry.chapter)) {
+      throw new Error("Approved analysis package: unknown canonical Book.");
+    }
+    const canonicalBook = CANONICAL_BOOKS.find((item) => item.osisId === entry.osisBookCode);
+    if (!canonicalBook || entry.chapter > canonicalBook.chapterCount) {
+      throw new Error("Approved analysis package: chapter outside canonical Book.");
+    }
+    const addressKey = `${entry.sourceWorkCode}|${entry.osisBookCode}|${entry.chapter}|${entry.stepOrder}|${entry.startVerse}|${entry.endVerse}`;
+    if (addressKeys.has(addressKey)) {
+      throw new Error("Approved analysis package: duplicate Step address.");
+    }
+    if (recordIds.has(entry.l2RecordId)) {
+      const previousRange = recordRanges.get(entry.l2RecordId);
+      const range = `${entry.chapter}|${entry.stepOrder}|${entry.startVerse}|${entry.endVerse}`;
+      if (previousRange !== range) {
+        throw new Error("Approved analysis package: conflicting L2 record ID.");
+      }
+    }
+    addressKeys.add(addressKey);
+    recordIds.add(entry.l2RecordId);
+    recordRanges.set(entry.l2RecordId, `${entry.chapter}|${entry.stepOrder}|${entry.startVerse}|${entry.endVerse}`);
+    entries.push(Object.freeze({ ...entry }));
+  }
+  const sorted = Object.freeze([...entries].sort((a, b) =>
+    a.chapter - b.chapter ||
+    a.stepOrder - b.stepOrder ||
+    a.startVerse - b.startVerse ||
+    a.endVerse - b.endVerse ||
+    a.l2RecordId.localeCompare(b.l2RecordId)));
+  const result: ApprovedAnalysisStepCatalog = Object.freeze({
+    entries: sorted,
+    findExact(address: CanonicalStepAddress) {
+      if (address.workCode !== input.identity.sourceWorkCode ||
+          address.bookCode !== input.identity.osisBookCode) return null;
+      return sorted.find((entry) =>
+        entry.chapter === address.chapter &&
+        entry.stepOrder === address.stepOrder &&
+        entry.startVerse === address.startVerse &&
+        entry.endVerse === address.endVerse) ?? null;
+    },
+    hasExact(address: CanonicalStepAddress) {
+      return result.findExact(address) !== null;
+    },
+    findByL2RecordId(recordId: string) {
+      return sorted.find((entry) => entry.l2RecordId === recordId) ?? null;
+    },
+  });
+  return result;
+}
+
+export function createApprovedAnalysisPackageRegistry(
+  packages: readonly ApprovedAnalysisPackage[],
+): ApprovedAnalysisPackageRegistry {
+  const applicability = new Map<string, ApprovedAnalysisPackage>();
+  const identities = new Map<string, ApprovedAnalysisPackageIdentity>();
+  for (const packageValue of packages) {
+    const identity = packageValue.identity;
+    if (!identity.packageId.trim() ||
+        !identity.sourceWorkCode.trim() ||
+        !identity.osisBookCode.trim()) {
+      throw new Error("Approved analysis registry: invalid package identity.");
+    }
+    const key = `${identity.sourceWorkCode}|${identity.osisBookCode}`;
+    if (applicability.has(key)) {
+      throw new Error("Approved analysis registry: duplicate package applicability.");
+    }
+    const existing = identities.get(identity.packageId);
+    if (existing &&
+        (existing.sourceWorkCode !== identity.sourceWorkCode ||
+         existing.osisBookCode !== identity.osisBookCode ||
+         existing.contractVersion !== identity.contractVersion)) {
+      throw new Error("Approved analysis registry: conflicting duplicate packageId.");
+    }
+    if (existing) {
+      throw new Error("Approved analysis registry: duplicate packageId.");
+    }
+    applicability.set(key, packageValue);
+    identities.set(identity.packageId, Object.freeze({ ...identity }));
+  }
+  const sorted = Object.freeze(
+    [...identities.values()].sort((a, b) =>
+      a.sourceWorkCode.localeCompare(b.sourceWorkCode) ||
+      a.osisBookCode.localeCompare(b.osisBookCode) ||
+      a.packageId.localeCompare(b.packageId)),
+  );
+  return Object.freeze({
+    findPackage(input: { readonly sourceWorkCode: string; readonly osisBookCode: string }) {
+      return applicability.get(`${input.sourceWorkCode}|${input.osisBookCode}`) ?? null;
+    },
+    listPackages() {
+      return sorted;
+    },
+  });
+}
+
+export async function createApprovedAnalysisPackage(input: {
+  readonly identity: ApprovedAnalysisPackageIdentity;
+  readonly stepCatalog: ApprovedAnalysisStepCatalog;
+  readonly l2: L2ObservationReadRepository;
+  readonly l3: L3RelationshipReadRepository;
+  readonly catalog?: CanonicalBookCatalog;
+}): Promise<ApprovedAnalysisPackage> {
+  const canonical = (input.catalog ?? canonicalBookCatalog).findByOsisId(input.identity.osisBookCode);
+  if (!canonical || canonical.bookNumber !== input.identity.bookNumber) {
+    throw new Error("Approved analysis package: mismatched package identity.");
+  }
+  for (const entry of input.stepCatalog.entries) {
+    if (entry.sourceWorkCode !== input.identity.sourceWorkCode ||
+        entry.osisBookCode !== input.identity.osisBookCode ||
+        entry.l2RecordId.length === 0) {
+      throw new Error("Approved analysis package: mismatched Step catalog.");
+    }
+    const l3 = await input.l3.readForL2Record({
+      workCode: input.identity.sourceWorkCode,
+      bookCode: input.identity.osisBookCode,
+      chapter: entry.chapter,
+      l2RecordId: entry.l2RecordId,
+    });
+    if (!l3 ||
+        l3.supportingL2RecordId !== entry.l2RecordId ||
+        !input.stepCatalog.findByL2RecordId(l3.supportingL2RecordId)) {
+      throw new Error("Approved analysis package: L3 is bound to an unknown L2 record.");
+    }
+  }
+  return Object.freeze({
+    identity: Object.freeze({ ...input.identity }),
+    stepCatalog: input.stepCatalog,
+    l2: input.l2,
+    l3: input.l3,
+  });
+}

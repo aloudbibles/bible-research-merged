@@ -8,6 +8,10 @@ import type {
   PilotStepAddress,
   RuthL2L3PilotCapability,
 } from "./ruthL2L3ReadModel.js";
+import type {
+  ApprovedAnalysisPackageRegistry,
+  ApprovedAnalysisStepCatalog,
+} from "./approvedAnalysisPackage.js";
 
 export type AnalysisProjectionMode = "NATIVE_EXACT" | "PROJECTED_CANONICAL";
 export type AnalysisProjectionKind = "NATIVE_EXACT" | "SAME_CANONICAL_RANGE" | "EXPLICIT_VERSE_MAPPING";
@@ -200,7 +204,44 @@ export function selectAnalysisSource(input: {
   readonly osisBookCode: string;
   readonly chapter: number;
   readonly nativeCatalog?: ApprovedAnalysisCatalog;
+  readonly registry?: ApprovedAnalysisPackageRegistry;
 }): AnalysisSourceSelection | null {
+  if (input.registry) {
+    const native = input.registry.findPackage({
+      sourceWorkCode: input.displayedWorkCode,
+      osisBookCode: input.osisBookCode,
+    });
+    if (native) {
+      const hasChapter = native.stepCatalog.entries.some((entry) =>
+        entry.chapter === input.chapter);
+      if (hasChapter) {
+        return Object.freeze({
+          displayedWorkCode: input.displayedWorkCode,
+          sourceWorkCode: input.displayedWorkCode,
+          osisBookCode: input.osisBookCode,
+          chapter: input.chapter,
+          mode: "NATIVE_EXACT",
+          reason: "NATIVE_APPROVED",
+        });
+      }
+    }
+    const projected = input.registry.findPackage({
+      sourceWorkCode: "CUVS",
+      osisBookCode: input.osisBookCode,
+    });
+    if (input.displayedWorkCode === "KJV" && projected &&
+        projected.stepCatalog.entries.some((entry) => entry.chapter === input.chapter)) {
+      return Object.freeze({
+        displayedWorkCode: "KJV",
+        sourceWorkCode: projected.identity.sourceWorkCode,
+        osisBookCode: input.osisBookCode,
+        chapter: input.chapter,
+        mode: "PROJECTED_CANONICAL",
+        reason: "PROJECTED_CUVS_APPROVED",
+      });
+    }
+    return null;
+  }
   const nativeCatalog = input.nativeCatalog ?? approvedRuthAnalysisCatalog;
   if (nativeCatalog.hasApprovedSource({
     sourceWorkCode: input.displayedWorkCode,
@@ -279,8 +320,8 @@ export interface StepAnalysisAdapter {
 }
 
 export function createStepAnalysisAdapter(input: {
-  readonly l2: L2ObservationReadRepository;
-  readonly l3: L3RelationshipReadRepository;
+  readonly l2?: L2ObservationReadRepository;
+  readonly l3?: L3RelationshipReadRepository;
   readonly projectionPolicy: {
     readonly projectRange: (input: {
       readonly sourceWorkCode: string;
@@ -293,6 +334,7 @@ export function createStepAnalysisAdapter(input: {
   };
   readonly catalog?: CanonicalBookCatalog;
   readonly nativeCatalog?: ApprovedAnalysisCatalog;
+  readonly registry?: ApprovedAnalysisPackageRegistry;
 }): StepAnalysisAdapter {
   const catalog = input.catalog ?? canonicalBookCatalog;
   const nativeCatalog = input.nativeCatalog ?? approvedRuthAnalysisCatalog;
@@ -317,6 +359,7 @@ export function createStepAnalysisAdapter(input: {
       osisBookCode: validated.osisBookCode,
       chapter: validated.chapter,
       nativeCatalog,
+      registry: input.registry,
     });
     if (!sourceSelection) return Object.freeze({
       availability: "NO_APPROVED_SOURCE",
@@ -325,14 +368,27 @@ export function createStepAnalysisAdapter(input: {
       osisBookCode: validated.osisBookCode,
       reason: "本段暂无已批准的分析。",
     });
-    if (!nativeCatalog.hasExactAddress({
-      sourceWorkCode: "CUVS",
+    const selectedPackage = input.registry?.findPackage({
+      sourceWorkCode: sourceSelection.sourceWorkCode,
+      osisBookCode: validated.osisBookCode,
+    });
+    const exactEntry = selectedPackage?.stepCatalog.findExact({
+      workCode: sourceSelection.sourceWorkCode,
+      bookCode: validated.osisBookCode,
+      chapter: validated.chapter,
+      stepOrder: validated.stepOrder,
+      startVerse: validated.startVerse,
+      endVerse: validated.endVerse,
+    });
+    const legacyExact = nativeCatalog.hasExactAddress({
+      sourceWorkCode: sourceSelection.sourceWorkCode,
       osisBookCode: validated.osisBookCode,
       chapter: validated.chapter,
       stepOrder: validated.stepOrder,
       startVerse: validated.startVerse,
       endVerse: validated.endVerse,
-    })) return Object.freeze({
+    });
+    if ((input.registry && !exactEntry) || (!input.registry && !legacyExact)) return Object.freeze({
       availability: "NO_APPROVED_SOURCE",
       displayedWorkCode: validated.displayedWorkCode,
       sourceWorkCode: null,
@@ -378,15 +434,24 @@ export function createStepAnalysisAdapter(input: {
       }
     }
 
-    const observation = await input.l2.readStep({
+    const l2 = selectedPackage?.l2 ?? input.l2;
+    const l3 = selectedPackage?.l3 ?? input.l3;
+    if (!l2 || !l3) return Object.freeze({
+      availability: "NO_APPROVED_SOURCE",
+      displayedWorkCode: validated.displayedWorkCode,
+      sourceWorkCode: sourceSelection.sourceWorkCode,
+      osisBookCode: validated.osisBookCode,
+      reason: "本段暂无已批准的分析。",
+    });
+    const observation = await l2.readStep({
       workCode: sourceSelection.sourceWorkCode,
       bookCode: validated.osisBookCode,
       chapter: validated.chapter,
       stepOrder: validated.stepOrder,
     });
     if (!observation ||
-        observation.workCode !== "CUVS" ||
-        observation.bookCode !== "Ruth" ||
+        observation.workCode !== sourceSelection.sourceWorkCode ||
+        observation.bookCode !== validated.osisBookCode ||
         observation.chapter !== validated.chapter ||
         observation.stepOrder !== validated.stepOrder ||
         observation.startVerse !== validated.startVerse ||
@@ -405,7 +470,7 @@ export function createStepAnalysisAdapter(input: {
       osisBookCode: null,
       reason: "无法确认本段的规范经文地址。",
     });
-    const relationships = await input.l3.readForL2Record({
+    const relationships = await l3.readForL2Record({
       workCode: sourceSelection.sourceWorkCode,
       bookCode: validated.osisBookCode,
       chapter: validated.chapter,
@@ -446,6 +511,27 @@ export function createStepAnalysisAdapter(input: {
   return Object.freeze({
     appliesTo(address: PilotStepAddress) {
       if (address.workCode !== "CUVS" && address.workCode !== "KJV") return false;
+      if (input.registry) {
+        const sourceSelection = selectAnalysisSource({
+          displayedWorkCode: address.workCode,
+          osisBookCode: address.bookCode,
+          chapter: address.chapter,
+          registry: input.registry,
+        });
+        if (!sourceSelection) return false;
+        const packageValue = input.registry.findPackage({
+          sourceWorkCode: sourceSelection.sourceWorkCode,
+          osisBookCode: address.bookCode,
+        });
+        return packageValue?.stepCatalog.hasExact({
+          workCode: sourceSelection.sourceWorkCode,
+          bookCode: address.bookCode,
+          chapter: address.chapter,
+          stepOrder: address.stepOrder,
+          startVerse: address.startVerse,
+          endVerse: address.endVerse,
+        }) ?? false;
+      }
       return nativeCatalog.hasExactAddress({
         sourceWorkCode: "CUVS",
         osisBookCode: address.bookCode,

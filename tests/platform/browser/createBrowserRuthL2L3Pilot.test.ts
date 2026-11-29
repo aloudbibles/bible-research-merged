@@ -8,6 +8,19 @@ import {
 const address = { workCode: "CUVS", bookCode: "Ruth", chapter: 1, stepOrder: 1 };
 
 describe("browser Ruth L2/L3 pilot runtime", () => {
+  it("publishes exactly one generic registered Ruth package", () => {
+    const runtime = createBrowserRuthL2L3PilotRuntime();
+    expect(runtime.registry.listPackages()).toHaveLength(1);
+    expect(runtime.registry.findPackage({
+      sourceWorkCode: "CUVS",
+      osisBookCode: "Ruth",
+    })?.identity).toMatchObject({
+      packageId: "BRM-L2-L3-RUTH-1-4-PILOT-01",
+      sourceWorkCode: "CUVS",
+      osisBookCode: "Ruth",
+      bookNumber: 8,
+    });
+  });
   it("loads the bundled, hash-verified assets", async () => {
     const runtime = createBrowserRuthL2L3PilotRuntime();
     const l2 = await runtime.capability.l2.readStep(address);

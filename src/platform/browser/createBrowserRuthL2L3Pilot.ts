@@ -1,10 +1,15 @@
 import {
   createRuthL2L3PilotCapability,
+  createApprovedRuthAnalysisPackage,
   type L2ObservationReadRepository,
   type L3RelationshipReadRepository,
   type PilotStepAddress,
   type RuthL2L3PilotCapability,
 } from "../../application/l2l3/ruthL2L3ReadModel.js";
+import {
+  createApprovedAnalysisPackageRegistry,
+  type ApprovedAnalysisPackageRegistry,
+} from "../../application/l2l3/approvedAnalysisPackage.js";
 import { WebCryptoSha256Provider } from "../crypto/WebCryptoSha256Provider.js";
 import l2ManifestRaw from "../../../assets/l2-l3-pilot/ruth-1-4/l2-approval-manifest.json?raw";
 import l2ArtifactRaw from "../../../assets/l2-l3-pilot/ruth-1-4/ruth-1.l2.json?raw";
@@ -62,6 +67,8 @@ const BUNDLED_ASSETS: RuthL2L3PilotRawAssets = {
 export interface BrowserRuthL2L3PilotRuntime {
   readonly capability: RuthL2L3PilotCapability;
   readonly stepAnalysis: StepAnalysisAdapter;
+  readonly registry: ApprovedAnalysisPackageRegistry;
+  readonly getState: () => "LOADING" | "READY" | "FAILED";
 }
 
 interface VerifiedRuthL2L3PilotLoad {
@@ -139,6 +146,9 @@ export function createBrowserRuthL2L3PilotRuntime(
   assets: RuthL2L3PilotRawAssets = BUNDLED_ASSETS,
 ): BrowserRuthL2L3PilotRuntime {
   let verifiedLoad: VerifiedRuthL2L3PilotLoad | null = null;
+  let runtimeState: "LOADING" | "READY" | "FAILED" = "LOADING";
+  const emptyRegistry = createApprovedAnalysisPackageRegistry([]);
+  let registry: ApprovedAnalysisPackageRegistry = emptyRegistry;
   let projectionGuide: AnalysisProjectionGuideShape = Object.freeze({
     valid: false,
     mappings: Object.freeze([]),
@@ -174,17 +184,29 @@ export function createBrowserRuthL2L3PilotRuntime(
         uncolored: parsed.uncolored.map((item) => Object.freeze({ ...item })),
       });
       verifiedLoad = Object.freeze({ capability: bundledCapability, projectionGuide });
+      registry = createApprovedAnalysisPackageRegistry([
+        createApprovedRuthAnalysisPackage(bundledCapability),
+      ]);
+      runtimeState = "READY";
     } catch {
       verifiedLoad = null;
+      registry = emptyRegistry;
+      runtimeState = "FAILED";
     }
   }
   let loading: Promise<VerifiedRuthL2L3PilotLoad | null> | null = null;
   const load = () => (loading ??= loadVerified(assets).then((loadResult) => {
     verifiedLoad = loadResult;
     projectionGuide = loadResult.projectionGuide;
+    registry = createApprovedAnalysisPackageRegistry([
+      createApprovedRuthAnalysisPackage(loadResult.capability),
+    ]);
+    runtimeState = "READY";
     return loadResult;
   }).catch(() => {
     verifiedLoad = null;
+    registry = emptyRegistry;
+    runtimeState = "FAILED";
     projectionGuide = Object.freeze({
       valid: false,
       mappings: Object.freeze([]),
@@ -253,6 +275,14 @@ export function createBrowserRuthL2L3PilotRuntime(
   const baseStepAnalysis = createStepAnalysisAdapter({
     l2,
     l3,
+    registry: Object.freeze({
+      findPackage(input: { readonly sourceWorkCode: string; readonly osisBookCode: string }) {
+        return registry.findPackage(input);
+      },
+      listPackages() {
+        return registry.listPackages();
+      },
+    }),
     projectionPolicy: Object.freeze({
       projectRange(input) {
         return createAnalysisProjectionPolicy(projectionGuide).projectRange(input);
@@ -280,5 +310,10 @@ export function createBrowserRuthL2L3PilotRuntime(
     },
   });
   void load();
-  return Object.freeze({ capability, stepAnalysis });
+  return Object.freeze({
+    capability,
+    stepAnalysis,
+    get registry() { return registry; },
+    getState: () => runtimeState,
+  });
 }

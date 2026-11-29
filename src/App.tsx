@@ -125,6 +125,7 @@ import {
 } from "./application/comparison-history/historyPersistence.js";
 import { StepObservationRelationshipPanel } from "./components/StepObservationRelationshipPanel.js";
 import type { PilotStepAddress, RuthL2L3PilotCapability } from "./application/l2l3/ruthL2L3ReadModel.js";
+import type { ApprovedAnalysisPackageRegistry } from "./application/l2l3/approvedAnalysisPackage.js";
 import type { StepAnalysisAdapter } from "./application/l2l3/crossWorkAnalysisAdapter.js";
 import "./styles.css";
 
@@ -265,10 +266,12 @@ export function StructureStepResearchCard({
   onDisconnect,
   l2l3Pilot,
   l2l3StepAnalysis,
+  approvedAnalysisRegistry,
   pilotAddress,
 }: {
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
+  readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly pilotAddress?: PilotStepAddress | null;
   readonly side: PaneSide;
   readonly paneElement: HTMLDivElement;
@@ -495,18 +498,36 @@ export function StructureStepResearchCard({
   );
 }
 
-function withApprovedRuthStepMarkers(
+function withApprovedAnalysisStepMarkers(
   steps: readonly import("./application/fingerprint/projectPassageFingerprintStructure.js").PassageFingerprintStructureStep[],
   capability: RuthL2L3PilotCapability | undefined,
   stepAnalysis: StepAnalysisAdapter | undefined,
+  registry: ApprovedAnalysisPackageRegistry | undefined,
   workCode: string | null,
   bookCode: string,
   chapter: number,
 ) {
-  if (!capability || workCode === null ||
-      (workCode !== "CUVS" && workCode !== "KJV") ||
-      bookCode !== "Ruth") return steps;
-  const entries = capability.approvedStepCatalog.entries.filter((entry) =>
+  if (workCode === null ||
+      (workCode !== "CUVS" && workCode !== "KJV")) return steps;
+  let entries: readonly import("./application/l2l3/approvedAnalysisPackage.js").ApprovedAnalysisStepIdentity[] =
+    capability?.approvedStepCatalog.entries.map((entry) => ({
+      sourceWorkCode: "CUVS",
+      osisBookCode: "Ruth",
+      chapter: entry.chapter,
+      stepOrder: entry.stepOrder,
+      startVerse: entry.startVerse,
+      endVerse: entry.endVerse,
+      l2RecordId: entry.l2RecordId,
+    })) ?? [];
+  if (registry) {
+    const packageValue = registry.findPackage({
+      sourceWorkCode: "CUVS",
+      osisBookCode: bookCode,
+    });
+    entries = packageValue?.stepCatalog.entries ?? [];
+  }
+  entries = entries.filter((entry) =>
+    entry.osisBookCode === bookCode &&
     entry.chapter === chapter &&
     stepAnalysis?.appliesTo({
       workCode,
@@ -524,12 +545,12 @@ function withApprovedRuthStepMarkers(
       step.startVerse === entry.startVerse &&
       step.endVerse === entry.endVerse)) continue;
     result.push({
-      key: JSON.stringify(["approved-ruth-l2l3", workCode, entry.chapter, entry.stepOrder]),
-      artifactId: `approved-ruth-l2l3-${workCode.toLowerCase()}-${entry.chapter}`,
-      revisionId: "approved-ruth-l2l3",
-      stepId: `approved-ruth-l2l3:${entry.chapter}:${entry.stepOrder}`,
+      key: JSON.stringify(["approved-analysis", workCode, entry.osisBookCode, entry.chapter, entry.stepOrder]),
+      artifactId: `approved-analysis-${workCode.toLowerCase()}-${entry.osisBookCode}-${entry.chapter}`,
+      revisionId: "approved-analysis",
+      stepId: `approved-analysis:${entry.osisBookCode}:${entry.chapter}:${entry.stepOrder}`,
       stepOrder: entry.stepOrder,
-      bookCode: "Ruth",
+      bookCode: entry.osisBookCode,
       chapter: entry.chapter,
       startVerse: entry.startVerse,
       endVerse: entry.endVerse,
@@ -557,6 +578,7 @@ function Passage({
   themeChainReader,
   l2l3Pilot,
   l2l3StepAnalysis,
+  approvedAnalysisRegistry,
   themeChainOverview,
   paneMemberId,
   paneMembers,
@@ -588,6 +610,7 @@ function Passage({
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
+  readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly themeChainOverview: ReviewedThemeChainOverview | null;
   readonly paneMemberId: string | null;
   readonly paneMembers: readonly import("./application/reviewedThemeChain/resolveStructureStepResearch.js").StructureStepResearchPaneMember[];
@@ -1068,10 +1091,11 @@ function Passage({
         }
       >
       {(structure) => {
-        const effectiveStructureSteps = withApprovedRuthStepMarkers(
+        const effectiveStructureSteps = withApprovedAnalysisStepMarkers(
           structure.steps,
           l2l3Pilot,
           l2l3StepAnalysis,
+          approvedAnalysisRegistry,
           pane.workCode,
           pane.location.book.osisId,
           pane.location.chapterNumber,
@@ -1131,32 +1155,49 @@ function Passage({
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
                     effectiveStructureSteps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
                   ) : undefined;
-                  const approvedRuthWorkCode = pane.location.book.osisId === "Ruth" &&
-                    (pane.workCode === "CUVS" || pane.workCode === "KJV")
+                  const approvedWorkCode = pane.workCode === "CUVS" || pane.workCode === "KJV"
                     ? pane.workCode
                     : null;
-                  const approvedRuthEntry = approvedRuthWorkCode && l2l3Pilot
-                    ? l2l3Pilot.approvedStepCatalog.entries.find((entry) =>
+                  const approvedPackage = approvedWorkCode && approvedAnalysisRegistry
+                    ? approvedAnalysisRegistry.findPackage({
+                        sourceWorkCode: "CUVS",
+                        osisBookCode: pane.location.book.osisId,
+                      })
+                    : null;
+                  const approvedEntry = approvedWorkCode && approvedPackage
+                    ? approvedPackage.stepCatalog.entries.find((entry) =>
                         entry.chapter === pane.location.chapterNumber &&
                         entry.startVerse === verse.verseNumber &&
                         l2l3StepAnalysis?.appliesTo({
-                          workCode: approvedRuthWorkCode,
+                          workCode: approvedWorkCode,
                           bookCode: pane.location.book.osisId,
                           chapter: pane.location.chapterNumber,
                           stepOrder: entry.stepOrder,
                           startVerse: entry.startVerse,
                           endVerse: entry.endVerse,
                         }))
-                    : undefined;
-                  const approvedRuthMarkerKey = approvedRuthEntry
-                    ? JSON.stringify(["approved-ruth-l2l3", approvedRuthWorkCode, approvedRuthEntry.chapter, approvedRuthEntry.stepOrder])
+                    : l2l3Pilot && approvedWorkCode
+                      ? l2l3Pilot.approvedStepCatalog.entries.find((entry) =>
+                          entry.chapter === pane.location.chapterNumber &&
+                          entry.startVerse === verse.verseNumber &&
+                          l2l3StepAnalysis?.appliesTo({
+                            workCode: approvedWorkCode,
+                            bookCode: pane.location.book.osisId,
+                            chapter: pane.location.chapterNumber,
+                            stepOrder: entry.stepOrder,
+                            startVerse: entry.startVerse,
+                            endVerse: entry.endVerse,
+                          }))
+                      : undefined;
+                  const approvedMarkerKey = approvedEntry
+                    ? JSON.stringify(["approved-analysis", approvedWorkCode, approvedEntry.osisBookCode, approvedEntry.chapter, approvedEntry.stepOrder])
                     : null;
-                  const approvedRuthMarkerAlreadyShown = Boolean(
-                    approvedRuthEntry &&
+                  const approvedMarkerAlreadyShown = Boolean(
+                    approvedEntry &&
                     stepDecoration?.isMarker &&
-                    stepDecoration.step.stepOrder === approvedRuthEntry.stepOrder &&
-                    stepDecoration.rangeStart === approvedRuthEntry.startVerse &&
-                    stepDecoration.rangeEnd === approvedRuthEntry.endVerse,
+                    stepDecoration.step.stepOrder === approvedEntry.stepOrder &&
+                    stepDecoration.rangeStart === approvedEntry.startVerse &&
+                    stepDecoration.rangeEnd === approvedEntry.endVerse,
                   );
                   const researchResult = stepDecoration
                     ? researchResults[stepDecoration.step.key] ?? null
@@ -1187,20 +1228,20 @@ function Passage({
                     data-structure-end={stepDecoration?.isEnd || undefined}
                     data-structure-range-start={stepDecoration?.rangeStart}
                     data-structure-range-end={stepDecoration?.rangeEnd}>
-                  {approvedRuthEntry && !approvedRuthMarkerAlreadyShown && approvedRuthMarkerKey && (
+                  {approvedEntry && !approvedMarkerAlreadyShown && approvedMarkerKey && (
                     <button
                       ref={(element) => {
-                        if (element) markerElements.current[approvedRuthMarkerKey] = element;
+                        if (element) markerElements.current[approvedMarkerKey] = element;
                       }}
                       type="button"
                       className="structure-marker"
-                      aria-label={`Focus Step ${approvedRuthEntry.stepOrder} in ${side} Ruth L2/L3 observation and relationship`}
+                      aria-label={`Focus Step ${approvedEntry.stepOrder} in ${side} ${approvedEntry.osisBookCode} L2/L3 observation and relationship`}
                       onClick={() => {
                         presentationControls.closeAnalysis();
-                        setOpenResearchStepKey(approvedRuthMarkerKey);
+                        setOpenResearchStepKey(approvedMarkerKey);
                         setResearchResults((current) => ({
                           ...current,
-                          [approvedRuthMarkerKey]: {
+                          [approvedMarkerKey]: {
                             kind: "UNAVAILABLE",
                             reason: "THEME_CHAIN_READER_NO_DATA",
                             message: "Theme Chain is unavailable.",
@@ -1208,7 +1249,7 @@ function Passage({
                         }));
                       }}
                     >
-                      Step {approvedRuthEntry.stepOrder}
+                      Step {approvedEntry.stepOrder}
                     </button>
                   )}
                   {stepDecoration?.isMarker && (
@@ -1405,6 +1446,7 @@ function Passage({
                       stepOrder={structureStep?.stepOrder ?? 0}
                       l2l3Pilot={l2l3Pilot}
                       l2l3StepAnalysis={l2l3StepAnalysis}
+                      approvedAnalysisRegistry={approvedAnalysisRegistry}
                       pilotAddress={structureStep && pane.workCode ? {
                         workCode: pane.workCode,
                         bookCode: pane.location.book.osisId,
@@ -1453,6 +1495,7 @@ export default function App({
   themeChainReader,
   l2l3Pilot,
   l2l3StepAnalysis,
+  approvedAnalysisRegistry,
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
@@ -1470,6 +1513,7 @@ export default function App({
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
+  readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
 }) {
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
@@ -3648,6 +3692,7 @@ export default function App({
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}
+          approvedAnalysisRegistry={approvedAnalysisRegistry}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
           paneMemberId={paneMemberIds.left}

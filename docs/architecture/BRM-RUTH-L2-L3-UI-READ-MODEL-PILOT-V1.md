@@ -1,5 +1,15 @@
 # BRM Ruth L2/L3 Complete Approved-Analysis Coverage V1
 
+## Generic package migration
+
+Ruth is now the first registered package in the generic approved-analysis
+package runtime. The generic package identity is CUVS / Ruth / canonical
+bookNumber 8. Its exact 16-entry catalog, approved L2 repository and exact
+L2-record-ID L3 repository are registered by the browser Ruth package
+composition module. The UI consumes the generic registry and
+`StepAnalysisAdapter`; the existing Ruth capability exports are compatibility
+surfaces only.
+
 Pilot lineage: `RUTH-L2-L3-UI-READ-MODEL-01` (approved pilot id
 `BRM-L2-L3-RUTH-1-4-PILOT-01`). The implementation now covers the complete
 approved Ruth 1-4 Step address set.
