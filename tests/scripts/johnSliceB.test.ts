@@ -11,7 +11,6 @@ import {
   buildManifest,
   check,
   manifestBytes,
-  manifestBytes,
   parseJson,
   prepare,
   readFrozenSources,
