@@ -253,10 +253,11 @@ Readiness baseline:
 
 Final build:
 
-- `dist/assets/index-CwWilnzT.js`: `910648` bytes
-- gzip: `215075` bytes
-- SHA-256: `92418b81a2ad677d8f3535cf6841fa61984431e195add25949b5e26e4a3d0715`
-- raw change from baseline: `+144985` bytes
+- `dist/assets/index-CRDJ2Jmr.js`: `911016` bytes
+- gzip: `215184` bytes
+- SHA-256: `e8c815d3cd152a41e83ed0ef11264bf790b89f81d50802551a369eaf5f71537c`
+- raw change from the `765663`-byte readiness baseline: `+145353` bytes
+- raw change from the original registration build: `+368` bytes
 - package assets are eager in the production module graph and their loaders
   verify once asynchronously
 - no product startup SLA or package-verification SLA was invented
@@ -298,11 +299,11 @@ the production readiness test that confirms Ruth and John exact lookups.
 Final required focused suites passed:
 
 - John UI/card and production readiness suites
-- 13 requested/affected test files: 217 tests passed in the focused run
+- 13 requested/affected test files: 222 tests passed in the focused run
 - John Script test rerun isolated: 8 tests passed
 - generic component rerun: 18 tests passed
 - complete suite: 122 test files passed, 4 skipped
-- complete suite tests: 2572 passed, 27 skipped
+- complete suite tests: 2575 passed, 27 skipped
 
 The complete suite rerun passed without any timeout failures.
 
@@ -310,7 +311,7 @@ The complete suite rerun passed without any timeout failures.
 
 - `npx tsc -p tsconfig.json --noEmit`: PASS
 - `npm run build`: PASS
-- final production JS: `index-CwWilnzT.js`
+- final production JS: `index-CRDJ2Jmr.js`
 - build warning: existing large application chunk
 
 ## Frozen asset verification
