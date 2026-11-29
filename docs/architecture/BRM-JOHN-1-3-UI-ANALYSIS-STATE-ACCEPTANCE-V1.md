@@ -175,7 +175,7 @@ this task:
 - APPROVED_EMPTY: `No approved Theme Chain relationships for this Step.`
 - PACKAGE_NOT_APPLICABLE or unsupported location:
   `No approved Theme Chain analysis is available for this location.`
-- PACKAGE_LOADING: `Loading approved Theme Chain analysis…`
+- PACKAGE_LOADING: `Loading approved Theme Chain analysis...`
 - PACKAGE_FAILED: `Approved Theme Chain analysis could not be loaded.`
 - PROJECTION_NOT_AVAILABLE:
   `No CUVS-sourced Theme Chain projection is available for this KJV Step.`
@@ -186,7 +186,7 @@ this task:
 - User agent:
   `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.148.0 Chrome/150.0.7871.250 Electron/43.8.10 Safari/537.36`
 - Tested URL: `http://127.0.0.1:5178/`
-- Viewport: 1310 × 1250
+- Viewport: 1310 x 1250
 - CUVS Step 2 interaction: opened `Theme Chain is unavailable.` in the left card
 - KJV Step 3 interaction: opened `Theme Chain is unavailable.` in the right card
 - Closing both cards removed the cards and returned focus to their Step markers
