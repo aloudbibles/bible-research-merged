@@ -1,0 +1,422 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:2786c6dd70e08b5d32335a9db87d4b6c029c0cedbbbd843b1d11cac5ee54bb0e",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 5,
+      "chapter_line_start": 1,
+      "chapter_line_end": 47
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 47
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 47
+    },
+    "raw_provenance": {
+      "candidateStatus": "NOT_APPROVED",
+      "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+      "contractVersion": "V1",
+      "sourceAuthority": "OWNER_AUTHORIZED_FOR_CANDIDATE_GENERATION",
+      "l2Approved": false,
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false,
+      "userFacingProductExposureAuthorized": false,
+      "ownerReviewStatus": "PENDING"
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 5
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5,
+          "chapter_line_start": 1,
+          "chapter_line_end": 47,
+          "step_line_start": 1,
+          "step_line_end": 15,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5
+        },
+        "source_range_raw": "John 5:1-15",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 5,
+          "start_verse": 1,
+          "end_chapter": 5,
+          "end_verse": 15,
+          "canonical_label": "John.5:1-15"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 15
+        },
+        "raw_path": "$.chapters[5].verses[1-15]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣在犹太的一个节期往耶路撒冷，在毕士大池旁看见一个躺卧三十八年的病人，问他要不要痊愈，吩咐他拿起褥子行走，病人立刻得了，犹太人却责问他违法带褥子。",
+        "actor_observation_raw": "耶稣；躺卧三十八年的病人；犹太人",
+        "action_observation_raw": "询问、吩咐与医治；责问病人带褥子",
+        "target_observation_raw": "毕士大的病人及犹太人",
+        "resulting_state_observation_raw": "病人痊愈并行走，随即引起对安息日携带褥子的争议",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:b49f7730f22b5e2b9dda29df2d2f04074a78ee08250bcfba2096a29c3f8f2151",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5,
+          "chapter_line_start": 1,
+          "chapter_line_end": 47,
+          "step_line_start": 16,
+          "step_line_end": 18,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5
+        },
+        "source_range_raw": "John 5:16-18",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 5,
+          "start_verse": 16,
+          "end_chapter": 5,
+          "end_verse": 18,
+          "canonical_label": "John.5:16-18"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 16,
+          "line_end": 18
+        },
+        "raw_path": "$.chapters[5].verses[16-18]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "犹太人因耶稣在安息日行事追逼他；耶稣称神为自己的父，使犹太人认为他把自己与神同等，并进一步要求杀他。",
+        "actor_observation_raw": "犹太人；耶稣",
+        "action_observation_raw": "追逼耶稣；称神为自己的父",
+        "target_observation_raw": "耶稣与犹太人的争执",
+        "resulting_state_observation_raw": "争执升级为犹太人认为耶稣与神同等并寻求杀他",
+        "relation_order_observation_raw": "CONTRAST"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:1d3176080daa06efa3a563c19ae73a3637b80eb6b3040b0b7116c06cf3cf7477",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5,
+          "chapter_line_start": 1,
+          "chapter_line_end": 47,
+          "step_line_start": 19,
+          "step_line_end": 30,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5
+        },
+        "source_range_raw": "John 5:19-30",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 5,
+          "start_verse": 19,
+          "end_chapter": 5,
+          "end_verse": 30,
+          "canonical_label": "John.5:19-30"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 19,
+          "line_end": 30
+        },
+        "raw_path": "$.chapters[5].verses[19-30]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "耶稣陈述子只能看见父所行而行，父爱子并指示更大的事，子使死人活、审判，并按公义行事；父已不审判，乃把审判交给子。",
+        "actor_observation_raw": "父；子；将受审判的人",
+        "action_observation_raw": "父指示，子照样行动、使人活并施行审判",
+        "target_observation_raw": "听见他话的人",
+        "resulting_state_observation_raw": "生命与审判的权柄已归于子，听见并信的人得永生不入审判",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:1b8380dd126d96cc442b32b9155637a826fbcb4d32245b24887d16b90c5e271b",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5,
+          "chapter_line_start": 1,
+          "chapter_line_end": 47,
+          "step_line_start": 31,
+          "step_line_end": 47,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5
+        },
+        "source_range_raw": "John 5:31-47",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 5,
+          "start_verse": 31,
+          "end_chapter": 5,
+          "end_verse": 47,
+          "canonical_label": "John.5:31-47"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 31,
+          "line_end": 47
+        },
+        "raw_path": "$.chapters[5].verses[31-47]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "耶稣列出约翰的见证、自己的工作、父的见证、圣经的见证和摩西的控告；众人有热心却不从神来，因不领受子，不相信摩西所写的话。",
+        "actor_observation_raw": "约翰；耶稣；父；经文；摩西",
+        "action_observation_raw": "作见证、指认不信，并陈明控告根源",
+        "target_observation_raw": "寻求荣耀却不信耶稣的人",
+        "resulting_state_observation_raw": "多重见证已陈明，不信者仍拒绝生命并被摩西所控",
+        "relation_order_observation_raw": "CONTRAST"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "约翰福音第5章候选观察按毕士大医治、安息日争议、子的生命与审判权柄，以及多重见证的控告而覆盖。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "candidateStatus": "NOT_APPROVED",
+      "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+      "ownerReviewStatus": "PENDING",
+      "l2Approved": false,
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false,
+      "userFacingProductExposureAuthorized": false
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-4-6-CANDIDATE-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "CANDIDATE_V1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

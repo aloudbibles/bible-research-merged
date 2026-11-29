@@ -1,0 +1,503 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:0577dfd26f96fa07f70dcf52d43b295b8e5263e0b49b33d0b33a5d67e82e6b5c",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 6,
+      "chapter_line_start": 1,
+      "chapter_line_end": 71
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 71
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 71
+    },
+    "raw_provenance": {
+      "candidateStatus": "NOT_APPROVED",
+      "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+      "contractVersion": "V1",
+      "sourceAuthority": "OWNER_AUTHORIZED_FOR_CANDIDATE_GENERATION",
+      "l2Approved": false,
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false,
+      "userFacingProductExposureAuthorized": false,
+      "ownerReviewStatus": "PENDING"
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 6
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6,
+          "chapter_line_start": 1,
+          "chapter_line_end": 71,
+          "step_line_start": 1,
+          "step_line_end": 15,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6
+        },
+        "source_range_raw": "John 6:1-15",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 6,
+          "start_verse": 1,
+          "end_chapter": 6,
+          "end_verse": 15,
+          "canonical_label": "John.6:1-15"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 15
+        },
+        "raw_path": "$.chapters[6].verses[1-15]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣渡海看见大批群众，问腓力从哪里买饼；安得烈提到有少年人的五饼二鱼，耶稣吩咐人坐下，五千人吃饱，剩余十二篮；众人想强立耶稣为王，他却退到山上。",
+        "actor_observation_raw": "耶稣；腓力；安得烈；五千人",
+        "action_observation_raw": "询问、祝谢、分饼并退避",
+        "target_observation_raw": "跟随人群及少年人所带的饼鱼",
+        "resulting_state_observation_raw": "群众吃饱且剩余十二篮，众人欲强立耶稣为王，他退到山上",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6,
+          "chapter_line_start": 1,
+          "chapter_line_end": 71,
+          "step_line_start": 16,
+          "step_line_end": 21,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6
+        },
+        "source_range_raw": "John 6:16-21",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 6,
+          "start_verse": 16,
+          "end_chapter": 6,
+          "end_verse": 21,
+          "canonical_label": "John.6:16-21"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 16,
+          "line_end": 21
+        },
+        "raw_path": "$.chapters[6].verses[16-21]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "门徒夜里渡海遇风浪，耶稣在海面上行走来到船旁；门徒惧怕，耶稣说是我，船随即到岸。",
+        "actor_observation_raw": "耶稣；门徒",
+        "action_observation_raw": "在海面行走、向门徒表明自己并到达彼岸",
+        "target_observation_raw": "夜间渡海的门徒",
+        "resulting_state_observation_raw": "门徒渡海由风浪进入耶稣所在，船随即到达彼岸",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6,
+          "chapter_line_start": 1,
+          "chapter_line_end": 71,
+          "step_line_start": 22,
+          "step_line_end": 27,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6
+        },
+        "source_range_raw": "John 6:22-27",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 6,
+          "start_verse": 22,
+          "end_chapter": 6,
+          "end_verse": 27,
+          "canonical_label": "John.6:22-27"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 22,
+          "line_end": 27
+        },
+        "raw_path": "$.chapters[6].verses[22-27]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "群众寻找耶稣，发现在迦百农找到他，并因神迹追问；耶稣说不要为必坏的食物工作，要为那存到永生的食物，就是人子所赐的，因父已经印证他。",
+        "actor_observation_raw": "群众；耶稣；人子",
+        "action_observation_raw": "寻找、质问并教导工作方向",
+        "target_observation_raw": "追随耶稣的群众",
+        "resulting_state_observation_raw": "交谈从饱足的食物转到永生的食物与人的印证",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:8b90bf8f84f00ed50a5d240825d8c6e674ccf5068e3ccca7823ea9c3a65841f0",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6,
+          "chapter_line_start": 1,
+          "chapter_line_end": 71,
+          "step_line_start": 28,
+          "step_line_end": 59,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6
+        },
+        "source_range_raw": "John 6:28-59",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 6,
+          "start_verse": 28,
+          "end_chapter": 6,
+          "end_verse": 59,
+          "canonical_label": "John.6:28-59"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 28,
+          "line_end": 59
+        },
+        "raw_path": "$.chapters[6].verses[28-59]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "群众问当行什么，耶稣说信差来的就是神的工作；摩西的吗哪与天降的粮对比，耶稣宣告自己是生命的粮，要吃他肉喝他血的人得永生，听众因难以接受而争论。",
+        "actor_observation_raw": "耶稣；群众；信与不信的人",
+        "action_observation_raw": "教导、宣告生命的粮并要求信与领受",
+        "target_observation_raw": "追问的群众及听见争论的人",
+        "resulting_state_observation_raw": "生命与永生的宣告已经说出，听众因肉与血的话产生争论",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": "候选范围包含较长话语，是否按叙事或逻辑再分应由所有者复核。",
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:b017d695c09af8b343048e1a0acdcec64000f1ab53db17611c82706699793271",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6,
+          "chapter_line_start": 1,
+          "chapter_line_end": 71,
+          "step_line_start": 60,
+          "step_line_end": 71,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 6
+        },
+        "source_range_raw": "John 6:60-71",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 6,
+          "start_verse": 60,
+          "end_chapter": 6,
+          "end_verse": 71,
+          "canonical_label": "John.6:60-71"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 60,
+          "line_end": 71
+        },
+        "raw_path": "$.chapters[6].verses[60-71]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "许多门徒说这话甚难，不再跟随耶稣；耶稣问十二门徒是否也要离开，西门彼得承认耶稣有永生之道并认出他是圣者；耶稣说十二门徒中有一个是魔鬼，他指的是加略人西门的儿子犹大。",
+        "actor_observation_raw": "众门徒；耶稣；彼得；犹大",
+        "action_observation_raw": "退去、再问、彼得承认并揭示十二门徒中的叛徒",
+        "target_observation_raw": "跟随耶稣的门徒",
+        "resulting_state_observation_raw": "多人与耶稣分离，彼得代表十二门徒留下，犹大的身份被明确指出",
+        "relation_order_observation_raw": "CONTRAST"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING",
+          "ownerAttention": "这一步同时包含退离、承认和叛徒预告，是否按转折拆分应由所有者复核。",
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "约翰福音第6章候选观察按群众供养、海面行走、寻找与教导、生命的粮话语，以及门徒退离与彼得承认而覆盖。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "candidateStatus": "NOT_APPROVED",
+      "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+      "ownerReviewStatus": "PENDING",
+      "l2Approved": false,
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false,
+      "userFacingProductExposureAuthorized": false
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-4-6-CANDIDATE-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "CANDIDATE_V1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

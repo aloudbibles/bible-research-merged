@@ -1,0 +1,91 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  CANDIDATE_PACKAGE_ID,
+  buildCandidateArtifactSet,
+  checkCandidates,
+  prepareCandidates,
+  readVerifiedCuvsJohn,
+  STEP_DEFINITIONS,
+} from "../../scripts/l2l3/generateJohn46Candidates.js";
+import { validateL2ObservationEnvelope } from "../../src/core/fingerprint/l2/validateL2ObservationEnvelope.js";
+
+describe("John 4-6 L2 candidate generation", () => {
+  it("reads CUVS John 4-6 through the repository source model with exact coverage", async () => {
+    const source = await readVerifiedCuvsJohn();
+    expect(source.sourceSha256).toBe("55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3");
+    expect(source.sourceBytes.byteLength).toBe(3159350);
+    expect(source.verseCounts).toEqual({ 4: 54, 5: 47, 6: 71 });
+  });
+
+  it("builds complete contiguous candidate ranges and validates each L2 envelope", async () => {
+    const set = await buildCandidateArtifactSet();
+    for (const [chapter, artifact] of [[4, set.chapter4], [5, set.chapter5], [6, set.chapter6]] as const) {
+      expect(() => validateL2ObservationEnvelope(artifact)).not.toThrow();
+      expect(artifact.address).toEqual({ work_code: "CUVS", book_code: "John", chapter });
+      expect(artifact.steps.map((step) => step.observation.step_order)).toEqual(
+        Array.from({ length: artifact.steps.length }, (_, index) => index + 1));
+      let nextVerse = 1;
+      for (const step of artifact.steps) {
+        const range = step.address.source_range_parsed!;
+        expect(range.start_verse).toBe(nextVerse);
+        expect(range.end_verse).toBeGreaterThanOrEqual(range.start_verse);
+        nextVerse = range.end_verse + 1;
+      }
+      expect(nextVerse).toBe(({ 4: 55, 5: 48, 6: 72 } as const)[chapter]);
+      expect(STEP_DEFINITIONS[chapter].length).toBe(artifact.steps.length);
+    }
+  });
+
+  it("generates byte-identical repeat runs and saves a candidate-only manifest", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-candidates-"));
+    try {
+      const first = await prepareCandidates(root);
+      const second = await prepareCandidates(root);
+      expect(second.hashes).toEqual(first.hashes);
+      expect(second.byteLengths).toEqual(first.byteLengths);
+      await expect(checkCandidates(root)).resolves.toEqual(first);
+      const manifest = JSON.parse(await readFile(join(root, "l2-candidate-manifest.json"), "utf8"));
+      expect(manifest.candidatePackageId).toBe(CANDIDATE_PACKAGE_ID);
+      expect(manifest.ownerReviewStatus).toBe("PENDING");
+      expect(manifest.candidateStatusFields).toEqual({
+        candidateStatus: "NOT_APPROVED",
+        productionRegistrationAuthorized: false,
+        l3GenerationAuthorized: false,
+        userFacingProductExposureAuthorized: false,
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("has no Record-ID collision with the frozen John 1-3 or duplicate candidate IDs", async () => {
+    const set = await buildCandidateArtifactSet();
+    const candidateIds = [...set.chapter4.steps, ...set.chapter5.steps, ...set.chapter6.steps]
+      .map((step) => step.identity.record_id);
+    expect(new Set(candidateIds).size).toBe(candidateIds.length);
+    const frozenIds = new Set<string>();
+    for (const filename of ["john-1.l2.json", "john-2.l2.json", "john-3.l2.json"]) {
+      const artifact = JSON.parse(await readFile(join(process.cwd(), "assets", "l2-l3-pilot", "john-1-3", filename), "utf8"));
+      for (const step of artifact.steps as { identity: { record_id: string } }[]) {
+        frozenIds.add(step.identity.record_id);
+      }
+    }
+    expect(candidateIds.some((recordId) => frozenIds.has(recordId))).toBe(false);
+  });
+
+  it("does not add approved package, production, L3 or KJV state", async () => {
+    const set = await buildCandidateArtifactSet();
+    expect(set.manifest.candidateStatus).toBe("NOT_APPROVED");
+    expect(set.manifest.ownerReviewStatus).toBe("PENDING");
+    expect(set.manifest.candidateStatusFields).not.toMatchObject({
+      l2Approved: true,
+      l3Approved: true,
+      productionRegistered: true,
+    });
+    const johnPackage = await readFile(join(process.cwd(), "src", "platform", "browser", "approved-analysis", "johnApprovedAnalysisPackage.ts"), "utf8");
+    expect(johnPackage).not.toContain("john-4-6");
+  });
+});
