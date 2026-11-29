@@ -6,6 +6,7 @@ import {
   type ApprovedAnalysisPackage,
   type ApprovedAnalysisStepIdentity,
 } from "../../../src/application/l2l3/approvedAnalysisPackage.js";
+import { createApprovedAnalysisRuntime } from "../../../src/platform/browser/approvedAnalysisRuntime.js";
 
 const identity = Object.freeze({
   packageId: "synthetic-book-v1",
@@ -129,6 +130,162 @@ describe("generic approved analysis package catalog", () => {
 });
 
 describe("generic approved analysis package registry", () => {
+  it("coexists for adjacent ranges and finds exact chapters in registration-independent order", async () => {
+    const john13 = await syntheticPackage();
+    const catalog46 = createApprovedAnalysisStepCatalog({
+      identity,
+      entries: [{
+        sourceWorkCode: "TEST",
+        osisBookCode: "John",
+        chapter: 4,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 3,
+        l2RecordId: "l2:john:4:1",
+      }],
+    });
+    const john46 = await createApprovedAnalysisPackage({
+      identity: { ...identity, packageId: "synthetic-john-4-6" },
+      chapterRange: { startChapter: 4, endChapter: 6 },
+      stepCatalog: catalog46,
+      l2: { async readStep() { return null; } },
+      l3: { async readForL2Record(input) {
+        return { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: true, relationships: [], hotspots: [] };
+      } },
+    });
+    const john13WithRange = { ...john13, chapterRange: { startChapter: 1, endChapter: 3 } };
+    const forward = createApprovedAnalysisPackageRegistry([john13WithRange, john46]);
+    const reverse = createApprovedAnalysisPackageRegistry([john46, john13WithRange]);
+
+    for (const registry of [forward, reverse]) {
+      expect(registry.findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 1 })?.identity.packageId).toBe("synthetic-book-v1");
+      expect(registry.findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 3 })?.identity.packageId).toBe("synthetic-book-v1");
+      expect(registry.findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 4 })?.identity.packageId).toBe("synthetic-john-4-6");
+      expect(registry.findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 6 })?.identity.packageId).toBe("synthetic-john-4-6");
+      expect(registry.findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 7 })).toBeNull();
+    }
+  });
+
+  it("rejects overlapping and invalid chapter ranges", async () => {
+    const first = await syntheticPackage();
+    const overlapCatalog = createApprovedAnalysisStepCatalog({
+      identity: { ...identity, packageId: "synthetic-overlap" },
+      entries: [{
+        sourceWorkCode: "TEST",
+        osisBookCode: "John",
+        chapter: 3,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 3,
+        l2RecordId: "l2:john:3:1",
+      }],
+    });
+    const overlap = {
+      ...(await createApprovedAnalysisPackage({
+        identity: { ...identity, packageId: "synthetic-overlap" },
+        chapterRange: { startChapter: 3, endChapter: 5 },
+        stepCatalog: overlapCatalog,
+        l2: { async readStep() { return null; } },
+        l3: { async readForL2Record(input) {
+          return { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: true, relationships: [], hotspots: [] };
+        } },
+      })),
+      identity: { ...identity, packageId: "synthetic-overlap" },
+    };
+    expect(() => createApprovedAnalysisPackageRegistry([
+      { ...first, chapterRange: { startChapter: 1, endChapter: 3 } },
+      overlap,
+    ])).toThrow(/overlapping/u);
+    expect(() => createApprovedAnalysisPackageRegistry([
+      { ...first, chapterRange: { startChapter: 5, endChapter: 4 } },
+    ])).toThrow(/invalid chapter range/u);
+  });
+
+  it("isolates loading and failure by adjacent chapter range and republishes once", async () => {
+    const john13 = { ...await syntheticPackage(), chapterRange: { startChapter: 1, endChapter: 3 } };
+    const catalog46 = createApprovedAnalysisStepCatalog({
+      identity: { ...identity, packageId: "synthetic-john-4-6" },
+      entries: [{
+        sourceWorkCode: "TEST",
+        osisBookCode: "John",
+        chapter: 4,
+        stepOrder: 1,
+        startVerse: 1,
+        endVerse: 3,
+        l2RecordId: "l2:john:4:1",
+      }],
+    });
+    const john46 = await createApprovedAnalysisPackage({
+      identity: { ...identity, packageId: "synthetic-john-4-6" },
+      chapterRange: { startChapter: 4, endChapter: 6 },
+      stepCatalog: catalog46,
+      l2: { async readStep() { return null; } },
+      l3: { async readForL2Record(input) {
+        return { supportingL2RecordId: input.l2RecordId, hasApprovedPackage: true, relationships: [], hotspots: [] };
+      } },
+    });
+    const published: string[][] = [];
+    const runtime = createApprovedAnalysisRuntime([
+      {
+        applicabilityScope: {
+          native: [{ sourceWorkCode: "TEST", osisBookCode: "John", chapterRange: { startChapter: 1, endChapter: 3 } }],
+          projected: [],
+        },
+        async load() { return john13; },
+      },
+      {
+        applicabilityScope: {
+          native: [{ sourceWorkCode: "TEST", osisBookCode: "John", chapterRange: { startChapter: 4, endChapter: 6 } }],
+          projected: [],
+        },
+        async load() { return john46; },
+      },
+    ]);
+    runtime.getRegistry().subscribePackages((packages) => {
+      published.push(packages.map((item) => item.identity.packageId));
+    });
+    await runtime.load();
+
+    expect(published).toEqual([
+      ["synthetic-book-v1"],
+      ["synthetic-book-v1", "synthetic-john-4-6"],
+    ]);
+    expect(runtime.getRegistry().findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 3 })?.identity.packageId)
+      .toBe("synthetic-book-v1");
+    expect(runtime.getRegistry().findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 4 })?.identity.packageId)
+      .toBe("synthetic-john-4-6");
+  });
+
+  it("preserves 1-3 when the 4-6 package fails and removes 4-6 independently", async () => {
+    const john13 = { ...await syntheticPackage(), chapterRange: { startChapter: 1, endChapter: 3 } };
+    const runtime = createApprovedAnalysisRuntime([
+      {
+        applicabilityScope: {
+          native: [{ sourceWorkCode: "TEST", osisBookCode: "John", chapterRange: { startChapter: 1, endChapter: 3 } }],
+          projected: [],
+        },
+        async load() { return john13; },
+      },
+      {
+        applicabilityScope: {
+          native: [{ sourceWorkCode: "TEST", osisBookCode: "John", chapterRange: { startChapter: 4, endChapter: 6 } }],
+          projected: [],
+        },
+        async load() { return null; },
+      },
+    ]);
+    await runtime.load();
+
+    expect(runtime.getRegistry().findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 1 })?.identity.packageId)
+      .toBe("synthetic-book-v1");
+    expect(runtime.getRegistry().findPackage({ sourceWorkCode: "TEST", osisBookCode: "John", chapter: 4 })).toBeNull();
+    expect(runtime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "John", chapter: 1,
+    })).toBe("READY");
+    expect(runtime.getRegistry().getStatusForScope({
+      sourceWorkCode: "TEST", osisBookCode: "John", chapter: 4,
+    })).toBe("FAILED");
+  });
   it("finds deterministically and rejects duplicates", async () => {
     const packageValue = await syntheticPackage();
     const registry = createApprovedAnalysisPackageRegistry([packageValue]);

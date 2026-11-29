@@ -235,7 +235,7 @@ describe("John 1-3 production registration readiness", () => {
     expect(() => createApprovedAnalysisPackageRegistry([
       johnPackage!,
       conflictingApplicability,
-    ])).toThrow(/duplicate package applicability/u);
+    ])).toThrow(/overlapping package chapter ranges/u);
   });
 
   it("keeps startup failure isolated and fail closed", async () => {

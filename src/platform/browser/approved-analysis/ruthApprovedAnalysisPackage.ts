@@ -16,8 +16,17 @@ export function createBrowserRuthApprovedAnalysisPackageLoader(
 ): ApprovedAnalysisPackageLoader {
   return Object.freeze({
     applicabilityScope: Object.freeze({
-      native: Object.freeze([Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "Ruth" })]),
-      projected: Object.freeze([Object.freeze({ targetWorkCode: "KJV", sourceWorkCode: "CUVS", osisBookCode: "Ruth" })]),
+      native: Object.freeze([Object.freeze({
+        sourceWorkCode: "CUVS",
+        osisBookCode: "Ruth",
+        chapterRange: Object.freeze({ startChapter: 1, endChapter: 4 }),
+      })]),
+      projected: Object.freeze([Object.freeze({
+        targetWorkCode: "KJV",
+        sourceWorkCode: "CUVS",
+        osisBookCode: "Ruth",
+        chapterRange: Object.freeze({ startChapter: 1, endChapter: 4 }),
+      })]),
     }),
     async load() {
       const runtime = createBrowserRuthL2L3PilotRuntime(assets);

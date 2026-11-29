@@ -631,7 +631,11 @@ export function createBrowserJohnApprovedAnalysisPackage(
   let registry: ApprovedAnalysisPackageRegistry = createApprovedAnalysisPackageRegistry([], {
     getStatus: () => runtimeState,
     applicabilityScope: Object.freeze({
-      native: Object.freeze([Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "John" })]),
+      native: Object.freeze([Object.freeze({
+        sourceWorkCode: "CUVS",
+        osisBookCode: "John",
+        chapterRange: Object.freeze({ startChapter: 1, endChapter: 3 }),
+      })]),
       projected: Object.freeze([]),
     }),
     getStatusForScope: (input) => {
@@ -653,6 +657,7 @@ export function createBrowserJohnApprovedAnalysisPackage(
       validateCatalogAgainstManifest(manifest, nextCapability);
       const nextPackage = await createApprovedAnalysisPackage({
         identity: JOHN_APPROVED_ANALYSIS_PACKAGE_IDENTITY,
+        chapterRange: Object.freeze({ startChapter: 1, endChapter: 3 }),
         stepCatalog: nextCapability.approvedStepCatalog,
         l2: nextCapability.l2,
         l3: nextCapability.l3,
@@ -721,7 +726,11 @@ export function createBrowserJohnApprovedAnalysisPackageLoader(
 ): ApprovedAnalysisPackageLoader {
   return Object.freeze({
     applicabilityScope: Object.freeze({
-      native: Object.freeze([Object.freeze({ sourceWorkCode: "CUVS", osisBookCode: "John" })]),
+      native: Object.freeze([Object.freeze({
+        sourceWorkCode: "CUVS",
+        osisBookCode: "John",
+        chapterRange: Object.freeze({ startChapter: 1, endChapter: 3 }),
+      })]),
       projected: Object.freeze([]),
     }),
     async load() {

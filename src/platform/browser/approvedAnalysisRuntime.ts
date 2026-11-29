@@ -41,7 +41,12 @@ export function createApprovedAnalysisRuntime(
     readonly sourceWorkCode: string;
     readonly osisBookCode: string;
     readonly targetWorkCode?: string;
-  }) => input.targetWorkCode
+    readonly chapter?: number;
+  }) => input.chapter !== undefined
+    ? input.targetWorkCode
+      ? `PROJECTED|${input.targetWorkCode}|${input.sourceWorkCode}|${input.osisBookCode}|${input.chapter}`
+      : `NATIVE|${input.sourceWorkCode}|${input.osisBookCode}|${input.chapter}`
+    : input.targetWorkCode
     ? `PROJECTED|${input.targetWorkCode}|${input.sourceWorkCode}|${input.osisBookCode}`
     : `NATIVE|${input.sourceWorkCode}|${input.osisBookCode}`;
 
@@ -52,10 +57,22 @@ export function createApprovedAnalysisRuntime(
       [...(loader.applicabilityScope?.projected ?? [])].map((item) => Object.freeze({ ...item })))),
   });
   for (const item of combinedScope.native) {
-    statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, "LOADING");
+    if (item.chapterRange) {
+      for (let chapter = item.chapterRange.startChapter; chapter <= item.chapterRange.endChapter; chapter++) {
+        statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}|${chapter}`, "LOADING");
+      }
+    } else {
+      statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, "LOADING");
+    }
   }
   for (const item of combinedScope.projected) {
-    statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, "LOADING");
+    if (item.chapterRange) {
+      for (let chapter = item.chapterRange.startChapter; chapter <= item.chapterRange.endChapter; chapter++) {
+        statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}|${chapter}`, "LOADING");
+      }
+    } else {
+      statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, "LOADING");
+    }
   }
   const registry = createApprovedAnalysisPackageRegistry(packages, {
     getStatus: () => aggregateStatus,
@@ -75,6 +92,30 @@ export function createApprovedAnalysisRuntime(
   const notifyAggregateStatus = () => {
     for (const listener of aggregateListeners) listener(aggregateStatus);
   };
+  const setScopeStatus = (
+    scope: ApprovedAnalysisApplicabilityScope | undefined,
+    status: ApprovedAnalysisRuntimeStatus,
+  ) => {
+    if (!scope) return;
+    for (const item of scope.native) {
+      if (item.chapterRange) {
+        for (let chapter = item.chapterRange.startChapter; chapter <= item.chapterRange.endChapter; chapter++) {
+          statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}|${chapter}`, status);
+        }
+      } else {
+        statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, status);
+      }
+    }
+    for (const item of scope.projected) {
+      if (item.chapterRange) {
+        for (let chapter = item.chapterRange.startChapter; chapter <= item.chapterRange.endChapter; chapter++) {
+          statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}|${chapter}`, status);
+        }
+      } else {
+        statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, status);
+      }
+    }
+  };
   const publishPackages = (nextPackages: readonly ApprovedAnalysisPackage[]) => {
     const identities = new Set<string>();
     const applicability = new Set<string>();
@@ -83,7 +124,10 @@ export function createApprovedAnalysisRuntime(
         throw new Error("Approved analysis runtime: duplicate packageId.");
       }
       identities.add(packageValue.identity.packageId);
-      const key = `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}`;
+      const range = packageValue.chapterRange;
+      const key = range
+        ? `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${range.startChapter}-${range.endChapter}`
+        : `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}`;
       if (applicability.has(key)) {
         throw new Error("Approved analysis runtime: duplicate package applicability.");
       }
@@ -99,15 +143,7 @@ export function createApprovedAnalysisRuntime(
 
   const load = () => (loading ??= (async () => {
     for (const loader of loaders) {
-      const scope = loader.applicabilityScope;
-      if (scope) {
-        for (const item of scope.native) {
-          statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, "LOADING");
-        }
-        for (const item of scope.projected) {
-          statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, "LOADING");
-        }
-      }
+      setScopeStatus(loader.applicabilityScope, "LOADING");
     }
     aggregateStatus = loaders.length === 0 ? "READY" : "LOADING";
     notifyAggregateStatus();
@@ -117,38 +153,17 @@ export function createApprovedAnalysisRuntime(
       try {
         const packageValue = await loader.load();
         if (packageValue) {
-          if (scope) {
-            for (const item of scope.native) {
-              statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, "READY");
-            }
-            for (const item of scope.projected) {
-              statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, "READY");
-            }
-          }
+          setScopeStatus(scope, "READY");
           publishPackages([
             ...packages.filter((existing) =>
               existing.identity.packageId !== packageValue.identity.packageId),
             packageValue,
           ]);
         } else {
-          if (scope) {
-            for (const item of scope.native) {
-              statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, "FAILED");
-            }
-            for (const item of scope.projected) {
-              statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, "FAILED");
-            }
-          }
+          setScopeStatus(scope, "FAILED");
         }
       } catch {
-        if (scope) {
-          for (const item of scope.native) {
-            statuses.set(`NATIVE|${item.sourceWorkCode}|${item.osisBookCode}`, "FAILED");
-          }
-          for (const item of scope.projected) {
-            statuses.set(`PROJECTED|${item.targetWorkCode}|${item.sourceWorkCode}|${item.osisBookCode}`, "FAILED");
-          }
-        }
+        setScopeStatus(scope, "FAILED");
       }
       const values = [...statuses.values()];
       aggregateStatus = values.includes("LOADING")

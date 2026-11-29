@@ -136,7 +136,7 @@ describe("Theme Chain UI analysis state", () => {
     expect(resolveAnalysisUiState({
       address: { workCode: "CUVS", bookCode: "John", chapter: 4, stepOrder: 1, startVerse: 1, endVerse: 5 },
       registry: john.registry,
-    }).kind).toBe("STEP_NOT_FOUND");
+    }).kind).toBe("PACKAGE_NOT_APPLICABLE");
   });
 
   it("keeps KJV John projection unavailable and KJV native package absent", async () => {

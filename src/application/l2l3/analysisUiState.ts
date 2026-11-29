@@ -56,26 +56,35 @@ export function resolveAnalysisUiState(input: {
   const nativeApplicable = scope.native.length > 0
     ? scope.native.some((item) =>
         item.sourceWorkCode === input.address.workCode &&
-        item.osisBookCode === input.address.bookCode)
+        item.osisBookCode === input.address.bookCode &&
+        (!item.chapterRange ||
+          (input.address.chapter >= item.chapterRange.startChapter &&
+           input.address.chapter <= item.chapterRange.endChapter)))
     : registry.findPackage({
         sourceWorkCode: input.address.workCode,
         osisBookCode: input.address.bookCode,
+        chapter: input.address.chapter,
       }) !== null;
   const projectedApplicable = scope.projected.length > 0
     ? scope.projected.some((item) =>
         item.targetWorkCode === input.address.workCode &&
         item.sourceWorkCode === "CUVS" &&
-        item.osisBookCode === input.address.bookCode)
+        item.osisBookCode === input.address.bookCode &&
+        (!item.chapterRange ||
+          (input.address.chapter >= item.chapterRange.startChapter &&
+           input.address.chapter <= item.chapterRange.endChapter)))
     : input.address.workCode === "KJV" &&
       registry.findPackage({
         sourceWorkCode: "CUVS",
         osisBookCode: input.address.bookCode,
+        chapter: input.address.chapter,
       }) !== null;
 
   const nativeScopeStatus = nativeApplicable
     ? registry.getStatusForScope({
         sourceWorkCode: input.address.workCode,
         osisBookCode: input.address.bookCode,
+        chapter: input.address.chapter,
       })
     : null;
   const projectedScopeStatus = projectedApplicable
@@ -83,6 +92,7 @@ export function resolveAnalysisUiState(input: {
         sourceWorkCode: "CUVS",
         osisBookCode: input.address.bookCode,
         targetWorkCode: input.address.workCode,
+        chapter: input.address.chapter,
       })
     : null;
   const applicableScopeStatus = nativeScopeStatus ?? projectedScopeStatus;
@@ -104,6 +114,7 @@ export function resolveAnalysisUiState(input: {
   const nativePackage = registry.findPackage({
     sourceWorkCode: input.address.workCode,
     osisBookCode: input.address.bookCode,
+    chapter: input.address.chapter,
   });
   if (nativePackage) {
     if (nativePackage.runtimeStatus === "FAILED") return Object.freeze({ kind: "PACKAGE_FAILED" });
@@ -120,6 +131,7 @@ export function resolveAnalysisUiState(input: {
     const projectedPackage = registry.findPackage({
       sourceWorkCode: "CUVS",
       osisBookCode: input.address.bookCode,
+      chapter: input.address.chapter,
     });
     if (projectedPackage) {
       if (projectedPackage.runtimeStatus === "FAILED") return Object.freeze({ kind: "PACKAGE_FAILED" });

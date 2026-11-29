@@ -22,17 +22,24 @@ export interface ApprovedAnalysisPackageIdentity {
   readonly contractVersion: string;
 }
 
+export interface ApprovedAnalysisChapterRange {
+  readonly startChapter: number;
+  readonly endChapter: number;
+}
+
 export type ApprovedAnalysisRuntimeStatus = "LOADING" | "READY" | "FAILED";
 
 export interface ApprovedAnalysisApplicabilityScope {
   readonly native: readonly {
     readonly sourceWorkCode: string;
     readonly osisBookCode: string;
+    readonly chapterRange?: ApprovedAnalysisChapterRange;
   }[];
   readonly projected: readonly {
     readonly targetWorkCode: string;
     readonly sourceWorkCode: string;
     readonly osisBookCode: string;
+    readonly chapterRange?: ApprovedAnalysisChapterRange;
   }[];
 }
 
@@ -63,6 +70,7 @@ export interface ApprovedAnalysisStepCatalog {
 
 export interface ApprovedAnalysisPackage {
   readonly identity: ApprovedAnalysisPackageIdentity;
+  readonly chapterRange?: ApprovedAnalysisChapterRange;
   readonly stepCatalog: ApprovedAnalysisStepCatalog;
   readonly l2: L2ObservationReadRepository;
   readonly l3: L3RelationshipReadRepository;
@@ -75,6 +83,7 @@ export interface ApprovedAnalysisPackageRegistry {
   findPackage(input: {
     readonly sourceWorkCode: string;
     readonly osisBookCode: string;
+    readonly chapter?: number;
   }): ApprovedAnalysisPackage | null;
   listPackages(): readonly ApprovedAnalysisPackageIdentity[];
   getRuntimeStatus(): ApprovedAnalysisRuntimeStatus;
@@ -83,6 +92,7 @@ export interface ApprovedAnalysisPackageRegistry {
     readonly sourceWorkCode: string;
     readonly osisBookCode: string;
     readonly targetWorkCode?: string;
+    readonly chapter?: number;
   }): ApprovedAnalysisRuntimeStatus | null;
   subscribeRuntimeStatus(listener: (status: ApprovedAnalysisRuntimeStatus) => void): () => void;
   subscribePackages(listener: (packages: readonly ApprovedAnalysisPackage[]) => void): () => void;
@@ -183,11 +193,12 @@ export function createApprovedAnalysisPackageRegistry(
       readonly sourceWorkCode: string;
       readonly osisBookCode: string;
       readonly targetWorkCode?: string;
+      readonly chapter?: number;
     }) => ApprovedAnalysisRuntimeStatus | null;
     readonly subscribePackages?: (listener: (packages: readonly ApprovedAnalysisPackage[]) => void) => () => void;
   },
 ): ApprovedAnalysisPackageRegistry {
-  let applicability = new Map<string, ApprovedAnalysisPackage>();
+  let applicability = new Map<string, readonly ApprovedAnalysisPackage[]>();
   let identities = new Map<string, ApprovedAnalysisPackageIdentity>();
   let publishedPackages: readonly ApprovedAnalysisPackage[] = Object.freeze([]);
   const listeners = new Set<(status: ApprovedAnalysisRuntimeStatus) => void>();
@@ -202,13 +213,13 @@ export function createApprovedAnalysisPackageRegistry(
     if (current.length !== next.length) return false;
     const currentKeys = new Map(current.map((packageValue) => [
       packageValue.identity.packageId,
-      `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${packageValue.identity.contractVersion}`,
+      `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${packageValue.identity.contractVersion}|${packageValue.chapterRange ? `${packageValue.chapterRange.startChapter}-${packageValue.chapterRange.endChapter}` : "all"}`,
     ]));
     if (currentKeys.size !== current.length) return false;
     for (const packageValue of next) {
       const currentKey = currentKeys.get(packageValue.identity.packageId);
       if (currentKey !==
-          `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${packageValue.identity.contractVersion}`) {
+          `${packageValue.identity.sourceWorkCode}|${packageValue.identity.osisBookCode}|${packageValue.identity.contractVersion}|${packageValue.chapterRange ? `${packageValue.chapterRange.startChapter}-${packageValue.chapterRange.endChapter}` : "all"}`) {
         return false;
       }
     }
@@ -216,7 +227,7 @@ export function createApprovedAnalysisPackageRegistry(
   };
 
   const replacePackages = (nextPackages: readonly ApprovedAnalysisPackage[]): void => {
-    const nextApplicability = new Map<string, ApprovedAnalysisPackage>();
+    const nextApplicability = new Map<string, readonly ApprovedAnalysisPackage[]>();
     const nextIdentities = new Map<string, ApprovedAnalysisPackageIdentity>();
     for (const packageValue of nextPackages) {
       const identity = packageValue.identity;
@@ -226,9 +237,6 @@ export function createApprovedAnalysisPackageRegistry(
         throw new Error("Approved analysis registry: invalid package identity.");
       }
       const key = `${identity.sourceWorkCode}|${identity.osisBookCode}`;
-      if (nextApplicability.has(key)) {
-        throw new Error("Approved analysis registry: duplicate package applicability.");
-      }
       const existing = nextIdentities.get(identity.packageId);
       if (existing &&
           (existing.sourceWorkCode !== identity.sourceWorkCode ||
@@ -239,7 +247,34 @@ export function createApprovedAnalysisPackageRegistry(
       if (existing) {
         throw new Error("Approved analysis registry: duplicate packageId.");
       }
-      nextApplicability.set(key, packageValue);
+      const range = packageValue.chapterRange;
+      if (range) {
+        if (!Number.isSafeInteger(range.startChapter) ||
+            !Number.isSafeInteger(range.endChapter) ||
+            range.startChapter < 1 ||
+            range.endChapter < range.startChapter) {
+          throw new Error("Approved analysis registry: invalid chapter range.");
+        }
+        for (const entry of packageValue.stepCatalog.entries) {
+          if (entry.chapter < range.startChapter || entry.chapter > range.endChapter) {
+            throw new Error("Approved analysis registry: catalog chapter outside package range.");
+          }
+        }
+      }
+      const siblingPackages = nextApplicability.get(key) ?? [];
+      if (range) {
+        for (const sibling of siblingPackages) {
+          const siblingRange = sibling.chapterRange;
+          if (siblingRange &&
+              range.startChapter <= siblingRange.endChapter &&
+              siblingRange.startChapter <= range.endChapter) {
+            throw new Error("Approved analysis registry: overlapping package chapter ranges.");
+          }
+        }
+      } else if (siblingPackages.length > 0) {
+        throw new Error("Approved analysis registry: duplicate package applicability.");
+      }
+      nextApplicability.set(key, Object.freeze([...siblingPackages, packageValue]));
       nextIdentities.set(identity.packageId, Object.freeze({ ...identity }));
     }
     if (isIdenticalPackageSet(publishedPackages, nextPackages)) {
@@ -258,8 +293,24 @@ export function createApprovedAnalysisPackageRegistry(
     });
   }
   const result: ApprovedAnalysisPackageRegistry = Object.freeze({
-    findPackage(input: { readonly sourceWorkCode: string; readonly osisBookCode: string }) {
-      return applicability.get(`${input.sourceWorkCode}|${input.osisBookCode}`) ?? null;
+    findPackage(input: { readonly sourceWorkCode: string; readonly osisBookCode: string; readonly chapter?: number }) {
+      const packages = applicability.get(`${input.sourceWorkCode}|${input.osisBookCode}`) ?? [];
+      if (input.chapter === undefined) {
+        return packages.length === 1 ? packages[0]! : null;
+      }
+      if (!Number.isSafeInteger(input.chapter) || input.chapter < 1) return null;
+      let match: ApprovedAnalysisPackage | null = null;
+      for (const packageValue of packages) {
+        const range = packageValue.chapterRange;
+        if (range && input.chapter >= range.startChapter && input.chapter <= range.endChapter) {
+          if (match) throw new Error("Approved analysis registry: ambiguous chapter applicability.");
+          match = packageValue;
+        } else if (!range) {
+          if (match) throw new Error("Approved analysis registry: ambiguous chapter applicability.");
+          match = packageValue;
+        }
+      }
+      return match;
     },
     listPackages() {
       return Object.freeze(
@@ -281,6 +332,7 @@ export function createApprovedAnalysisPackageRegistry(
       readonly sourceWorkCode: string;
       readonly osisBookCode: string;
       readonly targetWorkCode?: string;
+      readonly chapter?: number;
     }) {
       return runtimeStatusInput?.getStatusForScope?.(input) ?? null;
     },
@@ -299,6 +351,7 @@ export function createApprovedAnalysisPackageRegistry(
 
 export async function createApprovedAnalysisPackage(input: {
   readonly identity: ApprovedAnalysisPackageIdentity;
+  readonly chapterRange?: ApprovedAnalysisChapterRange;
   readonly stepCatalog: ApprovedAnalysisStepCatalog;
   readonly l2: L2ObservationReadRepository;
   readonly l3: L3RelationshipReadRepository;
@@ -329,8 +382,23 @@ export async function createApprovedAnalysisPackage(input: {
       throw new Error("Approved analysis package: L3 is bound to an unknown L2 record.");
     }
   }
+  if (input.chapterRange) {
+    if (!Number.isSafeInteger(input.chapterRange.startChapter) ||
+        !Number.isSafeInteger(input.chapterRange.endChapter) ||
+        input.chapterRange.startChapter < 1 ||
+        input.chapterRange.endChapter < input.chapterRange.startChapter) {
+      throw new Error("Approved analysis package: invalid chapter range.");
+    }
+    for (const entry of input.stepCatalog.entries) {
+      if (entry.chapter < input.chapterRange.startChapter ||
+          entry.chapter > input.chapterRange.endChapter) {
+        throw new Error("Approved analysis package: catalog chapter outside package range.");
+      }
+    }
+  }
   return Object.freeze({
     identity: Object.freeze({ ...input.identity }),
+    chapterRange: input.chapterRange ? Object.freeze({ ...input.chapterRange }) : undefined,
     stepCatalog: input.stepCatalog,
     l2: input.l2,
     l3: input.l3,

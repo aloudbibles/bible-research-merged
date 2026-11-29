@@ -399,6 +399,7 @@ export function createApprovedRuthAnalysisPackage(
 ): ApprovedAnalysisPackage {
   return Object.freeze({
     identity: APPROVED_RUTH_ANALYSIS_PACKAGE_IDENTITY,
+    chapterRange: Object.freeze({ startChapter: 1, endChapter: 4 }),
     stepCatalog: capability.approvedStepCatalog,
     l2: capability.l2,
     l3: capability.l3,
