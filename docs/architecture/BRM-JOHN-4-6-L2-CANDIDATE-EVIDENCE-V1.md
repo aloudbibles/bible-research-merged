@@ -2,362 +2,214 @@
 
 ## 1. Status
 
-The John 4-6 native CUVS L2 candidate batch is complete and ready for owner
-review only. No candidate record is approved and no L3, production package or
-browser registration is authorized.
+The John 4-6 native CUVS L2 candidate batch has been revised according to the
+Owner `REQUEST_REVISIONS` decision. All output is candidate-only and awaits final
+Owner review. No candidate is production-approved.
 
-## 2. Owner authorization
+## 2. Owner authorization and review state
 
 - SOURCE_OWNER: OWNER
 - SOURCE_REVIEWER: OWNER
-- SOURCE_REVIEW_SCOPE: source identity, chapter and verse coverage, and
-  candidate-generation scope
-- AUTHORIZATION: L2 candidate generation only
-- NORMALIZATION_POLICY: READ_ONLY_NO_SOURCE_MODIFICATION
+- SOURCE_REVIEW_SCOPE: source identity, exact chapter/Verse coverage, boundary
+  revisions and candidate Record IDs
+- AUTHORIZATION: L2 candidate generation and bounded revision only
+- OWNER_DECISION: REQUEST_REVISIONS
+- OWNER_REVIEW_STATUS: REVISIONS_APPLIED_AWAITING_FINAL_REVIEW
 - L2_APPROVAL: NO
 - L3_GENERATION: NO
 - L3_APPROVAL: NO
 - APPROVED_PACKAGE_PUBLICATION: NO
 - PRODUCTION_REGISTRATION: NO
-- KJV_NATIVE_PACKAGE: NO
-- NEW_PROJECTION_RULES: NO
 
 ## 3. Explicit non-authorizations
 
-No L2 approval, L3 relationship or hotspot, approved-analysis package,
+No final L2 approval, L3 relationship or hotspot, approved-analysis package,
 production registration, default-registry entry, UI exposure, KJV native
-package or CUVS-to-KJV rule is authorized by this task.
+package or CUVS-to-KJV rule is authorized.
 
 ## 4. Baseline
 
-- GENERATION_BASELINE_HEAD: `1e4611645bd7b5743b53398e2669b0c8df141405`
-- CANDIDATE_GENERATION_COMMIT: `78e20910182162637704698a6bd9a0e9e8e6a007`
-- This follow-up does not amend or regenerate semantic candidate boundaries.
-- Tracked baseline: package and documentation worktree was clean
-- Staged baseline: clean
-- Retained untracked owner inputs:
-  `local-input/john-4-6-readiness-pack/`
+- Candidate-generation commit: `78e20910182162637704698a6bd9a0e9e8e6a007`
+- Strict candidate-identity follow-up:
+  `5fe2a82b6a11fb0c8f5ccc90146f902efc4f5b02`
+- Revision work begins from HEAD:
+  `5fe2a82b6a11fb0c8f5ccc90146f902efc4f5b02`
+- Source bytes and frozen John 1-3 assets are unchanged.
+- The Owner-supplied
+  `local-input/john-4-6-readiness-pack/` is preserved untracked.
 
-The recent history includes the accepted John 1-3 registration closeout,
-exactly-once package publication follow-up, chapter-range package readiness
-implementation and its contract follow-up.
-
-## 5. Frozen John 1-3 verification
-
-`npm run l2l3:john-slice-b:check` passed with
-`JOHN_SLICE_B_CHECK_PASS`.
-
-Frozen browser identities remain:
-
-- john-1: `8e1bf6b66b1a77e8a539699eafd960f8e64ea1d02e5f03c013e366bd91fbc1ae`
-- john-2: `f503fc93ce4080acf4088565b13ae8f81dc803d76f725d12429cbcbdaf78a9ae`
-- john-3: `9d823e02a931ba8442a31e3bf0489ced591fbd75cd4cae83988786fd9f0b55c3`
-- L2 approval manifest:
-  `224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6`
-- John 1-3 L3:
-  `2c75fb366ed2d9d193d0c61a7ab13371685fc184d12bc980a1e3326eeb57bc5d`
-- L3 approval manifest:
-  `5b570a7b1314eeb0d9542aff3834b746f0e086ecba9d7dc2c39be27abe650bc6`
-- approved package manifest:
-  `72ae84fd5c422b325b0054bad38045bdc463dd267b043cc87dc8dbed2be0951e`
-
-No frozen John 1-3 asset or manifest was modified.
-
-## 6. Source authority
-
-The source was traced through the development Bible-library manifest and
-repository runtime:
-
-- library manifest: `local-input/bible/bibles.manifest.json`
-- library SQLite: `local-input/bible/bibles.sqlite`
-- CUVS source directory: `local-input/bible/sources/CUVS/`
-- repository source: `local-input/bible/sources/CUVS/CUVS.txt`
-- model: `AloudBiblesRepository` with `SqliteAloudBiblesRepositorySource` and
-  `AloudBiblesReader`
-
-The CUVS work was loaded through the repository and all John 4-6 Verse rows
-were read and byte/character offset cross-checked.
-
-## 7. Source identity
+## 5. Source authority
 
 - Work code: CUVS
-- Work name: 圣经和合本
 - OSIS book: John
-- source path: `local-input/bible/sources/CUVS/CUVS.txt`
-- byte length: 3159350
-- SHA-256:
+- Source path: `local-input/bible/sources/CUVS/CUVS.txt`
+- Source SHA-256:
   `55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3`
-- library SQLite byte length: 2580480
-- library SQLite SHA-256:
-  `a7019fe9d34cf8b61047be0d7808c4a3e30b7b4545cd07764f9b53209193416f`
-- manifest identity SHA-256:
-  `a4eaa6137b06483194fb3e58e69f6b6a7509061eb105d172670ec2dbc3ae2921`
-- John 4: 54 verses, first 1, final 54
-- John 5: 47 verses, first 1, final 47
-- John 6: 71 verses, first 1, final 71
-- source bytes modified: NO
-
-## 8. Method and generator trace
-
-The accepted method is
-[约翰福音对齐方法.md](../methods/约翰福音对齐方法.md). It requires fixed
-address and question, source-ordered observations, continuity and counterevidence
-review, and no invented theological relation.
-
-The implementation reuses:
-
-- L2 contract `brm.l2.observation.v0.2.1`
-- raw L2 identity recipes
-- RFC 8785/JCS identity serialization
-- SHA-256 Record-ID calculation
-- `validateL2ObservationEnvelope`
-- canonical 1-based Step order
-- complete/NOT_ASSESSED pressure representation
-
-Generator:
-
-- path: `scripts/l2l3/generateJohn46Candidates.ts`
-- version: `BRM-JOHN-4-6-CANDIDATE-V1`
-
-## 9. Candidate output paths
-
-- `assets/l2-l3-pilot/john-4-6-candidate/john-4.l2.candidate.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/john-5.l2.candidate.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/john-6.l2.candidate.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/l2-candidate-manifest.json`
-
-## 10. Chapter 4 source coverage
-
-Chapter 4 covers verses 1-54 exactly once.
-
-- Step 1: 1-3
-- Step 2: 4-15
-- Step 3: 16-26
-- Step 4: 27-38
-- Step 5: 39-54
-
-## 11. Chapter 5 source coverage
-
-Chapter 5 covers verses 1-47 exactly once.
-
-- Step 1: 1-15
-- Step 2: 16-18
-- Step 3: 19-30
-- Step 4: 31-47
-
-## 12. Chapter 6 source coverage
-
-Chapter 6 covers verses 1-71 exactly once.
-
-- Step 1: 1-15
-- Step 2: 16-21
-- Step 3: 22-27
-- Step 4: 28-59
-- Step 5: 60-71
-
-## 13. Step inventory by chapter
-
-| Chapter | Step | Verse range | Short observation summary |
-|---|---:|---|---|
-| 4 | 1 | 1-3 | Jesus departs Judea; the text limits the baptizing to disciples |
-| 4 | 2 | 4-15 | Well-side encounter introduces living water |
-| 4 | 3 | 16-26 | Marriage facts, worship and Messiah identity are discussed |
-| 4 | 4 | 27-38 | The woman's witness and Jesus' food/harvest teaching follow |
-| 4 | 5 | 39-54 | Samaritan belief and the official son's healing conclude the chapter |
-| 5 | 1 | 1-15 | The Bethesda invalid is healed and Sabbath carrying begins dispute |
-| 5 | 2 | 16-18 | Sabbath action and Jesus' Father language intensify opposition |
-| 5 | 3 | 19-30 | The Son's life-giving and judgment authority is declared |
-| 5 | 4 | 31-47 | Witnesses and Moses' testimony are placed against unbelief |
-| 6 | 1 | 1-15 | Bread is multiplied and the crowd seeks to make Jesus king |
-| 6 | 2 | 16-21 | The disciples encounter Jesus on the sea |
-| 6 | 3 | 22-27 | The crowd seeks Jesus and is directed toward enduring food |
-| 6 | 4 | 28-59 | Jesus teaches belief and life through the bread of life |
-| 6 | 5 | 60-71 | Some disciples depart; Peter remains and Judas is identified |
+- Source byte length: 3159350
+- Source bytes modified: NO
+- John 4: 54 verses
+- John 5: 47 verses
+- John 6: 71 verses
+
+## 6. Revised boundary matrix
+
+### John 4: 6 Steps
+
+1. 1-3
+2. 4-15
+3. 16-26
+4. 27-38
+5. 39-42
+6. 43-54
+
+### John 5: 5 Steps
+
+1. 1-9
+2. 10-15
+3. 16-18
+4. 19-30
+5. 31-47
+
+### John 6: 8 Steps
+
+1. 1-15
+2. 16-21
+3. 22-27
+4. 28-40
+5. 41-51
+6. 52-59
+7. 60-66
+8. 67-71
+
+Exact coverage is contiguous, non-overlapping and complete. The revised total
+is 19 Steps.
+
+## 7. Observation changes
+
+Accepted unchanged boundaries preserve their existing source summaries and
+relation observations.
+
+- John 4:39-42 is isolated as Samaritan belief arising from the woman's
+  testimony and direct hearing of Jesus.
+- John 4:43-54 is isolated as the Galilee return, official son's request,
+  belief in Jesus' word, restored son and household belief.
+- John 5:1-9 ends after the explicit Sabbath notice and covers the Bethesda
+  setting, question, healing and walking only.
+- John 5:10-15 covers the Sabbath carrying dispute, identity question, later
+  temple encounter, sin warning and identification of Jesus.
+- John 6:28-40 ends at the will of the Father and resurrection promise.
+- John 6:41-51 covers the dispute over heavenly origin, Father's drawing and
+  teaching, eternal life and life of the world.
+- John 6:52-59 covers eating flesh and blood, abiding and eternal life, and
+  ends with the synagogue location.
+- John 6:60-66 covers difficult teaching, offense, Spirit and life,
+  unbelief and disciples turning back.
+- John 6:67-71 covers Peter's confession and Judas's identification without
+  further split.
+
+## 8. Candidate artifact hashes
+
+- `john-4.l2.candidate.json`: SHA-256
+  `c41b8ff42c86cb4e2cf48decd541c448a44f40f07743ab534d78eb78f039ebb4`,
+  21948 bytes
+- `john-5.l2.candidate.json`: SHA-256
+  `40a1b90370ba674b8044a521a7fe4a37aa9ec70bf4df4e22f405d4be5f40b930`,
+  18895 bytes
+- `john-6.l2.candidate.json`: SHA-256
+  `1680417ff211031c79b1462eb2769dca5eaf24f108a68cdb47a626ea8843c6d4`,
+  28521 bytes
+- `l2-candidate-manifest.json`: SHA-256
+  `f926af02ab6e9edab2f764479a929d17a588f26062d16c547064752dbe3b2f46`,
+  3405 bytes
+
+## 9. Record-ID mapping
+
+For accepted unchanged ranges, accepted candidate observations and Record IDs
+remain unchanged.
+
+| Chapter | Old range / ID | New range / ID | Reason |
+|---|---|---|---|
+| 4 | 39-54 / `sha256:847a769fe1419923e71814fd0316296a0acdcb553fa887932b579b68dbb4e8ec` | 39-42 / `sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2` | OWNER_BOUNDARY_REVISION |
+| 4 | 39-54 / `sha256:847a769fe1419923e71814fd0316296a0acdcb553fa887932b579b68dbb4e8ec` | 43-54 / `sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8` | OWNER_BOUNDARY_REVISION |
+| 5 | 1-15 / `sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def` | 1-9 / `sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e` | OWNER_BOUNDARY_REVISION |
+| 5 | 1-15 / `sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def` | 10-15 / `sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3` | OWNER_BOUNDARY_REVISION |
+| 5 | 16-18 / `sha256:b49f7730f22b5e2b9dda29df2d2f04074a78ee08250bcfba2096a29c3f8f2151` | 16-18 / `sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010` | OWNER_RENUMBERING_AFTER_BOUNDARY_SPLIT |
+| 5 | 19-30 / `sha256:1d3176080daa06efa3a563c19ae73a3637b80eb6b3040b0b7116c06cf3cf7477` | 19-30 / `sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba` | OWNER_RENUMBERING_AFTER_BOUNDARY_SPLIT |
+| 5 | 31-47 / `sha256:1b8380dd126d96cc442b32b9155637a826fbcb4d32245b24887d16b90c5e271b` | 31-47 / `sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f` | OWNER_RENUMBERING_AFTER_BOUNDARY_SPLIT |
+| 6 | 28-59 / `sha256:8b90bf8f84f00ed50a5d240825d8c6e674ccf5068e3ccca7823ea9c3a65841f0` | 28-40 / `sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5` | OWNER_BOUNDARY_REVISION |
+| 6 | 28-59 / `sha256:8b90bf8f84f00ed50a5d240825d8c6e674ccf5068e3ccca7823ea9c3a65841f0` | 41-51 / `sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f` | OWNER_BOUNDARY_REVISION |
+| 6 | 28-59 / `sha256:8b90bf8f84f00ed50a5d240825d8c6e674ccf5068e3ccca7823ea9c3a65841f0` | 52-59 / `sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984` | OWNER_BOUNDARY_REVISION |
+| 6 | 60-71 / `sha256:b017d695c09af8b343048e1a0acdcec64000f1ab53db17611c82706699793271` | 60-66 / `sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1` | OWNER_BOUNDARY_REVISION |
+| 6 | 60-71 / `sha256:b017d695c09af8b343048e1a0acdcec64000f1ab53db17611c82706699793271` | 67-71 / `sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f` | OWNER_BOUNDARY_REVISION |
+
+All 19 candidate Step IDs are unique. Frozen John 1-3 IDs are not collided.
+
+## 10. Schema and deterministic validation
+
+All three candidate envelopes pass `validateL2ObservationEnvelope`.
+Repeat generation is byte-identical and saved-output strict checking passes.
+The manifest matches regenerated artifact bytes and hashes.
 
-## 14. Candidate Record IDs
+## 11. Frozen John 1-3 and Ruth/KJV non-regression
 
-All 14 Step Record IDs are listed in the candidate manifest and are also
-embedded in the chapter artifacts. Chapter totals are 5/4/5.
+The frozen John 1-3 assets and their seven check identities remain unchanged.
+Ruth candidate/read paths and KJV boundaries remain unchanged. No KJV native
+candidate or CUVS-to-KJV projection-rule change was created.
 
-| Chapter | Step | Verse range | Candidate Record ID | Review result | Reviewer note |
-|---|---:|---|---|---|---|
-| 4 | 1 | 1-3 | sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25 | PENDING | |
-| 4 | 2 | 4-15 | sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5 | PENDING | |
-| 4 | 3 | 16-26 | sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b | PENDING | |
-| 4 | 4 | 27-38 | sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d | PENDING | |
-| 4 | 5 | 39-54 | sha256:847a769fe1419923e71814fd0316296a0acdcb553fa887932b579b68dbb4e8ec | PENDING | Samaritan belief and official's son boundary requires review |
-| 5 | 1 | 1-15 | sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def | PENDING | Healing, Sabbath dispute and later encounter requires review |
-| 5 | 2 | 16-18 | sha256:b49f7730f22b5e2b9dda29df2d2f04074a78ee08250bcfba2096a29c3f8f2151 | PENDING | |
-| 5 | 3 | 19-30 | sha256:1d3176080daa06efa3a563c19ae73a3637b80eb6b3040b0b7116c06cf3cf7477 | PENDING | |
-| 5 | 4 | 31-47 | sha256:1b8380dd126d96cc442b32b9155637a826fbcb4d32245b24887d16b90c5e271b | PENDING | |
-| 6 | 1 | 1-15 | sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6 | PENDING | |
-| 6 | 2 | 16-21 | sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce | PENDING | |
-| 6 | 3 | 22-27 | sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b | PENDING | |
-| 6 | 4 | 28-59 | sha256:8b90bf8f84f00ed50a5d240825d8c6e674ccf5068e3ccca7823ea9c3a65841f0 | PENDING | Boundary granularity requires review |
-| 6 | 5 | 60-71 | sha256:b017d695c09af8b343048e1a0acdcec64000f1ab53db17611c82706699793271 | PENDING | Retreat/confession/Judas boundary requires review |
+## 12. Production non-registration
 
-Four ranges are deliberately marked for owner attention:
+The candidate manifest declares:
 
-- John 4:39-54: Samaritan belief and the official's son's healing are combined
-- John 5:1-15: healing, Sabbath dispute and the later encounter are combined
-- John 6:28-59: whether this long discourse should be subdivided
-- John 6:60-71: whether retreat, Peter's confession and Judas' identity should
-  be separately subdivided
+- `candidateStatus: NOT_APPROVED`
+- `productionRegistrationAuthorized: false`
+- `l3GenerationAuthorized: false`
+- `userFacingProductExposureAuthorized: false`
+- `ownerReviewStatus: PENDING_FINAL_OWNER_REVIEW`
 
-## 15. Observations requiring owner attention
+No `src/main.tsx`, approved package, production registry or runtime composition
+file was changed.
 
-The candidate set explicitly records no theological conclusion beyond
-source-observable actions and states. Owners should review boundary choices,
-especially the John 4:39-54, John 5:1-15, John 6:28-59 and John 6:60-71 ranges.
+## 13. Findings
 
-## 16. Ambiguities or unresolved findings
+- Revised boundaries match the Owner's exact matrix.
+- All revised observations are grounded in the exact CUVS Verse ranges.
+- Record IDs changed deterministically where range or Step order changed.
+- No stale revised range ID is preserved.
+- No final L2 approval or later production state is implied.
 
-No authoritative source ambiguity was found. Narrative-boundary granularity
-remains a review decision. No unverified L2 claim is represented as approved.
+## 14. Validation
 
-## 17. Schema validation
+- Required focused suite: 8 files, 79 tests passed.
+- Candidate generator suite: 10 tests passed.
+- Strict TypeScript: PASS.
+- Production build: PASS.
+- Complete suite rerun: 123 files passed, 4 skipped; 2594 tests passed,
+  27 skipped.
 
-All three candidate envelopes pass
-`validateL2ObservationEnvelope`; candidate JSON files use L2 contract
-`brm.l2.observation.v0.2.1`.
+## 15. Next decision
 
-## 18. Deterministic repeat-run proof
+`OWNER_FINAL_REVIEW_JOHN_4_6_L2_REVISED_CANDIDATES`
 
-The candidate generator was run twice, and candidate artifacts were also
-checked separately against saved bytes.
+OWNER_REVIEW_STATUS:
+REVISIONS_APPLIED_AWAITING_FINAL_REVIEW
 
-- The pre-follow-up candidate-generation artifact hashes are retained below as
-  historical baseline evidence:
-  John 4 `0d77a81c8d1f73b6a0f52db0e12b724d2cefdd2dfa919abb3797d6dd49bb03d7`;
-  manifest `d83ab6a13e7129f77e777fb801ca46dabe30b437f05225ec51fc908fb22320e3`.
+OWNER_DECISION:
+REQUEST_REVISIONS
 
-The exact artifact hashes after the authorized owner-attention metadata correction are:
+ORIGINAL_CANDIDATE_STEP_COUNT:
+14
 
-- John 4: `2421415ea60e595bb543ab1bc873a2678c42fb47f0d78dc87a93d667a3f607e0`
-- John 5: `711c7515e0654de8363ed51973c726ad4daf41111efe4680092431185c84ed98`
-- John 6: `512206a4c0145702adab4620fe79dc4247d2cf7aef62158ef9028f6a2f001f51`
-- manifest: `f02928b4961f92641acc6aabf8ab92b90c4cfdec2453ce9557c710ddba8e5a5f`
+REVISED_CANDIDATE_STEP_COUNT:
+19
 
-The owner-attention metadata changes bytes only in John 4 and John 5. It does
-not change any Step boundary or any Chapter/Step Record ID.
+JOHN_4_REVISED_STEP_COUNT:
+6
 
-## 19. Candidate manifest
+JOHN_5_REVISED_STEP_COUNT:
+5
 
-The manifest is
-`assets/l2-l3-pilot/john-4-6-candidate/l2-candidate-manifest.json`.
-
-It declares `ownerReviewStatus: PENDING`, `candidateStatus: NOT_APPROVED`,
-`l3GenerationAuthorized: false`,
-`productionRegistrationAuthorized: false`, and
-`userFacingProductExposureAuthorized: false`.
-
-## 20. John 1-3 collision check
-
-The 14 candidate Step IDs are unique and none collides with the 16 frozen
-John 1-3 Step IDs.
-
-## 21. Ruth non-regression
-
-The focused suite passed the existing Ruth browser pilot test and the existing
-Ruth read-model tests remained in the full suite.
-
-## 22. KJV boundary
-
-No native KJV John package or candidate was created. No CUVS-to-John projection
-rule was added or modified.
-
-## 23. Tests and commands
-
-The exact affected suite passed 8 test files / 74 tests.
-
-Additional:
-
-- candidate generator test: 1 file / 5 tests
-- final complete suite: 123 files passed / 4 skipped; 2589 tests passed /
-  27 skipped
-- strict TypeScript: PASS
-- production build: PASS
-- candidate command: PASS
-- frozen John command: PASS
-
-## 24. Changed-file list
-
-Authorized substantive changes:
-
-- `scripts/l2l3/generateJohn46Candidates.ts`
-- `tests/scripts/john46CandidateGenerator.test.ts`
-- `package.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/john-4.l2.candidate.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/john-5.l2.candidate.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/john-6.l2.candidate.json`
-- `assets/l2-l3-pilot/john-4-6-candidate/l2-candidate-manifest.json`
-- `docs/architecture/BRM-JOHN-4-6-SOURCE-EVIDENCE-INVENTORY-V1.json`
-- `docs/architecture/BRM-JOHN-4-6-L2-CANDIDATE-EVIDENCE-V1.md`
-
-No `src/main.tsx`, production registry, approved John 1-3 asset, KJV asset or
-projection guide was changed.
-
-## 25. Rollback
-
-Rollback the bounded implementation by removing only the five candidate
-artifact/script/test/package additions and reverting the two documentation
-updates. Do not alter John 1-3 assets or owner readiness-pack inputs.
-
-## 26. Findings
-
-- Candidate-only output is complete for chapters 4-6.
-- All source verses 4:1-54, 5:1-47 and 6:1-71 are covered by contiguous ranges.
-- Schema validation, repeat-run identity and collision checks pass.
-- John 6:28-59 and John 6:60-71 are owner-review boundaries.
-- No candidate is represented as approved.
-
-## 27. Owner review instructions
-
-Review every Step in order. Mark each result PENDING / ACCEPT / REVISE / REJECT
-without changing the candidate files. Owner review decisions do not occur in
-this task.
-
-## 28. Next decision
-
-The next owner decision is:
-
-`OWNER_REVIEW_JOHN_4_6_L2_CANDIDATES`
-
-L2_CANDIDATE_STATUS:
-READY_FOR_OWNER_REVIEW
-
-PACKAGE_CANDIDATE_ID:
-brm.analysis.cuvs.john.4-6
-
-CONTRACT_VERSION:
-V1
-
-NATIVE_SCOPE:
-CUVS / John / Chapters 4-6
-
-SOURCE_AUTHORITY:
-OWNER_AUTHORIZED_FOR_CANDIDATE_GENERATION
-
-SOURCE_MODIFIED:
-NO
-
-JOHN_1_3_FROZEN_INPUTS_UNCHANGED:
-YES
-
-CHAPTER_4_CANDIDATE_GENERATED:
-YES
-
-CHAPTER_5_CANDIDATE_GENERATED:
-YES
-
-CHAPTER_6_CANDIDATE_GENERATED:
-YES
-
-SCHEMA_VALIDATION:
-PASS
-
-REPEAT_RUN_BYTE_IDENTITY:
-PASS
+JOHN_6_REVISED_STEP_COUNT:
+8
 
 L2_APPROVED:
 NO
@@ -369,4 +221,4 @@ PRODUCTION_REGISTRATION_AUTHORIZED:
 NO
 
 NEXT_DECISION:
-OWNER_REVIEW_JOHN_4_6_L2_CANDIDATES
+OWNER_FINAL_REVIEW_JOHN_4_6_L2_REVISED_CANDIDATES

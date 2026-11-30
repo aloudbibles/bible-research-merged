@@ -23,6 +23,20 @@ describe("John 4-6 L2 candidate generation", () => {
 
   it("builds complete contiguous candidate ranges and validates each L2 envelope", async () => {
     const set = await buildCandidateArtifactSet();
+    expect(set.chapter4.steps.map((step) => {
+      const range = step.address.source_range_parsed!;
+      return [range.start_verse, range.end_verse];
+    })).toEqual([[1,3],[4,15],[16,26],[27,38],[39,42],[43,54]]);
+    expect(set.chapter5.steps.map((step) => {
+      const range = step.address.source_range_parsed!;
+      return [range.start_verse, range.end_verse];
+    })).toEqual([[1,9],[10,15],[16,18],[19,30],[31,47]]);
+    expect(set.chapter6.steps.map((step) => {
+      const range = step.address.source_range_parsed!;
+      return [range.start_verse, range.end_verse];
+    })).toEqual([[1,15],[16,21],[22,27],[28,40],[41,51],[52,59],[60,66],[67,71]]);
+    expect(set.manifest.chapterStepCounts).toEqual({ "4": 6, "5": 5, "6": 8 });
+    expect(set.manifest.totalStepCount).toBe(19);
     for (const [chapter, artifact] of [[4, set.chapter4], [5, set.chapter5], [6, set.chapter6]] as const) {
       expect(() => validateL2ObservationEnvelope(artifact)).not.toThrow();
       expect(artifact.address).toEqual({ work_code: "CUVS", book_code: "John", chapter });
@@ -50,7 +64,7 @@ describe("John 4-6 L2 candidate generation", () => {
       await expect(checkCandidates(root)).resolves.toEqual(first);
       const manifest = JSON.parse(await readFile(join(root, "l2-candidate-manifest.json"), "utf8"));
       expect(manifest.candidatePackageId).toBe(CANDIDATE_PACKAGE_ID);
-      expect(manifest.ownerReviewStatus).toBe("PENDING");
+      expect(manifest.ownerReviewStatus).toBe("PENDING_FINAL_OWNER_REVIEW");
       expect(manifest.candidateStatusFields).toEqual({
         candidateStatus: "NOT_APPROVED",
         productionRegistrationAuthorized: false,
@@ -141,7 +155,7 @@ describe("John 4-6 L2 candidate generation", () => {
   it("does not add approved package, production, L3 or KJV state", async () => {
     const set = await buildCandidateArtifactSet();
     expect(set.manifest.candidateStatus).toBe("NOT_APPROVED");
-    expect(set.manifest.ownerReviewStatus).toBe("PENDING");
+    expect(set.manifest.ownerReviewStatus).toBe("PENDING_FINAL_OWNER_REVIEW");
     expect(set.manifest.candidateStatusFields).not.toMatchObject({
       l2Approved: true,
       l3Approved: true,

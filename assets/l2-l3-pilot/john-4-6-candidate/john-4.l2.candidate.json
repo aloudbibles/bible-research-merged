@@ -50,7 +50,7 @@
       "l3GenerationAuthorized": false,
       "productionRegistrationAuthorized": false,
       "userFacingProductExposureAuthorized": false,
-      "ownerReviewStatus": "PENDING"
+      "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW"
     },
     "unrecognized_fields": []
   },
@@ -123,7 +123,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -132,7 +132,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -204,7 +204,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -213,7 +213,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -285,7 +285,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -294,7 +294,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -366,7 +366,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -375,7 +375,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -386,7 +386,7 @@
     },
     {
       "identity": {
-        "record_id": "sha256:847a769fe1419923e71814fd0316296a0acdcb553fa887932b579b68dbb4e8ec",
+        "record_id": "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
         "raw_instance_identity": {
           "identity_recipe": "brm.l2.observation.step-record-id.v1",
           "schema_version": "brm.l2.observation.v0.2.1",
@@ -400,7 +400,7 @@
           "chapter_line_start": 1,
           "chapter_line_end": 54,
           "step_line_start": 39,
-          "step_line_end": 54,
+          "step_line_end": 42,
           "step_order": 5
         },
         "semantic_identity": null
@@ -411,14 +411,14 @@
           "book_code": "John",
           "chapter": 4
         },
-        "source_range_raw": "John 4:39-54",
+        "source_range_raw": "John 4:39-42",
         "source_range_parsed": {
           "book_code": "John",
           "start_chapter": 4,
           "start_verse": 39,
           "end_chapter": 4,
-          "end_verse": 54,
-          "canonical_label": "John.4:39-54"
+          "end_verse": 42,
+          "canonical_label": "John.4:39-42"
         }
       },
       "source_locator": {
@@ -426,19 +426,19 @@
         "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
         "parsed_step_span": {
           "line_start": 39,
-          "line_end": 54
+          "line_end": 42
         },
-        "raw_path": "$.chapters[4].verses[39-54]"
+        "raw_path": "$.chapters[4].verses[39-42]"
       },
       "observation": {
         "step_label": "S05",
         "step_order": 5,
-        "source_summary_raw": "许多撒玛利亚人因妇人的见证信了耶稣，又因耶稣亲自住在那里而相信；耶稣回到加利利，一位官员求他医治儿子，耶稣指责所求者的神迹取向，官员仍坚持请求，他的儿子得救，全家都信。",
-        "actor_observation_raw": "撒玛利亚人；耶稣；王家官员及其全家",
-        "action_observation_raw": "因见证相信；求医并照耶稣的话等候；全家相信",
-        "target_observation_raw": "撒玛利亚人与官员之家",
-        "resulting_state_observation_raw": "撒玛利亚人因道留下并相信，官员全家因儿子活了而信",
-        "relation_order_observation_raw": "CONTRAST"
+        "source_summary_raw": "撒玛利亚人因妇人的见证相信耶稣，又因耶稣亲自住在他们那里而更多相信，并承认他是真正的救世主。",
+        "actor_observation_raw": "撒玛利亚妇人；撒玛利亚人；耶稣",
+        "action_observation_raw": "作见证、留住耶稣并亲自听他的话",
+        "target_observation_raw": "撒玛利亚城里的信从者",
+        "resulting_state_observation_raw": "撒玛利亚人的相信从妇人的见证推进到亲自听见耶稣的话，并确认耶稣是救世主",
+        "relation_order_observation_raw": "CONTINUATION"
       },
       "quality": {
         "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
@@ -447,8 +447,8 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
-          "ownerAttention": "本范围同时包含撒玛利亚人的相信与官方人员儿子的医治，应由所有者复核范围边界和复合叙事处理。",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
           "productionRegistrationAuthorized": false,
@@ -456,7 +456,88 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 43,
+          "step_line_end": 54,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:43-54",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 43,
+          "end_chapter": 4,
+          "end_verse": 54,
+          "canonical_label": "John.4:43-54"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 43,
+          "line_end": 54
+        },
+        "raw_path": "$.chapters[4].verses[43-54]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "耶稣离开撒玛利亚往加利利，一位官员求他医治儿子；耶稣应许儿子活了，官员照他的话相信，仆人证实儿子康复，官员全家信耶稣。",
+        "actor_observation_raw": "耶稣；加利利官员；官员的仆人及全家",
+        "action_observation_raw": "返回加利利；应许医治；官员等候并全家相信",
+        "target_observation_raw": "官员的儿子和官员之家",
+        "resulting_state_observation_raw": "儿子恢复健康，官员因耶稣的话和康复事实信他，全家随之相信",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -477,7 +558,7 @@
     "raw_provenance": {
       "candidateStatus": "NOT_APPROVED",
       "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-      "ownerReviewStatus": "PENDING",
+      "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW",
       "l2Approved": false,
       "l3GenerationAuthorized": false,
       "productionRegistrationAuthorized": false,

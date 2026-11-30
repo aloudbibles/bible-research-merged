@@ -45,10 +45,12 @@ export const STEP_DEFINITIONS: Readonly<Record<4 | 5 | 6, readonly CandidateStep
       { startVerse: 4, endVerse: 15, sourceSummary: "耶稣必经过撒玛利亚，在雅各井旁遇见一个打水的妇人，向她要水并谈到活水；妇人先以身份和井水提出问题。", actor: "耶稣；撒玛利亚妇人", action: "向妇人要水并谈论活水与永不渴的水", target: "打水的撒玛利亚妇人", resultingState: "对话从身份与井水转到耶稣所赐的活水", relationOrder: "THEN", ownerAttention: null },
       { startVerse: 16, endVerse: 26, sourceSummary: "耶稣要求妇人叫丈夫来，妇人承认没有丈夫；耶稣指出她曾有五个丈夫，现在的也不是丈夫，并揭示真正敬拜的地点与方式，妇人承认自己知道弥赛亚要来。", actor: "耶稣；撒玛利亚妇人", action: "指出婚姻事实，谈论敬拜，并自称弥赛亚", target: "撒玛利亚妇人", resultingState: "妇人承认弥赛亚将来，耶稣明确说自己就是那位", relationOrder: "RESPONSE", ownerAttention: null },
       { startVerse: 27, endVerse: 38, sourceSummary: "门徒回来惊讶耶稣与妇人说话，妇人留下水罐去城里作见证；耶稣说我的食物是遵行差他的旨意，收割庄稼已经熟了，他也以撒种与收割为两个参与者。", actor: "耶稣；门徒；撒玛利亚妇人", action: "教导门徒、接受收割并呼召参与", target: "门徒与城里的撒玛利亚人", resultingState: "妇人作见证，门徒被告知收割的工作正在来到", relationOrder: "CONTINUATION", ownerAttention: null },
-      { startVerse: 39, endVerse: 54, sourceSummary: "许多撒玛利亚人因妇人的见证信了耶稣，又因耶稣亲自住在那里而相信；耶稣回到加利利，一位官员求他医治儿子，耶稣指责所求者的神迹取向，官员仍坚持请求，他的儿子得救，全家都信。", actor: "撒玛利亚人；耶稣；王家官员及其全家", action: "因见证相信；求医并照耶稣的话等候；全家相信", target: "撒玛利亚人与官员之家", resultingState: "撒玛利亚人因道留下并相信，官员全家因儿子活了而信", relationOrder: "CONTRAST", ownerAttention: "本范围同时包含撒玛利亚人的相信与官方人员儿子的医治，应由所有者复核范围边界和复合叙事处理。" },
+      { startVerse: 39, endVerse: 42, sourceSummary: "撒玛利亚人因妇人的见证相信耶稣，又因耶稣亲自住在他们那里而更多相信，并承认他是真正的救世主。", actor: "撒玛利亚妇人；撒玛利亚人；耶稣", action: "作见证、留住耶稣并亲自听他的话", target: "撒玛利亚城里的信从者", resultingState: "撒玛利亚人的相信从妇人的见证推进到亲自听见耶稣的话，并确认耶稣是救世主", relationOrder: "CONTINUATION", ownerAttention: null },
+      { startVerse: 43, endVerse: 54, sourceSummary: "耶稣离开撒玛利亚往加利利，一位官员求他医治儿子；耶稣应许儿子活了，官员照他的话相信，仆人证实儿子康复，官员全家信耶稣。", actor: "耶稣；加利利官员；官员的仆人及全家", action: "返回加利利；应许医治；官员等候并全家相信", target: "官员的儿子和官员之家", resultingState: "儿子恢复健康，官员因耶稣的话和康复事实信他，全家随之相信", relationOrder: "CONTINUATION", ownerAttention: null },
     ]),
     5: Object.freeze([
-      { startVerse: 1, endVerse: 15, sourceSummary: "耶稣在犹太的一个节期往耶路撒冷，在毕士大池旁看见一个躺卧三十八年的病人，问他要不要痊愈，吩咐他拿起褥子行走，病人立刻得了，犹太人却责问他违法带褥子。", actor: "耶稣；躺卧三十八年的病人；犹太人", action: "询问、吩咐与医治；责问病人带褥子", target: "毕士大的病人及犹太人", resultingState: "病人痊愈并行走，随即引起对安息日携带褥子的争议", relationOrder: "START", ownerAttention: "本范围同时包含医治、安息日争议和后续相遇，应由所有者复核范围边界和复合叙事处理。" },
+      { startVerse: 1, endVerse: 9, sourceSummary: "耶稣在犹太人的节期往耶路撒冷，在毕士大池旁看见躺卧三十八年的病人；耶稣问他是否要痊愈，吩咐他拿褥子走，病人立刻得了医治，且经文明确说明那天是安息日。", actor: "耶稣；躺卧三十八年的病人", action: "询问痊愈意愿；吩咐起身拿褥子行走", target: "毕士大池旁长期患病的人", resultingState: "病人立刻痊愈并拿起褥子行走，经文以安息日结束这段医治叙事", relationOrder: "START", ownerAttention: null },
+      { startVerse: 10, endVerse: 15, sourceSummary: "犹太人因安息日携带褥子责问得医治的人；此人说明使他痊愈者吩咐他如此行，随后耶稣在殿里遇见他并警告不要再犯罪，得医治的人便告诉犹太人使他痊愈的是耶稣。", actor: "犹太人；得医治的人；耶稣", action: "责问携带褥子的事；询问行医者；耶稣警告并被得医者指出", target: "得医治的人和犹太人", resultingState: "安息日争议推进到耶稣的警告和得医治者对犹太人的指认", relationOrder: "CONTINUATION", ownerAttention: null },
       { startVerse: 16, endVerse: 18, sourceSummary: "犹太人因耶稣在安息日行事追逼他；耶稣称神为自己的父，使犹太人认为他把自己与神同等，并进一步要求杀他。", actor: "犹太人；耶稣", action: "追逼耶稣；称神为自己的父", target: "耶稣与犹太人的争执", resultingState: "争执升级为犹太人认为耶稣与神同等并寻求杀他", relationOrder: "CONTRAST", ownerAttention: null },
       { startVerse: 19, endVerse: 30, sourceSummary: "耶稣陈述子只能看见父所行而行，父爱子并指示更大的事，子使死人活、审判，并按公义行事；父已不审判，乃把审判交给子。", actor: "父；子；将受审判的人", action: "父指示，子照样行动、使人活并施行审判", target: "听见他话的人", resultingState: "生命与审判的权柄已归于子，听见并信的人得永生不入审判", relationOrder: "CONTINUATION", ownerAttention: null },
       { startVerse: 31, endVerse: 47, sourceSummary: "耶稣列出约翰的见证、自己的工作、父的见证、圣经的见证和摩西的控告；众人有热心却不从神来，因不领受子，不相信摩西所写的话。", actor: "约翰；耶稣；父；经文；摩西", action: "作见证、指认不信，并陈明控告根源", target: "寻求荣耀却不信耶稣的人", resultingState: "多重见证已陈明，不信者仍拒绝生命并被摩西所控", relationOrder: "CONTRAST", ownerAttention: null },
@@ -57,8 +59,11 @@ export const STEP_DEFINITIONS: Readonly<Record<4 | 5 | 6, readonly CandidateStep
       { startVerse: 1, endVerse: 15, sourceSummary: "耶稣渡海看见大批群众，问腓力从哪里买饼；安得烈提到有少年人的五饼二鱼，耶稣吩咐人坐下，五千人吃饱，剩余十二篮；众人想强立耶稣为王，他却退到山上。", actor: "耶稣；腓力；安得烈；五千人", action: "询问、祝谢、分饼并退避", target: "跟随人群及少年人所带的饼鱼", resultingState: "群众吃饱且剩余十二篮，众人欲强立耶稣为王，他退到山上", relationOrder: "START", ownerAttention: null },
       { startVerse: 16, endVerse: 21, sourceSummary: "门徒夜里渡海遇风浪，耶稣在海面上行走来到船旁；门徒惧怕，耶稣说是我，船随即到岸。", actor: "耶稣；门徒", action: "在海面行走、向门徒表明自己并到达彼岸", target: "夜间渡海的门徒", resultingState: "门徒渡海由风浪进入耶稣所在，船随即到达彼岸", relationOrder: "THEN", ownerAttention: null },
       { startVerse: 22, endVerse: 27, sourceSummary: "群众寻找耶稣，发现在迦百农找到他，并因神迹追问；耶稣说不要为必坏的食物工作，要为那存到永生的食物，就是人子所赐的，因父已经印证他。", actor: "群众；耶稣；人子", action: "寻找、质问并教导工作方向", target: "追随耶稣的群众", resultingState: "交谈从饱足的食物转到永生的食物与人的印证", relationOrder: "RESPONSE", ownerAttention: null },
-      { startVerse: 28, endVerse: 59, sourceSummary: "群众问当行什么，耶稣说信差来的就是神的工作；摩西的吗哪与天降的粮对比，耶稣宣告自己是生命的粮，要吃他肉喝他血的人得永生，听众因难以接受而争论。", actor: "耶稣；群众；信与不信的人", action: "教导、宣告生命的粮并要求信与领受", target: "追问的群众及听见争论的人", resultingState: "生命与永生的宣告已经说出，听众因肉与血的话产生争论", relationOrder: "CONTINUATION", ownerAttention: "候选范围包含较长话语，是否按叙事或逻辑再分应由所有者复核。" },
-      { startVerse: 60, endVerse: 71, sourceSummary: "许多门徒说这话甚难，不再跟随耶稣；耶稣问十二门徒是否也要离开，西门彼得承认耶稣有永生之道并认出他是圣者；耶稣说十二门徒中有一个是魔鬼，他指的是加略人西门的儿子犹大。", actor: "众门徒；耶稣；彼得；犹大", action: "退去、再问、彼得承认并揭示十二门徒中的叛徒", target: "跟随耶稣的门徒", resultingState: "多人与耶稣分离，彼得代表十二门徒留下，犹大的身份被明确指出", relationOrder: "CONTRAST", ownerAttention: "这一步同时包含退离、承认和叛徒预告，是否按转折拆分应由所有者复核。" },
+      { startVerse: 28, endVerse: 40, sourceSummary: "群众问神要求的工作，耶稣说信神所差来的就是工作；耶稣以天上的真粮和吗哪作对比，宣告自己是生命的粮，并说凡到他这里来且信他的必得永生，在末日复活。", actor: "群众；耶稣；差来的父", action: "询问神的工；教导信的工作并宣告生命的粮", target: "追问的群众", resultingState: "对话从神的工作推进到信子、到主这里来、永生和末日复活", relationOrder: "CONTINUATION", ownerAttention: null },
+      { startVerse: 41, endVerse: 51, sourceSummary: "犹太人因耶稣宣称自己是从天上降下来的粮而议论；耶稣回答说父吸引人，听见且学习的就到他那里来，凡信的有永生，并宣告自己是从天上降下来的生命之粮。", actor: "犹太人；耶稣；差来的父", action: "议论耶稣的天上起源；耶稣教导父的吸引、永生和生命之粮", target: "议论耶稣来源的犹太人", resultingState: "耶稣的粮被说明为蒙父吸引而信、得永生、并为世人的生命所赐的生命之粮", relationOrder: "CONTINUATION", ownerAttention: null },
+      { startVerse: 52, endVerse: 59, sourceSummary: "犹太人彼此争论耶稣怎能给人吃他的肉；耶稣教导吃肉喝血、常在他里面、因他活着和末日复活，并说明吃这生命之粮的人得永生，最后经文说明这话是在迦百农会堂说的。", actor: "犹太人；耶稣", action: "争论吃肉喝血；耶稣教导内住、生命和复活", target: "在迦百农听耶稣教训的人", resultingState: "关于肉、血和生命的争论结束于耶稣在会堂中的公开教训与永生应许", relationOrder: "CONTRAST", ownerAttention: null },
+      { startVerse: 60, endVerse: 66, sourceSummary: "许多门徒说耶稣的话甚难并转回不再跟从；耶稣说明厌弃源于肉与灵的分别，叫人活着的是灵，并指出门徒中有不信的人，随后经文记载多有门徒退去。", actor: "门徒；耶稣", action: "称教训为难；耶稣说明灵与生命并指出不信", target: "听见教训的门徒", resultingState: "多门徒因这话退去，不再与耶稣同行，耶稣的教训和不信者被明确分开", relationOrder: "CONTRAST", ownerAttention: null },
+      { startVerse: 67, endVerse: 71, sourceSummary: "耶稣问十二门徒是否也要离去；西门彼得承认耶稣有永生之道并认出他是神的圣者；耶稣指出十二门徒中有一人是魔鬼，经文说明他指的是加略人西门的儿子犹大。", actor: "耶稣；十二门徒；西门彼得；犹大", action: "询问是否离去；彼得作信认的回答；耶稣指出将来卖他的犹大", target: "十二门徒及其中的犹大", resultingState: "彼得代表十二门徒留下并承认，犹大被明确指出为那要卖耶稣的人", relationOrder: "CONTRAST", ownerAttention: null },
     ]),
   });
 
@@ -271,7 +276,7 @@ export function buildCandidateChapter(
         raw_provenance: Object.freeze({
           candidateStatus: "NOT_APPROVED",
           candidatePackageId: CANDIDATE_PACKAGE_ID,
-          reviewStatus: "PENDING",
+          reviewStatus: "PENDING_FINAL_OWNER_REVIEW",
           ownerAttention: step.ownerAttention,
           l2Approved: false,
           l3GenerationAuthorized: false,
@@ -280,7 +285,7 @@ export function buildCandidateChapter(
         }),
         raw_extensions: Object.freeze({
           candidateStatus: "NOT_APPROVED",
-          reviewStatus: "PENDING",
+          reviewStatus: "PENDING_FINAL_OWNER_REVIEW",
         }),
         unrecognized_fields: Object.freeze([]),
       }),
@@ -324,7 +329,7 @@ export function buildCandidateChapter(
         l3GenerationAuthorized: false,
         productionRegistrationAuthorized: false,
         userFacingProductExposureAuthorized: false,
-        ownerReviewStatus: "PENDING",
+        ownerReviewStatus: "PENDING_FINAL_OWNER_REVIEW",
       }),
       unrecognized_fields: Object.freeze([]),
     }),
@@ -341,7 +346,7 @@ export function buildCandidateChapter(
       raw_provenance: Object.freeze({
         candidateStatus: "NOT_APPROVED",
         candidatePackageId: CANDIDATE_PACKAGE_ID,
-        ownerReviewStatus: "PENDING",
+        ownerReviewStatus: "PENDING_FINAL_OWNER_REVIEW",
         l2Approved: false,
         l3GenerationAuthorized: false,
         productionRegistrationAuthorized: false,
@@ -423,7 +428,7 @@ export async function buildCandidateArtifactSet(): Promise<CandidateArtifactSet>
       userFacingProductExposureAuthorized: false,
     },
     generationCommitBaseline: "1e4611645bd7b5743b53398e2669b0c8df141405",
-    ownerReviewStatus: "PENDING",
+    ownerReviewStatus: "PENDING_FINAL_OWNER_REVIEW",
   };
   return Object.freeze({ chapter4, chapter5, chapter6, manifest });
 }

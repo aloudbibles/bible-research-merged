@@ -50,7 +50,7 @@
       "l3GenerationAuthorized": false,
       "productionRegistrationAuthorized": false,
       "userFacingProductExposureAuthorized": false,
-      "ownerReviewStatus": "PENDING"
+      "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW"
     },
     "unrecognized_fields": []
   },
@@ -62,7 +62,7 @@
   "steps": [
     {
       "identity": {
-        "record_id": "sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def",
+        "record_id": "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
         "raw_instance_identity": {
           "identity_recipe": "brm.l2.observation.step-record-id.v1",
           "schema_version": "brm.l2.observation.v0.2.1",
@@ -76,7 +76,7 @@
           "chapter_line_start": 1,
           "chapter_line_end": 47,
           "step_line_start": 1,
-          "step_line_end": 15,
+          "step_line_end": 9,
           "step_order": 1
         },
         "semantic_identity": null
@@ -87,14 +87,14 @@
           "book_code": "John",
           "chapter": 5
         },
-        "source_range_raw": "John 5:1-15",
+        "source_range_raw": "John 5:1-9",
         "source_range_parsed": {
           "book_code": "John",
           "start_chapter": 5,
           "start_verse": 1,
           "end_chapter": 5,
-          "end_verse": 15,
-          "canonical_label": "John.5:1-15"
+          "end_verse": 9,
+          "canonical_label": "John.5:1-9"
         }
       },
       "source_locator": {
@@ -102,18 +102,18 @@
         "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
         "parsed_step_span": {
           "line_start": 1,
-          "line_end": 15
+          "line_end": 9
         },
-        "raw_path": "$.chapters[5].verses[1-15]"
+        "raw_path": "$.chapters[5].verses[1-9]"
       },
       "observation": {
         "step_label": "S01",
         "step_order": 1,
-        "source_summary_raw": "耶稣在犹太的一个节期往耶路撒冷，在毕士大池旁看见一个躺卧三十八年的病人，问他要不要痊愈，吩咐他拿起褥子行走，病人立刻得了，犹太人却责问他违法带褥子。",
-        "actor_observation_raw": "耶稣；躺卧三十八年的病人；犹太人",
-        "action_observation_raw": "询问、吩咐与医治；责问病人带褥子",
-        "target_observation_raw": "毕士大的病人及犹太人",
-        "resulting_state_observation_raw": "病人痊愈并行走，随即引起对安息日携带褥子的争议",
+        "source_summary_raw": "耶稣在犹太人的节期往耶路撒冷，在毕士大池旁看见躺卧三十八年的病人；耶稣问他是否要痊愈，吩咐他拿褥子走，病人立刻得了医治，且经文明确说明那天是安息日。",
+        "actor_observation_raw": "耶稣；躺卧三十八年的病人",
+        "action_observation_raw": "询问痊愈意愿；吩咐起身拿褥子行走",
+        "target_observation_raw": "毕士大池旁长期患病的人",
+        "resulting_state_observation_raw": "病人立刻痊愈并拿起褥子行走，经文以安息日结束这段医治叙事",
         "relation_order_observation_raw": "START"
       },
       "quality": {
@@ -123,8 +123,8 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
-          "ownerAttention": "本范围同时包含医治、安息日争议和后续相遇，应由所有者复核范围边界和复合叙事处理。",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
           "productionRegistrationAuthorized": false,
@@ -132,7 +132,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -143,7 +143,88 @@
     },
     {
       "identity": {
-        "record_id": "sha256:b49f7730f22b5e2b9dda29df2d2f04074a78ee08250bcfba2096a29c3f8f2151",
+        "record_id": "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5,
+          "chapter_line_start": 1,
+          "chapter_line_end": 47,
+          "step_line_start": 10,
+          "step_line_end": 15,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 5
+        },
+        "source_range_raw": "John 5:10-15",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 5,
+          "start_verse": 10,
+          "end_chapter": 5,
+          "end_verse": 15,
+          "canonical_label": "John.5:10-15"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 10,
+          "line_end": 15
+        },
+        "raw_path": "$.chapters[5].verses[10-15]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "犹太人因安息日携带褥子责问得医治的人；此人说明使他痊愈者吩咐他如此行，随后耶稣在殿里遇见他并警告不要再犯罪，得医治的人便告诉犹太人使他痊愈的是耶稣。",
+        "actor_observation_raw": "犹太人；得医治的人；耶稣",
+        "action_observation_raw": "责问携带褥子的事；询问行医者；耶稣警告并被得医者指出",
+        "target_observation_raw": "得医治的人和犹太人",
+        "resulting_state_observation_raw": "安息日争议推进到耶稣的警告和得医治者对犹太人的指认",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
         "raw_instance_identity": {
           "identity_recipe": "brm.l2.observation.step-record-id.v1",
           "schema_version": "brm.l2.observation.v0.2.1",
@@ -158,7 +239,7 @@
           "chapter_line_end": 47,
           "step_line_start": 16,
           "step_line_end": 18,
-          "step_order": 2
+          "step_order": 3
         },
         "semantic_identity": null
       },
@@ -188,8 +269,8 @@
         "raw_path": "$.chapters[5].verses[16-18]"
       },
       "observation": {
-        "step_label": "S02",
-        "step_order": 2,
+        "step_label": "S03",
+        "step_order": 3,
         "source_summary_raw": "犹太人因耶稣在安息日行事追逼他；耶稣称神为自己的父，使犹太人认为他把自己与神同等，并进一步要求杀他。",
         "actor_observation_raw": "犹太人；耶稣",
         "action_observation_raw": "追逼耶稣；称神为自己的父",
@@ -204,7 +285,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -213,7 +294,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -224,7 +305,7 @@
     },
     {
       "identity": {
-        "record_id": "sha256:1d3176080daa06efa3a563c19ae73a3637b80eb6b3040b0b7116c06cf3cf7477",
+        "record_id": "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
         "raw_instance_identity": {
           "identity_recipe": "brm.l2.observation.step-record-id.v1",
           "schema_version": "brm.l2.observation.v0.2.1",
@@ -239,7 +320,7 @@
           "chapter_line_end": 47,
           "step_line_start": 19,
           "step_line_end": 30,
-          "step_order": 3
+          "step_order": 4
         },
         "semantic_identity": null
       },
@@ -269,8 +350,8 @@
         "raw_path": "$.chapters[5].verses[19-30]"
       },
       "observation": {
-        "step_label": "S03",
-        "step_order": 3,
+        "step_label": "S04",
+        "step_order": 4,
         "source_summary_raw": "耶稣陈述子只能看见父所行而行，父爱子并指示更大的事，子使死人活、审判，并按公义行事；父已不审判，乃把审判交给子。",
         "actor_observation_raw": "父；子；将受审判的人",
         "action_observation_raw": "父指示，子照样行动、使人活并施行审判",
@@ -285,7 +366,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -294,7 +375,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -305,7 +386,7 @@
     },
     {
       "identity": {
-        "record_id": "sha256:1b8380dd126d96cc442b32b9155637a826fbcb4d32245b24887d16b90c5e271b",
+        "record_id": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
         "raw_instance_identity": {
           "identity_recipe": "brm.l2.observation.step-record-id.v1",
           "schema_version": "brm.l2.observation.v0.2.1",
@@ -320,7 +401,7 @@
           "chapter_line_end": 47,
           "step_line_start": 31,
           "step_line_end": 47,
-          "step_order": 4
+          "step_order": 5
         },
         "semantic_identity": null
       },
@@ -350,8 +431,8 @@
         "raw_path": "$.chapters[5].verses[31-47]"
       },
       "observation": {
-        "step_label": "S04",
-        "step_order": 4,
+        "step_label": "S05",
+        "step_order": 5,
         "source_summary_raw": "耶稣列出约翰的见证、自己的工作、父的见证、圣经的见证和摩西的控告；众人有热心却不从神来，因不领受子，不相信摩西所写的话。",
         "actor_observation_raw": "约翰；耶稣；父；经文；摩西",
         "action_observation_raw": "作见证、指认不信，并陈明控告根源",
@@ -366,7 +447,7 @@
         "raw_provenance": {
           "candidateStatus": "NOT_APPROVED",
           "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-          "reviewStatus": "PENDING",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
           "ownerAttention": null,
           "l2Approved": false,
           "l3GenerationAuthorized": false,
@@ -375,7 +456,7 @@
         },
         "raw_extensions": {
           "candidateStatus": "NOT_APPROVED",
-          "reviewStatus": "PENDING"
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
         },
         "unrecognized_fields": []
       },
@@ -396,7 +477,7 @@
     "raw_provenance": {
       "candidateStatus": "NOT_APPROVED",
       "candidatePackageId": "brm.analysis.cuvs.john.4-6",
-      "ownerReviewStatus": "PENDING",
+      "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW",
       "l2Approved": false,
       "l3GenerationAuthorized": false,
       "productionRegistrationAuthorized": false,
