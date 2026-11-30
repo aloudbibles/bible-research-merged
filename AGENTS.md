@@ -304,9 +304,10 @@ isolated in-memory sql.js copy. Presentation receives only
 unchanged Application `getFingerprintsForPassage` query.
 
 Each pane uses its exact WorkCode and Core canonical OSIS chapter. A requested
-Verse remains exact, including unavailable requests; without one, query bounds
-come only from actual loaded Verses. Loading, populated, valid empty, unavailable
-capability, selection-needed, invalid-input and read/initialization failure
+Verse remains exact in Scripture. Fingerprint queries use that Verse only if
+it exists in the loaded chapter; otherwise they use the minimum and maximum
+loaded Verse identities (or issue no query if there are none). Loading,
+populated, valid empty, unavailable capability, selection-needed, invalid-input and read/initialization failure
 states remain distinct, with explicit retry for failures. All matching
 Artifacts/Revisions and ordered Steps are displayed without inferred lifecycle,
 winner or acceptance. Stored observations and neutral UNRESOLVED_OBSERVATION

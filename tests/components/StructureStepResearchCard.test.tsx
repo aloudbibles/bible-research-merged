@@ -171,33 +171,26 @@ describe("Structure Step research card", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("renders approved-empty state text", () => {
-    setup({
-      kind: "UNAVAILABLE",
-      reason: "THEME_CHAIN_READER_NO_DATA",
-      message: "raw fallback",
-    }, null, { analysisState: { kind: "APPROVED_EMPTY" } });
-    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain relationships for this Step.");
-  });
-
-  it("renders package-not-applicable state text", () => {
-    setup({
-      kind: "UNAVAILABLE",
-      reason: "THEME_CHAIN_READER_NO_DATA",
-      message: "raw fallback",
-    }, null, { analysisState: { kind: "PACKAGE_NOT_APPLICABLE" } });
-    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
-  });
-
-  it("renders neutral text when no registry or analysisState exists", () => {
-    setup({
-      kind: "UNAVAILABLE",
-      reason: "THEME_CHAIN_READER_NO_DATA",
-      message: "Approved Theme Chain analysis could not be loaded.",
-    });
-    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
-    expect(screen.queryByText("Approved Theme Chain analysis could not be loaded.")).not.toBeInTheDocument();
-  });
+  it.each([
+    undefined,
+    { kind: "APPROVED_EMPTY" },
+    { kind: "PACKAGE_NOT_APPLICABLE" },
+    { kind: "STEP_NOT_FOUND" },
+    { kind: "PROJECTION_NOT_AVAILABLE" },
+  ] satisfies ComponentProps<typeof StructureStepResearchCard>["analysisState"][])(
+    "does not mount an empty Step research card for %j",
+    (analysisState) => {
+      setup({
+        kind: "UNAVAILABLE",
+        reason: "THEME_CHAIN_READER_NO_DATA",
+        message: "raw fallback",
+      }, null, { analysisState });
+      expect(screen.queryByRole("region", { name: "left Step 1 research details", hidden: true })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Close Step 1 research card" })).not.toBeInTheDocument();
+      expect(screen.queryByText("The theme")).not.toBeInTheDocument();
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    },
+  );
 
   it("renders loading state text", () => {
     setup({
@@ -248,7 +241,7 @@ describe("Structure Step research card", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Approved Theme Chain analysis could not be loaded.");
   });
 
-  it("updates an already-open loading card to ready package states", () => {
+  it("removes the loading card when no approved content is returned", () => {
     const unavailable = {
       kind: "UNAVAILABLE" as const,
       reason: "THEME_CHAIN_READER_NO_DATA" as const,
@@ -256,9 +249,8 @@ describe("Structure Step research card", () => {
     };
     const first = setup(unavailable, null, { analysisState: { kind: "PACKAGE_LOADING" } });
     first.rerenderAnalysisState({ kind: "APPROVED_EMPTY", sourceWorkCode: "CUVS" });
-    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain relationships for this Step.");
-    first.rerenderAnalysisState({ kind: "READY_WITH_RELATIONSHIPS", sourceWorkCode: "CUVS" });
-    expect(screen.queryByText("No approved Theme Chain relationships for this Step.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "left Step 1 research details" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("keeps a closed card closed across lifecycle transitions and switches no stale Step", () => {
@@ -333,32 +325,13 @@ describe("Structure Step research card", () => {
     expect((await screen.findAllByText(/赐权柄/u)).length).toBeGreaterThan(0);
   });
 
-  it("renders missing-Step state text", () => {
-    setup({
-      kind: "UNAVAILABLE",
-      reason: "THEME_CHAIN_READER_NO_DATA",
-      message: "raw fallback",
-    }, null, { analysisState: { kind: "STEP_NOT_FOUND" } });
-    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain Step matches this location.");
-  });
-
-  it("renders KJV projection-not-available state text", () => {
-    setup({
-      kind: "UNAVAILABLE",
-      reason: "THEME_CHAIN_READER_NO_DATA",
-      message: "raw fallback",
-    }, null, { analysisState: { kind: "PROJECTION_NOT_AVAILABLE" } });
-    expect(screen.getByRole("status")).toHaveTextContent("No CUVS-sourced Theme Chain projection is available for this KJV Step.");
-  });
-
-  it("shows neutral fallback text instead of raw unavailable messages", () => {
+  it("shows a real reader failure even when no projection is available", () => {
     setup({
       kind: "UNAVAILABLE",
       reason: "THEME_CHAIN_READER_FAILURE",
       message: "Theme Chain read failed.",
-    });
-    expect(screen.getByRole("status")).toHaveTextContent("No approved Theme Chain analysis is available for this location.");
-    expect(screen.queryByText("Theme Chain read failed.")).not.toBeInTheDocument();
+    }, null, { analysisState: { kind: "PROJECTION_NOT_AVAILABLE" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Approved Theme Chain analysis could not be loaded.");
   });
 
   describe("Ruth L2/L3 pilot", () => {

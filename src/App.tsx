@@ -71,7 +71,6 @@ import type { EvidenceWorkbenchCapability } from "./components/EvidenceWorkbench
 import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import {
-  createStructureStepResearchCache,
   resolveStructureStepResearchWithReader,
 } from "./application/reviewedThemeChain/structureStepResearchCache.js";
 import type { StructureStepResearchResult } from "./application/reviewedThemeChain/resolveStructureStepResearch.js";
@@ -273,12 +272,14 @@ export function StructureStepResearchCard({
   approvedAnalysisRegistry,
   pilotAddress,
   analysisState,
+  themeChainInitializationFailed,
 }: {
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly pilotAddress?: PilotStepAddress | null;
   readonly analysisState?: AnalysisUiState;
+  readonly themeChainInitializationFailed?: boolean;
   readonly side: PaneSide;
   readonly paneElement: HTMLDivElement;
   readonly anchorElement: HTMLElement;
@@ -305,7 +306,31 @@ export function StructureStepResearchCard({
   );
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
 
+  const approvedNativePackage = pilotAddress
+    ? approvedAnalysisRegistry?.findPackage({
+        sourceWorkCode: "CUVS",
+        osisBookCode: pilotAddress.bookCode,
+        chapter: pilotAddress.chapter,
+      })
+    : null;
+  const pilotActive = Boolean(pilotAddress && (
+    l2l3StepAnalysis?.appliesTo(pilotAddress) ||
+    l2l3Pilot?.appliesTo(pilotAddress) ||
+    (pilotAddress.workCode === "CUVS" &&
+     approvedNativePackage?.stepCatalog.hasExact(pilotAddress) === true)
+  ));
+  const reviewedResultFailed = result.kind === "UNAVAILABLE" &&
+    result.reason !== "THEME_CHAIN_READER_NO_DATA";
+  const analysisFailed = reviewedResultFailed || analysisState?.kind === "PACKAGE_FAILED" ||
+    (!pilotActive && themeChainInitializationFailed);
+  const analysisLoading = analysisState?.kind === "PACKAGE_LOADING";
+  const hasReviewedContent = !pilotActive &&
+    (result.kind === "THEME_CHAIN_MATCH" || result.kind === "THEME_CHAIN_AMBIGUOUS");
+  const showFingerprintFallback = !pilotActive && result.kind === "FINGERPRINT_FALLBACK" && fingerprintStep !== null;
+  const showCard = pilotActive || hasReviewedContent || showFingerprintFallback || analysisFailed || analysisLoading;
+
   useLayoutEffect(() => {
+    if (!showCard) return;
     function place() {
       const paneRect = paneElement.getBoundingClientRect();
       const anchorRect = anchorElement.getBoundingClientRect();
@@ -349,30 +374,18 @@ export function StructureStepResearchCard({
       paneElement.removeEventListener("scroll", place);
       window.removeEventListener("resize", place);
     };
-  }, [paneElement, anchorElement]);
+  }, [paneElement, anchorElement, showCard]);
 
   useEffect(() => {
+    if (!showCard) return;
     function handleKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
     }
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
-  }, [onClose]);
+  }, [onClose, showCard]);
 
-  const approvedNativePackage = pilotAddress
-    ? approvedAnalysisRegistry?.findPackage({
-        sourceWorkCode: "CUVS",
-        osisBookCode: pilotAddress.bookCode,
-        chapter: pilotAddress.chapter,
-      })
-    : null;
-  const pilotActive = Boolean(pilotAddress && (
-    l2l3StepAnalysis?.appliesTo(pilotAddress) ||
-    l2l3Pilot?.appliesTo(pilotAddress) ||
-    (pilotAddress.workCode === "CUVS" &&
-     approvedNativePackage?.stepCatalog.hasExact(pilotAddress) === true)
-  ));
-
+  if (!showCard) return null;
   const selectedCandidate = result.kind === "THEME_CHAIN_AMBIGUOUS"
     ? result.candidates.find((candidate) => candidate.themeStepId === selectedCandidateId) ?? null
     : null;
@@ -396,12 +409,12 @@ export function StructureStepResearchCard({
         <strong>Step {stepOrder}</strong>
         <button type="button" aria-label={`Close Step ${stepOrder} research card`} onClick={onClose}>Close</button>
       </div>
-      {chapterTheme && <p><strong>当前章主题：</strong>{chapterTheme}</p>}
-      {analysisState && analysisState.kind !== "READY_WITH_RELATIONSHIPS" && (
-        <p role={analysisState.kind === "PACKAGE_FAILED" ? "alert" : "status"}>
-          {analysisUiStateText(analysisState)}
-        </p>
-      )}
+      {hasReviewedContent && chapterTheme && <p><strong>当前章主题：</strong>{chapterTheme}</p>}
+      {analysisFailed ? (
+        <p role="alert">{analysisUiStateText({ kind: "PACKAGE_FAILED" })}</p>
+      ) : analysisLoading ? (
+        <p role="status">{analysisUiStateText({ kind: "PACKAGE_LOADING" })}</p>
+      ) : null}
       {pilotActive && pilotAddress && (
         <StepObservationRelationshipPanel
           capability={l2l3Pilot}
@@ -497,7 +510,7 @@ export function StructureStepResearchCard({
           )}
         </>
       )}
-      {result.kind === "FINGERPRINT_FALLBACK" && fingerprintStep && !pilotActive && (
+      {showFingerprintFallback && fingerprintStep && (
         <div>
           <p role="status">来源：Fingerprint（未视为 Theme Chain 研究结论）</p>
           {fingerprintStep.sourceSummary && <p>{fingerprintStep.sourceSummary}</p>}
@@ -511,14 +524,6 @@ export function StructureStepResearchCard({
             return <p key={resolution.resolutionId}>{resolution.fieldCode}: {outcome}</p>;
           })}
         </div>
-      )}
-      {!pilotActive && result.kind === "UNAVAILABLE" &&
-        (!analysisState || analysisState.kind === "READY_WITH_RELATIONSHIPS") && (
-        !analysisState ? (
-          <p role="status">
-            No approved Theme Chain analysis is available for this location.
-          </p>
-        ) : null
       )}
     </aside>
   );
@@ -609,6 +614,7 @@ function Passage({
   approvedAnalysisRegistry,
   approvedAnalysisRuntimeStatus,
   themeChainOverview,
+  themeChainInitializationFailed,
   paneMemberId,
   paneMembers,
   presentationControls,
@@ -644,6 +650,7 @@ function Passage({
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
   readonly themeChainOverview: ReviewedThemeChainOverview | null;
+  readonly themeChainInitializationFailed: boolean;
   readonly paneMemberId: string | null;
   readonly paneMembers: readonly import("./application/reviewedThemeChain/resolveStructureStepResearch.js").StructureStepResearchPaneMember[];
   readonly presentationControls: {
@@ -710,7 +717,6 @@ function Passage({
   const [hoveredStepId, setHoveredStepId] = useState<string | null>(null);
   const [focusedStepId, setFocusedStepId] = useState<string | null>(null);
   const passageScrollElement = useRef<HTMLDivElement | null>(null);
-  const researchCache = useRef(createStructureStepResearchCache());
   const [researchResults, setResearchResults] = useState<Record<string, StructureStepResearchResult>>({});
   const [openResearchStepKey, setOpenResearchStepKey] = useState<string | null>(null);
   const researchAnchorElements = useRef<Record<string, HTMLElement>>({});
@@ -739,6 +745,7 @@ function Passage({
     if (!presentationControls.structureEnabled) setOpenResearchStepKey(null);
   }, [presentationControls.structureEnabled]);
   useEffect(() => {
+    researchRequestGeneration.current += 1;
     setOpenResearchStepKey(null);
   }, [isBase]);
   useEffect(() => {
@@ -784,7 +791,7 @@ function Passage({
       structureStepIdentity: key,
       structureRange: { startVerse: start, endVerse: end },
       paneMembers,
-    }, researchCache.current).then((result) => {
+    }).then((result) => {
       if (requestGeneration === researchRequestGeneration.current) {
         setResearchResults((current) => ({ ...current, [key]: result }));
       }
@@ -920,6 +927,10 @@ function Passage({
     }
     onVerseSelect(verseNumber);
   };
+
+  const chapterVerseNumbers = pane.verses.map((verse) => verse.verseNumber);
+  const fingerprintVerse = pane.requestedVerseNumber !== null &&
+    chapterVerseNumbers.includes(pane.requestedVerseNumber) ? pane.requestedVerseNumber : null;
 
   const copySelectedVerses = async () => {
     if (!copyPassage || !scriptureClipboard || copySelection.verseNumbers.length === 0) return;
@@ -1129,7 +1140,7 @@ function Passage({
         workCode={pane.workCode}
         capability={fingerprintCapability}
         targetVerseNumbers={pane.workCode === "KJV" || pane.workCode === "JND"
-          ? pane.verses.map((verse) => verse.verseNumber)
+          ? chapterVerseNumbers
           : undefined}
         presentationControls={presentationControls}
         requestIdentity={fingerprintRequestIdentity}
@@ -1137,15 +1148,15 @@ function Passage({
           pane.workCode && pane.chapter && !pane.loading && !replaying &&
           !pane.readError &&
           (pane.availability === "available" || pane.availability === "verse-unavailable") &&
-          (pane.requestedVerseNumber !== null || pane.verses.length > 0)
+          chapterVerseNumbers.length > 0
             ? {
               workCode: pane.workCode,
               passage: {
                 bookCode: pane.location.book.osisId,
                 startChapter: pane.location.chapterNumber,
                 endChapter: pane.location.chapterNumber,
-                startVerse: pane.requestedVerseNumber ?? Math.min(...pane.verses.map((verse) => verse.verseNumber)),
-                endVerse: pane.requestedVerseNumber ?? Math.max(...pane.verses.map((verse) => verse.verseNumber)),
+                startVerse: fingerprintVerse ?? Math.min(...chapterVerseNumbers),
+                endVerse: fingerprintVerse ?? Math.max(...chapterVerseNumbers),
               },
             } : null
         }
@@ -1298,6 +1309,8 @@ function Passage({
                       className="structure-marker"
                       aria-label={`Focus Step ${approvedEntry.stepOrder} in ${side} ${approvedEntry.osisBookCode} L2/L3 observation and relationship`}
                       onClick={() => {
+                        researchRequestGeneration.current += 1;
+                        if (crossPaneSession?.sourceSide === side) onCrossPaneClose();
                         presentationControls.closeAnalysis();
                         setOpenResearchStepKey(approvedMarkerKey);
                         setResearchResults((current) => ({
@@ -1356,11 +1369,13 @@ function Passage({
                       onMouseEnter={() => structure.hoverStep(stepDecoration.step.key)}
                       onMouseLeave={() => structure.hoverStep(null)}
                       onClick={async () => {
+                        const requestGeneration = ++researchRequestGeneration.current;
                         if (openResearchStepKey === stepDecoration.step.key) {
                           setOpenResearchStepKey(null);
                           if (crossPaneSession?.sourceStepKey === stepDecoration.step.key) onCrossPaneClose();
                           return;
                         }
+                        if (crossPaneSession?.sourceSide === side) onCrossPaneClose();
                         const key = stepDecoration.step.key;
                         const pilotAddress: PilotStepAddress | null =
                           l2l3Pilot && pane.workCode
@@ -1396,7 +1411,6 @@ function Passage({
                         structure.selectStep(stepDecoration.step.key);
                         setOpenResearchStepKey(key);
                         if (!researchResults[key] && themeChainReader && themeChainOverview && paneMemberId) {
-                          const requestGeneration = ++researchRequestGeneration.current;
                           const result = await resolveStructureStepResearchWithReader(themeChainReader, {
                             workCode: pane.workCode ?? "",
                             bookCode: pane.location.book.osisId,
@@ -1407,7 +1421,7 @@ function Passage({
                               endVerse: stepDecoration.rangeEnd,
                             },
                             paneMembers,
-                          }, researchCache.current);
+                          });
                           if (requestGeneration === researchRequestGeneration.current) {
                             setResearchResults((current) => ({ ...current, [key]: result }));
                             onCrossPaneStepClick(side, key, result);
@@ -1507,6 +1521,7 @@ function Passage({
                   )?.themeName ?? null;
                   return (
                     <StructureStepResearchCard
+                      key={openResearchStepKey}
                       side={side}
                       paneElement={passageScrollElement.current}
                       anchorElement={markerElement}
@@ -1515,6 +1530,7 @@ function Passage({
                       l2l3Pilot={l2l3Pilot}
                       l2l3StepAnalysis={l2l3StepAnalysis}
                       approvedAnalysisRegistry={approvedAnalysisRegistry}
+                      themeChainInitializationFailed={themeChainInitializationFailed}
                       analysisState={structureStep && pane.workCode && approvedAnalysisRegistry
                         ? resolveAnalysisUiState({
                             address: {
@@ -1547,6 +1563,7 @@ function Passage({
                       onOpenCandidate={onCrossPaneOpenCandidate}
                       onDisconnect={onCrossPaneDisconnect}
                       onClose={() => {
+                        researchRequestGeneration.current += 1;
                         setOpenResearchStepKey(null);
                         onCrossPaneClose();
                         markerElements.current[openResearchStepKey]?.focus({ preventScroll: true });
@@ -1633,6 +1650,7 @@ export default function App({
   const [themeChainOpen, setThemeChainOpen] = useState(false);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
+  const [themeChainInitializationFailed, setThemeChainInitializationFailed] = useState(false);
   const [themeSelectedSequenceNo, setThemeSelectedSequenceNo] =
     useState<number | null>(null);
   const [themeSelectedStepId, setThemeSelectedStepId] = useState<string | null>(null);
@@ -1649,6 +1667,7 @@ export default function App({
     useState<CrossPaneResearchSession | null>(null);
 
   useEffect(() => {
+    setThemeChainInitializationFailed(false);
     if (!themeChainReader) return;
     let disposed = false;
     void themeChainReader.listDatasets()
@@ -1661,20 +1680,20 @@ export default function App({
         }
         const overview = await themeChainReader.loadOverview(dataset.datasetId);
         if (disposed) return;
+        if (!overview) throw new Error("The published Theme Chain dataset has no overview.");
         setThemeChainOverview(overview);
-        if (overview) {
-          const { dataset: summary } = overview;
-          setThemeChainStatus({
-            datasetCode: summary.datasetCode,
-            revisionNumber: summary.currentRevision.revisionNumber,
-            publicationStatus: summary.currentRevision.publicationStatus,
-            sourceProvider: summary.currentRevision.sourceProvider,
-            revisionId: summary.currentRevision.revisionId,
-          });
-        }
+        const { dataset: summary } = overview;
+        setThemeChainStatus({
+          datasetCode: summary.datasetCode,
+          revisionNumber: summary.currentRevision.revisionNumber,
+          publicationStatus: summary.currentRevision.publicationStatus,
+          sourceProvider: summary.currentRevision.sourceProvider,
+          revisionId: summary.currentRevision.revisionId,
+        });
       })
       .catch(() => {
         if (!disposed) {
+          setThemeChainInitializationFailed(true);
           setThemeChainOverview(null);
           setThemeChainStatus(null);
         }
@@ -3757,6 +3776,7 @@ export default function App({
           approvedAnalysisRuntimeStatus={approvedAnalysisLiveStatus}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
+          themeChainInitializationFailed={themeChainInitializationFailed}
           paneMemberId={paneMemberIds.left}
           paneMembers={[
             ...(paneMemberIds.left ? [{ side: "left" as const, memberId: paneMemberIds.left, workCode: leftPane.workCode ?? "" }] : []),
@@ -3809,6 +3829,7 @@ export default function App({
           approvedAnalysisRuntimeStatus={approvedAnalysisLiveStatus}
           themeChainReader={themeChainReader}
           themeChainOverview={themeChainOverview}
+          themeChainInitializationFailed={themeChainInitializationFailed}
           paneMemberId={paneMemberIds.right}
           paneMembers={[
             ...(paneMemberIds.left ? [{ side: "left" as const, memberId: paneMemberIds.left, workCode: leftPane.workCode ?? "" }] : []),

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -12,6 +13,7 @@ import {
   within,
 } from "@testing-library/react";
 import App from "../../src/App.js";
+import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import { createApprovedAnalysisPackageRegistry } from "../../src/application/l2l3/approvedAnalysisPackage.js";
 import { createBrowserRuthL2L3PilotRuntime } from "../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import type { BibleLibraryManagementCapability } from "../../src/application/bible-library/bibleLibraryManagement.js";
@@ -432,6 +434,117 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
 afterEach(() => cleanup());
 
 describe("Theme Chain toggle and comparison summary", () => {
+  it.each(["CUVS", "KJV"] as const)("keeps %s Fingerprint analysis without mounting an empty Step research card", async (code) => {
+    renderApp(
+      new SyntheticBibleRepository({ works: [{ ...WORKS[0]!, code }] }),
+      NO_HISTORY,
+      undefined,
+      { getForPassage: async (query) => structuredAppModel(query) },
+      undefined,
+      undefined,
+      undefined,
+      "READY",
+      createApprovedAnalysisPackageRegistry([]),
+    );
+    const marker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" }, { timeout: 3000 });
+    expect(screen.queryByRole("region", { name: /Step \d+ research details/ })).not.toBeInTheDocument();
+    fireEvent.click(marker);
+    const analysis = screen.getByRole("region", { name: "left Fingerprint analysis panel" });
+    expect(within(analysis).getByText("Source range: John 1:1-2")).toBeVisible();
+    expect(marker).toHaveAttribute("aria-current", "step");
+    expect(screen.queryByRole("region", { name: /Step \d+ research details/, hidden: true })).not.toBeInTheDocument();
+  });
+
+  it("reports a reviewed Theme Chain initialization failure on the selected Step", async () => {
+    const themeChainReader = {
+      listDatasets: vi.fn().mockRejectedValue(new Error("Cannot open reviewed asset")),
+      loadOverview: vi.fn(),
+      loadChapter: vi.fn(),
+      listNotes: vi.fn(),
+    };
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={NO_HISTORY}
+        fingerprintCapability={{ getForPassage: async (query) => structuredAppModel(query) }}
+        themeChainReader={themeChainReader}
+      />,
+    );
+    const marker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" }, { timeout: 3000 });
+    fireEvent.click(marker);
+    const card = await screen.findByRole("region", { name: "left Step 1 research details" });
+    expect(within(card).getByRole("alert")).toHaveTextContent("Approved Theme Chain analysis could not be loaded.");
+    expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" })).toBeVisible();
+    expect(themeChainReader.loadChapter).not.toHaveBeenCalled();
+  });
+
+  it("discards a pending Theme Chain result when the Step card is closed", async () => {
+    const dataset = {
+      datasetId: "test-dataset", datasetCode: "TEST", title: "Test",
+      currentRevision: {
+        revisionId: "test-revision", revisionNumber: 1, publicationStatus: "PUBLISHED",
+        sourceLockStatus: "FROZEN_FOR_DEVELOPMENT", sourceFileName: "test.xlsx", sourceProvider: "Test",
+        sourceFileHash: "source", importerVersion: "1", contentHash: "content",
+        parentRevisionId: null, supersedesRevisionId: null,
+      },
+    } as const;
+    const chapter = {
+      chapterThemeId: "chapter-1", sequenceNo: 1, themeName: "Test theme", themeShortLabel: "Theme",
+      commonQuestion: "Question", compactQuestion: null, boundaryCounterevidence: null,
+      researchStatus: "FROZEN", displayOrder: 1, sourceSheet: "Sheet", sourceRow: 1,
+      memberContent: [{ memberId: "john", chapterMemberId: "john-1", chapterNumber: 1, summary: "", actionChain: null }],
+    } as const;
+    const late = deferred<null>();
+    const loadChapter = vi.fn<ReviewedThemeChainReader["loadChapter"]>()
+      .mockReturnValueOnce(late.promise)
+      .mockResolvedValue({
+        ...chapter, notes: [], incomingTransitions: [], outgoingTransitions: [],
+        steps: [{
+          themeStepId: "reviewed-step", rowType: "STEP", sourceRowType: "Step", stepNo: 1,
+          focus: "Reviewed focus", correspondence: null, strengthCode: null, strengthLabel: null,
+          anomaly: null, interpretation: null, displayOrder: 1,
+          memberContent: [{
+            stepMemberId: "john-step", memberId: "john", sourceReference: "John 1:1-2",
+            observation: null, referenceKind: "VERSE_RANGE",
+            anchors: [{
+              anchorId: "john-anchor", anchorOrder: 1, workCode: "ONE", bookCode: "John",
+              startChapter: 1, endChapter: 1, startVerse: 1, endVerse: 2, sourceReference: "John 1:1-2",
+            }],
+          }],
+        }],
+      });
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: async () => [dataset],
+      loadOverview: async () => ({
+        dataset, chapters: [chapter], transitions: [],
+        members: [{ memberId: "john", memberKey: "JOHN", workCode: "ONE", bookCode: "John",
+          bookLabel: "John", startChapter: 1, endChapter: 1, canonicalOrder: 1 }],
+      }),
+      loadChapter,
+      listNotes: async () => [],
+    };
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={NO_HISTORY}
+        fingerprintCapability={{ getForPassage: async (query) => structuredAppModel(query) }}
+        themeChainReader={reader}
+      />,
+    );
+    const marker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" }, { timeout: 3000 });
+    expect(loadChapter).not.toHaveBeenCalled();
+    fireEvent.click(marker);
+    await waitFor(() => expect(loadChapter).toHaveBeenCalledTimes(1));
+    fireEvent.click(marker);
+    await act(async () => { late.resolve(null); });
+    expect(screen.queryByRole("region", { name: "left Step 1 research details" })).not.toBeInTheDocument();
+
+    fireEvent.click(marker);
+    const card = await screen.findByRole("region", { name: "left Step 1 research details" });
+    expect(card).toHaveTextContent("Reviewed focus");
+    expect(loadChapter).toHaveBeenCalledTimes(2);
+  });
+
   it("starts closed and closes the unavailable Theme Chain without affecting pane presentation controls", async () => {
     renderApp();
     await waitForInitialVerses();
@@ -1033,11 +1146,29 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     },
   );
 
-  it("preserves an unavailable requested Verse instead of clamping the Fingerprint query", async () => {
+  it.each([true, false])("preserves an unavailable Verse and queries only real chapter bounds (has Verses: %s)", async (hasVerses) => {
+    const targetVerses = hasVerses
+      ? makeVerses("ONE", 190, [2, 5]).map((verse) => verse.verseNumber === 5 ? { ...verse, text: "" } : verse)
+      : [];
     const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>(
-      async (query) => ({ ...query, fingerprints: [] }),
+      async (query) => {
+        if (query.passage.bookCode !== "Josh") return { ...query, fingerprints: [] };
+        const model = passageFingerprintModel(query);
+        return {
+          ...model, fingerprints: model.fingerprints.map((fingerprint) => ({
+            ...fingerprint,
+            passage: { ...fingerprint.passage, startVerse: 2, endVerse: 5, canonicalLabel: "Josh.3.2-Josh.3.5" },
+            revisions: fingerprint.revisions.map((revision) => ({
+              ...revision, steps: [{ ...revision.steps[0]!, sourceRange: "Josh 3:2-5" }],
+            })),
+          })),
+        };
+      },
     );
-    renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, { getForPassage });
+    const repository = new SyntheticBibleRepository({
+      beforeVerseRead: (chapter) => chapter === 190 ? Promise.resolve(targetVerses) : null,
+    });
+    renderApp(repository, NO_HISTORY, undefined, { getForPassage });
     await waitForInitialVerses();
     commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1010");
     await screen.findByRole("button", { name: "Verse 3: ONE John 13:3 actual text" });
@@ -1045,12 +1176,24 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     fireEvent.click(screen.getByRole("button", { name: /1200-n/ }));
     await screen.findByText("Verse 3 is unavailable in this Chapter.");
     fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
-    await within(screen.getByRole("region", { name: "right Fingerprint analysis panel" }))
-      .findByText("No Fingerprint available for this Work and passage.");
-    expect(getForPassage).toHaveBeenCalledWith({
-      workCode: "ONE", passage: { bookCode: "Josh", startChapter: 3, startVerse: 3, endChapter: 3, endVerse: 3 },
-    });
+    const panel = within(screen.getByRole("region", { name: "right Fingerprint analysis panel" }));
+    const scripture = screen.getByLabelText("right Scripture passage");
+    if (hasVerses) {
+      await panel.findByRole("heading", { name: "Josh.3.2-Josh.3.5" });
+      expect(getForPassage).toHaveBeenCalledWith({
+        workCode: "ONE", passage: { bookCode: "Josh", startChapter: 3, startVerse: 2, endChapter: 3, endVerse: 5 },
+      });
+      expect(scripture.querySelector("[data-structure-step]")).not.toBeNull();
+      expect(scripture.querySelector(".structure-active")).toBeNull();
+      expect(within(scripture).queryByRole("button", { name: /^Verse \d+:/, pressed: true })).not.toBeInTheDocument();
+    } else {
+      expect(panel.getByText("Select a Verse or wait for a loaded chapter with actual verse boundaries.")).toBeVisible();
+      expect(getForPassage.mock.calls.some(([query]) => query.passage.bookCode === "Josh")).toBe(false);
+    }
     expect(screen.getByText("Verse 3 is unavailable in this Chapter.")).toBeVisible();
+    expect(repository.resolutionRequests).toContainEqual({
+      workCode: "ONE", absoluteChapterNumber: 190, requestedVerseNumber: 3,
+    });
   });
 });
 

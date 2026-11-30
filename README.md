@@ -307,6 +307,12 @@ and selection, restored opener focus and preserved Scripture scroll; reopening
 had no active Step. Existing request identities reject obsolete overlays after navigation,
 Work/Verse changes, Swap, replay, capability replacement and failed/empty loads.
 
+On Step selection, approved Theme Chain content and valid CUVS-sourced KJV
+projections retain their existing presentation. A successful lookup with no
+approved content adds no Theme Chain card or message; Fingerprint Analysis
+remains available. Loading and read failures remain distinct from that absence.
+This does not change the separate Theme Chain workspace.
+
 Textual Step starts, boundary rules, native keyboard controls, `aria-current`
 and visible focus do not rely on color. Forced-colors uses system boundaries
 and active/focus outlines; narrow layouts wrap without reducing Scripture text.
