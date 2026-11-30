@@ -186,3 +186,34 @@ NO
 
 PRODUCTION_REGISTRATION_AUTHORIZED:
 NO
+
+## 23. Final Owner decision
+
+OWNER_REVIEW_STATUS:
+APPROVED
+
+OWNER_DECISION:
+APPROVE_REVISED_L2_BATCH
+
+OWNER_FINAL_DECISION:
+APPROVE_REVISED_L2_BATCH
+
+The final Owner approves the complete revised 19-Step native CUVS John 4-6
+L2 batch. The approved Step boundaries and observation content are frozen
+exactly as reviewed; no boundary or semantic revision is authorized by this
+approval.
+
+L2_APPROVED:
+YES
+
+L3_GENERATION_AUTHORIZED:
+NO
+
+PRODUCTION_REGISTRATION_AUTHORIZED:
+NO
+
+USER_FACING_PRODUCT_EXPOSURE_AUTHORIZED:
+NO
+
+NEXT_DECISION:
+OWNER_AUTHORIZE_JOHN_4_6_L3_CANDIDATE_GENERATION

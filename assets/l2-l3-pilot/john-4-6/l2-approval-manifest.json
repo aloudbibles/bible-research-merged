@@ -1,0 +1,90 @@
+{
+  "manifestType": "BRM_L2_APPROVAL_MANIFEST",
+  "status": "APPROVED_AS_L2",
+  "approvalIdentity": "BRM-JOHN-4-6-L2-APPROVAL-V1",
+  "packageCandidateIdentity": "brm.analysis.cuvs.john.4-6",
+  "contractVersion": "V1",
+  "l2Contract": "brm.l2.observation.v0.2.1",
+  "ownerDecision": "APPROVE_REVISED_L2_BATCH",
+  "ownerReviewStatus": "APPROVED",
+  "nativeScope": "CUVS / John / Chapters 4-6",
+  "workCode": "CUVS",
+  "book": "John",
+  "chapterRange": [
+    4,
+    5,
+    6
+  ],
+  "source": {
+    "path": "local-input/bible/sources/CUVS/CUVS.txt",
+    "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+    "byteLength": 3159350
+  },
+  "approvedArtifacts": [
+    {
+      "label": "John 4",
+      "filename": "john-4.l2.json",
+      "chapter": 4,
+      "byteLength": 21692,
+      "sha256": "57278df1d4e95c8518073b3dc7f34832681b30b402412e6b9d494954465dddcd",
+      "stepCount": 6,
+      "recordIdCount": 6
+    },
+    {
+      "label": "John 5",
+      "filename": "john-5.l2.json",
+      "chapter": 5,
+      "byteLength": 18672,
+      "sha256": "813bc89bc07db0397344b330e3c48ccd49316b4e64d5d7caa0f8069776dc977a",
+      "stepCount": 5,
+      "recordIdCount": 5
+    },
+    {
+      "label": "John 6",
+      "filename": "john-6.l2.json",
+      "chapter": 6,
+      "byteLength": 28199,
+      "sha256": "8f2c3bdb065f1cd71f33d7cbab2091e16dab9e6f1c40bfce579ad7f44a964f76",
+      "stepCount": 8,
+      "recordIdCount": 8
+    }
+  ],
+  "chapterStepCounts": {
+    "4": 6,
+    "5": 5,
+    "6": 8
+  },
+  "totalStepCount": 19,
+  "orderedApprovedRecordIds": [
+    "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+    "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+    "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+    "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+    "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+    "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+    "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+    "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+    "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
+    "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+    "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+    "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+    "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+    "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+    "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+    "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+    "sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984",
+    "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+    "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f"
+  ],
+  "schemaValidationStatus": "PASS",
+  "candidateToApprovedSemanticEquality": "PASS",
+  "deterministicRepeatRunStatus": "PASS",
+  "reviewedCandidateCommit": "78e20910182162637704698a6bd9a0e9e8e6a007",
+  "strictIdentityFollowUpCommit": "5fe2a82b6a11fb0c8f5ccc90146f902efc4f5b02",
+  "boundaryRevisionCommit": "7e085b62814c6deccfd87037e733baa2c188d6f5",
+  "l2ApprovalCommitBaseline": "7e085b62814c6deccfd87037e733baa2c188d6f5",
+  "l3GenerationAuthorized": false,
+  "productionRegistrationAuthorized": false,
+  "userFacingProductExposureAuthorized": false,
+  "l2Approved": true
+}
