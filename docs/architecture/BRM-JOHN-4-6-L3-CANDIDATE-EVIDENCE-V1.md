@@ -240,13 +240,23 @@ No production registration or browser exposure was created.
 Executed validations:
 
 - Revised L3 candidate and frozen-L2/production focused suites: PASS.
+- Full-suite timeout stabilization uses one immutable `beforeAll` candidate construction
+  cache, one prepared byte cache for strict saved-output mutations, and no repeated
+  real-repository production scan in candidate/negative tests. The real repository
+  boundary remains exercised once through candidate construction.
+- Identified prior full-suite timeout surfaces: the L3 strict-byte mutation test,
+  the L2 approval truncation/appended/middle-byte test under suite load, and two
+  unrelated prepared-package importer tests at 5 seconds. No global Vitest timeout
+  was changed; only unavoidable L3 filesystem tests use a test-level timeout.
+- Stabilized complete suite result: 125 files passed, 4 skipped; 2616 tests passed,
+  27 skipped.
 - Isolated timeout regression rerun: 3 files / 31 tests PASS.
 - Full suite reruns showed suite-load timeout instability; the revised candidate,
   L2 approval and isolated importer timeout cases passed when rerun in isolation.
 - `npx tsc -p tsconfig.json --noEmit`: PASS.
 - `npm run build`: PASS.
-- `npm test`: load-rerun summary: 123 passed files / 4 skipped;
-  2613 passed tests / 27 skipped; 3 tests timed out under suite load.
+- `npm test`: complete stabilized run: 125 passed files / 4 skipped;
+  2616 passed tests / 27 skipped; exit 0.
 - all four final check commands: PASS.
 
 ## 27. Changed files

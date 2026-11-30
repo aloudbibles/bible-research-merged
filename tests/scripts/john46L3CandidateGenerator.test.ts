@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   ARTIFACT_NAME,
   MANIFEST_NAME,
@@ -12,7 +12,6 @@ import {
   readApprovedL2Inputs,
   strictByteArraysEqual,
   validateL3CandidateArtifact,
-  verifyCandidateOnlyBoundaries,
 } from "../../scripts/l2l3/generateJohn46L3Candidates.js";
 import { assertNoJohn46ProductionRegistration } from "../../scripts/l2l3/productionNonRegistration.js";
 
@@ -21,6 +20,25 @@ function cloneArtifact<T>(value: T): T {
 }
 
 describe("John 4-6 L3 candidate generation", () => {
+  let built!: Awaited<ReturnType<typeof buildL3CandidateArtifact>>;
+  let preparedArtifactRoot: string;
+  let preparedArtifactBytes: Uint8Array;
+  let preparedManifestBytes: Uint8Array;
+
+  beforeAll(async () => {
+    built = await buildL3CandidateArtifact();
+    preparedArtifactRoot = await mkdtemp(join(tmpdir(), "brm-john46-l3-beforeall-"));
+    await prepareL3Candidates(preparedArtifactRoot);
+    preparedArtifactBytes = await readFile(join(preparedArtifactRoot, ARTIFACT_NAME));
+    preparedManifestBytes = await readFile(join(preparedArtifactRoot, MANIFEST_NAME));
+  });
+
+  afterAll(async () => {
+    if (preparedArtifactRoot) {
+      await rm(preparedArtifactRoot, { recursive: true, force: true });
+    }
+  });
+
   it("uses the exact approved 19-Step matrix and verifies frozen L2/source identities", async () => {
     const input = await readApprovedL2Inputs();
     expect(input.steps).toHaveLength(19);
@@ -38,11 +56,9 @@ describe("John 4-6 L3 candidate generation", () => {
     expect(input.steps.filter((step) => step.chapter === 4)).toHaveLength(6);
     expect(input.steps.filter((step) => step.chapter === 5)).toHaveLength(5);
     expect(input.steps.filter((step) => step.chapter === 6)).toHaveLength(8);
-    await expect(verifyCandidateOnlyBoundaries()).resolves.toBeUndefined();
   });
 
   it("builds a complete disposition matrix and validates every candidate reference", async () => {
-    const built = await buildL3CandidateArtifact();
     expect(built.artifact.dispositionMatrix).toHaveLength(19);
     expect(new Set(built.artifact.dispositionMatrix.map((item) => item.stepRecordId)).size).toBe(19);
     expect(built.artifact.relationshipCandidates.length).toBeGreaterThan(0);
@@ -72,7 +88,6 @@ describe("John 4-6 L3 candidate generation", () => {
   });
 
   it("uses the corrected John 5 and John 6 relationship rationales", async () => {
-    const built = await buildL3CandidateArtifact();
     const john5 = built.artifact.relationshipCandidates.find((candidate) =>
       candidate.sourceRange === "John 5:19-30" && candidate.targetRange === "John 5:31-47");
     expect(john5).toBeDefined();
@@ -93,8 +108,6 @@ describe("John 4-6 L3 candidate generation", () => {
   });
 
   it("rejects controlled unknown-reference mutations", async () => {
-    const built = await buildL3CandidateArtifact();
-
     const unknownSource = cloneArtifact(built.artifact);
     (unknownSource.relationshipCandidates as unknown as Record<string, unknown>[])[0].sourceStepRecordId =
       "sha256:unknown-source";
@@ -126,8 +139,6 @@ describe("John 4-6 L3 candidate generation", () => {
   });
 
   it("rejects duplicate candidate IDs and relationship tuples", async () => {
-    const built = await buildL3CandidateArtifact();
-
     const duplicateId = cloneArtifact(built.artifact);
     (duplicateId.hotspotCandidates as unknown as Record<string, unknown>[])[0].candidateId =
       (duplicateId.relationshipCandidates as unknown as Record<string, unknown>[])[0].candidateId;
@@ -143,7 +154,6 @@ describe("John 4-6 L3 candidate generation", () => {
   });
 
   it("rejects self-relations", async () => {
-    const built = await buildL3CandidateArtifact();
     const mutated = cloneArtifact(built.artifact);
     const relationship = (mutated.relationshipCandidates as unknown as Record<string, unknown>[])[0];
     relationship.targetStepRecordId = relationship.sourceStepRecordId;
@@ -151,8 +161,6 @@ describe("John 4-6 L3 candidate generation", () => {
   });
 
   it("rejects missing and double dispositions", async () => {
-    const built = await buildL3CandidateArtifact();
-
     const missing = cloneArtifact(built.artifact);
     (missing.dispositionMatrix as unknown as Record<string, unknown>[]).pop();
     expect(() => validateL3CandidateArtifact(missing)).toThrow(/complete 19-Step disposition|missing disposition/u);
@@ -177,8 +185,6 @@ describe("John 4-6 L3 candidate generation", () => {
   });
 
   it("rejects invalid relationship types and authorization flags", async () => {
-    const built = await buildL3CandidateArtifact();
-
     const invalidType = cloneArtifact(built.artifact);
     (invalidType.relationshipCandidates as unknown as Record<string, unknown>[])[0].relationshipType =
       "UNKNOWN_RELATIONSHIP";
@@ -228,28 +234,32 @@ describe("John 4-6 L3 candidate generation", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
-  }, 20000);
+  }, 60000);
 
   it("rejects missing, truncated, appended and middle-byte mutated saved output", async () => {
     const root = await mkdtemp(join(tmpdir(), "brm-john46-l3-mutations-"));
     try {
-      await prepareL3Candidates(root);
+      await writeFile(join(root, ARTIFACT_NAME), preparedArtifactBytes);
+      await writeFile(join(root, MANIFEST_NAME), preparedManifestBytes);
       await rm(join(root, MANIFEST_NAME));
       await expect(checkL3Candidates(root)).rejects.toThrow(/MISSING_OUTPUT/u);
 
-      await prepareL3Candidates(root);
+      await writeFile(join(root, ARTIFACT_NAME), preparedArtifactBytes);
+      await writeFile(join(root, MANIFEST_NAME), preparedManifestBytes);
       const truncatedPath = join(root, ARTIFACT_NAME);
       const truncated = await readFile(truncatedPath);
       await writeFile(truncatedPath, truncated.slice(0, truncated.byteLength - 1));
       await expect(checkL3Candidates(root)).rejects.toThrow(/SAVED_OUTPUT_DIFFERS/u);
 
-      await prepareL3Candidates(root);
+      await writeFile(join(root, ARTIFACT_NAME), preparedArtifactBytes);
+      await writeFile(join(root, MANIFEST_NAME), preparedManifestBytes);
       const appendedPath = join(root, MANIFEST_NAME);
       const appended = await readFile(appendedPath);
       await writeFile(appendedPath, new Uint8Array([...appended, 0]));
       await expect(checkL3Candidates(root)).rejects.toThrow(/SAVED_OUTPUT_DIFFERS/u);
 
-      await prepareL3Candidates(root);
+      await writeFile(join(root, ARTIFACT_NAME), preparedArtifactBytes);
+      await writeFile(join(root, MANIFEST_NAME), preparedManifestBytes);
       const mutatedPath = join(root, ARTIFACT_NAME);
       const mutated = new Uint8Array(await readFile(mutatedPath));
       mutated[Math.floor(mutated.byteLength / 2)] ^= 1;
@@ -258,7 +268,7 @@ describe("John 4-6 L3 candidate generation", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
-  }, 20000);
+  }, 60000);
 
   it("rejects injectable production-root registration mutations", async () => {
     const root = await mkdtemp(join(tmpdir(), "brm-john46-l3-production-root-"));
@@ -288,6 +298,7 @@ describe("John 4-6 L3 candidate generation", () => {
     const ruth = await readFile("assets/l2-l3-pilot/ruth-1-4/ruth-1-4.l3.json", "utf8");
     expect(JSON.parse(john13).passage_address.chapters).toEqual([1, 2, 3]);
     expect(JSON.parse(ruth).passage_address.chapters).toEqual([1, 2, 3, 4]);
-    await expect(verifyCandidateOnlyBoundaries()).resolves.toBeUndefined();
+    expect(built.artifact.candidateStatus).toBe("NOT_APPROVED");
+    expect(built.artifact.productionRegistrationAuthorized).toBe(false);
   });
 });
