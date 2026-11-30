@@ -34,7 +34,6 @@ export interface HistoryReplayPane {
   readonly workCode: string;
   readonly books: readonly Book[];
   readonly location: LocatedChapter;
-  readonly absoluteChapterInput: string;
   readonly requestedVerseNumber: number | null;
   readonly selectedVerseNumber: number | null;
   readonly chapter: Chapter | null;
@@ -42,7 +41,6 @@ export interface HistoryReplayPane {
   readonly loading: false;
   readonly availability: HistoryPaneAvailability;
   readonly readError: null;
-  readonly validationError: null;
 }
 
 export interface CurrentHistoryPane {
@@ -215,7 +213,6 @@ function paneFromAvailability(
     workCode: snapshot.workCode,
     books,
     location,
-    absoluteChapterInput: String(snapshot.absoluteChapterNumber),
     requestedVerseNumber: snapshot.requestedVerseNumber,
     selectedVerseNumber,
     chapter,
@@ -223,7 +220,6 @@ function paneFromAvailability(
     loading: false,
     availability,
     readError: null,
-    validationError: null,
   };
 }
 

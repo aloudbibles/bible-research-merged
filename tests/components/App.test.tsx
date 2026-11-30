@@ -383,6 +383,11 @@ async function waitForInitialVerses() {
   );
 }
 
+function commitAbsoluteChapter(input: HTMLElement, value: string) {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+}
+
 async function waitForHistoryEntries(count: number) {
   if (
     !screen.queryByRole("group", {
@@ -655,8 +660,8 @@ describe("Bible library management integration", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "left Work" }), { target: { value: "TWO" } });
     await waitFor(() => expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("TWO"));
     fireEvent.click(await screen.findByRole("button", { name: /^Verse 3: TWO John 1:3 actual text/ }));
-    fireEvent.change(screen.getByRole("spinbutton", { name: "left Absolute chapter" }), { target: { value: "190" } });
-    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "left Absolute chapter" })).toHaveValue(190));
+    commitAbsoluteChapter(screen.getByRole("textbox", { name: "left Absolute chapter" }), "190");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "left Absolute chapter" })).toHaveValue("190"));
     await screen.findByText("Verse 3 is unavailable in this Chapter.");
     await waitFor(() => expect(history.saved.length).toBeGreaterThanOrEqual(3));
     const before = history.saved.at(-1)!.entries.map((entry) => entry.left.workCode);
@@ -667,7 +672,7 @@ describe("Bible library management integration", () => {
     await waitFor(() => expect(reopenRuntime).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.getByRole("combobox", { name: "left Work" })).toHaveValue("ONE"));
     expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("ONE");
-    expect(screen.getByRole("spinbutton", { name: "left Absolute chapter" })).toHaveValue(190);
+    expect(screen.getByRole("textbox", { name: "left Absolute chapter" })).toHaveValue("190");
     expect(screen.getByText("Verse 3 is unavailable in this Chapter.")).toBeInTheDocument();
     await waitFor(() => expect(history.saved.at(-1)?.entries.at(-1)?.left.workCode).toBe("ONE"));
     expect(history.saved.at(-1)!.entries.length).toBeGreaterThan(before.length);
@@ -712,8 +717,8 @@ describe("Bible library management integration", () => {
     renderApp(old, NO_HISTORY, undefined, undefined, management);
     await waitForInitialVerses();
     hold = true;
-    fireEvent.change(screen.getByRole("spinbutton", { name: "left Absolute chapter" }), { target: { value: "190" } });
-    await waitFor(() => expect(screen.getByRole("spinbutton", { name: "left Absolute chapter" })).toHaveValue(190));
+    commitAbsoluteChapter(screen.getByRole("textbox", { name: "left Absolute chapter" }), "190");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "left Absolute chapter" })).toHaveValue("190"));
     fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
     await screen.findByText("Library status: healthy");
     fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
@@ -725,27 +730,30 @@ describe("Bible library management integration", () => {
 });
 
 describe("per-physical-pane Passage Fingerprint integration", () => {
-  it("places independent Works, shared presentation and exclusive Base in the desktop toolbar", async () => {
+  it("groups versions and layout separately from the shared chapter display controls", async () => {
     const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
     const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
     renderApp(new SyntheticBibleRepository(), history,
       new ResearchService(researchPersistence, () => crypto.randomUUID()),
       { getForPassage: async (query) => structuredAppModel(query) });
     await waitForInitialVerses();
-    const toolbar = document.querySelector(".comparison-toolbar")!;
-    expect(screen.getByRole("group", { name: "版本" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "显示" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "经文导航与布局" })).toBeInTheDocument();
+    const toolbar = within(screen.getByRole("group", { name: "版本与布局" }));
+    const sharedDisplay = within(screen.getByRole("group", { name: "Shared chapter display" }));
+    expect(screen.queryByRole("group", { name: /^(版本|显示|经文导航与布局)$/ })).not.toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
-    expect(within(toolbar as HTMLElement).getAllByRole("combobox")).toHaveLength(2);
-    expect(within(screen.getByLabelText("left chapter locator")).queryByRole("combobox", { name: "left Work" }))
-      .not.toBeInTheDocument();
-    expect(within(screen.getByLabelText("right chapter locator")).queryByRole("combobox", { name: "right Work" }))
-      .not.toBeInTheDocument();
-    expect(within(toolbar as HTMLElement).getByRole("checkbox", { name: "Structure" })).toBeChecked();
-    expect(within(toolbar as HTMLElement).getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
-    expect(within(toolbar as HTMLElement).getByRole("button", { name: "left comparison base" }))
-      .toHaveAttribute("aria-pressed", "true");
+    for (const side of ["left", "right"]) {
+      expect(toolbar.getByRole("combobox", { name: `${side} Work` })).toBeInTheDocument();
+      const locator = within(screen.getByRole("group", { name: `${side} chapter locator` }));
+      expect(locator.getByRole("combobox", { name: `${side} Book` })).toBeInTheDocument();
+      expect(locator.getByRole("combobox", { name: `${side} Chapter` })).toBeInTheDocument();
+      expect(locator.getByRole("textbox", { name: `${side} Absolute chapter` })).toBeInTheDocument();
+    }
+    expect(sharedDisplay.getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    expect(sharedDisplay.getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
+    expect(toolbar.getByRole("button", { name: "left comparison base" })).toHaveAttribute("aria-pressed", "true");
+    expect(toolbar.getByRole("button", { name: "History" })).toBeInTheDocument();
+    expect(toolbar.getByRole("button", { name: "交换" })).toBeInTheDocument();
+    expect(toolbar.getByRole("button", { name: "Theme Chain" })).toBeInTheDocument();
     expect(within(candidatePanel).queryByRole("button", { name: /comparison base/ })).not.toBeInTheDocument();
     expect(document.querySelectorAll("[id]").length)
       .toBe(new Set([...document.querySelectorAll("[id]")].map((element) => element.id)).size);
@@ -809,9 +817,9 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     const toggle = screen.getByRole("checkbox", { name: "Structure" });
     expect(toggle).toBeChecked();
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1000" } });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1001" } });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1001");
     await waitFor(() => expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3));
     fireEvent.click(toggle);
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
@@ -824,7 +832,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     fireEvent.click(toggle);
     await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
     await waitFor(() => expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3));
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "998" } });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "998");
     await waitFor(() => expect(screen.getByLabelText("left Chapter")).toHaveValue("1"));
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
     expect(toggle).toBeChecked();
@@ -915,7 +923,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       fireEvent.click(screen.getAllByRole("button", { name: /^Verse 2:/ })[0]!);
       await waitFor(() => expect(history.save).toHaveBeenCalledTimes(2));
       if (transition === "candidate") {
-        fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1010" } });
+        commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1010");
         await screen.findByRole("button", { name: "Verse 1: ONE John 13:1 actual text" });
       }
       fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
@@ -926,7 +934,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       const before = capability.getForPassage.mock.calls.length;
       capability.getForPassage.mockImplementationOnce(() => late.promise)
         .mockImplementation(async (query) => ({ ...query, fingerprints: [] }));
-      if (transition === "navigation") fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1000" } });
+      if (transition === "navigation") commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
       if (transition === "work") fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "TWO" } });
       if (transition === "verse") fireEvent.click(within(scripture).getByRole("button", { name: /^Verse 3:/ }));
       if (transition === "swap") fireEvent.click(screen.getByRole("button", { name: "交换" }));
@@ -990,12 +998,12 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       fireEvent.click(screen.getAllByRole("button", { name: "Verse 2: ONE John 1:2 actual text" })[0]);
       await waitFor(() => expect(history.save.mock.calls.length).toBeGreaterThanOrEqual(2));
       if (transition === "candidate") {
-        fireEvent.change(screen.getByLabelText("right Absolute chapter"), { target: { value: "1010" } });
+        commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1010");
         await screen.findByRole("button", { name: "Verse 1: ONE John 13:1 actual text" });
       }
       fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
       const before = getForPassage.mock.calls.length;
-      if (transition === "navigation") fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1000" } });
+      if (transition === "navigation") commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
       if (transition === "work") fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "TWO" } });
       if (transition === "verse") fireEvent.click(screen.getAllByRole("button", { name: "Verse 3: ONE John 1:3 actual text" })[0]);
       if (transition === "swap") fireEvent.click(screen.getByRole("button", { name: "交换" }));
@@ -1031,7 +1039,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     );
     renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, { getForPassage });
     await waitForInitialVerses();
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), { target: { value: "1010" } });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1010");
     await screen.findByRole("button", { name: "Verse 3: ONE John 13:3 actual text" });
     fireEvent.click(screen.getByRole("button", { name: "Verse 3: ONE John 13:3 actual text" }));
     fireEvent.click(screen.getByRole("button", { name: /1200-n/ }));
@@ -1351,9 +1359,7 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
 
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
 
     const candidatePanel = await screen.findByRole("region", {
       name: "Candidate chapter panel",
@@ -1383,9 +1389,7 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
 
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1000");
 
     const candidatePanel = await screen.findByRole("region", {
       name: "Candidate chapter panel",
@@ -1411,9 +1415,7 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
@@ -1450,35 +1452,6 @@ describe("Repository-backed dual-pane UI", () => {
         expect(buttons).toHaveLength(7);
         buttons.forEach((button) => expect(button).toBeEnabled());
       });
-  });
-
-  it("shows a compact invalid-candidate status and hides it when Theme Chain opens", async () => {
-    renderApp();
-    await waitForInitialVerses();
-
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1190" },
-    });
-
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Candidate chapter panel" })).not.toBeInTheDocument());
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Absolute chapter must be an integer between 1 and 1189.",
-    );
-    expect(screen.queryByText("Base chapter")).not.toBeInTheDocument();
-    expect(document.querySelector(".candidate-sidebar")).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
-    expect(document.querySelector(".candidate-bar-status")).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Candidate chapter panel" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
-    await waitFor(() => expect(document.querySelector(".candidate-bar-status")).toBeInTheDocument());
-
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "998" },
-    });
-    await waitFor(() => expect(document.querySelector(".candidate-bar-status")).not.toBeInTheDocument());
-    expect(await screen.findByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
   });
 
   it("does not create Research records from Scripture display, candidate navigation, or History capture", async () => {
@@ -1518,7 +1491,7 @@ describe("Repository-backed dual-pane UI", () => {
     const repository = new SyntheticBibleRepository();
     renderApp(repository);
     const baseInput = await screen.findByLabelText("left Absolute chapter");
-    fireEvent.change(baseInput, { target: { value: "1010" } });
+    commitAbsoluteChapter(baseInput, "1010");
     const verseThree = await screen.findByRole("button", {
       name: "Verse 3: ONE John 13:3 actual text",
     });
@@ -1528,7 +1501,7 @@ describe("Repository-backed dual-pane UI", () => {
       screen.getByRole("button", { name: /^1200-n:/ }),
     );
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("190"),
     );
     expect(
       await screen.findByText("Verse 3 is unavailable in this Chapter."),
@@ -1550,7 +1523,7 @@ describe("Repository-backed dual-pane UI", () => {
   it("keeps a selected candidate transform live when the base Chapter changes", async () => {
     renderApp();
     const baseInput = await screen.findByLabelText("left Absolute chapter");
-    fireEvent.change(baseInput, { target: { value: "1000" } });
+    commitAbsoluteChapter(baseInput, "1000");
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Verse 3: ONE John 3:3 actual text",
@@ -1558,15 +1531,15 @@ describe("Repository-backed dual-pane UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("190"),
     );
     expect(
       screen.getByRole("button", { name: /^1190-n: absolute 190/ }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.change(baseInput, { target: { value: "1001" } });
+    commitAbsoluteChapter(baseInput, "1001");
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(189),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("189"),
     );
     expect(
       screen.getByRole("button", { name: /^1190-n: absolute 189/ }),
@@ -1580,9 +1553,7 @@ describe("Repository-backed dual-pane UI", () => {
 
   it("clears the selected transform when the target is manually moved away", async () => {
     renderApp();
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1000");
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Verse 3: ONE John 3:3 actual text",
@@ -1590,13 +1561,11 @@ describe("Repository-backed dual-pane UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("190"),
     );
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "191" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "191");
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(191),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("191"),
     );
     expect(
       screen.getByRole("button", { name: /^1190-n:/ }),
@@ -1610,9 +1579,7 @@ describe("Repository-backed dual-pane UI", () => {
 
   it("recomputes the active candidate from the unchanged physical base after swap", async () => {
     renderApp();
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1000");
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Verse 3: ONE John 3:3 actual text",
@@ -1620,12 +1587,12 @@ describe("Repository-backed dual-pane UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("190"),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "交换" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000"),
     );
     expect(
       screen.getByRole("button", { name: "left comparison base" }),
@@ -1639,9 +1606,7 @@ describe("Repository-backed dual-pane UI", () => {
     const repository = new SyntheticBibleRepository();
     const getVerses = vi.spyOn(repository, "getVerses");
     renderApp(repository);
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 14: ONE John 4:14 actual text",
     });
@@ -1661,12 +1626,8 @@ describe("Repository-backed dual-pane UI", () => {
 
   it("preserves each physical pane scroll position across repeated Verse selections", async () => {
     renderApp();
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1001" },
-    });
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1001");
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1001");
     await waitFor(() =>
       expect(
         screen.getAllByRole("button", {
@@ -1784,9 +1745,7 @@ describe("Repository-backed dual-pane UI", () => {
 
   it("preserves canonical position and requested Verse when changing Work", async () => {
     renderApp();
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1010" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1010");
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Verse 3: ONE John 13:3 actual text",
@@ -1800,7 +1759,7 @@ describe("Repository-backed dual-pane UI", () => {
         name: "Verse 1: TWO John 13:1 actual text",
       }),
     ).toBeTruthy();
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1010);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1010");
     expect(
       screen.getByRole("button", { name: /1200-n:.*verse 3 requested/i }),
     ).toBeTruthy();
@@ -1820,15 +1779,15 @@ describe("Repository-backed dual-pane UI", () => {
       })[0],
     );
     const input = await screen.findByLabelText("left Absolute chapter");
-    fireEvent.change(input, { target: { value: "1010" } });
+    commitAbsoluteChapter(input, "1010");
     await waitFor(() =>
       expect(repository.resolutionRequests.some((request) => request.absoluteChapterNumber === 1010)).toBe(true),
     );
-    fireEvent.change(input, { target: { value: "998" } });
+    commitAbsoluteChapter(input, "998");
     await waitForInitialVerses();
     delayed.resolve(makeVerses("ONE", 1010, [1, 2, 3]));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998"),
     );
     expect(screen.queryByText("ONE John 13:1 actual text")).toBeNull();
   });
@@ -1875,7 +1834,7 @@ describe("Repository-backed dual-pane UI", () => {
         screen.getByRole("button", { name: "right comparison base" }),
       ).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
-        Number(rightChapterBeforeSwap),
+        rightChapterBeforeSwap,
       );
       const candidatePanel = screen.getByRole("region", {
         name: "Candidate chapter panel",
@@ -1892,9 +1851,9 @@ describe("Repository-backed dual-pane UI", () => {
     });
     fireEvent.click(within(candidatePanel).getByRole("button", { name: /^1200-n:/ }));
     await waitFor(() => {
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(202);
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("202");
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
-        Number(rightChapterBeforeSwap),
+        rightChapterBeforeSwap,
       );
       const updatedPanel = screen.getByRole("region", {
         name: "Candidate chapter panel",
@@ -1905,27 +1864,87 @@ describe("Repository-backed dual-pane UI", () => {
     });
   });
 
-  it("rejects an invalid absolute Chapter without normalizing it", async () => {
+  it.each(["blur", "Enter"])("commits only the final absolute Chapter on %s", async (trigger) => {
+    const repository = new SyntheticBibleRepository();
+    const history = new TestHistoryPersistence(NO_HISTORY.load);
+    renderApp(repository, history);
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.saved).toHaveLength(1));
+    const getChapter = vi.spyOn(repository, "getChapter");
+    const getVerses = vi.spyOn(repository, "getVerses");
+    const input = screen.getByRole("textbox", { name: "left Absolute chapter" });
+    for (const value of ["1", "10", "102", "1023"]) {
+      fireEvent.change(input, { target: { value } });
+      expect(input).toHaveValue(value);
+      expect(screen.getByLabelText("left Book")).toHaveValue("43");
+      expect(screen.getByLabelText("left Chapter")).toHaveValue("1");
+    }
+    expect(getChapter).not.toHaveBeenCalled();
+    expect(getVerses).not.toHaveBeenCalled();
+    expect(history.saved).toHaveLength(1);
+
+    if (trigger === "Enter") fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.blur(input);
+    await waitFor(() => expect(history.saved).toHaveLength(2));
+    expect(history.saved[1].entries.map((entry) => entry.left.absoluteChapterNumber)).toEqual([998, 1023]);
+    expect(history.saved[1].current()?.cause).toEqual({ type: "navigation", side: "left", source: "absolute-chapter" });
+    expect(getChapter.mock.calls).toEqual([["ONE", 44, 5]]);
+    expect(getVerses.mock.calls).toEqual([["ONE", 44, 5]]);
+    expect(screen.getByLabelText("left Book")).toHaveValue("44");
+    expect(screen.getByLabelText("left Chapter")).toHaveValue("5");
+    expect(input).toHaveValue("1023");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
+  });
+
+  it("restores invalid drafts without changing Scripture, candidates, or History and normalizes a no-op", async () => {
+    const repository = new SyntheticBibleRepository();
+    const history = new TestHistoryPersistence(NO_HISTORY.load);
+    renderApp(repository, history);
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.saved).toHaveLength(1));
+    const getChapter = vi.spyOn(repository, "getChapter");
+    const input = screen.getByRole("textbox", { name: "left Absolute chapter" });
+    for (const value of ["", "abc", "1.5", "-1", "0", "1e2", "0x10", String(TOTAL_CHAPTERS + 1)]) {
+      commitAbsoluteChapter(input, value);
+      expect(input).toHaveValue("998");
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAccessibleDescription(`Absolute chapter must be an integer between 1 and ${TOTAL_CHAPTERS}.`);
+    }
+    commitAbsoluteChapter(input, " 0998 ");
+    expect(input).toHaveValue("998");
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(getChapter).not.toHaveBeenCalled();
+    expect(history.saved).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Verse 1: ONE John 1:1 actual text" })).toHaveLength(2);
+    expect(screen.getByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
+  });
+
+  it("keeps physical drafts independent and resets them on external navigation", async () => {
     renderApp();
-    const input = await screen.findByLabelText("left Absolute chapter");
-    fireEvent.change(input, { target: { value: "1190" } });
-    expect(
-      (await screen.findAllByRole("alert")).some((alert) =>
-        alert.textContent?.includes(
-          "Absolute chapter must be an integer between 1 and 1189.",
-        ),
-      ),
-    ).toBe(true);
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1190);
+    await waitForInitialVerses();
+    const left = screen.getByLabelText("left Absolute chapter");
+    const right = screen.getByLabelText("right Absolute chapter");
+    fireEvent.change(left, { target: { value: "102" } });
+    commitAbsoluteChapter(right, String(TOTAL_CHAPTERS));
+    expect(right).toHaveValue(String(TOTAL_CHAPTERS));
+    expect(left).toHaveValue("102");
+
+    fireEvent.change(screen.getByLabelText("left Book"), { target: { value: "1" } });
+    await waitFor(() => expect(left).toHaveValue("1"));
+    fireEvent.change(left, { target: { value: "102" } });
+    fireEvent.change(screen.getByLabelText("left Chapter"), { target: { value: "2" } });
+    await waitFor(() => expect(left).toHaveValue("2"));
+    fireEvent.change(right, { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: "交换" }));
+    expect(left).toHaveValue(String(TOTAL_CHAPTERS));
+    expect(right).toHaveValue("2");
   });
 
   it("captures the initial stable comparison and restores it with Back without adding History", async () => {
     renderApp();
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
@@ -1937,9 +1956,9 @@ describe("Repository-backed dual-pane UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998"),
     );
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     expect(
       screen.getByRole("button", { name: "Back in comparison history" }),
     ).toBeDisabled();
@@ -1949,7 +1968,7 @@ describe("Repository-backed dual-pane UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000"),
     );
   });
 
@@ -1957,18 +1976,12 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp();
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "998" },
-    });
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "998");
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 4:1 actual text",
     });
@@ -1980,12 +1993,10 @@ describe("Repository-backed dual-pane UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000"),
     );
 
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1010" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1010");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 13:1 actual text",
     });
@@ -2011,9 +2022,7 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp();
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1010" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1010");
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Verse 3: ONE John 13:3 actual text",
@@ -2021,9 +2030,7 @@ describe("Repository-backed dual-pane UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /^1200-n:/ }));
     await screen.findByText("Verse 3 is unavailable in this Chapter.");
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "191" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "191");
     await screen.findByText("No Verses are recorded for this Chapter.");
     const historyList = screen.getByRole("group", {
       name: "Comparison history entries",
@@ -2034,7 +2041,7 @@ describe("Repository-backed dual-pane UI", () => {
     fireEvent.click(candidateEntry);
 
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(190),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("190"),
     );
     expect(
       screen.getByText("Verse 3 is unavailable in this Chapter."),
@@ -2052,9 +2059,7 @@ describe("Repository-backed dual-pane UI", () => {
 
   it("clears a candidate when target Verse selection breaks its requested-Verse relation", async () => {
     renderApp();
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1010" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1010");
     fireEvent.click(
       await screen.findByRole("button", {
         name: "Verse 3: ONE John 13:3 actual text",
@@ -2090,7 +2095,7 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(2);
     fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("192"),
     );
     await screen.findByText("No Verses are recorded for this Chapter.");
     await waitForHistoryEntries(3);
@@ -2101,8 +2106,8 @@ describe("Repository-backed dual-pane UI", () => {
         screen.getByRole("button", { name: "right comparison base" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("192");
     expect(
       screen.getByRole("button", { name: /^1190-n:/ }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -2130,8 +2135,8 @@ describe("Repository-backed dual-pane UI", () => {
         screen.getByRole("button", { name: "right comparison base" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("192");
     expect(
       screen.getByRole("button", { name: /^1190-n:/ }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -2143,7 +2148,7 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(1);
     fireEvent.click(screen.getByRole("button", { name: /^447\+n:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256"),
     );
     await screen.findByText("No Verses are recorded for this Chapter.");
     expect(
@@ -2157,8 +2162,8 @@ describe("Repository-backed dual-pane UI", () => {
         screen.getByRole("button", { name: "right comparison base" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256");
     expect(
       screen.getByRole("button", { name: /^447\+n:/ }),
     ).toHaveAttribute("aria-pressed", "false");
@@ -2171,7 +2176,7 @@ describe("Repository-backed dual-pane UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256"),
     );
     expect(
       screen.getByRole("button", { name: /^447\+n:/ }),
@@ -2182,8 +2187,8 @@ describe("Repository-backed dual-pane UI", () => {
         screen.getByRole("button", { name: "right comparison base" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(256);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256");
     expect(
       screen.getByRole("button", { name: /^447\+n:/ }),
     ).toHaveAttribute("aria-pressed", "false");
@@ -2195,9 +2200,7 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(1);
     fireEvent.click(screen.getByRole("button", { name: /^原位:/ }));
     await waitForHistoryEntries(2);
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
@@ -2212,7 +2215,7 @@ describe("Repository-backed dual-pane UI", () => {
       }),
     );
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998"),
     );
     expect(
       screen.getByRole("button", { name: /^原位:/ }),
@@ -2229,7 +2232,7 @@ describe("Repository-backed dual-pane UI", () => {
       }),
     );
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000"),
     );
     expect(
       screen.getByRole("button", { name: /^原位:/ }),
@@ -2242,15 +2245,15 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(1);
     fireEvent.click(screen.getByRole("button", { name: /^1190-n:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("192"),
     );
     await screen.findByText("No Verses are recorded for this Chapter.");
     await waitForHistoryEntries(2);
     fireEvent.click(screen.getByRole("button", { name: "交换" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(192),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("192"),
     );
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     expect(
       screen.getByRole("button", { name: "left comparison base" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -2258,13 +2261,13 @@ describe("Repository-backed dual-pane UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() => {
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(192);
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("192");
     });
     fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
     await waitFor(() => {
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(192);
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("192");
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     });
     expect(
       screen.getByRole("button", { name: "left comparison base" }),
@@ -2334,15 +2337,11 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 4:1 actual text",
     });
@@ -2372,8 +2371,8 @@ describe("Repository-backed dual-pane UI", () => {
     expect(
       await screen.findByText("History replay failed: injected replay failure"),
     ).toBeTruthy();
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1001);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1001");
     const currentEntry = screen.getByRole("group", {
       name: "Comparison history entries",
     }).querySelector('[aria-current="true"]');
@@ -2395,15 +2394,11 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 4:1 actual text",
     });
@@ -2421,15 +2416,13 @@ describe("Repository-backed dual-pane UI", () => {
     await waitFor(() =>
       expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
     );
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1010" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1010");
     delay.resolve();
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 13:1 actual text",
     });
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1010);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1001);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1010");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1001");
   });
 
   it("allows a newer History replay to supersede an older pending replay", async () => {
@@ -2445,15 +2438,11 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 4:1 actual text",
     });
@@ -2476,8 +2465,8 @@ describe("Repository-backed dual-pane UI", () => {
     delay.resolve();
 
     await waitFor(() => {
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     });
     await waitForHistoryEntries(3);
     expect(
@@ -2500,15 +2489,11 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp(repository);
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
-    fireEvent.change(screen.getByLabelText("right Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 4:1 actual text",
     });
@@ -2520,8 +2505,8 @@ describe("Repository-backed dual-pane UI", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "交换" }));
     await waitFor(() => {
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1001);
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000);
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1001");
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000");
     });
     delay.resolve();
     await waitFor(() =>
@@ -2529,17 +2514,15 @@ describe("Repository-backed dual-pane UI", () => {
         screen.getByRole("button", { name: "left comparison base" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1001);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1001");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000");
   });
 
   it("preserves same-Chapter scroll on replay and moves different-Chapter replay to the top", async () => {
     renderApp();
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.change(await screen.findByLabelText("left Absolute chapter"), {
-      target: { value: "1001" },
-    });
+    commitAbsoluteChapter(await screen.findByLabelText("left Absolute chapter"), "1001");
     await screen.findByRole("button", {
       name: "Verse 16: ONE John 4:16 actual text",
     });
@@ -2575,11 +2558,11 @@ describe("Repository-backed dual-pane UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1001),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1001"),
     );
     fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998"),
     );
     await waitFor(() => expect(passage.scrollTop).toBe(0));
   });
@@ -2616,9 +2599,9 @@ describe("Repository-backed dual-pane UI", () => {
 
     renderApp(new SyntheticBibleRepository(), persistence);
     await waitFor(() =>
-      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000),
+      expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000"),
     );
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1000);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000");
     await waitForHistoryEntries(3);
     expect(
       screen.getByRole("group", { name: "Comparison history entries" })
@@ -2660,9 +2643,7 @@ describe("Repository-backed dual-pane UI", () => {
     await waitFor(() => expect(persistence.saved).toHaveLength(1));
     const durableS1 = persistence.saved[0];
 
-    fireEvent.change(screen.getByLabelText("left Absolute chapter"), {
-      target: { value: "1000" },
-    });
+    commitAbsoluteChapter(screen.getByLabelText("left Absolute chapter"), "1000");
     await screen.findByRole("button", {
       name: "Verse 1: ONE John 3:1 actual text",
     });
@@ -2670,7 +2651,7 @@ describe("Repository-backed dual-pane UI", () => {
       "quota exceeded",
     );
     await waitForHistoryEntries(2);
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(1000);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000");
     expect(persistence.saved).toHaveLength(1);
     expect(persistence.saved[0]).toBe(durableS1);
     expect(
@@ -2714,8 +2695,8 @@ describe("custom candidate route persistence", () => {
       store,
     );
     await waitForInitialVerses();
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     expect(screen.getByRole("button", {
       name: /自定义公式：n\+10: absolute 1008/,
     })).toHaveAttribute("aria-pressed", "false");
@@ -2730,15 +2711,15 @@ describe("custom candidate route persistence", () => {
       store,
     );
     await waitForInitialVerses();
-    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue(998);
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(998);
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     const remounted = screen.getByRole("button", {
       name: /自定义公式：n\+10: absolute 1008/,
     });
     expect(remounted).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(remounted);
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(1008),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1008"),
     );
     expect(remounted).toHaveAttribute("aria-pressed", "true");
   });

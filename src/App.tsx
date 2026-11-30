@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
@@ -149,7 +150,6 @@ interface PaneState {
   readonly workCode: string | null;
   readonly books: readonly Book[];
   readonly location: LocatedChapter;
-  readonly absoluteChapterInput: string;
   readonly requestedVerseNumber: number | null;
   readonly selectedVerseNumber: number | null;
   readonly chapter: Chapter | null;
@@ -157,7 +157,6 @@ interface PaneState {
   readonly loading: boolean;
   readonly availability: Availability;
   readonly readError: string | null;
-  readonly validationError: string | null;
 }
 
 type CopyStatus =
@@ -205,7 +204,6 @@ function initialPane(): PaneState {
     workCode: null,
     books: [],
     location: result.value,
-    absoluteChapterInput: String(INITIAL_ABSOLUTE_CHAPTER),
     requestedVerseNumber: null,
     selectedVerseNumber: null,
     chapter: null,
@@ -213,7 +211,6 @@ function initialPane(): PaneState {
     loading: false,
     availability: "idle",
     readError: null,
-    validationError: null,
   };
 }
 
@@ -243,7 +240,6 @@ function selectedReference(pane: PaneState): string {
 function paneFromReplay(pane: HistoryReplayPane): PaneState {
   return {
     ...pane,
-    validationError: null,
   };
 }
 
@@ -616,12 +612,14 @@ function Passage({
   paneMemberId,
   paneMembers,
   presentationControls,
-  onAbsoluteChange,
+  chapterNavigationVersion,
+  onAbsoluteCommit,
   onBookChange,
   onChapterChange,
   onVerseSelect,
   scrollRef,
   overlayPassage,
+  overlayPreview,
   overlayMode,
   selectedOverlayStepId,
   onOverlayStepSelect,
@@ -655,12 +653,14 @@ function Passage({
     readonly closeAnalysis: () => void;
     readonly focusAnalysisControl: () => void;
   };
-  readonly onAbsoluteChange: (input: string) => void;
+  readonly chapterNavigationVersion: number;
+  readonly onAbsoluteCommit: (location: LocatedChapter) => void;
   readonly onBookChange: (bookNumber: number) => void;
   readonly onChapterChange: (chapterNumber: number) => void;
   readonly onVerseSelect: (verseNumber: number) => void;
   readonly scrollRef: (element: HTMLDivElement | null) => void;
   readonly overlayPassage?: FingerprintOverlayPassage;
+  readonly overlayPreview: ReactNode;
   readonly overlayMode: OverlayMode;
   readonly selectedOverlayStepId: string | null;
   readonly onOverlayStepSelect: (stepId: string) => void;
@@ -681,6 +681,27 @@ function Passage({
   readonly onCrossPaneDisconnect: () => void;
 }) {
   const book = selectedBook(pane);
+  const absoluteChapter = pane.location.absoluteChapterNumber;
+  const [chapterEditor, setChapterEditor] = useState({
+    version: chapterNavigationVersion,
+    absoluteChapter,
+    draft: null as string | null,
+    error: null as string | null,
+  });
+  if (chapterEditor.version !== chapterNavigationVersion ||
+      chapterEditor.absoluteChapter !== absoluteChapter) {
+    setChapterEditor({ version: chapterNavigationVersion, absoluteChapter, draft: null, error: null });
+  }
+  const commitAbsoluteChapter = () => {
+    if (chapterEditor.draft === null) return;
+    const text = chapterEditor.draft.trim();
+    const result = absoluteChapterToBookChapter(/^[0-9]+$/.test(text) ? Number(text) : Number.NaN);
+    setChapterEditor({ ...chapterEditor, draft: null, error: result.valid ? null : result.error });
+    if (result.valid && result.value.absoluteChapterNumber !== absoluteChapter) {
+      onAbsoluteCommit(result.value);
+    }
+  };
+  const chapterErrorId = `${side}-absolute-chapter-error`;
   const [copyStatus, setCopyStatus] = useState<CopyStatus>({ kind: "idle" });
   const [copySelection, setCopySelection] = useState<VerseCopySelection>({
     verseNumbers: [],
@@ -1038,33 +1059,12 @@ function Passage({
           )}
         </div>
       </div>
-      {copyStatus.kind !== "idle" && (
-        <p
-          className={copyStatus.kind === "error" ? "copy-status copy-status-error" : "copy-status"}
-          role="status"
-          aria-live="polite"
-        >
-          {copyStatus.message}
-        </p>
-      )}
-      <div className="locator" aria-label={`${side} chapter locator`}>
-        <label>
-          Absolute chapter
-          <input
-            aria-label={`${side} Absolute chapter`}
-            type="number"
-            min="1"
-            max="1189"
-            step="1"
-            value={pane.absoluteChapterInput}
-            aria-invalid={pane.validationError !== null}
-            onChange={(event) => onAbsoluteChange(event.target.value)}
-          />
-        </label>
-        <label>
+      <div className="locator" role="group" aria-label={`${side} chapter locator`}>
+        <label className="locator-book">
           Book
           <select
             aria-label={`${side} Book`}
+            title={book ? bookSelectorLabel(book) : undefined}
             value={pane.location.bookNumber}
             onChange={(event) => onBookChange(Number(event.target.value))}
           >
@@ -1089,15 +1089,41 @@ function Passage({
             ))}
           </select>
         </label>
-        <p className="locator-reference">
-          Resolved: {selectedReference(pane)}
-        </p>
-        {pane.validationError && (
-          <p className="validation-error" role="alert">
-            {pane.validationError}
+        <label>
+          Absolute
+          <input
+            aria-label={`${side} Absolute chapter`}
+            type="text"
+            inputMode="numeric"
+            value={chapterEditor.draft ?? String(absoluteChapter)}
+            aria-invalid={chapterEditor.error !== null}
+            aria-describedby={chapterEditor.error ? chapterErrorId : undefined}
+            onChange={(event) => setChapterEditor({ ...chapterEditor, draft: event.target.value, error: null })}
+            onBlur={commitAbsoluteChapter}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                commitAbsoluteChapter();
+              }
+            }}
+          />
+        </label>
+        {chapterEditor.error && (
+          <p id={chapterErrorId} className="validation-error" role="alert">
+            {chapterEditor.error}
           </p>
         )}
       </div>
+      {overlayPreview}
+      {copyStatus.kind !== "idle" && (
+        <p
+          className={copyStatus.kind === "error" ? "copy-status copy-status-error" : "copy-status"}
+          role="status"
+          aria-live="polite"
+        >
+          {copyStatus.message}
+        </p>
+      )}
       <PassageFingerprintPanel
         side={side}
         workCode={pane.workCode}
@@ -1109,7 +1135,7 @@ function Passage({
         requestIdentity={fingerprintRequestIdentity}
         query={
           pane.workCode && pane.chapter && !pane.loading && !replaying &&
-          !pane.readError && !pane.validationError &&
+          !pane.readError &&
           (pane.availability === "available" || pane.availability === "verse-unavailable") &&
           (pane.requestedVerseNumber !== null || pane.verses.length > 0)
             ? {
@@ -1754,6 +1780,26 @@ export default function App({
   const leftScrollRef = useRef<HTMLDivElement | null>(null);
   const rightScrollRef = useRef<HTMLDivElement | null>(null);
   const overlayScroll = useRef<{ left: number; right: number } | null>(null);
+  const renderOverlayPreview = (side: PaneSide) =>
+    !themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview ? (
+      <FingerprintOverlayPanel
+        side={side}
+        passage={overlayPassage(side)}
+        mode={overlayModes[side]}
+        selectedStepId={overlaySelections[side]}
+        provenance={fingerprintOverlayPreview.provenance}
+        onModeChange={(mode) => {
+          overlayScroll.current = {
+            left: leftScrollRef.current?.scrollTop ?? 0,
+            right: rightScrollRef.current?.scrollTop ?? 0,
+          };
+          setOverlayModes((current) => ({ ...current, [side]: mode }));
+          if (mode === "OFF") {
+            setOverlaySelections((current) => ({ ...current, [side]: null }));
+          }
+        }}
+      />
+    ) : null;
   useLayoutEffect(() => {
     if (overlayScroll.current) {
       if (leftScrollRef.current) leftScrollRef.current.scrollTop = overlayScroll.current.left;
@@ -1919,7 +1965,6 @@ export default function App({
           books ??
           (pane.workCode === workCode ? pane.books : []),
         location,
-        absoluteChapterInput: String(location.absoluteChapterNumber),
         requestedVerseNumber,
         selectedVerseNumber: null,
         chapter: null,
@@ -1927,7 +1972,6 @@ export default function App({
         loading: true,
         availability: "idle",
         readError: null,
-        validationError: null,
       }));
 
       const isCurrent = () =>
@@ -2529,21 +2573,16 @@ export default function App({
     }
   }, [crossPaneSession, themeChainOverview, leftPane, rightPane, paneMemberIds, works, resolvePaneVerse]);
 
-  const baseAbsoluteChapterNumber =
-    basePane.validationError === null
-      ? basePane.location.absoluteChapterNumber
-      : null;
+  const baseAbsoluteChapterNumber = basePane.location.absoluteChapterNumber;
   const candidateResult = useMemo(
-    () => buildCandidateRows(baseAbsoluteChapterNumber ?? Number.NaN),
+    () => buildCandidateRows(baseAbsoluteChapterNumber),
     [baseAbsoluteChapterNumber],
   );
   const candidateRows = candidateResult.valid ? candidateResult.value : [];
-  const customCandidateRows = baseAbsoluteChapterNumber === null
-    ? []
-    : customCandidateRoutes.flatMap((route) => {
-        const row = buildCustomCandidateRow(route, baseAbsoluteChapterNumber);
-        return row.valid ? [row.value] : [];
-      });
+  const customCandidateRows = customCandidateRoutes.flatMap((route) => {
+    const row = buildCustomCandidateRow(route, baseAbsoluteChapterNumber);
+    return row.valid ? [row.value] : [];
+  });
 
   const targetSide = baseSide === "left" ? "right" : "left";
   const historyDisabled =
@@ -2673,16 +2712,8 @@ export default function App({
       pane.location.absoluteChapterNumber ===
         location.absoluteChapterNumber &&
       pane.requestedVerseNumber === requestedVerseNumber &&
-      pane.validationError === null &&
       pane.readError === null
     ) {
-      if (pane.absoluteChapterInput !== String(location.absoluteChapterNumber)) {
-        setPane(side, (current) => ({
-          ...current,
-          absoluteChapterInput: String(location.absoluteChapterNumber),
-          validationError: null,
-        }));
-      }
       return;
     }
 
@@ -2691,7 +2722,6 @@ export default function App({
         location.absoluteChapterNumber &&
       pane.chapter !== null &&
       pane.workCode !== null &&
-      pane.validationError === null &&
       pane.readError === null
     ) {
       if (!(side === targetSide && selectedTransform && !followsSelectedTransform)) {
@@ -2743,32 +2773,6 @@ export default function App({
     if (!location.valid) return;
     navigateToLocation(targetSide, location.value, "chapter");
   }, [crossPaneSession, leftPane, rightPane, navigateToLocation]);
-
-  const updateAbsoluteChapter = (side: PaneSide, input: string) => {
-    const pane = side === "left" ? leftPane : rightPane;
-    const number = input.trim() === "" ? Number.NaN : Number(input);
-    const result = absoluteChapterToBookChapter(number);
-    if (!result.valid) {
-      replayVersion.current += 1;
-      transitionVersion.current += 1;
-      pendingCapture.current = null;
-      requestVersions.current[side] += 1;
-      resolutionVersions.current[side] += 1;
-      resolutionPending.current[side] = false;
-      setPane(side, (current) => ({
-        ...current,
-        absoluteChapterInput: input,
-        selectedVerseNumber: null,
-        loading: false,
-        chapter: null,
-        verses: [],
-        validationError: result.error,
-        readError: null,
-      }));
-      return;
-    }
-    navigateToLocation(side, result.value, "absolute-chapter");
-  };
 
   const updateBook = (side: PaneSide, bookNumber: number) => {
     const result = bookChapterToAbsoluteChapter(bookNumber, 1);
@@ -2915,7 +2919,7 @@ export default function App({
       );
       const newBase = side === "left" ? leftPane : rightPane;
       const newTarget = side === "left" ? rightPane : leftPane;
-      if (route && newBase.validationError === null) {
+      if (route) {
         const row = buildCustomCandidateRow(
           route,
           newBase.location.absoluteChapterNumber,
@@ -3504,8 +3508,8 @@ export default function App({
           )}
         </div>
         <div className="comparison-toolbar" aria-label="Comparison controls">
-          <fieldset className="toolbar-group toolbar-versions">
-            <legend>版本</legend>
+          <fieldset className="toolbar-group toolbar-version-layout">
+            <legend>版本与布局</legend>
             {(["left", "right"] as const).map((side) => (
               <label key={side}>
                 {side === "left" ? "Left version" : "Right version"}
@@ -3524,32 +3528,6 @@ export default function App({
               rightWorkCode={rightPane.workCode}
               onMutation={refreshAfterLibraryMutation}
             />}
-          </fieldset>
-          <fieldset className="toolbar-group toolbar-presentation">
-            <legend>显示</legend>
-            <label><input type="checkbox" checked={structureEnabled}
-              onChange={(event) => {
-                setStructureEnabled(event.target.checked);
-                if (!event.target.checked) setAnalysisEnabled(false);
-              }} />Structure</label>
-            <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
-              onChange={(event) => {
-                setAnalysisEnabled(event.target.checked);
-                if (event.target.checked) setStructureEnabled(true);
-              }} />Fingerprint analysis</label>
-            <button
-              type="button"
-              className={themeChainOpen ? "toolbar-toggle active" : "toolbar-toggle"}
-              aria-expanded={themeChainOpen}
-              aria-controls="theme-chain-sidebar"
-              aria-pressed={themeChainOpen}
-              onClick={toggleThemeChain}
-            >
-              Theme Chain
-            </button>
-          </fieldset>
-          <fieldset className="toolbar-group toolbar-navigation">
-            <legend>经文导航与布局</legend>
             <div className="base-side" role="group" aria-label="Physical comparison base">
               {(["left", "right"] as const).map((side) => (
                 <button key={side} type="button"
@@ -3560,21 +3538,31 @@ export default function App({
                 </button>
               ))}
             </div>
-          <ComparisonHistoryControls
-            timeline={historyTimeline}
-            labels={historyTimeline.entries.map((entry) =>
-              historyLabel(entry, works),
-            )}
-            replaying={replaying}
-            disabled={historyDisabled}
-            onBack={() => moveHistory("back")}
-            onForward={() => moveHistory("forward")}
-            onSelect={selectHistoryEntry}
-          />
-          <button type="button" onClick={swap}>
-            <ArrowLeftRight size={16} />
-            交换
-          </button>
+            <ComparisonHistoryControls
+              timeline={historyTimeline}
+              labels={historyTimeline.entries.map((entry) =>
+                historyLabel(entry, works),
+              )}
+              replaying={replaying}
+              disabled={historyDisabled}
+              onBack={() => moveHistory("back")}
+              onForward={() => moveHistory("forward")}
+              onSelect={selectHistoryEntry}
+            />
+            <button type="button" onClick={swap}>
+              <ArrowLeftRight size={16} />
+              交换
+            </button>
+            <button
+              type="button"
+              className={themeChainOpen ? "toolbar-toggle active" : "toolbar-toggle"}
+              aria-expanded={themeChainOpen}
+              aria-controls="theme-chain-sidebar"
+              aria-pressed={themeChainOpen}
+              onClick={toggleThemeChain}
+            >
+              Theme Chain
+            </button>
           </fieldset>
         </div>
       </header>
@@ -3647,31 +3635,6 @@ export default function App({
             </div>
           </aside>
         )}
-        {!themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview && (
-          <div className="fp-preview">
-            <h3>Development structure preview</h3>
-            {(["left", "right"] as const).map((side) => (
-              <FingerprintOverlayPanel
-                key={side}
-                side={side}
-                passage={overlayPassage(side)}
-                mode={overlayModes[side]}
-                selectedStepId={overlaySelections[side]}
-                provenance={fingerprintOverlayPreview.provenance}
-                onModeChange={(mode) => {
-                  overlayScroll.current = {
-                    left: leftScrollRef.current?.scrollTop ?? 0,
-                    right: rightScrollRef.current?.scrollTop ?? 0,
-                  };
-                  setOverlayModes((current) => ({ ...current, [side]: mode }));
-                  if (mode === "OFF") {
-                    setOverlaySelections((current) => ({ ...current, [side]: null }));
-                  }
-                }}
-              />
-            ))}
-          </div>
-        )}
         {!themeChainOpen && !candidateResult.valid && (
           <p className="candidate-bar-status" role="status">
             {candidateResult.error ||
@@ -3683,7 +3646,6 @@ export default function App({
             ...candidateRows.map((candidate) => {
             const selected =
               selectedTransform === candidate.label &&
-              targetPane.validationError === null &&
               candidate.targetAbsoluteChapter ===
                 targetPane.location.absoluteChapterNumber &&
               targetPane.requestedVerseNumber ===
@@ -3716,7 +3678,6 @@ export default function App({
               const identity = candidate.identity ?? candidate.label;
               const selected =
                 selectedTransform === identity &&
-                targetPane.validationError === null &&
                 candidate.targetAbsoluteChapter ===
                   targetPane.location.absoluteChapterNumber &&
                 targetPane.requestedVerseNumber ===
@@ -3756,10 +3717,6 @@ export default function App({
                 targetPane.loading ||
                 replaying
               }
-              disabled={
-                basePane.validationError !== null ||
-                targetPane.validationError !== null
-              }
               storageError={customCandidateRouteSaveError}
               onSelect={(identity) => {
                 const customCandidate = customCandidateRows.find(
@@ -3777,6 +3734,18 @@ export default function App({
             />
           );
         })()}
+        <div className="chapter-display-controls" role="group" aria-label="Shared chapter display">
+          <label><input type="checkbox" checked={structureEnabled}
+            onChange={(event) => {
+              setStructureEnabled(event.target.checked);
+              if (!event.target.checked) setAnalysisEnabled(false);
+            }} />Structure</label>
+          <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
+            onChange={(event) => {
+              setAnalysisEnabled(event.target.checked);
+              if (event.target.checked) setStructureEnabled(true);
+            }} />Fingerprint analysis</label>
+        </div>
         <Passage
           pane={leftPane}
           side="left"
@@ -3809,11 +3778,13 @@ export default function App({
             closeAnalysis: () => setAnalysisEnabled(false),
             focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
           }}
-          onAbsoluteChange={(input) => updateAbsoluteChapter("left", input)}
+          chapterNavigationVersion={requestVersions.current.left}
+          onAbsoluteCommit={(location) => navigateToLocation("left", location, "absolute-chapter")}
           onBookChange={(number) => updateBook("left", number)}
           onChapterChange={(number) => updateChapter("left", number)}
           onVerseSelect={(number) => selectVerse("left", number)}
           overlayPassage={overlayPassage("left")}
+          overlayPreview={renderOverlayPreview("left")}
           overlayMode={overlayModes.left}
           selectedOverlayStepId={overlaySelections.left}
           onOverlayStepSelect={(stepId) => setOverlaySelections((current) => ({ ...current, left: stepId }))}
@@ -3859,11 +3830,13 @@ export default function App({
             closeAnalysis: () => setAnalysisEnabled(false),
             focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
           }}
-          onAbsoluteChange={(input) => updateAbsoluteChapter("right", input)}
+          chapterNavigationVersion={requestVersions.current.right}
+          onAbsoluteCommit={(location) => navigateToLocation("right", location, "absolute-chapter")}
           onBookChange={(number) => updateBook("right", number)}
           onChapterChange={(number) => updateChapter("right", number)}
           onVerseSelect={(number) => selectVerse("right", number)}
           overlayPassage={overlayPassage("right")}
+          overlayPreview={renderOverlayPreview("right")}
           overlayMode={overlayModes.right}
           selectedOverlayStepId={overlaySelections.right}
           onOverlayStepSelect={(stepId) => setOverlaySelections((current) => ({ ...current, right: stepId }))}

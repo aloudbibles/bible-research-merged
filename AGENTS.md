@@ -127,11 +127,13 @@ The V1 specification in `docs/architecture/BRM-MULTI-WORK-BIBLE-LIBRARY-SPEC-V1.
 
 ## UI Compact Controls Pass
 
-The desktop landscape comparison toolbar owns separate left/right Work selectors,
-one shared session-only Structure preference (ON by default), one shared
-Fingerprint analysis control (OFF by default), and the physical Comparison base
-choice alongside History and Swap. Book, Chapter and absolute chapter remain in
-each pane; the Candidate panel no longer owns Base. Analysis ON implies
+The desktop landscape Version and layout toolbar groups the separate left/right
+Work selectors, Manage Bible Versions, physical Comparison base, History, Swap
+and Theme Chain. The chapter region has one shared session-only Structure
+preference (ON by default) and one shared Fingerprint analysis control (OFF by
+default). Each pane puts compact Book, Chapter and absolute chapter controls
+immediately after its chapter heading, followed by its development-only
+structure preview when enabled. The Candidate panel does not own Base. Analysis ON implies
 Structure ON; Structure OFF closes both analyses. Each pane retains its own
 Fingerprint read/result and active Step interaction; a Step marker opens shared
 Analysis at that pane's exact Step without selecting a Verse. Closing Analysis
@@ -3933,8 +3935,8 @@ Pane navigation MUST invalidate obsolete:
 - pane loading;
 - Verse resolution.
 
-Invalid canonical input must prevent older asynchronous results from
-repopulating invalidated state.
+Rejected absolute-chapter drafts do not invalidate Scripture state or
+in-flight requests.
 
 Before accepting a Verse-resolution result, verify that it still
 belongs to the current:
@@ -4071,7 +4073,11 @@ Work and absolute-Chapter coordinates.
 
 ### Absolute-Chapter Input
 
-Preserve existing immediate valid-coordinate navigation.
+Each physical pane keeps its absolute-chapter draft in presentation state.
+Typing does not navigate. Enter and blur share a commit boundary: only a
+valid changed canonical destination navigates, and invalid input restores
+the committed value with an accessible inline error. External pane
+navigation synchronizes the draft with the committed coordinate.
 
 A valid canonical change may create History only after the resulting
 comparison becomes stable.
@@ -4172,7 +4178,7 @@ The focused implementation coverage includes:
 - newer Replay invalidates older Replay;
 - Swap invalidates stale Replay;
 - newer Verse request invalidates stale Verse resolution;
-- invalid canonical input invalidates stale asynchronous state;
+- invalid absolute-chapter input leaves committed navigation state intact;
 - transform candidate restoration;
 - in-place candidate restoration;
 - candidate none restoration without inference;

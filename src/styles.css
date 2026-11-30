@@ -125,12 +125,7 @@ header {
 }
 
 .comparison-toolbar {
-  display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(220px, 0.75fr) minmax(330px, 1.15fr);
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-width: 0;
+  position: relative;
 }
 
 .toolbar-group {
@@ -140,7 +135,6 @@ header {
   gap: 8px;
   min-width: 0;
   min-inline-size: 0;
-  min-height: 58px;
   margin: 0;
   border: 1px solid #dbe1e8;
   border-radius: 10px;
@@ -155,7 +149,7 @@ header {
   font-weight: 800;
 }
 
-.toolbar-versions label {
+.toolbar-version-layout > label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -163,7 +157,7 @@ header {
   font-weight: 700;
 }
 
-.toolbar-versions select {
+.toolbar-version-layout select {
   max-width: 155px;
   min-width: 90px;
   width: 100%;
@@ -173,7 +167,17 @@ header {
   background: #fff;
 }
 
-.toolbar-presentation label {
+.chapter-display-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  grid-column: 1 / -1;
+  padding-inline: 8px;
+  font-size: 13px;
+}
+
+.chapter-display-controls label {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -216,7 +220,7 @@ header {
   opacity: 0.55;
 }
 
-.toolbar-navigation .base-side button {
+.toolbar-version-layout .base-side button {
   flex: none;
 }
 
@@ -263,7 +267,7 @@ button:disabled {
 }
 
 .bible-version-manager :focus-visible,
-.toolbar-versions > button:focus-visible {
+.toolbar-version-layout > button:focus-visible {
   outline: 3px solid #464feb;
   outline-offset: 2px;
 }
@@ -272,6 +276,10 @@ button:disabled {
   display: flex;
   position: relative;
   gap: 6px;
+}
+
+.toolbar-version-layout .comparison-history-controls {
+  position: static;
 }
 
 .comparison-history-list {
@@ -338,9 +346,17 @@ button {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.comparison-layout,
+.theme-chain-layout {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.comparison-layout:has(> .candidate-bar, > .candidate-bar-status) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
 .comparison-layout > .candidate-bar,
-.comparison-layout > .candidate-bar-status,
-.comparison-layout > .fp-preview {
+.comparison-layout > .candidate-bar-status {
   grid-column: 1 / -1;
 }
 
@@ -501,35 +517,29 @@ aside {
   font-weight: 800;
 }
 
-.pane h2,
 aside {
   padding: 16px;
-}
-
-.pane h2 {
-  margin: 0;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e5e7eb;
 }
 
 .pane-heading-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  border-bottom: 1px solid #e5e7eb;
+  padding: 5px 10px 0;
 }
 
 .pane-heading-row h2 {
-  border-bottom: 0;
+  margin: 0;
+  font-size: 1rem;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .pane-heading-actions {
   flex: 0 1 auto;
   min-width: 0;
-  padding-right: 10px;
 }
 
 .selection-copy-toolbar {
@@ -562,40 +572,54 @@ aside {
 }
 
 .locator {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-  padding: 9px 12px;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 10px 6px;
   border-bottom: 1px solid #e5e7eb;
 }
 
 .locator label {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
+  min-width: 0;
   font-size: 12px;
   font-weight: 700;
 }
 
 .locator input,
 .locator select {
-  width: 100%;
   min-width: 0;
   border: 1px solid #dbe1e8;
   border-radius: 8px;
-  padding: 7px;
+  padding: 3px 5px;
   background: #fff;
+  font-size: 14px;
 }
 
-.locator-reference,
-.validation-error {
-  grid-column: 1 / -1;
+.locator-book {
+  flex: 0 1 11rem;
+}
+
+.locator select {
+  max-width: 100%;
+}
+
+.locator input {
+  width: 8ch;
+}
+
+.locator :is(input, select):focus-visible {
+  outline: 2px solid #464feb;
+  outline-offset: 1px;
+}
+
+.locator .validation-error {
+  flex-basis: 100%;
   margin: 0;
   font-size: 12px;
-}
-
-.locator-reference {
-  color: #475569;
 }
 
 .copy-action,
@@ -1332,13 +1356,10 @@ article pre {
     white-space: normal;
   }
 
-  .comparison-toolbar {
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .toolbar-navigation {
-    grid-column: 1 / -1;
+  .comparison-layout,
+  .comparison-layout:has(> .candidate-bar, > .candidate-bar-status),
+  .theme-chain-layout {
+    grid-template-rows: none;
   }
 
   .layout.theme-chain-layout {
@@ -1376,18 +1397,9 @@ article pre {
   }
 }
 
-  .fp-preview {
-    --fp-rule: #a4acb5;
-    font-size: 0.8rem;
-    margin-bottom: 20px;
-  }
-
-  .fp-preview h3 {
-    font-size: 0.9rem;
-  }
-
   .fp-panel {
-    margin-block: 10px;
+    margin: 4px 10px;
+    font-size: 0.8rem;
     overflow-wrap: anywhere;
   }
 
@@ -1888,23 +1900,15 @@ article pre {
     max-height: 42vh;
   }
 
-  .comparison-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .toolbar-navigation {
-    grid-column: auto;
-  }
-
   .toolbar-group {
     width: 100%;
   }
 
-  .toolbar-versions label {
+  .toolbar-version-layout > label {
     flex: 1 1 130px;
   }
 
-  .toolbar-versions select {
+  .toolbar-version-layout select {
     max-width: none;
   }
 

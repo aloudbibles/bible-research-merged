@@ -208,7 +208,9 @@ async function setup(enabled = true, production = false, projected = false, fail
 async function navigate(side: Side, book: number, chapter: number, workCode = "CUVS") {
   const absolute = bookChapterToAbsoluteChapter(book, chapter);
   if (!absolute.valid) throw new Error(absolute.error);
-  fireEvent.change(screen.getByLabelText(`${side} Absolute chapter`), { target: { value: String(absolute.value) } });
+  const input = screen.getByLabelText(`${side} Absolute chapter`);
+  fireEvent.change(input, { target: { value: String(absolute.value) } });
+  fireEvent.blur(input);
   const osis = CANONICAL_BOOKS.find((item) => item.bookNumber === book)!.osisId;
   await waitFor(() => expect(row(side, 1)).toHaveAccessibleName(`Verse 1: ${workCode} ${osis} ${chapter}:1 synthetic text`));
 }
@@ -421,7 +423,7 @@ describe("Scripture-first A/B development overlay integration", () => {
   it("normal development startup has no preview, cues or decoration", async () => {
     await setup(false);
     await navigate("left", 42, 15);
-    expect(screen.queryByText("Development structure preview")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /Fingerprint preview/ })).not.toBeInTheDocument();
     expect(passage("left").querySelectorAll("[data-fp-step]")).toHaveLength(0);
   });
   it.each([
@@ -473,10 +475,15 @@ describe("Scripture-first A/B development overlay integration", () => {
     await waitFor(() => expect(screen.queryByText("Saving comparison History…")).not.toBeInTheDocument());
     const calls = [context.getVerses, context.getChapter, context.getBooks, context.resolveVerse, context.history.save];
     const before = calls.map((spy) => vi.mocked(spy).mock.calls.length);
+    const leftPreview = within(screen.getByRole("region", { name: "left Fingerprint preview" }));
+    const rightPreview = within(screen.getByRole("region", { name: "right Fingerprint preview" }));
+    expect(passage("left").closest(".pane")).toContainElement(leftPreview.getByRole("radio", { name: "left overlay OFF" }));
+    expect(passage("right").closest(".pane")).toContainElement(rightPreview.getByRole("radio", { name: "right overlay OFF" }));
     passage("left").scrollTop = 137;
     for (const value of ["FOCUS", "OFF", "SUBTLE"]) {
       mode("left", value);
       expect(passage("left").scrollTop).toBe(137);
+      expect(rightPreview.getByRole("radio", { name: "right overlay SUBTLE" })).toBeChecked();
     }
     fireEvent.mouseEnter(row("left", 28));
     fireEvent.mouseLeave(row("left", 28));
@@ -485,6 +492,7 @@ describe("Scripture-first A/B development overlay integration", () => {
     await waitFor(() => expect(calls.map((spy) => vi.mocked(spy).mock.calls.length)).toEqual(before));
     expect(row("left", 13)).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("left Chapter")).toHaveValue("15");
+    expect(context.saveResearch).not.toHaveBeenCalled();
   });
   it("keeps physical modes and Step selections independent across Swap, navigation and History replay", async () => {
     await setup();
