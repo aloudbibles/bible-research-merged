@@ -1,0 +1,400 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:d264a0f2bb3f47b1a01673ddb2241d9940ce5cb56db6c3326b9b521e5cfd5c9b",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 15,
+      "chapter_line_start": 1,
+      "chapter_line_end": 27
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 27
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 27
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 15
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15,
+          "chapter_line_start": 1,
+          "chapter_line_end": 27,
+          "step_line_start": 1,
+          "step_line_end": 8,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15
+        },
+        "source_range_raw": "John 15:1-8",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 15,
+          "start_verse": 1,
+          "end_chapter": 15,
+          "end_verse": 8,
+          "canonical_label": "John.15:1-8"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 8
+        },
+        "raw_path": "$.chapters[15].verses[1-8]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣说我是真葡萄树我父是栽培的人，属我不结果子的枝子他就剪去，结果子的修理干净使结更多；你们因我讲的道已经干净了，要常在我里面，枝子不常在树上就不能结果，我是葡萄树你们是枝子，离了我你们不能作什么，不常在我里面的像枝子丢在外面枯干被扔在火里烧了；常在我里面我的话也常在你们里面，所愿意的祈求就给你们成就，你们多结果子父就因此得荣耀。",
+        "actor_observation_raw": "耶稣，以葡萄树自喻者",
+        "action_observation_raw": "设喻并劝常在",
+        "target_observation_raw": "作枝子的门徒",
+        "resulting_state_observation_raw": "“常在我里面”的劝勉与结果子的应许已陈明",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:12f79afe8b3bbe10506f038078059ae05f7c9f5b964ba6a1f548da6c3126dcf6",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15,
+          "chapter_line_start": 1,
+          "chapter_line_end": 27,
+          "step_line_start": 9,
+          "step_line_end": 17,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15
+        },
+        "source_range_raw": "John 15:9-17",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 15,
+          "start_verse": 9,
+          "end_chapter": 15,
+          "end_verse": 17,
+          "canonical_label": "John.15:9-17"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 9,
+          "line_end": 17
+        },
+        "raw_path": "$.chapters[15].verses[9-17]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "耶稣说我爱你们正如父爱我，你们要常在我的爱里，遵守我的命令就常在我的爱里，叫我的喜乐存在你们心里；你们要彼此相爱像我爱你们，这就是我的命令，人为朋友舍命爱心没有比这更大的，遵行我所吩咐的就是我的朋友，我不再称你们为仆人乃称为朋友，因我将从父所听见的都告诉你们了；不是你们拣选我是我拣选你们，分派你们去结果子叫果子常存，我这样吩咐是要你们彼此相爱。",
+        "actor_observation_raw": "耶稣，称门徒为朋友并命彼此相爱者",
+        "action_observation_raw": "命令、称为朋友并分派",
+        "target_observation_raw": "被拣选结果子的门徒",
+        "resulting_state_observation_raw": "门徒已被称为朋友并被分派结果子",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:a80d5d49600c1317b9d760fe0dfaf5f0511309f4bd5d0b2197e546860737d453",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15,
+          "chapter_line_start": 1,
+          "chapter_line_end": 27,
+          "step_line_start": 18,
+          "step_line_end": 25,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15
+        },
+        "source_range_raw": "John 15:18-25",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 15,
+          "start_verse": 18,
+          "end_chapter": 15,
+          "end_verse": 25,
+          "canonical_label": "John.15:18-25"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 18,
+          "line_end": 25
+        },
+        "raw_path": "$.chapters[15].verses[18-25]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "世人若恨你们，要知道恨你们以先已经恨我了，你们若属世界世界必爱你们，只因我从世界中拣选了你们所以世界恨你们；仆人不能大于主人，他们若逼迫了我也要逼迫你们，因他们不认识差我来的；我若没有来教训他们、没有行别人未曾行的事，他们就没有罪，如今他们也看见也恨恶我与我父了，这要应验律法上所写的他们无故恨我。",
+        "actor_observation_raw": "耶稣，预告世界恨恶门徒者",
+        "action_observation_raw": "预告逼迫并定世人之罪",
+        "target_observation_raw": "被世界恨恶的门徒",
+        "resulting_state_observation_raw": "世界恨恶与逼迫的预告已发出，“罪无可推诿”已宣告",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:ff19a063af2c665edf27cbe982830f9307ccb8a9c971c84d29ed474e2e37d460",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15,
+          "chapter_line_start": 1,
+          "chapter_line_end": 27,
+          "step_line_start": 26,
+          "step_line_end": 27,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 15
+        },
+        "source_range_raw": "John 15:26-27",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 15,
+          "start_verse": 26,
+          "end_chapter": 15,
+          "end_verse": 27,
+          "canonical_label": "John.15:26-27"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 26,
+          "line_end": 27
+        },
+        "raw_path": "$.chapters[15].verses[26-27]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "耶稣说他要从父那里差保惠师来，就是从父出来真理的圣灵，他来了要为他作见证，你们也要作见证，因你们从起头就与他同在。",
+        "actor_observation_raw": "耶稣，应许差来保惠师者",
+        "action_observation_raw": "应许",
+        "target_observation_raw": "从起头与他同在的门徒",
+        "resulting_state_observation_raw": "保惠师与门徒的双重见证已被应许",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:1b0e51c12725c8a24389187d5280403861922b6c1a3c56cc1b4ececab81e75c5",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 15 contains 4 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

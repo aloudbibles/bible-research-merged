@@ -1,0 +1,556 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:2e875322b2a192705b10fb205a2f7995825ec0bff5d4eda2133efb24163fe67e",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 16,
+      "chapter_line_start": 1,
+      "chapter_line_end": 33
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 33
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 33
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 16
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16,
+          "chapter_line_start": 1,
+          "chapter_line_end": 33,
+          "step_line_start": 1,
+          "step_line_end": 4,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16
+        },
+        "source_range_raw": "John 16:1-4",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 16,
+          "start_verse": 1,
+          "end_chapter": 16,
+          "end_verse": 4,
+          "canonical_label": "John.16:1-4"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 4
+        },
+        "raw_path": "$.chapters[16].verses[1-4]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣说我将这些事告诉你们使你们不至跌倒，人要把你们赶出会堂，时候将到凡杀你们的就以为是事奉神，他们这样行是因未曾认识父也未曾认识我；告诉你们是叫你们到时可以想起，起先没告诉是因我与你们同在。",
+        "actor_observation_raw": "耶稣，预告赶出会堂与杀害者",
+        "action_observation_raw": "预告",
+        "target_observation_raw": "将被赶出会堂的门徒",
+        "resulting_state_observation_raw": "迫害的预告已说出，属将来",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:6ffa07f373d88d6a5da0d37346dedd139084776adb2b73c01f0e71bf277445c8",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16,
+          "chapter_line_start": 1,
+          "chapter_line_end": 33,
+          "step_line_start": 5,
+          "step_line_end": 15,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16
+        },
+        "source_range_raw": "John 16:5-15",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 16,
+          "start_verse": 5,
+          "end_chapter": 16,
+          "end_verse": 15,
+          "canonical_label": "John.16:5-15"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 5,
+          "line_end": 15
+        },
+        "raw_path": "$.chapters[16].verses[5-15]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "耶稣说现今我往差我来的父那里去，你们没人问我往哪里去，只因我说了这事你们就满心忧愁；我去是与你们有益的，我若不去保惠师就不来，我若去就差他来，他来了要叫世人为罪为义为审判自己责备自己，为罪是因他们不信我，为义是因我往父那里去，为审判是因这世界的王受了审判；我还有好些事你们现在担当不了，只等真理的圣灵来了要引导你们明白一切真理，把将来的事告诉你们，他要荣耀我，将受于我的告诉你们。",
+        "actor_observation_raw": "耶稣，说明离去之益与保惠师工作者",
+        "action_observation_raw": "解释并应许",
+        "target_observation_raw": "满心忧愁的门徒",
+        "resulting_state_observation_raw": "离去之益与圣灵的三重责备、引导的应许已陈明",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:86d4d55aceb10923f18436f4afc542da96a7fd88f0272af074d352cf3580596f",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16,
+          "chapter_line_start": 1,
+          "chapter_line_end": 33,
+          "step_line_start": 16,
+          "step_line_end": 19,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16
+        },
+        "source_range_raw": "John 16:16-19",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 16,
+          "start_verse": 16,
+          "end_chapter": 16,
+          "end_verse": 19,
+          "canonical_label": "John.16:16-19"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 16,
+          "line_end": 19
+        },
+        "raw_path": "$.chapters[16].verses[16-19]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "耶稣说等不多时你们就不得见我，再等不多时你们还要见我；有几个门徒彼此说这是什么意思，又说因我往父那里去，等不多时到底是什么意思，我们不明白；耶稣看出他们要问，就说你们为这话彼此相问吗。",
+        "actor_observation_raw": "门徒，困惑相问者；耶稣，看出他们心意者",
+        "action_observation_raw": "说谜语般的话；彼此相问",
+        "target_observation_raw": "“等不多时”这句话",
+        "resulting_state_observation_raw": "门徒明说“我们不明白”，耶稣已察觉他们要问",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:bd2d25582d8168c1c7c5b53d9652f088e9b422e96f49f6875449098a5228ca5a",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16,
+          "chapter_line_start": 1,
+          "chapter_line_end": 33,
+          "step_line_start": 20,
+          "step_line_end": 24,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16
+        },
+        "source_range_raw": "John 16:20-24",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 16,
+          "start_verse": 20,
+          "end_chapter": 16,
+          "end_verse": 24,
+          "canonical_label": "John.16:20-24"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 20,
+          "line_end": 24
+        },
+        "raw_path": "$.chapters[16].verses[20-24]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "耶稣说你们将要痛哭哀号世人倒要喜乐，你们将要忧愁，然而忧愁要变为喜乐，像妇人生产时忧愁，生了孩子就不再记念苦楚；你们现在忧愁，但我要再见你们，你们的心就喜乐，这喜乐没有人能夺去，到那日你们向父求什么他必因我的名赐给你们，如今求就必得着，叫喜乐可以满足。",
+        "actor_observation_raw": "耶稣，以生产为喻应许忧愁变喜乐者",
+        "action_observation_raw": "设喻并应许",
+        "target_observation_raw": "为“等不多时”困惑的门徒",
+        "resulting_state_observation_raw": "忧愁变喜乐与奉名求必得的应许已给出",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:aa108881b0ebb2f21fd17c0ca27da361d3e90f74371bd1688e87fdac01e85efe",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16,
+          "chapter_line_start": 1,
+          "chapter_line_end": 33,
+          "step_line_start": 25,
+          "step_line_end": 30,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16
+        },
+        "source_range_raw": "John 16:25-30",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 16,
+          "start_verse": 25,
+          "end_chapter": 16,
+          "end_verse": 30,
+          "canonical_label": "John.16:25-30"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 25,
+          "line_end": 30
+        },
+        "raw_path": "$.chapters[16].verses[25-30]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "耶稣说这些事是用比喻说的，时候将到要将父明明告诉你们，到那日你们要奉我的名祈求，父自己爱你们因你们已经爱我又信我是从父出来的，我从父出来到了世界，又离开世界往父那里去；门徒说如今你是明说并不用比喻了，我们晓得你凡事都知道，因此信你是从神出来的。",
+        "actor_observation_raw": "耶稣，明说从父来往父去者；门徒，表白相信者",
+        "action_observation_raw": "明说；认信",
+        "target_observation_raw": "自称如今明白的门徒",
+        "resulting_state_observation_raw": "门徒已表白信他是从神出来的",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:0e025686b3a3ac40a3e625ff46c7f437e396aa60dd396e31774bd34db03a4a53",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:cd39f7e22f22e36235a17cf556a1ccf46e69c47d5074c6dbbec8fb3950239e21",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16,
+          "chapter_line_start": 1,
+          "chapter_line_end": 33,
+          "step_line_start": 31,
+          "step_line_end": 33,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 16
+        },
+        "source_range_raw": "John 16:31-33",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 16,
+          "start_verse": 31,
+          "end_chapter": 16,
+          "end_verse": 33,
+          "canonical_label": "John.16:31-33"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 31,
+          "line_end": 33
+        },
+        "raw_path": "$.chapters[16].verses[31-33]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "耶稣说现在你们信吗，看哪时候将到且已经到了，你们要分散各归自己的地方去，留下我独自一人，其实我不是独自一人因有父与我同在；我将这些事告诉你们是要叫你们在我里面有平安，在世上你们有苦难，但你们可以放心，我已经胜了世界。",
+        "actor_observation_raw": "耶稣，预言门徒分散并宣告胜了世界者",
+        "action_observation_raw": "反问、预言并宣告",
+        "target_observation_raw": "刚表白相信的门徒",
+        "resulting_state_observation_raw": "分散的预言与“我已经胜了世界”的宣告已发出",
+        "relation_order_observation_raw": "CONTRAST"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:8f1153adfd28d18819d5751690f4cf7025eb37941f78d23632c9ab8e65ba9ce5",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 16 contains 6 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

@@ -1,0 +1,478 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:7fe13edb3403172a353fe0a2357dadd7a9e882eb112a7f4dfc8da808131649b0",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 13,
+      "chapter_line_start": 1,
+      "chapter_line_end": 38
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 38
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 38
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 13
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13,
+          "chapter_line_start": 1,
+          "chapter_line_end": 38,
+          "step_line_start": 1,
+          "step_line_end": 11,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13
+        },
+        "source_range_raw": "John 13:1-11",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 13,
+          "start_verse": 1,
+          "end_chapter": 13,
+          "end_verse": 11,
+          "canonical_label": "John.13:1-11"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 11
+        },
+        "raw_path": "$.chapters[13].verses[1-11]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "逾越节以前耶稣知道离世归父的时候到了，爱属自己的人就爱他们到底；吃晚饭时魔鬼已将卖他的意思放在加略人犹大心里，耶稣知道父将万有交在他手里，就离席脱衣拿手巾束腰，倒水在盆里洗门徒的脚并用手巾擦干；彼得说你洗我的脚吗，他说我所作的你后来必明白，彼得说你永不可洗我的脚，他说若不洗你你就与我无分，彼得说连手和头也要洗，他说洗过澡的只要洗脚全身就干净了，你们是干净的然而不都是干净的，因他知道要卖他的是谁。",
+        "actor_observation_raw": "耶稣，束腰为门徒洗脚者；西门彼得，先拒后求全身洗者",
+        "action_observation_raw": "洗脚；拒绝后请求",
+        "target_observation_raw": "晚饭时的门徒双脚",
+        "resulting_state_observation_raw": "门徒的脚已被洗，“不都是干净的”暗指卖他的人",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:63a3e73da9bbed42b9ef1d3f89cd98f74d4900c15a1c999146d3c8aa8ab7a877",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13,
+          "chapter_line_start": 1,
+          "chapter_line_end": 38,
+          "step_line_start": 12,
+          "step_line_end": 20,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13
+        },
+        "source_range_raw": "John 13:12-20",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 13,
+          "start_verse": 12,
+          "end_chapter": 13,
+          "end_verse": 20,
+          "canonical_label": "John.13:12-20"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 12,
+          "line_end": 20
+        },
+        "raw_path": "$.chapters[13].verses[12-20]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "耶稣洗完了穿上衣服坐下问你们明白吗，你们称我夫子称我主是不错的，我尚且洗你们的脚你们也当彼此洗脚，我给你们作了榜样，仆人不能大于主人，知道了若去行就有福；这话不是指着你们众人说的，要应验经上的话同我吃饭的人用脚踢我，事情未成就先告诉你们，好叫到时可以信，接待我所差遣的就是接待我。",
+        "actor_observation_raw": "耶稣，以洗脚为榜样教导者",
+        "action_observation_raw": "解释并命令彼此洗脚",
+        "target_observation_raw": "洗过脚的门徒",
+        "resulting_state_observation_raw": "“彼此洗脚”的命令与引经已说出",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:9fd74875658d0dbe0e0dd0f3497fa0c7bce3c97494bb3ef6d6aee37adf8dd7b5",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13,
+          "chapter_line_start": 1,
+          "chapter_line_end": 38,
+          "step_line_start": 21,
+          "step_line_end": 30,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13
+        },
+        "source_range_raw": "John 13:21-30",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 13,
+          "start_verse": 21,
+          "end_chapter": 13,
+          "end_verse": 30,
+          "canonical_label": "John.13:21-30"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 21,
+          "line_end": 30
+        },
+        "raw_path": "$.chapters[13].verses[21-30]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "耶稣心里忧愁明说你们中间有一个人要卖我了，门徒彼此对看猜不透；他所爱的门徒侧身挨近他怀里，彼得点头叫他问，那门徒靠着耶稣胸膛问主阿是谁，耶稣说我蘸一点饼给谁就是谁，就蘸饼递给加略人西门的儿子犹大；犹大吃了撒但就入了他的心，耶稣说你所作的快作吧，同席的没人知道为什么，有人以为是叫带钱囊的犹大去买过节用品或周济穷人；犹大受了饼立刻出去，那时是夜间了。",
+        "actor_observation_raw": "耶稣，以蘸饼指认卖他者；耶稣所爱的门徒，代问者；犹大，受饼后出去者",
+        "action_observation_raw": "宣布、代问、蘸饼递给；出去",
+        "target_observation_raw": "加略人西门的儿子犹大",
+        "resulting_state_observation_raw": "犹大已离席出去，同席者仍不明白所指",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:01cd559f1512f234338e6027db5d4ee00667d116ec240f2893894c0387ab7c48",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13,
+          "chapter_line_start": 1,
+          "chapter_line_end": 38,
+          "step_line_start": 31,
+          "step_line_end": 35,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13
+        },
+        "source_range_raw": "John 13:31-35",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 13,
+          "start_verse": 31,
+          "end_chapter": 13,
+          "end_verse": 35,
+          "canonical_label": "John.13:31-35"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 31,
+          "line_end": 35
+        },
+        "raw_path": "$.chapters[13].verses[31-35]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "犹大出去后耶稣说如今人子得了荣耀，神在人子身上也得了荣耀，并要快快荣耀他；小子们我还有不多的时候与你们同在，我所去的地方你们不能到；我赐给你们一条新命令，乃是叫你们彼此相爱，我怎样爱你们你们也要怎样相爱，众人因此就认出你们是我的门徒。",
+        "actor_observation_raw": "耶稣，宣告得荣耀并赐新命令者",
+        "action_observation_raw": "宣告并赐命令",
+        "target_observation_raw": "称为小子们的门徒",
+        "resulting_state_observation_raw": "彼此相爱的新命令已赐下",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:ed01b372ea76b4766aa3bc0c7368bf45570c75b1dd9032f63998cf1a68f33d73",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13,
+          "chapter_line_start": 1,
+          "chapter_line_end": 38,
+          "step_line_start": 36,
+          "step_line_end": 38,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 13
+        },
+        "source_range_raw": "John 13:36-38",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 13,
+          "start_verse": 36,
+          "end_chapter": 13,
+          "end_verse": 38,
+          "canonical_label": "John.13:36-38"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 36,
+          "line_end": 38
+        },
+        "raw_path": "$.chapters[13].verses[36-38]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "西门彼得问主往哪里去，耶稣说我所去的地方你现在不能跟去，后来却要跟我去；彼得说为什么现在不能跟你去，我愿意为你舍命；耶稣说你愿意为我舍命吗，我实实在在告诉你，鸡叫以先你要三次不认我。",
+        "actor_observation_raw": "西门彼得，表示愿舍命者；耶稣，预言彼得三次不认者",
+        "action_observation_raw": "发问表态；预言",
+        "target_observation_raw": "愿意为主舍命的西门彼得",
+        "resulting_state_observation_raw": "彼得三次不认的预言已发出，本章未记应验",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:085b20c49688816f8f6ad94bc30708b7b53aa78aee44b5e704b5b91eb7e9337f",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 13 contains 5 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}
