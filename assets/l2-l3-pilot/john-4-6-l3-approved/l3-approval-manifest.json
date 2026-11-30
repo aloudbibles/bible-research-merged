@@ -14,8 +14,8 @@
   "reviewCommit": "8c8f80094ea4940b3894dfd0827135aea041c40a",
   "approvedArtifact": {
     "fileName": "john-4-6.l3.approved.json",
-    "byteLength": 6071,
-    "sha256": "83338c27708074316501ca9299071fd237e410502fd20456677e4a122c69c20f"
+    "byteLength": 6070,
+    "sha256": "49be633bd67e7b0bd800f19e3d85e0a57459135fd301b60f5a08e4e2ea4c0bae"
   },
   "frozenInputs": {
     "candidate": {
@@ -58,5 +58,5 @@
     "unresolved": 0
   },
   "packagePublicationAuthorized": true,
-  "productionRegistrationAuthorized": false
+  "productionRegistrationAuthorized": true
 }

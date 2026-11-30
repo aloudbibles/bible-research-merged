@@ -42,9 +42,9 @@ export const JOHN46_APPROVED_ASSET_HASHES = Object.freeze({
   l2Artifact5: "813bc89bc07db0397344b330e3c48ccd49316b4e64d5d7caa0f8069776dc977a",
   l2Artifact6: "8f2c3bdb065f1cd71f33d7cbab2091e16dab9e6f1c40bfce579ad7f44a964f76",
   l2Manifest: "80fb0c1fbe17e7e3c15a6970a98e0890a2ff7e9c840cad2512828ccdddba9d5e",
-  l3Approved: "83338c27708074316501ca9299071fd237e410502fd20456677e4a122c69c20f",
-  l3ApprovalManifest: "05604114ee51cf5d3cbb329a052794dbf2a8a41e83c8f1d59794c7ecaa2b28a0",
-  packageManifest: "26444e442294a1138b6075c5c6e4b47a5ef2d2c130a983c0b73299bfeec0ef1e",
+  l3Approved: "49be633bd67e7b0bd800f19e3d85e0a57459135fd301b60f5a08e4e2ea4c0bae",
+  l3ApprovalManifest: "400406478c87f71080ff167e2309c42b2d8647b2ddfcfd9c9b956d14b650e65d",
+  packageManifest: "66f13ba0e9ab9903cd0d6c58b014b0eaa691122e64690e4d0008e0ba6c0bcc51",
 });
 
 export const JOHN46_FROZEN_INPUT_HASHES = Object.freeze({
@@ -141,7 +141,7 @@ function validatePackageManifest(raw: Json): void {
   if (str(raw.manifestType, "manifestType") !== "APPROVED_L3_PACKAGE" ||
       str(raw.packageId, "packageId") !== JOHN46_APPROVED_PACKAGE_IDENTITY.packageId ||
       str(raw.workCode, "workCode") !== "JOHN" ||
-      raw.productionRegistration !== false) {
+      raw.productionRegistration !== true) {
     throw new Error("Approved John 4-6 data: invalid approved package manifest.");
   }
   const scope = obj(raw.scope, "scope");
@@ -151,8 +151,8 @@ function validatePackageManifest(raw: Json): void {
   const artifacts = arr(raw.artifacts, "artifacts");
   if (artifacts.length !== 2) throw new Error("Approved John 4-6 data: wrong package artifact count.");
   const expected = new Map([
-    ["l3-approval-manifest.json", ["05604114ee51cf5d3cbb329a052794dbf2a8a41e83c8f1d59794c7ecaa2b28a0", 1777]],
-    ["john-4-6.l3.approved.json", ["83338c27708074316501ca9299071fd237e410502fd20456677e4a122c69c20f", 6071]],
+    ["l3-approval-manifest.json", ["400406478c87f71080ff167e2309c42b2d8647b2ddfcfd9c9b956d14b650e65d", 1776]],
+    ["john-4-6.l3.approved.json", ["49be633bd67e7b0bd800f19e3d85e0a57459135fd301b60f5a08e4e2ea4c0bae", 6070]],
   ]);
   const roles = new Set<string>();
   for (const item of artifacts) {
@@ -175,7 +175,7 @@ function validateApprovalManifest(raw: Json): void {
       str(raw.approvalStatus, "approvalStatus") !== "APPROVED" ||
       str(raw.ownerDecision, "ownerDecision") !== "APPROVE_ALL_L3_CANDIDATES" ||
       raw.packagePublicationAuthorized !== true ||
-      raw.productionRegistrationAuthorized !== false) {
+      raw.productionRegistrationAuthorized !== true) {
     throw new Error("Approved John 4-6 data: invalid L3 approval manifest.");
   }
   const scope = obj(raw.scope, "scope");
@@ -185,7 +185,7 @@ function validateApprovalManifest(raw: Json): void {
   const approvedArtifact = obj(raw.approvedArtifact, "approvedArtifact");
   if (str(approvedArtifact.fileName, "approvedArtifact fileName") !== "john-4-6.l3.approved.json" ||
       str(approvedArtifact.sha256, "approvedArtifact sha256") !== JOHN46_APPROVED_ASSET_HASHES.l3Approved ||
-      integer(approvedArtifact.byteLength, "approvedArtifact byteLength") !== 6071) {
+      integer(approvedArtifact.byteLength, "approvedArtifact byteLength") !== 6070) {
     throw new Error("Approved John 4-6 data: approved artifact identity mismatch.");
   }
   const frozen = obj(raw.frozenInputs, "frozenInputs");
@@ -249,7 +249,7 @@ function buildCapability(raw: John46ApprovedRawAssets): RuthL2L3PilotCapability 
       str(approved.ownerDecision, "approved ownerDecision") !== "APPROVE_ALL_L3_CANDIDATES" ||
       str(approved.workCode, "approved workCode") !== "JOHN" ||
       JSON.stringify(obj(approved.scope, "approved scope").chapters) !== JSON.stringify([4, 5, 6]) ||
-      approved.productionRegistration !== false) {
+      approved.productionRegistration !== true) {
     throw new Error("Approved John 4-6 data: invalid approved L3 package.");
   }
 

@@ -87,7 +87,14 @@ describe("browser John 4-6 approved L3 package", () => {
     expect(packageValue?.chapterRange).toEqual({ startChapter: 4, endChapter: 6 });
   });
 
-  it("does not expose candidate data or unrelated approved packages", async () => {
+  it("registers the approved package while excluding candidate data and unrelated approved packages", async () => {
+    const raw = assets();
+    const approved = JSON.parse(raw.l3Approved) as Record<string, unknown>;
+    const approvalManifest = JSON.parse(raw.l3ApprovalManifest) as Record<string, unknown>;
+    const packageManifest = JSON.parse(raw.packageManifest) as Record<string, unknown>;
+    expect(approved.productionRegistration).toBe(true);
+    expect(approvalManifest.productionRegistrationAuthorized).toBe(true);
+    expect(packageManifest.productionRegistration).toBe(true);
     const runtime = createBrowserJohn46ApprovedAnalysisPackage();
     await runtime.capability.l2.readStep({
       workCode: "CUVS", bookCode: "John", chapter: 4, stepOrder: 1,
@@ -139,9 +146,9 @@ describe("browser John 4-6 approved L3 package", () => {
       l2Artifact5: "813bc89bc07db0397344b330e3c48ccd49316b4e64d5d7caa0f8069776dc977a",
       l2Artifact6: "8f2c3bdb065f1cd71f33d7cbab2091e16dab9e6f1c40bfce579ad7f44a964f76",
       l2Manifest: "80fb0c1fbe17e7e3c15a6970a98e0890a2ff7e9c840cad2512828ccdddba9d5e",
-      l3Approved: "83338c27708074316501ca9299071fd237e410502fd20456677e4a122c69c20f",
-      l3ApprovalManifest: "05604114ee51cf5d3cbb329a052794dbf2a8a41e83c8f1d59794c7ecaa2b28a0",
-      packageManifest: "26444e442294a1138b6075c5c6e4b47a5ef2d2c130a983c0b73299bfeec0ef1e",
+      l3Approved: "49be633bd67e7b0bd800f19e3d85e0a57459135fd301b60f5a08e4e2ea4c0bae",
+      l3ApprovalManifest: "400406478c87f71080ff167e2309c42b2d8647b2ddfcfd9c9b956d14b650e65d",
+      packageManifest: "66f13ba0e9ab9903cd0d6c58b014b0eaa691122e64690e4d0008e0ba6c0bcc51",
     });
   });
 });

@@ -55,9 +55,9 @@ export async function checkJohn46L3ApprovedPackage(): Promise<void> {
   assert(approvalManifest.ownerDecision === "APPROVE_ALL_L3_CANDIDATES", "approval manifest decision mismatch");
   assert(approvalManifest.approvalStatus === "APPROVED", "approval manifest status mismatch");
   assert(approvalManifest.packagePublicationAuthorized === true, "approval package publication authorization mismatch");
-  assert(approvalManifest.productionRegistrationAuthorized === false, "production registration is authorized");
-  assert(approved.productionRegistration === false, "approved artifact production registration mismatch");
-  assert(packageManifest.productionRegistration === false, "package manifest production registration mismatch");
+  assert(approvalManifest.productionRegistrationAuthorized === true, "approved L3 package is not production-registration authorized");
+  assert(approved.productionRegistration === true, "approved artifact is not production registered");
+  assert(packageManifest.productionRegistration === true, "approved package manifest is not production registered");
   assert(packageManifest.manifestType === "APPROVED_L3_PACKAGE", "package manifest type mismatch");
 
   const approvedArtifact = isRecord(approvalManifest.approvedArtifact)

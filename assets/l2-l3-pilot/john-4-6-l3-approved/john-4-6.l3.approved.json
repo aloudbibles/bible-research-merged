@@ -167,5 +167,5 @@
     "approvedEmpty": 0,
     "unresolved": 0
   },
-  "productionRegistration": false
+  "productionRegistration": true
 }

@@ -13,14 +13,14 @@
   "artifacts": [
     {
       "fileName": "l3-approval-manifest.json",
-      "byteLength": 1777,
-      "sha256": "05604114ee51cf5d3cbb329a052794dbf2a8a41e83c8f1d59794c7ecaa2b28a0"
+      "byteLength": 1776,
+      "sha256": "400406478c87f71080ff167e2309c42b2d8647b2ddfcfd9c9b956d14b650e65d"
     },
     {
       "fileName": "john-4-6.l3.approved.json",
-      "byteLength": 6071,
-      "sha256": "83338c27708074316501ca9299071fd237e410502fd20456677e4a122c69c20f"
+      "byteLength": 6070,
+      "sha256": "49be633bd67e7b0bd800f19e3d85e0a57459135fd301b60f5a08e4e2ea4c0bae"
     }
   ],
-  "productionRegistration": false
+  "productionRegistration": true
 }
