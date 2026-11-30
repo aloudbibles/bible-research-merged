@@ -28,7 +28,12 @@ describe("John 1-3 production registration readiness", () => {
     })?.identity.packageId).toBe("BRM-L2-L3-RUTH-1-4-PILOT-01");
     expect(production.getRegistry().findPackage({
       sourceWorkCode: "CUVS", osisBookCode: "John",
+      chapter: 1,
     })?.identity.packageId).toBe("brm.analysis.cuvs.john.1-3");
+    expect(production.getRegistry().findPackage({
+      sourceWorkCode: "CUVS", osisBookCode: "John",
+      chapter: 4,
+    })?.identity.packageId).toBe("brm-john-4-6-l3-approved-v1");
   });
 
   it("loads John and Ruth as isolated CUVS packages", async () => {
@@ -73,6 +78,7 @@ describe("John 1-3 production registration readiness", () => {
     };
     const production = createProductionApprovedAnalysisRuntime({
       johnLoader: johnFailure,
+      john46Loader: johnFailure,
     });
     const published: readonly (readonly { readonly identity: { readonly packageId: string } }[])[] = [];
     production.getRegistry().subscribePackages((nextPackages) => {
@@ -84,6 +90,7 @@ describe("John 1-3 production registration readiness", () => {
     })).not.toBeNull();
     expect(production.getRegistry().findPackage({
       sourceWorkCode: "CUVS", osisBookCode: "John",
+      chapter: 4,
     })).toBeNull();
     expect(production.getRegistry().getStatusForScope({
       sourceWorkCode: "CUVS", osisBookCode: "John",
@@ -162,6 +169,7 @@ describe("John 1-3 production registration readiness", () => {
     await production.load();
     expect(production.getRegistry().findPackage({
       sourceWorkCode: "CUVS", osisBookCode: "John",
+      chapter: 1,
     })).not.toBeNull();
     expect(production.getRegistry().findPackage({
       sourceWorkCode: "CUVS", osisBookCode: "Ruth",

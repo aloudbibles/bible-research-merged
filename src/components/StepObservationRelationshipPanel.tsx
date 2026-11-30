@@ -55,6 +55,7 @@ export function StepObservationRelationshipPanel({
         const approvedPackage = approvedRegistry.findPackage({
           sourceWorkCode: "CUVS",
           osisBookCode: address.bookCode,
+          chapter: address.chapter,
         });
         if (approvedPackage) {
           const exact = approvedPackage.stepCatalog.findExact({

@@ -367,6 +367,7 @@ export function StructureStepResearchCard({
     ? approvedAnalysisRegistry?.findPackage({
         sourceWorkCode: "CUVS",
         osisBookCode: pilotAddress.bookCode,
+        chapter: pilotAddress.chapter,
       })
     : null;
   const pilotActive = Boolean(pilotAddress && (
@@ -552,6 +553,7 @@ function withApprovedAnalysisStepMarkers(
     const packageValue = registry.findPackage({
       sourceWorkCode: "CUVS",
       osisBookCode: bookCode,
+      chapter,
     });
     entries = packageValue?.stepCatalog.entries ?? [];
   }
@@ -1194,6 +1196,7 @@ function Passage({
                     ? approvedAnalysisRegistry.findPackage({
                         sourceWorkCode: "CUVS",
                         osisBookCode: pane.location.book.osisId,
+                        chapter: pane.location.chapterNumber,
                       })
                     : null;
                   const approvedEntry = approvedWorkCode && approvedPackage
@@ -1351,6 +1354,7 @@ function Passage({
                               approvedAnalysisRegistry?.findPackage({
                                 sourceWorkCode: "CUVS",
                                 osisBookCode: pilotAddress.bookCode,
+                                chapter: pilotAddress.chapter,
                               })?.stepCatalog.hasExact(pilotAddress)))) {
                           presentationControls.closeAnalysis();
                           setOpenResearchStepKey(key);

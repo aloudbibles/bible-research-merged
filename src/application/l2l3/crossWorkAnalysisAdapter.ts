@@ -210,6 +210,7 @@ export function selectAnalysisSource(input: {
     const native = input.registry.findPackage({
       sourceWorkCode: input.displayedWorkCode,
       osisBookCode: input.osisBookCode,
+      chapter: input.chapter,
     });
     if (native) {
       const hasChapter = native.stepCatalog.entries.some((entry) =>
@@ -228,6 +229,7 @@ export function selectAnalysisSource(input: {
     const projected = input.registry.findPackage({
       sourceWorkCode: "CUVS",
       osisBookCode: input.osisBookCode,
+      chapter: input.chapter,
     });
     if (input.displayedWorkCode === "KJV" && projected &&
         projected.stepCatalog.entries.some((entry) => entry.chapter === input.chapter)) {
@@ -371,6 +373,7 @@ export function createStepAnalysisAdapter(input: {
     const selectedPackage = input.registry?.findPackage({
       sourceWorkCode: sourceSelection.sourceWorkCode,
       osisBookCode: validated.osisBookCode,
+      chapter: validated.chapter,
     });
     const exactEntry = selectedPackage?.stepCatalog.findExact({
       workCode: sourceSelection.sourceWorkCode,
@@ -522,6 +525,7 @@ export function createStepAnalysisAdapter(input: {
         const packageValue = input.registry.findPackage({
           sourceWorkCode: sourceSelection.sourceWorkCode,
           osisBookCode: address.bookCode,
+          chapter: address.chapter,
         });
         return packageValue?.stepCatalog.hasExact({
           workCode: sourceSelection.sourceWorkCode,

@@ -34,20 +34,10 @@ export async function assertNoJohn46ProductionRegistration(
     const compact = file.text.replace(/\s+/gu, "");
     if (
       file.text.includes(JOHN46_CANDIDATE_PACKAGE_ID) ||
-      file.text.includes("john-4-6") ||
-      file.text.includes("assets/l2-l3-pilot/john-4-6") ||
       file.text.includes("john-4-6-l3-candidate") ||
-      file.text.includes("john-4-6.l3.candidate.json") ||
-      /john-[456]\.l2(?:\.candidate)?\.json/u.test(file.text)
+      /john-[456]\.l2\.candidate\.json/u.test(file.text)
     ) {
-      throw new Error(`JOHN_4_6_PRODUCTION_NON_REGISTRATION_VIOLATION: ${file.path}`);
-    }
-    if (
-      /(?:sourceWorkCode|workCode)"?\s*:\s*"CUVS"/iu.test(compact) &&
-      /(?:osisBookCode|bookCode)"?\s*:\s*"John"/iu.test(compact) &&
-      /(?:chapterRange|chapters)"?:\[4,5,6\]/iu.test(compact)
-    ) {
-      throw new Error(`JOHN_4_6_PRODUCTION_NON_REGISTRATION_VIOLATION: ${file.path}`);
+      throw new Error(`JOHN_4_6_CANDIDATE_PRODUCTION_EXPOSURE_VIOLATION: ${file.path}`);
     }
   }
 }
