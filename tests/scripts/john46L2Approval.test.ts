@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -105,5 +105,103 @@ describe("John 4-6 L2 approval", () => {
     await expect(readFile(join(process.cwd(), "assets", "l2-l3-pilot", "john-4-6-candidate", "l2-candidate-manifest.json"), "utf8")).resolves.toContain("PENDING_FINAL_OWNER_REVIEW");
     await expect(readFile(join(process.cwd(), "assets", "l2-l3-pilot", "john-1-3", "john-1.l2.json"), "utf8")).resolves.toContain("约翰福音");
     await expect(readFile(join(process.cwd(), "src", "platform", "browser", "approved-analysis", "johnApprovedAnalysisPackage.ts"), "utf8")).resolves.not.toContain("john-4-6");
-  });
+  }, 20000);
+
+  it("rejects every unexpected approved-directory output", async () => {
+    const candidateDir = join(process.cwd(), "assets", "l2-l3-pilot", "john-4-6-candidate");
+    for (const unexpectedName of [
+      "unexpected.json",
+      "john-4-6.l3.json",
+      "l3-approval-manifest.json",
+      "approved-analysis-package.manifest.json",
+    ]) {
+      const root = await mkdtemp(join(tmpdir(), "brm-john-46-l2-unexpected-"));
+      try {
+        await prepareApproved(root);
+        await writeFile(join(root, unexpectedName), "{}\n");
+        await expect(checkApproved(root, candidateDir)).rejects.toThrow(
+          /JOHN_4_6_L2_APPROVAL_UNEXPECTED_OUTPUT/u,
+        );
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    }
+  }, 20000);
+
+  it("rejects a John 1-3 artifact containing an approved John 4-6 Record ID", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-l2-collision-"));
+    const john13 = await mkdtemp(join(tmpdir(), "brm-john-13-collision-"));
+    try {
+      await prepareApproved(root);
+      for (const filename of ["john-1.l2.json", "john-2.l2.json", "john-3.l2.json"]) {
+        await writeFile(
+          join(john13, filename),
+          await readFile(join(process.cwd(), "assets", "l2-l3-pilot", "john-1-3", filename)),
+        );
+      }
+      const set = await buildApprovedArtifactSet();
+      const approvedId = set.chapter4.steps[0]!.identity.record_id;
+      const john1Path = join(john13, "john-1.l2.json");
+      const john1 = JSON.parse(await readFile(john1Path, "utf8")) as { steps: { identity: { record_id: string } }[] };
+      john1.steps[0]!.identity.record_id = approvedId;
+      await writeFile(john1Path, JSON.stringify(john1));
+      await expect(checkApproved(root, join(process.cwd(), "assets", "l2-l3-pilot", "john-4-6-candidate"), {
+        john13Dir: john13,
+      })).rejects.toThrow(/JOHN_4_6_L2_APPROVAL_JOHN_1_3_RECORD_ID_COLLISION/u);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(john13, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("rejects a temporary production package registration", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-l2-production-approved-"));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), "brm-john-46-l2-production-src-"));
+    const srcRoot = join(fixtureRoot, "src");
+    await mkdir(srcRoot, { recursive: true });
+    try {
+      await prepareApproved(root);
+      await writeFile(join(srcRoot, "registeredPackage.ts"), `
+export const packageRegistration = {
+  packageId: "brm.analysis.cuvs.john.4-6",
+  sourceWorkCode: "CUVS",
+  osisBookCode: "John",
+  chapterRange: [4, 5, 6]
+};
+`);
+      await expect(checkApproved(root, join(process.cwd(), "assets", "l2-l3-pilot", "john-4-6-candidate"), {
+        productionSourceRoot: srcRoot,
+      })).rejects.toThrow(/JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_PRODUCTION_REGISTRATION/u);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(fixtureRoot, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("rejects distinct L3 and approved-package state outside the allowlist", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-l2-l3-"));
+    const candidateFixture = await mkdtemp(join(tmpdir(), "brm-john-46-l3-candidate-"));
+    try {
+      await prepareApproved(root);
+      for (const name of [
+        "john-4-6.l3.json",
+        "l3-candidate-manifest.json",
+        "l3-approval-manifest.json",
+        "approved-analysis-package.manifest.json",
+      ]) {
+        await writeFile(join(candidateFixture, name), "{}\n");
+        await expect(checkApproved(root, candidateFixture)).rejects.toThrow(
+          /JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_L3_STATE/u,
+        );
+        await rm(join(candidateFixture, name));
+      }
+      await writeFile(join(candidateFixture, "l3-state.json"), '{"l3GenerationAuthorized":true}\n');
+      await expect(checkApproved(root, candidateFixture)).rejects.toThrow(
+        /JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_L3_STATE/u,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(candidateFixture, { recursive: true, force: true });
+    }
+  }, 20000);
 });

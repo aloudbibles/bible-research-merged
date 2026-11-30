@@ -80,7 +80,7 @@ The approved manifest records them in deterministic chapter/Step order.
 - `sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce`
 - `sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b`
 - `sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5`
-- `sha256:ef8edba80dd7563ca7e250f333d60c7a2bf4801323217850414158d4e95565f`
+- `sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f`
 - `sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984`
 - `sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1`
 - `sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f`
@@ -91,6 +91,14 @@ The approved manifest records them in deterministic chapter/Step order.
 decision, approved package candidate identity, source and artifact identities,
 chapter counts, ordered approved Record IDs, equality status and L3/product
 authorization flags.
+
+The retained candidate `project_id`, transformer version, ruleset version and
+historical generator self-check text are intentionally preserved as generation
+provenance. They do not replace the signed approval state. The authoritative
+approval state is `l2-approval-manifest.json` together with
+`candidateStatus: APPROVED_AS_L2`, `ownerReviewStatus/reviewStatus: APPROVED`,
+and `l2Approved: true`. The candidate artifacts and their historical
+provenance fields are not rewritten for naming cleanup.
 
 ## 10. Schema validation
 

@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateL2ObservationEnvelope } from "../../src/core/fingerprint/l2/validateL2ObservationEnvelope.js";
@@ -21,6 +21,19 @@ export const OWNER_DECISION = "APPROVE_REVISED_L2_BATCH";
 export const OWNER_REVIEW_COMMIT = "7e085b62814c6deccfd87037e733baa2c188d6f5";
 export const CANDIDATE_GENERATION_COMMIT = "78e20910182162637704698a6bd9a0e9e8e6a007";
 export const STRICT_IDENTITY_COMMIT = "5fe2a82b6a11fb0c8f5ccc90146f902efc4f5b02";
+
+export const APPROVED_OUTPUT_ALLOWLIST = Object.freeze([
+  "john-4.l2.json",
+  "john-5.l2.json",
+  "john-6.l2.json",
+  APPROVED_MANIFEST_NAME,
+]);
+
+export interface John46L2ApprovalCheckOptions {
+  readonly john13Dir?: string;
+  readonly productionSourceRoot?: string;
+  readonly repositoryRoot?: string;
+}
 
 export const CANDIDATE_EXPECTED = Object.freeze({
   "john-4.l2.candidate.json": Object.freeze({
@@ -295,12 +308,189 @@ export async function prepareApproved(outputDir: string): Promise<{
   return Object.freeze({ hashes: Object.freeze(hashes), byteLengths: Object.freeze(byteLengths) });
 }
 
-export async function checkApproved(outputDir: string, candidateDir: string = join(REPOSITORY_ROOT, CANDIDATE_DIR)): Promise<{
+async function assertApprovedDirectoryAllowlist(outputDir: string): Promise<void> {
+  let entries: readonly import("node:fs").Dirent[];
+  try {
+    entries = await readdir(outputDir, { withFileTypes: true });
+  } catch {
+    throw new Error("JOHN_4_6_L2_APPROVAL_MISSING_OUTPUT");
+  }
+  for (const entry of entries) {
+    if (!APPROVED_OUTPUT_ALLOWLIST.includes(entry.name)) {
+      throw new Error(`JOHN_4_6_L2_APPROVAL_UNEXPECTED_OUTPUT: ${entry.name}`);
+    }
+  }
+}
+
+function collectRecordIds(artifact: unknown): readonly string[] {
+  if (!isRecord(artifact) || !Array.isArray(artifact.steps)) return [];
+  const ids: string[] = [];
+  for (const step of artifact.steps) {
+    if (!isRecord(step) || !isRecord(step.identity)) continue;
+    if (typeof step.identity.record_id === "string") ids.push(step.identity.record_id);
+  }
+  return ids;
+}
+
+export async function assertNoJohn13RecordIdCollision(
+  john13Dir: string,
+  approvedIds: readonly string[],
+): Promise<void> {
+  const approved = new Set(approvedIds);
+  for (const filename of ["john-1.l2.json", "john-2.l2.json", "john-3.l2.json"]) {
+    let artifact: unknown;
+    try {
+      artifact = JSON.parse(await readFile(join(john13Dir, filename), "utf8"));
+    } catch {
+      throw new Error(`JOHN_4_6_L2_APPROVAL_JOHN_1_3_RECORD_ID_COLLISION: missing ${filename}`);
+    }
+    for (const recordId of collectRecordIds(artifact)) {
+      if (approved.has(recordId)) {
+        throw new Error(`JOHN_4_6_L2_APPROVAL_JOHN_1_3_RECORD_ID_COLLISION: ${recordId}`);
+      }
+    }
+  }
+}
+
+async function assertNoUnauthorizedL3State(
+  outputDir: string,
+  candidateDir: string,
+  repositoryRoot: string,
+): Promise<void> {
+  const directories = [
+    outputDir,
+    candidateDir,
+    join(repositoryRoot, "assets", "l2-l3-pilot", "john-4-6"),
+    join(repositoryRoot, "assets", "l2-l3-pilot", "john-4-6-candidate"),
+  ];
+  const prohibitedNames = [
+    /john-4-6.*\.l3(?:\.json)?$/u,
+    /^john-4-6.*l3.*manifest\.json$/u,
+    /^l3-candidate-manifest\.json$/u,
+    /^l3-approval-manifest\.json$/u,
+    /^approved-analysis-package\.manifest\.json$/u,
+  ];
+  const visited = new Set<string>();
+  const visit = async (directory: string): Promise<void> => {
+    if (visited.has(directory)) return;
+    visited.add(directory);
+    let entries: readonly import("node:fs").Dirent[];
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await visit(path);
+        continue;
+      }
+      if (prohibitedNames.some((pattern) => pattern.test(entry.name))) {
+        throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_L3_STATE: ${entry.name}`);
+      }
+      if (!entry.name.toLowerCase().endsWith(".json")) continue;
+      let text: string;
+      try {
+        text = await readFile(path, "utf8");
+      } catch {
+        continue;
+      }
+      if (/"l3GenerationAuthorized"\s*:\s*true\b/u.test(text)) {
+        throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_L3_STATE: ${entry.name}`);
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        continue;
+      }
+      const stack: unknown[] = [parsed];
+      while (stack.length > 0) {
+        const value = stack.pop();
+        if (Array.isArray(value)) {
+          stack.push(...value);
+        } else if (isRecord(value)) {
+          if (value.l3GenerationAuthorized === true) {
+            throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_L3_STATE: ${entry.name}`);
+          }
+          stack.push(...Object.values(value));
+        }
+      }
+    }
+  };
+  for (const directory of directories) await visit(directory);
+}
+
+async function assertNoProductionRegistration(
+  productionSourceRoot: string,
+): Promise<void> {
+  const textFiles: { readonly path: string; readonly text: string }[] = [];
+  const visit = async (directory: string): Promise<void> => {
+    let entries: readonly import("node:fs").Dirent[];
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await visit(path);
+      } else if (/\.(?:ts|tsx|js|jsx|json)$/u.test(entry.name)) {
+        try {
+          textFiles.push({ path, text: await readFile(path, "utf8") });
+        } catch {
+          // An unreadable production source file is reported only through the source boundary, not as missing data.
+        }
+      }
+    }
+  };
+  await visit(productionSourceRoot);
+  for (const file of textFiles) {
+    const compact = file.text.replace(/\s+/gu, "");
+    if (
+      file.text.includes("brm.analysis.cuvs.john.4-6") ||
+      file.text.includes("assets/l2-l3-pilot/john-4-6") ||
+      /john-[456]\.l2\.json/u.test(file.text)
+    ) {
+      throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_PRODUCTION_REGISTRATION: ${file.path}`);
+    }
+    if (
+      /"sourceWorkCode"\s*:\s*"CUVS"/iu.test(compact) &&
+      /"osisBookCode"\s*:\s*"John"/iu.test(compact) &&
+      (
+        compact.includes('"chapterRange":[4,5,6]') ||
+        compact.includes('"chapters":[4,5,6]') ||
+        /(?:chapterRange|chapters)"?:\[4,5,6\]/iu.test(compact)
+      )
+    ) {
+      throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_PRODUCTION_REGISTRATION: ${file.path}`);
+    }
+  }
+}
+
+export async function checkApproved(
+  outputDir: string,
+  candidateDir: string = join(REPOSITORY_ROOT, CANDIDATE_DIR),
+  options: John46L2ApprovalCheckOptions = {},
+): Promise<{
   readonly hashes: Readonly<Record<string, string>>;
   readonly byteLengths: Readonly<Record<string, number>>;
 }> {
+  await assertApprovedDirectoryAllowlist(outputDir);
+  const repositoryRoot = options.repositoryRoot ?? REPOSITORY_ROOT;
+  await assertNoUnauthorizedL3State(outputDir, candidateDir, repositoryRoot);
+  await assertNoProductionRegistration(
+    options.productionSourceRoot ?? join(repositoryRoot, "src"),
+  );
   await verifyCandidateIdentity(candidateDir);
   const generated = await buildApprovedArtifactSet();
+  await assertNoJohn13RecordIdCollision(
+    options.john13Dir ?? join(repositoryRoot, "assets", "l2-l3-pilot", "john-1-3"),
+    [...generated.chapter4.steps, ...generated.chapter5.steps, ...generated.chapter6.steps]
+      .map((step) => step.identity.record_id),
+  );
   const names = ["john-4.l2.json", "john-5.l2.json", "john-6.l2.json", APPROVED_MANIFEST_NAME] as const;
   const expected: Record<string, Uint8Array> = {
     "john-4.l2.json": jsonBytes(generated.chapter4),
