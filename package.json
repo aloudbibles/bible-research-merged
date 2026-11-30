@@ -31,6 +31,8 @@
     "l2l3:john-4-6:candidates:check": "vite-node --script scripts/l2l3/generateJohn46Candidates.ts -- --check",
     "l2l3:john-4-6:l2-approve": "vite-node --script scripts/l2l3/approveJohn46L2.ts --",
     "l2l3:john-4-6:l2-approve:check": "vite-node --script scripts/l2l3/approveJohn46L2.ts -- --check",
+    "l2l3:john-4-6:l3-candidates": "vite-node --script scripts/l2l3/generateJohn46L3Candidates.ts --",
+    "l2l3:john-4-6:l3-candidates:check": "vite-node --script scripts/l2l3/generateJohn46L3Candidates.ts -- --check",
     "bible:library": "vite-node --script scripts/bible/libraryCli.ts --",
     "bible:host": "vite-node --script scripts/bible-host/runWindowsHost.ts --",
     "bible:library:accept-disposable": "vite-node --script scripts/bible/runDisposableLibraryAcceptance.ts",
