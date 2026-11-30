@@ -4,9 +4,11 @@ import { lstat, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rfc8785Serialize, sha256Utf8Hex } from "../../src/core/fingerprint/l2/l2Jcs.js";
+import { assertNoJohn46ProductionRegistration } from "./productionNonRegistration.js";
 
 export const CANDIDATE_PACKAGE_ID = "brm.analysis.cuvs.john.4-6";
 export const CONTRACT_VERSION = "V1";
+export const CANDIDATE_CONTRACT = "brm.l3.candidate-review.v1";
 export const L3_CONTRACT = "brm.l3.relational.v0.6.2";
 export const GENERATOR_PATH = "scripts/l2l3/generateJohn46L3Candidates.ts";
 export const GENERATOR_VERSION = "BRM-JOHN-4-6-L3-CANDIDATE-V1";
@@ -78,6 +80,7 @@ export interface ApprovedEmptyCandidate {
 }
 
 export interface L3CandidateArtifact {
+  readonly candidateContract: "brm.l3.candidate-review.v1";
   readonly candidateStatus: "NOT_APPROVED";
   readonly ownerReviewStatus: "PENDING";
   readonly l3Approved: false;
@@ -147,6 +150,162 @@ function string(value: unknown, label: string): string {
 function integer(value: unknown, label: string): number {
   assert(Number.isSafeInteger(value) && Number(value) >= 0, `${label} must be a non-negative safe integer`);
   return Number(value);
+}
+
+const RELATIONSHIP_TYPES = new Set([
+  "NARRATIVE_SEQUENCE",
+  "THEMATIC_CONTINUITY",
+  "CONTRAST",
+  "EXPLANATION",
+  "REPEATED_ACTOR_ACTION_STATE",
+]);
+
+const HOTSPOT_TYPES = new Set([
+  "ACTOR_REFERENCE",
+  "TEMPORAL_ORDER",
+  "SEMANTIC_SCOPE",
+  "STATE_TRANSITION",
+  "AUTHORITY_SOURCE",
+  "OTHER",
+]);
+
+export function validateL3CandidateArtifact(value: unknown): asserts value is L3CandidateArtifact {
+  const artifact = record(value, "L3 candidate artifact");
+  assert(artifact.candidateContract === CANDIDATE_CONTRACT, "candidate envelope contract identity mismatch");
+  assert(artifact.candidateStatus === "NOT_APPROVED", "candidateStatus must be NOT_APPROVED");
+  assert(artifact.ownerReviewStatus === "PENDING", "ownerReviewStatus must be PENDING");
+  assert(artifact.l3Approved === false, "l3Approved must be false");
+  assert(artifact.approvedEmptySetApproved === false, "approvedEmptySetApproved must be false");
+  assert(artifact.packagePublicationAuthorized === false, "packagePublicationAuthorized must be false");
+  assert(artifact.productionRegistrationAuthorized === false, "productionRegistrationAuthorized must be false");
+  assert(artifact.userFacingProductExposureAuthorized === false, "userFacingProductExposureAuthorized must be false");
+  assert(artifact.nativeKjvPackageAuthorized === false, "nativeKjvPackageAuthorized must be false");
+
+  const pkg = record(artifact.package, "package");
+  assert(pkg.packageId === CANDIDATE_PACKAGE_ID, "candidate package ID mismatch");
+  assert(pkg.contractVersion === CONTRACT_VERSION, "candidate envelope contract version mismatch");
+  assert(pkg.l3Contract === L3_CONTRACT, "relational payload contract mismatch");
+  assert(pkg.nativeScope === "CUVS / John / Chapters 4-6", "candidate native scope mismatch");
+
+  const passage = record(artifact.passageAddress, "passageAddress");
+  assert(passage.workCode === "CUVS", "candidate WorkCode mismatch");
+  assert(passage.bookCode === "John", "candidate BookCode mismatch");
+  assert(JSON.stringify(passage.chapters) === JSON.stringify([4, 5, 6]), "candidate Chapter scope mismatch");
+
+  const approvedInputs = array(artifact.approvedL2Inputs, "approvedL2Inputs");
+  assert(approvedInputs.length === 3, "candidate approvedL2Inputs must contain 3 artifacts");
+  record(artifact.l2ApprovalManifest, "l2ApprovalManifest");
+  const ownerReviewRequired = array(artifact.ownerReviewRequired, "ownerReviewRequired");
+  assert(ownerReviewRequired.length === 19, "ownerReviewRequired must contain 19 Steps");
+
+  const orderedIds = array(artifact.orderedApprovedL2RecordIds, "orderedApprovedL2RecordIds").map((id, index) =>
+    string(id, `orderedApprovedL2RecordIds[${index}]`));
+  assert(orderedIds.length === 19, "approved L2 disposition account must contain 19 IDs");
+  assert(new Set(orderedIds).size === 19, "approved L2 Record ID list contains duplicates");
+  const knownIds = new Set(orderedIds);
+
+  const relationships = array(artifact.relationshipCandidates, "relationshipCandidates");
+  const hotspots = array(artifact.hotspotCandidates, "hotspotCandidates");
+  const approvedEmpty = array(artifact.approvedEmptyCandidates, "approvedEmptyCandidates");
+  const allCandidates = [...relationships, ...hotspots, ...approvedEmpty];
+  const candidateIds = new Set<string>();
+  const relationshipTuples = new Set<string>();
+  const dispositionIds = new Map<string, number>();
+
+  for (const [index, rawCandidate] of relationships.entries()) {
+    const candidate = record(rawCandidate, `relationshipCandidates[${index}]`);
+    assert(candidate.candidateType === "RELATIONSHIP", `relationshipCandidates[${index}] candidateType mismatch`);
+    const candidateId = string(candidate.candidateId, `relationshipCandidates[${index}] candidateId`);
+    assert(!candidateIds.has(candidateId), "duplicate candidate ID");
+    candidateIds.add(candidateId);
+    assert(candidate.candidateStatus === "NOT_APPROVED", "relationship candidate status must be NOT_APPROVED");
+    assert(candidate.ownerReviewStatus === "PENDING", "relationship owner review status must be PENDING");
+    assert(typeof candidate.relationshipType === "string" && RELATIONSHIP_TYPES.has(candidate.relationshipType),
+      "invalid relationship type");
+    assert(candidate.direction === "FORWARD", "relationship direction must be FORWARD");
+    const sourceId = string(candidate.sourceStepRecordId, `relationshipCandidates[${index}] source`);
+    const targetId = string(candidate.targetStepRecordId, `relationshipCandidates[${index}] target`);
+    assert(knownIds.has(sourceId), "unknown relationship source ID");
+    assert(knownIds.has(targetId), "unknown relationship target ID");
+    assert(sourceId !== targetId, "self-relation is prohibited");
+    const tuple = `${sourceId}|${targetId}|${candidate.relationshipType}`;
+    assert(!relationshipTuples.has(tuple), "duplicate relationship source/target/type tuple");
+    relationshipTuples.add(tuple);
+    const evidenceRefs = array(candidate.evidenceRefs, `relationshipCandidates[${index}] evidenceRefs`);
+    assert(evidenceRefs.length === 2 &&
+      evidenceRefs[0] === sourceId &&
+      evidenceRefs[1] === targetId,
+      "relationship evidenceRefs must contain source and target L2 references");
+    dispositionIds.set(sourceId, (dispositionIds.get(sourceId) ?? 0) + 1);
+    dispositionIds.set(targetId, (dispositionIds.get(targetId) ?? 0) + 1);
+  }
+
+  for (const [index, rawCandidate] of hotspots.entries()) {
+    const candidate = record(rawCandidate, `hotspotCandidates[${index}]`);
+    assert(candidate.candidateType === "INTERPRETIVE_HOTSPOT", "hotspot candidateType mismatch");
+    const candidateId = string(candidate.candidateId, `hotspotCandidates[${index}] candidateId`);
+    assert(!candidateIds.has(candidateId), "duplicate candidate ID");
+    candidateIds.add(candidateId);
+    assert(candidate.candidateStatus === "NOT_APPROVED", "hotspot candidate status must be NOT_APPROVED");
+    assert(candidate.ownerReviewStatus === "PENDING", "hotspot owner review status must be PENDING");
+    assert(typeof candidate.hotspotType === "string" && HOTSPOT_TYPES.has(candidate.hotspotType),
+      "invalid hotspot type");
+    const stepId = string(candidate.stepRecordId, `hotspotCandidates[${index}] step`);
+    assert(knownIds.has(stepId), "unknown hotspot Step ID");
+    dispositionIds.set(stepId, (dispositionIds.get(stepId) ?? 0) + 1);
+  }
+
+  for (const [index, rawCandidate] of approvedEmpty.entries()) {
+    const candidate = record(rawCandidate, `approvedEmptyCandidates[${index}]`);
+    assert(candidate.candidateType === "APPROVED_EMPTY_CANDIDATE", "approved-empty candidateType mismatch");
+    const candidateId = string(candidate.candidateId, `approvedEmptyCandidates[${index}] candidateId`);
+    assert(!candidateIds.has(candidateId), "duplicate candidate ID");
+    candidateIds.add(candidateId);
+    assert(candidate.candidateStatus === "NOT_APPROVED", "approved-empty candidate status must be NOT_APPROVED");
+    assert(candidate.ownerReviewStatus === "PENDING", "approved-empty owner review status must be PENDING");
+    const stepId = string(candidate.stepRecordId, `approvedEmptyCandidates[${index}] step`);
+    assert(knownIds.has(stepId), "unknown approved-empty Step ID");
+    dispositionIds.set(stepId, (dispositionIds.get(stepId) ?? 0) + 1);
+  }
+
+  const dispositionMatrix = array(artifact.dispositionMatrix, "dispositionMatrix");
+  assert(dispositionMatrix.length === 19, "complete 19-Step disposition accounting is required");
+  const matrixIds = new Set<string>();
+  for (const [index, rawDisposition] of dispositionMatrix.entries()) {
+    const disposition = record(rawDisposition, `dispositionMatrix[${index}]`);
+    const stepId = string(disposition.stepRecordId, `dispositionMatrix[${index}] stepRecordId`);
+    assert(knownIds.has(stepId), "disposition matrix references unknown Step ID");
+    assert(!matrixIds.has(stepId), "duplicate disposition matrix Step ID");
+    matrixIds.add(stepId);
+  }
+  assert(matrixIds.size === 19, "missing disposition");
+
+  const categoryByStep = new Map<string, string>();
+  for (const stepId of orderedIds) {
+    const categories = new Set<string>();
+    for (const relationship of relationships) {
+      const candidate = record(relationship, "relationship");
+      if (candidate.sourceStepRecordId === stepId || candidate.targetStepRecordId === stepId) {
+        categories.add("HAS_RELATIONSHIP_CANDIDATES");
+      }
+    }
+    for (const hotspot of hotspots) {
+      const candidate = record(hotspot, "hotspot");
+      if (candidate.stepRecordId === stepId) categories.add("HAS_HOTSPOT_CANDIDATE");
+    }
+    for (const empty of approvedEmpty) {
+      const candidate = record(empty, "approved empty");
+      if (candidate.stepRecordId === stepId) categories.add("APPROVED_EMPTY_CANDIDATE");
+    }
+    assert(categories.size === 1, categories.size === 0 ? "missing disposition" : "double disposition");
+    categoryByStep.set(stepId, [...categories][0]);
+  }
+  for (const [index, rawDisposition] of dispositionMatrix.entries()) {
+    const disposition = record(rawDisposition, `dispositionMatrix[${index}]`);
+    const stepId = String(disposition.stepRecordId);
+    assert(disposition.disposition === categoryByStep.get(stepId), "disposition matrix category mismatch");
+  }
+  assert(allCandidates.length === candidateIds.size, "duplicate candidate ID");
 }
 
 export function sha256Hex(bytes: Uint8Array): string {
@@ -298,12 +457,13 @@ function buildRelationshipCandidates(steps: readonly ApprovedStep[]): readonly C
     { source: [4, 6], target: [5, 1], relationshipType: "REPEATED_ACTOR_ACTION_STATE", rationale: "耶稣的医治行动和被医者信或康复的状态与约翰第5章第一步中的医治叙事形成可核验的重复行动。" },
     { source: [5, 1], target: [5, 2], relationshipType: "CONTRAST", rationale: "第5章的医治状态直接进入携带褥子的安息日争议，叙事从康复推进到责问。" },
     { source: [5, 2], target: [5, 4], relationshipType: "EXPLANATION", rationale: "安息日争议后的耶稣教导解释子与父、生命与审判权柄的论述层次。" },
+    { source: [5, 4], target: [5, 5], relationshipType: "EXPLANATION", rationale: "子赐生命与行审判权柄的声明之后，约翰记载约翰、见证的工作、父、经文和摩西作为所陈明主张的见证或证据材料。" },
     { source: [6, 1], target: [6, 2], relationshipType: "NARRATIVE_SEQUENCE", rationale: "第6章群众吃饱后的行程直接承接门徒夜间渡海。" },
     { source: [6, 2], target: [6, 3], relationshipType: "NARRATIVE_SEQUENCE", rationale: "门徒渡海到达彼岸后，群众寻找耶稣并转入关于永生食物的问答。" },
     { source: [6, 3], target: [6, 4], relationshipType: "EXPLANATION", rationale: "群众追问神的工作后，耶稣将信与永生、生命之粮和末日复活连成教导。" },
     { source: [6, 4], target: [6, 5], relationshipType: "THEMATIC_CONTINUITY", rationale: "生命之粮、父吸引人和永生的主题从群众对话延续到犹太人的议论与耶稣回答。" },
-    { source: [6, 5], target: [6, 7], relationshipType: "CONTRAST", rationale: "生命之粮教导之后，许多门徒因教训退去，与彼得代表十二门徒留下并承认形成对比。" },
-    { source: [6, 7], target: [6, 8], relationshipType: "CONTRAST", rationale: "彼得代表十二门徒的承认与耶稣指出犹大为将卖主者形成同一场对答中的内部分野。" },
+    { source: [6, 5], target: [6, 7], relationshipType: "CONTRAST", rationale: "生命之粮的教导之后，约翰记载许多门徒因教训退去、不再跟从耶稣，形成从教导到拒绝或离开的叙事推进。" },
+    { source: [6, 7], target: [6, 8], relationshipType: "CONTRAST", rationale: "源步骤中的离去门徒与目标步骤中剩下门徒对耶稣所作的回应形成对比，目标可保留彼得的承认而不预选犹大的结论。" },
   ];
   return Object.freeze(pairs.map((pair) => {
     const source = stepByAddress(steps, pair.source[0], pair.source[1]);
@@ -392,30 +552,10 @@ function buildApprovedEmptyCandidates(
   relationships: readonly CandidateRelationship[],
   hotspots: readonly CandidateHotspot[],
 ): readonly ApprovedEmptyCandidate[] {
-  const related = new Set<string>();
-  for (const relationship of relationships) {
-    related.add(relationship.sourceStepRecordId);
-    related.add(relationship.targetStepRecordId);
-  }
-  const hotspotIds = new Set(hotspots.map((hotspot) => hotspot.stepRecordId));
-  const emptySteps = steps.filter((step) => !related.has(step.recordId) && !hotspotIds.has(step.recordId));
-  return Object.freeze(emptySteps.map((step) => {
-    const payload: JsonRecord = {
-      step_l2_record_id: step.recordId,
-      reason: "No sufficiently supported L3 relationship or hotspot candidate was identified under the accepted method.",
-    };
-    return Object.freeze({
-      candidateId: candidateRecordId("APPROVED_EMPTY_CANDIDATE", payload),
-      candidateType: "APPROVED_EMPTY_CANDIDATE",
-      stepRecordId: step.recordId,
-      chapter: step.chapter,
-      stepOrder: step.stepOrder,
-      sourceRange: sourceRange(step),
-      rationale: "No sufficiently supported L3 relationship or hotspot candidate was identified for this approved L2 Step under the current method.",
-      candidateStatus: "NOT_APPROVED",
-      ownerReviewStatus: "PENDING",
-    });
-  }));
+  void steps;
+  void relationships;
+  void hotspots;
+  return Object.freeze([]);
 }
 
 export async function verifyNoJohn13RecordIdCollision(steps: readonly ApprovedStep[]): Promise<void> {
@@ -448,6 +588,7 @@ export async function verifyCandidateOnlyBoundaries(): Promise<void> {
       if (error instanceof Error && error.message.startsWith("JOHN_4_6")) throw error;
     }
   }
+  await assertNoJohn46ProductionRegistration(join(REPOSITORY_ROOT, "src"));
   const candidateDir = join(REPOSITORY_ROOT, CANDIDATE_DIR);
   try {
     const entries = await readdir(candidateDir, { withFileTypes: true });
@@ -519,6 +660,7 @@ export async function buildL3CandidateArtifact(): Promise<{
     left.chapter - right.chapter || left.stepOrder - right.stepOrder);
 
   const artifact: L3CandidateArtifact = Object.freeze({
+    candidateContract: CANDIDATE_CONTRACT,
     candidateStatus: "NOT_APPROVED",
     ownerReviewStatus: "PENDING",
     l3Approved: false,
@@ -550,6 +692,7 @@ export async function buildL3CandidateArtifact(): Promise<{
     dispositionMatrix: Object.freeze(dispositionMatrix),
     orderedApprovedL2RecordIds: Object.freeze(steps.map((step) => step.recordId)),
   });
+  validateL3CandidateArtifact(artifact);
 
   const manifest = {
     candidateStatus: "NOT_APPROVED",
@@ -579,6 +722,7 @@ export async function prepareL3Candidates(outputDir: string): Promise<{
   const artifactHash = sha256Hex(firstArtifactBytes);
   const artifactManifest = {
     manifestType: "BRM_L3_CANDIDATE_MANIFEST",
+    candidateContract: CANDIDATE_CONTRACT,
     candidateStatus: "NOT_APPROVED",
     ownerReviewStatus: "PENDING",
     l3Approved: false,
@@ -624,6 +768,7 @@ export async function prepareL3Candidates(outputDir: string): Promise<{
     deterministicRepeatRunStatus: "PASS",
     repeatRunByteIdentity: "PASS",
     schemaValidationStatus: "PASS",
+    relationalPayloadContractValidationStatus: "NOT_APPLICABLE_NO_FORMAL_RELATIONAL_PAYLOAD",
     generationBaselineCommit: "e56c1a27ac33d4782c2fe819b4d2a9dc2667e401",
     candidateOnlyAuthorizationFlags: {
       l3Approved: false,
@@ -663,6 +808,7 @@ export async function checkL3Candidates(outputDir: string): Promise<{
   const artifactHash = sha256Hex(artifactBytes);
   const manifest = {
     manifestType: "BRM_L3_CANDIDATE_MANIFEST",
+    candidateContract: CANDIDATE_CONTRACT,
     candidateStatus: "NOT_APPROVED",
     ownerReviewStatus: "PENDING",
     l3Approved: false,
@@ -708,6 +854,7 @@ export async function checkL3Candidates(outputDir: string): Promise<{
     deterministicRepeatRunStatus: "PASS",
     repeatRunByteIdentity: "PASS",
     schemaValidationStatus: "PASS",
+    relationalPayloadContractValidationStatus: "NOT_APPLICABLE_NO_FORMAL_RELATIONAL_PAYLOAD",
     generationBaselineCommit: "e56c1a27ac33d4782c2fe819b4d2a9dc2667e401",
     candidateOnlyAuthorizationFlags: {
       l3Approved: false,

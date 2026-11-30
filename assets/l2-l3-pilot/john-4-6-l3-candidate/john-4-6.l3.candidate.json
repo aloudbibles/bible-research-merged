@@ -1,4 +1,5 @@
 {
+  "candidateContract": "brm.l3.candidate-review.v1",
   "candidateStatus": "NOT_APPROVED",
   "ownerReviewStatus": "PENDING",
   "l3Approved": false,
@@ -179,6 +180,25 @@
       "ownerReviewStatus": "PENDING"
     },
     {
+      "candidateId": "sha256:8f256b889f05d573b44fa1ae6f410fee4f55b065fe4ba549f73ebe563a1d843e",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "EXPLANATION",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+      "targetStepRecordId": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+      "sourceChapter": 5,
+      "targetChapter": 5,
+      "sourceRange": "John 5:19-30",
+      "targetRange": "John 5:31-47",
+      "rationale": "子赐生命与行审判权柄的声明之后，约翰记载约翰、见证的工作、父、经文和摩西作为所陈明主张的见证或证据材料。",
+      "evidenceRefs": [
+        "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+        "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
       "candidateId": "sha256:ae0b78d931b4ff79d0e56e9855bb18c6c26d256348e1df810b93eb2efa07c7e4",
       "candidateType": "RELATIONSHIP",
       "relationshipType": "NARRATIVE_SEQUENCE",
@@ -265,7 +285,7 @@
       "targetChapter": 6,
       "sourceRange": "John 6:41-51",
       "targetRange": "John 6:60-66",
-      "rationale": "生命之粮教导之后，许多门徒因教训退去，与彼得代表十二门徒留下并承认形成对比。",
+      "rationale": "生命之粮的教导之后，约翰记载许多门徒因教训退去、不再跟从耶稣，形成从教导到拒绝或离开的叙事推进。",
       "evidenceRefs": [
         "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
         "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1"
@@ -284,7 +304,7 @@
       "targetChapter": 6,
       "sourceRange": "John 6:60-66",
       "targetRange": "John 6:67-71",
-      "rationale": "彼得代表十二门徒的承认与耶稣指出犹大为将卖主者形成同一场对答中的内部分野。",
+      "rationale": "源步骤中的离去门徒与目标步骤中剩下门徒对耶稣所作的回应形成对比，目标可保留彼得的承认而不预选犹大的结论。",
       "evidenceRefs": [
         "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
         "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f"
@@ -343,19 +363,7 @@
       "ownerReviewStatus": "PENDING"
     }
   ],
-  "approvedEmptyCandidates": [
-    {
-      "candidateId": "sha256:4e2ef5248fc1892d98ec2b18b14723058b85b9726bffefadacfbe94bf84d2972",
-      "candidateType": "APPROVED_EMPTY_CANDIDATE",
-      "stepRecordId": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
-      "chapter": 5,
-      "stepOrder": 5,
-      "sourceRange": "John 5:31-47",
-      "rationale": "No sufficiently supported L3 relationship or hotspot candidate was identified for this approved L2 Step under the current method.",
-      "candidateStatus": "NOT_APPROVED",
-      "ownerReviewStatus": "PENDING"
-    }
-  ],
+  "approvedEmptyCandidates": [],
   "ownerReviewRequired": [
     {
       "stepRecordId": "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
@@ -399,7 +407,7 @@
     },
     {
       "stepRecordId": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
-      "disposition": "APPROVED_EMPTY_CANDIDATE"
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
     },
     {
       "stepRecordId": "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
@@ -510,7 +518,7 @@
       "chapter": 5,
       "stepOrder": 5,
       "sourceRange": "John 5:31-47",
-      "disposition": "APPROVED_EMPTY_CANDIDATE"
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
     },
     {
       "stepRecordId": "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",

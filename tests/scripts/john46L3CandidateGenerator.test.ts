@@ -11,8 +11,14 @@ import {
   prepareL3Candidates,
   readApprovedL2Inputs,
   strictByteArraysEqual,
+  validateL3CandidateArtifact,
   verifyCandidateOnlyBoundaries,
 } from "../../scripts/l2l3/generateJohn46L3Candidates.js";
+import { assertNoJohn46ProductionRegistration } from "../../scripts/l2l3/productionNonRegistration.js";
+
+function cloneArtifact<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
 
 describe("John 4-6 L3 candidate generation", () => {
   it("uses the exact approved 19-Step matrix and verifies frozen L2/source identities", async () => {
@@ -40,8 +46,9 @@ describe("John 4-6 L3 candidate generation", () => {
     expect(built.artifact.dispositionMatrix).toHaveLength(19);
     expect(new Set(built.artifact.dispositionMatrix.map((item) => item.stepRecordId)).size).toBe(19);
     expect(built.artifact.relationshipCandidates.length).toBeGreaterThan(0);
+    expect(built.artifact.relationshipCandidates.length).toBe(14);
     expect(built.artifact.hotspotCandidates.length).toBe(3);
-    expect(built.artifact.approvedEmptyCandidates.length).toBe(1);
+    expect(built.artifact.approvedEmptyCandidates.length).toBe(0);
     const approvedIds = new Set(built.artifact.orderedApprovedL2RecordIds);
     const dispositions = new Map(built.artifact.dispositionMatrix.map((item) =>
       [item.stepRecordId, item.disposition]));
@@ -64,26 +71,137 @@ describe("John 4-6 L3 candidate generation", () => {
     }
   });
 
-  it("rejects unknown IDs, duplicate IDs and duplicate relationship tuples", async () => {
+  it("uses the corrected John 5 and John 6 relationship rationales", async () => {
     const built = await buildL3CandidateArtifact();
-    const first = built.artifact.relationshipCandidates[0];
-    expect(first).toBeDefined();
-    expect(() => {
-      const relationshipIds = new Set([
-        ...built.artifact.relationshipCandidates.map((candidate) => candidate.sourceStepRecordId),
-        ...built.artifact.relationshipCandidates.map((candidate) => candidate.targetStepRecordId),
-      ]);
-      if (!relationshipIds.has("sha256:unknown")) return;
-    }).not.toThrow();
-    expect(new Set([
-      ...built.artifact.relationshipCandidates.map((candidate) => candidate.candidateId),
-      ...built.artifact.hotspotCandidates.map((candidate) => candidate.candidateId),
-      ...built.artifact.approvedEmptyCandidates.map((candidate) => candidate.candidateId),
-    ]).size).toBe(
-      built.artifact.relationshipCandidates.length +
-      built.artifact.hotspotCandidates.length +
-      built.artifact.approvedEmptyCandidates.length,
-    );
+    const john5 = built.artifact.relationshipCandidates.find((candidate) =>
+      candidate.sourceRange === "John 5:19-30" && candidate.targetRange === "John 5:31-47");
+    expect(john5).toBeDefined();
+    expect(john5?.relationshipType).toBe("EXPLANATION");
+    expect(john5?.rationale).toContain("约翰");
+    expect(john5?.rationale).toContain("摩西");
+
+    const john64151 = built.artifact.relationshipCandidates.find((candidate) =>
+      candidate.sourceRange === "John 6:41-51" && candidate.targetRange === "John 6:60-66");
+    expect(john64151?.rationale).toContain("教导");
+    expect(john64151?.rationale).toContain("离");
+    expect(john64151?.rationale).not.toContain("彼得");
+
+    const john66066 = built.artifact.relationshipCandidates.find((candidate) =>
+      candidate.sourceRange === "John 6:60-66" && candidate.targetRange === "John 6:67-71");
+    expect(john66066?.rationale).toContain("离去门徒");
+    expect(john66066?.rationale).toContain("剩下门徒");
+  });
+
+  it("rejects controlled unknown-reference mutations", async () => {
+    const built = await buildL3CandidateArtifact();
+
+    const unknownSource = cloneArtifact(built.artifact);
+    (unknownSource.relationshipCandidates as unknown as Record<string, unknown>[])[0].sourceStepRecordId =
+      "sha256:unknown-source";
+    expect(() => validateL3CandidateArtifact(unknownSource)).toThrow(/unknown relationship source ID/u);
+
+    const unknownTarget = cloneArtifact(built.artifact);
+    (unknownTarget.relationshipCandidates as unknown as Record<string, unknown>[])[0].targetStepRecordId =
+      "sha256:unknown-target";
+    expect(() => validateL3CandidateArtifact(unknownTarget)).toThrow(/unknown relationship target ID/u);
+
+    const unknownHotspot = cloneArtifact(built.artifact);
+    (unknownHotspot.hotspotCandidates as unknown as Record<string, unknown>[])[0].stepRecordId =
+      "sha256:unknown-hotspot";
+    expect(() => validateL3CandidateArtifact(unknownHotspot)).toThrow(/unknown hotspot Step ID/u);
+
+    const unknownEmpty = cloneArtifact(built.artifact);
+    (unknownEmpty.approvedEmptyCandidates as unknown as Record<string, unknown>[]).push({
+      candidateId: "sha256:unknown-empty",
+      candidateType: "APPROVED_EMPTY_CANDIDATE",
+      stepRecordId: "sha256:unknown-empty-step",
+      chapter: 5,
+      stepOrder: 5,
+      sourceRange: "John 5:31-47",
+      rationale: "controlled mutation",
+      candidateStatus: "NOT_APPROVED",
+      ownerReviewStatus: "PENDING",
+    });
+    expect(() => validateL3CandidateArtifact(unknownEmpty)).toThrow(/unknown approved-empty Step ID/u);
+  });
+
+  it("rejects duplicate candidate IDs and relationship tuples", async () => {
+    const built = await buildL3CandidateArtifact();
+
+    const duplicateId = cloneArtifact(built.artifact);
+    (duplicateId.hotspotCandidates as unknown as Record<string, unknown>[])[0].candidateId =
+      (duplicateId.relationshipCandidates as unknown as Record<string, unknown>[])[0].candidateId;
+    expect(() => validateL3CandidateArtifact(duplicateId)).toThrow(/duplicate candidate ID/u);
+
+    const duplicateTuple = cloneArtifact(built.artifact);
+    const first = (duplicateTuple.relationshipCandidates as unknown as Record<string, unknown>[])[0];
+    const second = (duplicateTuple.relationshipCandidates as unknown as Record<string, unknown>[])[1];
+    second.sourceStepRecordId = first.sourceStepRecordId;
+    second.targetStepRecordId = first.targetStepRecordId;
+    second.relationshipType = first.relationshipType;
+    expect(() => validateL3CandidateArtifact(duplicateTuple)).toThrow(/duplicate relationship/u);
+  });
+
+  it("rejects self-relations", async () => {
+    const built = await buildL3CandidateArtifact();
+    const mutated = cloneArtifact(built.artifact);
+    const relationship = (mutated.relationshipCandidates as unknown as Record<string, unknown>[])[0];
+    relationship.targetStepRecordId = relationship.sourceStepRecordId;
+    expect(() => validateL3CandidateArtifact(mutated)).toThrow(/self-relation/u);
+  });
+
+  it("rejects missing and double dispositions", async () => {
+    const built = await buildL3CandidateArtifact();
+
+    const missing = cloneArtifact(built.artifact);
+    (missing.dispositionMatrix as unknown as Record<string, unknown>[]).pop();
+    expect(() => validateL3CandidateArtifact(missing)).toThrow(/complete 19-Step disposition|missing disposition/u);
+
+    const double = cloneArtifact(built.artifact);
+    const firstRelationship = (double.relationshipCandidates as unknown as Record<string, unknown>[])[0];
+    (double.hotspotCandidates as unknown as Record<string, unknown>[]).push({
+      candidateId: "sha256:controlled-double-disposition",
+      candidateType: "INTERPRETIVE_HOTSPOT",
+      stepRecordId: firstRelationship.sourceStepRecordId,
+      chapter: 4,
+      stepOrder: 1,
+      sourceRange: "John 4:1-3",
+      hotspotType: "OTHER",
+      issue: "controlled double-disposition mutation",
+      observableEvidence: ["controlled mutation"],
+      reviewQuestion: "controlled mutation",
+      candidateStatus: "NOT_APPROVED",
+      ownerReviewStatus: "PENDING",
+    });
+    expect(() => validateL3CandidateArtifact(double)).toThrow(/double disposition/u);
+  });
+
+  it("rejects invalid relationship types and authorization flags", async () => {
+    const built = await buildL3CandidateArtifact();
+
+    const invalidType = cloneArtifact(built.artifact);
+    (invalidType.relationshipCandidates as unknown as Record<string, unknown>[])[0].relationshipType =
+      "UNKNOWN_RELATIONSHIP";
+    expect(() => validateL3CandidateArtifact(invalidType)).toThrow(/invalid relationship type/u);
+
+    const invalidHotspotType = cloneArtifact(built.artifact);
+    (invalidHotspotType.hotspotCandidates as unknown as Record<string, unknown>[])[0].hotspotType =
+      "UNKNOWN_HOTSPOT";
+    expect(() => validateL3CandidateArtifact(invalidHotspotType)).toThrow(/invalid hotspot type/u);
+
+    const invalidCandidateStatus = cloneArtifact(built.artifact);
+    (invalidCandidateStatus.relationshipCandidates as unknown as Record<string, unknown>[])[0].candidateStatus =
+      "APPROVED";
+    expect(() => validateL3CandidateArtifact(invalidCandidateStatus)).toThrow(/candidate status/u);
+
+    for (const field of [
+      "l3Approved",
+      "productionRegistrationAuthorized",
+    ] as const) {
+      const mutated = cloneArtifact(built.artifact) as unknown as Record<string, unknown>;
+      mutated[field] = true;
+      expect(() => validateL3CandidateArtifact(mutated)).toThrow(new RegExp(`${field} must be false`, "u"));
+    }
   });
 
   it("produces byte-identical repeat output and candidate-only status", async () => {
@@ -94,6 +212,9 @@ describe("John 4-6 L3 candidate generation", () => {
       expect(second).toEqual(first);
       await expect(checkL3Candidates(root)).resolves.toEqual(first);
       const artifact = JSON.parse(await readFile(join(root, ARTIFACT_NAME), "utf8"));
+      expect(() => validateL3CandidateArtifact(artifact)).not.toThrow();
+      expect(artifact.candidateContract).toBe("brm.l3.candidate-review.v1");
+      expect(artifact.package.l3Contract).toBe("brm.l3.relational.v0.6.2");
       expect(artifact.candidateStatus).toBe("NOT_APPROVED");
       expect(artifact.ownerReviewStatus).toBe("PENDING");
       expect(artifact.l3Approved).toBe(false);
@@ -138,6 +259,22 @@ describe("John 4-6 L3 candidate generation", () => {
       await rm(root, { recursive: true, force: true });
     }
   }, 20000);
+
+  it("rejects injectable production-root registration mutations", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john46-l3-production-root-"));
+    try {
+      await writeFile(join(root, "main.tsx"), [
+        "import { john46 } from \"approved-analysis-package\";",
+        "export const packageId = \"brm.analysis.cuvs.john.4-6\";",
+        "export const nativeScope = { workCode: \"CUVS\", osisBookCode: \"John\", chapters: [4, 5, 6] };",
+      ].join("\n"));
+      await expect(assertNoJohn46ProductionRegistration(root)).rejects.toThrow(
+        /JOHN_4_6_PRODUCTION_NON_REGISTRATION_VIOLATION/u,
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
 
   it("detects manifest drift and strict byte differences", () => {
     const original = new TextEncoder().encode("candidate");

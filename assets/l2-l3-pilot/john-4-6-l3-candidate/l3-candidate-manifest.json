@@ -1,5 +1,6 @@
 {
   "manifestType": "BRM_L3_CANDIDATE_MANIFEST",
+  "candidateContract": "brm.l3.candidate-review.v1",
   "candidateStatus": "NOT_APPROVED",
   "ownerReviewStatus": "PENDING",
   "l3Approved": false,
@@ -63,13 +64,13 @@
   },
   "candidateArtifact": {
     "filename": "john-4-6.l3.candidate.json",
-    "byteLength": 26122,
-    "sha256": "ce184ca1769b137f160f71006215f474a78e6faa374956421b2825abca5983ac"
+    "byteLength": 26694,
+    "sha256": "7c92883fa5b83263ba179fd3d9ed523ec4ba8b5a2b1201ec8a8658b9e3d5728a"
   },
   "counts": {
-    "relationshipCandidates": 13,
+    "relationshipCandidates": 14,
     "hotspotCandidates": 3,
-    "approvedEmptyRecommendations": 1,
+    "approvedEmptyRecommendations": 0,
     "ownerReviewRequiredCount": 19,
     "referencedApprovedL2IdCount": 19,
     "unknownL2ReferenceCount": 0,
@@ -78,6 +79,7 @@
   "deterministicRepeatRunStatus": "PASS",
   "repeatRunByteIdentity": "PASS",
   "schemaValidationStatus": "PASS",
+  "relationalPayloadContractValidationStatus": "NOT_APPLICABLE_NO_FORMAL_RELATIONAL_PAYLOAD",
   "generationBaselineCommit": "e56c1a27ac33d4782c2fe819b4d2a9dc2667e401",
   "candidateOnlyAuthorizationFlags": {
     "l3Approved": false,

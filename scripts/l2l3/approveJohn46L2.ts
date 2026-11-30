@@ -13,6 +13,7 @@ import {
   jsonBytes,
   strictByteArraysEqual,
 } from "./generateJohn46Candidates.js";
+import { assertNoJohn46ProductionRegistration } from "./productionNonRegistration.js";
 
 export const APPROVED_DIR = "assets/l2-l3-pilot/john-4-6";
 export const APPROVED_MANIFEST_NAME = "l2-approval-manifest.json";
@@ -422,54 +423,6 @@ async function assertNoUnauthorizedL3State(
   for (const directory of directories) await visit(directory);
 }
 
-async function assertNoProductionRegistration(
-  productionSourceRoot: string,
-): Promise<void> {
-  const textFiles: { readonly path: string; readonly text: string }[] = [];
-  const visit = async (directory: string): Promise<void> => {
-    let entries: readonly import("node:fs").Dirent[];
-    try {
-      entries = await readdir(directory, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    for (const entry of entries) {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) {
-        await visit(path);
-      } else if (/\.(?:ts|tsx|js|jsx|json)$/u.test(entry.name)) {
-        try {
-          textFiles.push({ path, text: await readFile(path, "utf8") });
-        } catch {
-          // An unreadable production source file is reported only through the source boundary, not as missing data.
-        }
-      }
-    }
-  };
-  await visit(productionSourceRoot);
-  for (const file of textFiles) {
-    const compact = file.text.replace(/\s+/gu, "");
-    if (
-      file.text.includes("brm.analysis.cuvs.john.4-6") ||
-      file.text.includes("assets/l2-l3-pilot/john-4-6") ||
-      /john-[456]\.l2\.json/u.test(file.text)
-    ) {
-      throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_PRODUCTION_REGISTRATION: ${file.path}`);
-    }
-    if (
-      /"sourceWorkCode"\s*:\s*"CUVS"/iu.test(compact) &&
-      /"osisBookCode"\s*:\s*"John"/iu.test(compact) &&
-      (
-        compact.includes('"chapterRange":[4,5,6]') ||
-        compact.includes('"chapters":[4,5,6]') ||
-        /(?:chapterRange|chapters)"?:\[4,5,6\]/iu.test(compact)
-      )
-    ) {
-      throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_PRODUCTION_REGISTRATION: ${file.path}`);
-    }
-  }
-}
-
 export async function checkApproved(
   outputDir: string,
   candidateDir: string = join(REPOSITORY_ROOT, CANDIDATE_DIR),
@@ -481,9 +434,14 @@ export async function checkApproved(
   await assertApprovedDirectoryAllowlist(outputDir);
   const repositoryRoot = options.repositoryRoot ?? REPOSITORY_ROOT;
   await assertNoUnauthorizedL3State(outputDir, candidateDir, repositoryRoot);
-  await assertNoProductionRegistration(
-    options.productionSourceRoot ?? join(repositoryRoot, "src"),
-  );
+  try {
+    await assertNoJohn46ProductionRegistration(
+      options.productionSourceRoot ?? join(repositoryRoot, "src"),
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`JOHN_4_6_L2_APPROVAL_UNAUTHORIZED_PRODUCTION_REGISTRATION: ${message}`);
+  }
   await verifyCandidateIdentity(candidateDir);
   const generated = await buildApprovedArtifactSet();
   await assertNoJohn13RecordIdCollision(
