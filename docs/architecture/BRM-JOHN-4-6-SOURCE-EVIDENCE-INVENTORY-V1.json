@@ -14,7 +14,7 @@
     "sourceSha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
     "owner": "OWNER",
     "reviewer": "OWNER",
-    "authorizationDate": "2026-11-30",
+    "authorizationDate": null,
     "authorizationScope": "candidate_generation_only"
   },
   "coverage": [

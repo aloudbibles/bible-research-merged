@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import {
   checkCandidates,
   prepareCandidates,
   readVerifiedCuvsJohn,
+  strictByteArraysEqual,
   STEP_DEFINITIONS,
 } from "../../scripts/l2l3/generateJohn46Candidates.js";
 import { validateL2ObservationEnvelope } from "../../src/core/fingerprint/l2/validateL2ObservationEnvelope.js";
@@ -56,6 +57,67 @@ describe("John 4-6 L2 candidate generation", () => {
         l3GenerationAuthorized: false,
         userFacingProductExposureAuthorized: false,
       });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("strictly rejects byte-length and byte-content differences", () => {
+    const original = new TextEncoder().encode("candidate");
+    expect(strictByteArraysEqual(original, new TextEncoder().encode("candidate"))).toBe(true);
+    expect(strictByteArraysEqual(original, original.slice(0, original.byteLength - 1))).toBe(false);
+    expect(strictByteArraysEqual(original, new TextEncoder().encode("candidate!"))).toBe(false);
+    const changed = new Uint8Array(original);
+    changed[Math.floor(changed.byteLength / 2)] ^= 1;
+    expect(strictByteArraysEqual(original, changed)).toBe(false);
+  });
+
+  it("rejects a removed byte from a saved candidate artifact", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-truncated-"));
+    try {
+      await prepareCandidates(root);
+      const path = join(root, "john-4.l2.candidate.json");
+      const bytes = await readFile(path);
+      await writeFile(path, bytes.slice(0, bytes.byteLength - 1));
+      await expect(checkCandidates(root)).rejects.toThrow(/SAVED_OUTPUT_DIFFERS/u);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("rejects an appended byte in a saved candidate artifact", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-appended-"));
+    try {
+      await prepareCandidates(root);
+      const path = join(root, "john-5.l2.candidate.json");
+      const bytes = await readFile(path);
+      await writeFile(path, new Uint8Array([...bytes, 0]));
+      await expect(checkCandidates(root)).rejects.toThrow(/SAVED_OUTPUT_DIFFERS/u);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("rejects a middle-byte mutation in a saved candidate artifact", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-mutated-"));
+    try {
+      await prepareCandidates(root);
+      const path = join(root, "john-6.l2.candidate.json");
+      const bytes = new Uint8Array(await readFile(path));
+      bytes[Math.floor(bytes.byteLength / 2)] ^= 1;
+      await writeFile(path, bytes);
+      await expect(checkCandidates(root)).rejects.toThrow(/SAVED_OUTPUT_DIFFERS/u);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 20000);
+
+  it("rejects a missing saved candidate artifact", async () => {
+    const root = await mkdtemp(join(tmpdir(), "brm-john-46-missing-"));
+    try {
+      await prepareCandidates(root);
+      await rm(join(root, "john-5.l2.candidate.json"));
+      await expect(checkCandidates(root)).rejects.toThrow(/MISSING_OUTPUT/u);
     } finally {
       await rm(root, { recursive: true, force: true });
     }

@@ -45,10 +45,10 @@ export const STEP_DEFINITIONS: Readonly<Record<4 | 5 | 6, readonly CandidateStep
       { startVerse: 4, endVerse: 15, sourceSummary: "耶稣必经过撒玛利亚，在雅各井旁遇见一个打水的妇人，向她要水并谈到活水；妇人先以身份和井水提出问题。", actor: "耶稣；撒玛利亚妇人", action: "向妇人要水并谈论活水与永不渴的水", target: "打水的撒玛利亚妇人", resultingState: "对话从身份与井水转到耶稣所赐的活水", relationOrder: "THEN", ownerAttention: null },
       { startVerse: 16, endVerse: 26, sourceSummary: "耶稣要求妇人叫丈夫来，妇人承认没有丈夫；耶稣指出她曾有五个丈夫，现在的也不是丈夫，并揭示真正敬拜的地点与方式，妇人承认自己知道弥赛亚要来。", actor: "耶稣；撒玛利亚妇人", action: "指出婚姻事实，谈论敬拜，并自称弥赛亚", target: "撒玛利亚妇人", resultingState: "妇人承认弥赛亚将来，耶稣明确说自己就是那位", relationOrder: "RESPONSE", ownerAttention: null },
       { startVerse: 27, endVerse: 38, sourceSummary: "门徒回来惊讶耶稣与妇人说话，妇人留下水罐去城里作见证；耶稣说我的食物是遵行差他的旨意，收割庄稼已经熟了，他也以撒种与收割为两个参与者。", actor: "耶稣；门徒；撒玛利亚妇人", action: "教导门徒、接受收割并呼召参与", target: "门徒与城里的撒玛利亚人", resultingState: "妇人作见证，门徒被告知收割的工作正在来到", relationOrder: "CONTINUATION", ownerAttention: null },
-      { startVerse: 39, endVerse: 54, sourceSummary: "许多撒玛利亚人因妇人的见证信了耶稣，又因耶稣亲自住在那里而相信；耶稣回到加利利，一位官员求他医治儿子，耶稣指责所求者的神迹取向，官员仍坚持请求，他的儿子得救，全家都信。", actor: "撒玛利亚人；耶稣；王家官员及其全家", action: "因见证相信；求医并照耶稣的话等候；全家相信", target: "撒玛利亚人与官员之家", resultingState: "撒玛利亚人因道留下并相信，官员全家因儿子活了而信", relationOrder: "CONTRAST", ownerAttention: null },
+      { startVerse: 39, endVerse: 54, sourceSummary: "许多撒玛利亚人因妇人的见证信了耶稣，又因耶稣亲自住在那里而相信；耶稣回到加利利，一位官员求他医治儿子，耶稣指责所求者的神迹取向，官员仍坚持请求，他的儿子得救，全家都信。", actor: "撒玛利亚人；耶稣；王家官员及其全家", action: "因见证相信；求医并照耶稣的话等候；全家相信", target: "撒玛利亚人与官员之家", resultingState: "撒玛利亚人因道留下并相信，官员全家因儿子活了而信", relationOrder: "CONTRAST", ownerAttention: "本范围同时包含撒玛利亚人的相信与官方人员儿子的医治，应由所有者复核范围边界和复合叙事处理。" },
     ]),
     5: Object.freeze([
-      { startVerse: 1, endVerse: 15, sourceSummary: "耶稣在犹太的一个节期往耶路撒冷，在毕士大池旁看见一个躺卧三十八年的病人，问他要不要痊愈，吩咐他拿起褥子行走，病人立刻得了，犹太人却责问他违法带褥子。", actor: "耶稣；躺卧三十八年的病人；犹太人", action: "询问、吩咐与医治；责问病人带褥子", target: "毕士大的病人及犹太人", resultingState: "病人痊愈并行走，随即引起对安息日携带褥子的争议", relationOrder: "START", ownerAttention: null },
+      { startVerse: 1, endVerse: 15, sourceSummary: "耶稣在犹太的一个节期往耶路撒冷，在毕士大池旁看见一个躺卧三十八年的病人，问他要不要痊愈，吩咐他拿起褥子行走，病人立刻得了，犹太人却责问他违法带褥子。", actor: "耶稣；躺卧三十八年的病人；犹太人", action: "询问、吩咐与医治；责问病人带褥子", target: "毕士大的病人及犹太人", resultingState: "病人痊愈并行走，随即引起对安息日携带褥子的争议", relationOrder: "START", ownerAttention: "本范围同时包含医治、安息日争议和后续相遇，应由所有者复核范围边界和复合叙事处理。" },
       { startVerse: 16, endVerse: 18, sourceSummary: "犹太人因耶稣在安息日行事追逼他；耶稣称神为自己的父，使犹太人认为他把自己与神同等，并进一步要求杀他。", actor: "犹太人；耶稣", action: "追逼耶稣；称神为自己的父", target: "耶稣与犹太人的争执", resultingState: "争执升级为犹太人认为耶稣与神同等并寻求杀他", relationOrder: "CONTRAST", ownerAttention: null },
       { startVerse: 19, endVerse: 30, sourceSummary: "耶稣陈述子只能看见父所行而行，父爱子并指示更大的事，子使死人活、审判，并按公义行事；父已不审判，乃把审判交给子。", actor: "父；子；将受审判的人", action: "父指示，子照样行动、使人活并施行审判", target: "听见他话的人", resultingState: "生命与审判的权柄已归于子，听见并信的人得永生不入审判", relationOrder: "CONTINUATION", ownerAttention: null },
       { startVerse: 31, endVerse: 47, sourceSummary: "耶稣列出约翰的见证、自己的工作、父的见证、圣经的见证和摩西的控告；众人有热心却不从神来，因不领受子，不相信摩西所写的话。", actor: "约翰；耶稣；父；经文；摩西", action: "作见证、指认不信，并陈明控告根源", target: "寻求荣耀却不信耶稣的人", resultingState: "多重见证已陈明，不信者仍拒绝生命并被摩西所控", relationOrder: "CONTRAST", ownerAttention: null },
@@ -79,6 +79,14 @@ class NodeLibraryReader implements SqlReader {
 
 export function sha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+export function strictByteArraysEqual(left: Uint8Array, right: Uint8Array): boolean {
+  if (left.byteLength !== right.byteLength) return false;
+  for (let index = 0; index < left.byteLength; index += 1) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
 }
 
 export async function readVerifiedCuvsJohn(): Promise<{
@@ -440,7 +448,7 @@ export async function prepareCandidates(outputDir: string): Promise<{
     "l2-candidate-manifest.json": jsonBytes(second.manifest),
   };
   for (const name of Object.keys(firstJson) as (keyof typeof firstJson)[]) {
-    if (!firstJson[name].every((byte, index) => byte === secondJson[name][index])) {
+    if (!strictByteArraysEqual(firstJson[name], secondJson[name])) {
       throw new Error("JOHN_4_6_L2_CANDIDATE_NONDETERMINISTIC");
     }
   }
@@ -480,7 +488,7 @@ export async function checkCandidates(outputDir: string): Promise<{
     } catch {
       throw new Error(`JOHN_4_6_L2_CANDIDATE_MISSING_OUTPUT: ${name}`);
     }
-    if (!actual.every((byte, index) => byte === expected[name][index])) {
+    if (!strictByteArraysEqual(actual, expected[name])) {
       throw new Error(`JOHN_4_6_L2_CANDIDATE_SAVED_OUTPUT_DIFFERS: ${name}`);
     }
     hashes[name] = sha256Hex(actual);

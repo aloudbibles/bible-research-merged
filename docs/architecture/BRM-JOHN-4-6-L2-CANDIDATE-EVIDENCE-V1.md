@@ -30,8 +30,9 @@ package or CUVS-to-KJV rule is authorized by this task.
 
 ## 4. Baseline
 
-- HEAD at task start: `1e4611645bd7b5743b53398e2669b0c8df141405`
-- Actual HEAD: `1e4611645bd7b5743b53398e2669b0c8df141405`
+- GENERATION_BASELINE_HEAD: `1e4611645bd7b5743b53398e2669b0c8df141405`
+- CANDIDATE_GENERATION_COMMIT: `78e20910182162637704698a6bd9a0e9e8e6a007`
+- This follow-up does not amend or regenerate semantic candidate boundaries.
 - Tracked baseline: package and documentation worktree was clean
 - Staged baseline: clean
 - Retained untracked owner inputs:
@@ -184,8 +185,8 @@ embedded in the chapter artifacts. Chapter totals are 5/4/5.
 | 4 | 2 | 4-15 | sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5 | PENDING | |
 | 4 | 3 | 16-26 | sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b | PENDING | |
 | 4 | 4 | 27-38 | sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d | PENDING | |
-| 4 | 5 | 39-54 | sha256:847a769fe1419923e71814fd0316296a0acdcb553fa887932b579b68dbb4e8ec | PENDING | |
-| 5 | 1 | 1-15 | sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def | PENDING | |
+| 4 | 5 | 39-54 | sha256:847a769fe1419923e71814fd0316296a0acdcb553fa887932b579b68dbb4e8ec | PENDING | Samaritan belief and official's son boundary requires review |
+| 5 | 1 | 1-15 | sha256:c24a72bc1b1795ede527c041c0f7a240169509ec6f9df53801d4aad97ddb5def | PENDING | Healing, Sabbath dispute and later encounter requires review |
 | 5 | 2 | 16-18 | sha256:b49f7730f22b5e2b9dda29df2d2f04074a78ee08250bcfba2096a29c3f8f2151 | PENDING | |
 | 5 | 3 | 19-30 | sha256:1d3176080daa06efa3a563c19ae73a3637b80eb6b3040b0b7116c06cf3cf7477 | PENDING | |
 | 5 | 4 | 31-47 | sha256:1b8380dd126d96cc442b32b9155637a826fbcb4d32245b24887d16b90c5e271b | PENDING | |
@@ -195,8 +196,10 @@ embedded in the chapter artifacts. Chapter totals are 5/4/5.
 | 6 | 4 | 28-59 | sha256:8b90bf8f84f00ed50a5d240825d8c6e674ccf5068e3ccca7823ea9c3a65841f0 | PENDING | Boundary granularity requires review |
 | 6 | 5 | 60-71 | sha256:b017d695c09af8b343048e1a0acdcec64000f1ab53db17611c82706699793271 | PENDING | Retreat/confession/Judas boundary requires review |
 
-Two ranges are deliberately marked for owner attention:
+Four ranges are deliberately marked for owner attention:
 
+- John 4:39-54: Samaritan belief and the official's son's healing are combined
+- John 5:1-15: healing, Sabbath dispute and the later encounter are combined
 - John 6:28-59: whether this long discourse should be subdivided
 - John 6:60-71: whether retreat, Peter's confession and Judas' identity should
   be separately subdivided
@@ -205,7 +208,7 @@ Two ranges are deliberately marked for owner attention:
 
 The candidate set explicitly records no theological conclusion beyond
 source-observable actions and states. Owners should review boundary choices,
-especially the John 6 ranges above.
+especially the John 4:39-54, John 5:1-15, John 6:28-59 and John 6:60-71 ranges.
 
 ## 16. Ambiguities or unresolved findings
 
@@ -223,15 +226,20 @@ All three candidate envelopes pass
 The candidate generator was run twice, and candidate artifacts were also
 checked separately against saved bytes.
 
-- John 4: `0d77a81c8d1f73b6a0f52db0e12b724d2cefdd2dfa919abb3797d6dd49bb03d7`
-- manifest: `d83ab6a13e7129f77e777fb801ca46dabe30b437f05225ec51fc908fb22320e3`
+- The pre-follow-up candidate-generation artifact hashes are retained below as
+  historical baseline evidence:
+  John 4 `0d77a81c8d1f73b6a0f52db0e12b724d2cefdd2dfa919abb3797d6dd49bb03d7`;
+  manifest `d83ab6a13e7129f77e777fb801ca46dabe30b437f05225ec51fc908fb22320e3`.
 
-The exact artifact hashes are:
+The exact artifact hashes after the authorized owner-attention metadata correction are:
 
-- John 4: `0d77a81c8d1f73b6a0f52db0e12b724d2cefdd2dfa919abb3797d6dd49bb03d7`
-- John 5: `600b8ccd3bb83a877a15f1938f728c25986db29f4544640c5b151e8bf6562a6a`
+- John 4: `2421415ea60e595bb543ab1bc873a2678c42fb47f0d78dc87a93d667a3f607e0`
+- John 5: `711c7515e0654de8363ed51973c726ad4daf41111efe4680092431185c84ed98`
 - John 6: `512206a4c0145702adab4620fe79dc4247d2cf7aef62158ef9028f6a2f001f51`
-- manifest: `d83ab6a13e7129f77e777fb801ca46dabe30b437f05225ec51fc908fb22320e3`
+- manifest: `f02928b4961f92641acc6aabf8ab92b90c4cfdec2453ce9557c710ddba8e5a5f`
+
+The owner-attention metadata changes bytes only in John 4 and John 5. It does
+not change any Step boundary or any Chapter/Step Record ID.
 
 ## 19. Candidate manifest
 

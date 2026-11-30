@@ -23,16 +23,16 @@
   "artifacts": [
     {
       "filename": "john-4.l2.candidate.json",
-      "byteLength": 18632,
-      "sha256": "0d77a81c8d1f73b6a0f52db0e12b724d2cefdd2dfa919abb3797d6dd49bb03d7",
+      "byteLength": 18765,
+      "sha256": "2421415ea60e595bb543ab1bc873a2678c42fb47f0d78dc87a93d667a3f607e0",
       "chapter": 4,
       "stepCount": 5,
       "recordIdCount": 5
     },
     {
       "filename": "john-5.l2.candidate.json",
-      "byteLength": 15480,
-      "sha256": "600b8ccd3bb83a877a15f1938f728c25986db29f4544640c5b151e8bf6562a6a",
+      "byteLength": 15598,
+      "sha256": "711c7515e0654de8363ed51973c726ad4daf41111efe4680092431185c84ed98",
       "chapter": 5,
       "stepCount": 4,
       "recordIdCount": 4
