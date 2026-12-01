@@ -146,6 +146,49 @@ describe("ScriptureSearchWorkspace", () => {
     expect(screen.getAllByRole("article")).toHaveLength(51);
   });
 
+  it("renders all 29 Verse results without a separate pagination step", async () => {
+    const capability = makeCapability();
+    const many = Array.from({ length: 29 }, (_, index) => ({
+      span: {
+        workCode: "CUVS",
+        storageId: `verse-${index}`,
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 1,
+        verseNumber: index + 1,
+        osisId: `Gen.1.${index + 1}`,
+        characterStart: index,
+        characterLength: 1,
+      },
+      verseText: "文",
+      matches: [{
+        characterStart: 0,
+        characterLength: 1,
+        characterEnd: 1,
+        matchedText: "文",
+        captureGroups: [],
+      }],
+    }));
+    capability.search = vi.fn(async () => ({ kind: "success", results: many }));
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("搜索内容"), {
+      target: { value: "文" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => {
+      expect(screen.getAllByRole("article")).toHaveLength(29);
+    });
+    expect(screen.queryByRole("button", { name: "显示更多" })).not.toBeInTheDocument();
+  });
+
   it("shows explicit no-Work state", () => {
     render(
       <ScriptureSearchWorkspace

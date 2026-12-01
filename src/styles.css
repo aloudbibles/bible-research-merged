@@ -1868,10 +1868,35 @@ article pre {
 }
 
 .scripture-search-workspace {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
   overflow: hidden;
   padding: 4px 4px 16px;
+}
+
+.comparison-layout.search-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.search-layout > .scripture-search-workspace {
+  grid-column: 1 / -1;
+}
+
+.scripture-search-workspace > .search-header,
+.scripture-search-workspace > .search-form,
+.scripture-search-workspace > .recent-searches,
+.scripture-search-workspace > .search-status,
+.scripture-search-workspace > .search-error,
+.scripture-search-workspace > .search-history-warning,
+.scripture-search-workspace > .search-summary,
+.scripture-search-workspace > .search-show-more {
+  flex: 0 0 auto;
 }
 
 .search-header h1 {
@@ -2059,16 +2084,36 @@ article pre {
   list-style: none;
   margin: 0;
   padding: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  border-top: 1px solid #e2e8f0;
 }
 
 .search-results > li {
   border-top: 1px solid #e2e8f0;
-  padding: 8px 2px;
+  padding: 3px 2px;
+}
+
+.search-results > li:first-child {
+  border-top: 0;
+}
+
+.search-results article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
 }
 
 .search-results article h3 {
-  margin: 0 0 4px;
+  grid-column: 1 / -1;
+  margin: 0;
   font-size: 0.9rem;
+  line-height: 1.2;
   color: #475569;
 }
 
@@ -2077,7 +2122,7 @@ article pre {
   color: #172033;
   font-family: Georgia, "Microsoft YaHei", serif;
   font-size: 1.05rem;
-  line-height: 1.75;
+  line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -2092,7 +2137,12 @@ article pre {
 .search-result-actions {
   display: flex;
   gap: 7px;
-  margin-top: 6px;
+  margin: 0;
+}
+
+.search-result-actions button {
+  min-height: 30px;
+  padding: 4px 8px;
 }
 
 .search-show-more {

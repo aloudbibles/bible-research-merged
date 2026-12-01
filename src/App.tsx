@@ -3677,7 +3677,15 @@ export default function App({
           </button>
         </p>
       )}
-      <div className={themeChainOpen ? "layout theme-chain-layout" : "layout comparison-layout"}>
+      <div
+        className={
+          themeChainOpen
+            ? "layout theme-chain-layout"
+            : workspaceView === "search"
+              ? "layout comparison-layout search-layout"
+              : "layout comparison-layout"
+        }
+      >
         {workspaceView === "search" &&
         scriptureSearchCapability &&
         scriptureSearchHistoryStore ? (
