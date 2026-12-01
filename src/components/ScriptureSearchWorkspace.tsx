@@ -519,7 +519,11 @@ export function ScriptureSearchWorkspace({
         {history.length === 0 ? (
           <p>暂无搜索历史。</p>
         ) : (
-          <ul>
+          <ul
+            className="recent-searches-list"
+            tabIndex={0}
+            aria-label="最近搜索历史列表"
+          >
             {history.map((entry) => (
               <li key={[
                 entry.query,

@@ -298,6 +298,56 @@ describe("ScriptureSearchWorkspace", () => {
     expect(screen.getByRole("button", { name: "搜索" })).toBeDisabled();
   });
 
+  it("keeps more than five retained searches in a scrollable fixed-row list", async () => {
+    const entries = Array.from({ length: 6 }, (_, index) => ({
+      query: `query-${index + 1}`,
+      mode: "literal" as const,
+      workCode: "CUVS",
+      caseSensitive: true,
+      regexFlags: "",
+    }));
+    const save = vi.fn(() => true);
+    const store: ScriptureSearchHistoryStore = {
+      load: () => ({
+        schema: "brm.scripture-search-history.v1",
+        entries,
+      }),
+      save,
+    };
+    const capability = makeCapability();
+    const { container } = render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={store}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+
+    const list = container.querySelector(".recent-searches-list");
+    expect(list).toBeInTheDocument();
+    expect(list).toHaveAttribute("tabindex", "0");
+    expect(list?.querySelectorAll("li")).toHaveLength(6);
+
+    fireEvent.click(screen.getByRole("button", { name: "query-6 · CUVS · literal" }));
+    await waitFor(() => expect(capability.search).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workCode: "CUVS",
+        mode: "literal",
+        query: "query-6",
+      }),
+      expect.any(AbortSignal),
+    ));
+
+    fireEvent.click(screen.getByRole("button", { name: "删除搜索 query-6" }));
+    expect(save).toHaveBeenCalled();
+    expect(save.mock.calls.at(-1)?.[0]).toHaveLength(5);
+
+    fireEvent.click(screen.getByRole("button", { name: "清除全部" }));
+    expect(save.mock.calls.at(-1)?.[0]).toEqual([]);
+  });
+
   it("initiates search with Enter", () => {
     const capability = makeCapability();
     render(
