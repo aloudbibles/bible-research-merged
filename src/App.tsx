@@ -98,7 +98,10 @@ import {
   formatVersesForCopy,
   type ScriptureCopyPassage,
 } from "./application/scripture-copy/formatScriptureCopy.js";
-import { ScriptureSearchWorkspace } from "./components/ScriptureSearchWorkspace.js";
+import {
+  ScriptureSearchWorkspace,
+  type ScriptureSearchSession,
+} from "./components/ScriptureSearchWorkspace.js";
 import type {
   ScriptureSearchCapability,
   ScriptureSearchWork,
@@ -1752,6 +1755,8 @@ export default function App({
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
   const [workspaceView, setWorkspaceView] =
     useState<"comparison" | "search">("comparison");
+  const [searchSession, setSearchSession] =
+    useState<ScriptureSearchSession | null>(null);
   const [historyHydration, setHistoryHydration] =
     useState<HistoryHydrationState>({ status: "loading", attempt: 0 });
   const [historySessionReady, setHistorySessionReady] = useState(false);
@@ -3565,23 +3570,27 @@ export default function App({
               全书搜索
             </button>
           </nav>
-          <h1>经文双栏比较</h1>
-          <section
-            className="comparison-summary"
-            aria-label="当前比较"
-          >
-            <span>
-              <strong>Left</strong>
-              {leftPane.workCode ?? "—"} · {selectedReference(leftPane)}
-            </span>
-            <span>
-              <strong>Right</strong>
-              {rightPane.workCode ?? "—"} · {selectedReference(rightPane)}
-            </span>
-            <span className="comparison-base">
-              Base: {baseSide === "left" ? "Left" : "Right"}
-            </span>
-          </section>
+          {workspaceView === "comparison" && (
+            <>
+              <h1>经文双栏比较</h1>
+              <section
+                className="comparison-summary"
+                aria-label="当前比较"
+              >
+                <span>
+                  <strong>Left</strong>
+                  {leftPane.workCode ?? "—"} · {selectedReference(leftPane)}
+                </span>
+                <span>
+                  <strong>Right</strong>
+                  {rightPane.workCode ?? "—"} · {selectedReference(rightPane)}
+                </span>
+                <span className="comparison-base">
+                  Base: {baseSide === "left" ? "Left" : "Right"}
+                </span>
+              </section>
+            </>
+          )}
           {themeChainOpen && themeChainStatus && (
             <div
               className="theme-chain-status-line"
@@ -3692,6 +3701,7 @@ export default function App({
           <ScriptureSearchWorkspace
             capability={scriptureSearchCapability}
             historyStore={scriptureSearchHistoryStore}
+            repository={repository}
             works={works.map((work): ScriptureSearchWork => ({
               code: work.code,
               name: work.name,
@@ -3700,6 +3710,8 @@ export default function App({
             preferredWorkCode={
               leftPane.workCode ?? rightPane.workCode
             }
+            session={searchSession ?? undefined}
+            onSessionChange={setSearchSession}
             onOpenResult={openSearchResult}
           />
         ) : (

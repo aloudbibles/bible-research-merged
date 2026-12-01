@@ -20,6 +20,50 @@ export interface ScriptureSearchVerseResult {
 export type ScriptureSearchResult = ScriptureSearchVerseResult;
 export type ScriptureSearchVerseMatch = ScriptureSearchMatch;
 
+export interface ScriptureSearchHighlightSegment {
+  readonly text: string;
+  readonly marked: boolean;
+}
+
+export function getScriptureSearchHighlightSegments(
+  verseText: string,
+  result: ScriptureSearchVerseResult,
+): readonly ScriptureSearchHighlightSegment[] {
+  const sorted = [...result.matches]
+    .filter((match) => match.characterLength > 0)
+    .sort((left, right) => left.characterStart - right.characterStart);
+  const segments: ScriptureSearchHighlightSegment[] = [];
+  let cursor = 0;
+  for (let index = 0; index < sorted.length; index += 1) {
+    const match = sorted[index];
+    const start = Math.max(0, match.characterStart);
+    const end = Math.min(verseText.length, start + match.characterLength);
+    if (start < cursor) continue;
+    if (cursor < start) {
+      segments.push(Object.freeze({ text: verseText.slice(cursor, start), marked: false }));
+    }
+    segments.push(Object.freeze({
+      text: verseText.slice(start, end),
+      marked: true,
+    }));
+    cursor = end;
+  }
+  if (cursor < verseText.length) {
+    segments.push(Object.freeze({ text: verseText.slice(cursor), marked: false }));
+  }
+  return Object.freeze(segments);
+}
+
+export function countScriptureSearchMatches(
+  results: readonly ScriptureSearchVerseResult[],
+): number {
+  return results.reduce(
+    (total, result) =>
+      total + result.matches.filter((match) => match.characterLength > 0).length,
+    0,
+  );
+}
+
 export class ScriptureSearchRegexError extends Error {
   constructor(pattern: string, options?: ErrorOptions) {
     super(`Invalid Scripture search regular expression: ${pattern}`, options);

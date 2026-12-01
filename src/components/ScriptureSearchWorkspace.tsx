@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type {
   ScriptureSearchCapability,
   ScriptureSearchRequest,
@@ -10,20 +10,39 @@ import type {
 } from "../application/scripture-search/ScriptureSearchHistoryStore.js";
 import {
   deduplicateSearchHistory,
-  MAX_HISTORY_ENTRIES,
   normalizeSearchRegexFlags,
 } from "../application/scripture-search/ScriptureSearchHistoryStore.js";
-import type { ScriptureSearchResult } from "../core/search/index.js";
+import {
+  countScriptureSearchMatches,
+  getScriptureSearchHighlightSegments,
+  type ScriptureSearchResult,
+} from "../core/search/index.js";
 import type { PaneSide } from "./candidateChapterPanelModel.js";
 import { CANONICAL_BOOKS } from "../core/scripture/standardBookStructure.js";
+import type { BibleRepository } from "../core/repository/BibleRepository.js";
+import type { Verse } from "../core/scripture/Verse.js";
 
-export const INITIAL_VISIBLE_RESULTS = 50;
+export interface ScriptureSearchSession {
+  readonly workCode: string;
+  readonly mode: "literal" | "regex";
+  readonly query: string;
+  readonly caseSensitive: boolean;
+  readonly regexFlags: string;
+  readonly results: readonly ScriptureSearchResult[];
+  readonly selectedResultKey: string | null;
+  readonly error: string | null;
+  readonly invalidRegex: boolean;
+  readonly historyWarning: string | null;
+}
 
 interface ScriptureSearchWorkspaceProps {
   readonly capability: ScriptureSearchCapability;
   readonly historyStore: ScriptureSearchHistoryStore;
   readonly works: readonly ScriptureSearchWork[];
   readonly preferredWorkCode: string | null;
+  readonly repository?: BibleRepository;
+  readonly session?: ScriptureSearchSession;
+  readonly onSessionChange?: (session: ScriptureSearchSession) => void;
   readonly onOpenResult: (
     side: PaneSide,
     result: ScriptureSearchResult,
@@ -33,27 +52,12 @@ interface ScriptureSearchWorkspaceProps {
 function highlightVerse(
   verseText: string,
   result: ScriptureSearchResult,
-): ReactNode {
-  const sorted = [...result.matches]
-    .filter((match) => match.characterLength > 0)
-    .sort((left, right) => left.characterStart - right.characterStart);
-  const nodes: ReactNode[] = [];
-  let cursor = 0;
-  for (let index = 0; index < sorted.length; index += 1) {
-    const match = sorted[index];
-    const start = Math.max(0, match.characterStart);
-    const end = Math.min(verseText.length, start + match.characterLength);
-    if (start < cursor) continue;
-    if (cursor < start) nodes.push(verseText.slice(cursor, start));
-    nodes.push(
-      <mark key={`${start}-${end}-${index}`}>
-        {verseText.slice(start, end)}
-      </mark>,
-    );
-    cursor = end;
-  }
-  if (cursor < verseText.length) nodes.push(verseText.slice(cursor));
-  return nodes;
+) {
+  return getScriptureSearchHighlightSegments(verseText, result).map((segment, index) =>
+    segment.marked
+      ? <mark key={index}>{segment.text}</mark>
+      : <span key={index}>{segment.text}</span>,
+  );
 }
 
 export function ScriptureSearchWorkspace({
@@ -61,6 +65,9 @@ export function ScriptureSearchWorkspace({
   historyStore,
   works,
   preferredWorkCode,
+  repository,
+  session,
+  onSessionChange,
   onOpenResult,
 }: ScriptureSearchWorkspaceProps) {
   const initialWorkCode =
@@ -68,16 +75,18 @@ export function ScriptureSearchWorkspace({
       works.some((work) => work.code === preferredWorkCode)
       ? preferredWorkCode
       : works[0]?.code) ?? "";
-  const [workCode, setWorkCode] = useState(initialWorkCode);
-  const [mode, setMode] = useState<"literal" | "regex">("literal");
-  const [query, setQuery] = useState("");
-  const [caseSensitive, setCaseSensitive] = useState(true);
-  const [regexFlags, setRegexFlags] = useState("");
-  const [results, setResults] = useState<readonly ScriptureSearchResult[]>([]);
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_RESULTS);
+  const [workCode, setWorkCode] = useState(session?.workCode || initialWorkCode);
+  const [mode, setMode] = useState<"literal" | "regex">(session?.mode ?? "literal");
+  const [query, setQuery] = useState(session?.query ?? "");
+  const [caseSensitive, setCaseSensitive] = useState(session?.caseSensitive ?? true);
+  const [regexFlags, setRegexFlags] = useState(session?.regexFlags ?? "");
+  const [results, setResults] = useState<readonly ScriptureSearchResult[]>(session?.results ?? []);
+  const [selectedResultKey, setSelectedResultKey] = useState<string | null>(
+    session?.selectedResultKey ?? null,
+  );
   const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [invalidRegex, setInvalidRegex] = useState(false);
+  const [error, setError] = useState<string | null>(session?.error ?? null);
+  const [invalidRegex, setInvalidRegex] = useState(session?.invalidRegex ?? false);
   const [history, setHistory] = useState<readonly ScriptureSearchHistoryEntry[]>(
     () => {
       try {
@@ -87,10 +96,46 @@ export function ScriptureSearchWorkspace({
       }
     },
   );
-  const [historyWarning, setHistoryWarning] = useState<string | null>(null);
+  const [historyWarning, setHistoryWarning] = useState<string | null>(
+    session?.historyWarning ?? null,
+  );
+  const [previewVerses, setPreviewVerses] = useState<readonly Verse[]>([]);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const requestGeneration = useRef(0);
   const activeAbort = useRef<AbortController | null>(null);
+  const previewGeneration = useRef(0);
   const queryRef = useRef<HTMLInputElement | null>(null);
+
+  const resultKey = (result: ScriptureSearchResult) =>
+    `${result.span.workCode}-${result.span.absoluteChapterNumber}-${result.span.verseNumber}`;
+
+  useEffect(() => {
+    onSessionChange?.({
+      workCode,
+      mode,
+      query,
+      caseSensitive,
+      regexFlags,
+      results,
+      selectedResultKey,
+      error,
+      invalidRegex,
+      historyWarning,
+    });
+  }, [
+    workCode,
+    mode,
+    query,
+    caseSensitive,
+    regexFlags,
+    results,
+    selectedResultKey,
+    error,
+    invalidRegex,
+    historyWarning,
+    onSessionChange,
+  ]);
 
   useEffect(() => {
     if (!workCode && works.length > 0) setWorkCode(works[0].code);
@@ -144,7 +189,11 @@ export function ScriptureSearchWorkspace({
       }
       if (response.kind === "success") {
         setResults(response.results);
-        setVisibleCount(INITIAL_VISIBLE_RESULTS);
+        setSelectedResultKey(
+          response.results.length > 0
+            ? resultKey(response.results[0])
+            : null,
+        );
         persistHistory(deduplicateSearchHistory(history, {
           query: request.query,
           mode: request.mode,
@@ -156,18 +205,23 @@ export function ScriptureSearchWorkspace({
         setInvalidRegex(true);
         setError(response.message);
         setResults([]);
+        setSelectedResultKey(null);
       } else if (response.kind === "invalid-request") {
         setError(response.message);
         setResults([]);
+        setSelectedResultKey(null);
       } else if (response.kind === "work-not-found") {
         setError(`The selected Work (${response.workCode}) is not available.`);
         setResults([]);
+        setSelectedResultKey(null);
       } else if (response.kind === "work-read-failure") {
         setError(`Could not read the selected Work: ${response.message}`);
         setResults([]);
+        setSelectedResultKey(null);
       } else {
         setError("The Bible search runtime is unavailable.");
         setResults([]);
+        setSelectedResultKey(null);
       }
     } catch (caught) {
       if (
@@ -178,6 +232,7 @@ export function ScriptureSearchWorkspace({
       }
       setError(caught instanceof Error ? caught.message : String(caught));
       setResults([]);
+      setSelectedResultKey(null);
     } finally {
       if (generation === requestGeneration.current) setSearching(false);
     }
@@ -219,7 +274,7 @@ export function ScriptureSearchWorkspace({
     requestGeneration.current += 1;
     activeAbort.current?.abort();
     setResults([]);
-    setVisibleCount(INITIAL_VISIBLE_RESULTS);
+    setSelectedResultKey(null);
     setError(null);
     setInvalidRegex(false);
   };
@@ -227,11 +282,37 @@ export function ScriptureSearchWorkspace({
   const workName = (code: string) =>
     works.find((work) => work.code === code)?.name ?? code;
 
-  const matchCount = results.reduce(
-    (total, result) =>
-      total + result.matches.filter((match) => match.characterLength > 0).length,
-    0,
-  );
+  const matchCount = countScriptureSearchMatches(results);
+  const selectedResult =
+    results.find((result) => resultKey(result) === selectedResultKey) ??
+    results[0] ??
+    null;
+
+  useEffect(() => {
+    const generation = ++previewGeneration.current;
+    if (!selectedResult || !repository) {
+      setPreviewVerses([]);
+      setPreviewLoading(false);
+      setPreviewError(repository ? null : "章预览不可用。");
+      return;
+    }
+    setPreviewLoading(true);
+    setPreviewError(null);
+    void repository.getVerses(
+      selectedResult.span.workCode,
+      selectedResult.span.bookNumber,
+      selectedResult.span.chapterNumber,
+    ).then((verses) => {
+      if (previewGeneration.current !== generation) return;
+      setPreviewVerses(verses);
+      setPreviewLoading(false);
+    }).catch((caught) => {
+      if (previewGeneration.current !== generation) return;
+      setPreviewVerses([]);
+      setPreviewLoading(false);
+      setPreviewError(caught instanceof Error ? caught.message : String(caught));
+    });
+  }, [repository, selectedResult]);
 
   return (
     <section className="scripture-search-workspace" aria-labelledby="scripture-search-heading">
@@ -400,51 +481,91 @@ export function ScriptureSearchWorkspace({
       </div>
 
       {results.length > 0 && (
-        <ol className="search-results" aria-label="搜索结果">
-          {results.slice(0, visibleCount).map((result) => {
-            const book = CANONICAL_BOOKS.find(
-              (item) => item.bookNumber === result.span.bookNumber,
-            );
-            const label =
-              `${workName(result.span.workCode)} ${book?.title ?? result.span.bookNumber}.${result.span.chapterNumber}:${result.span.verseNumber}`;
-            return (
-              <li key={`${result.span.workCode}-${result.span.absoluteChapterNumber}-${result.span.verseNumber}`}>
-                <article aria-label={label}>
-                  <h3>{label}</h3>
-                  <p className="search-verse-text">{highlightVerse(result.verseText, result)}</p>
-                  <div className="search-result-actions">
-                    <button
-                      type="button"
-                      aria-label={`${label}，在左侧打开`}
-                      onClick={() => onOpenResult("left", result)}
+        <div className="search-main-split">
+          <section className="search-results-column" aria-label="完整搜索结果">
+            <ol className="search-results">
+              {results.map((result) => {
+                const book = CANONICAL_BOOKS.find(
+                  (item) => item.bookNumber === result.span.bookNumber,
+                );
+                const label =
+                  `${workName(result.span.workCode)} ${book?.title ?? result.span.bookNumber}.${result.span.chapterNumber}:${result.span.verseNumber}`;
+                const key = resultKey(result);
+                return (
+                  <li key={key}>
+                    <article
+                      aria-label={label}
+                      className={key === selectedResultKey ? "selected" : undefined}
                     >
-                      在左侧打开
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${label}，在右侧打开`}
-                      onClick={() => onOpenResult("right", result)}
-                    >
-                      在右侧打开
-                    </button>
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+                      <button
+                        type="button"
+                        className="search-result-select"
+                        aria-pressed={key === selectedResultKey}
+                        onClick={() => setSelectedResultKey(key)}
+                      >
+                        <h3>{label}</h3>
+                        <p className="search-verse-text">{highlightVerse(result.verseText, result)}</p>
+                      </button>
+                      {key === selectedResultKey && (
+                        <div className="search-result-actions">
+                          <button
+                            type="button"
+                            aria-label={`${label}，在左侧打开`}
+                            onClick={() => onOpenResult("left", result)}
+                          >
+                            在左侧打开
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${label}，在右侧打开`}
+                            onClick={() => onOpenResult("right", result)}
+                          >
+                            在右侧打开
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
 
-      {visibleCount < results.length && (
-        <button
-          type="button"
-          className="search-show-more"
-          onClick={() => setVisibleCount((count) =>
-            count + INITIAL_VISIBLE_RESULTS
-          )}
-        >
-          显示更多
-        </button>
+          <aside className="search-chapter-preview" aria-label="所选经节章预览">
+            {selectedResult ? (
+              <>
+                <h2>
+                  {CANONICAL_BOOKS.find(
+                    (item) => item.bookNumber === selectedResult.span.bookNumber,
+                  )?.title ?? selectedResult.span.bookNumber}
+                  {" "}
+                  {selectedResult.span.chapterNumber}
+                </h2>
+                {previewLoading && <p role="status">正在加载章预览…</p>}
+                {previewError && <p className="search-error" role="alert">{previewError}</p>}
+                {!previewLoading && !previewError && (
+                  <div className="search-preview-verses">
+                    {previewVerses.map((verse) => (
+                      <p
+                        key={verse.verseNumber}
+                        className={
+                          verse.verseNumber === selectedResult.span.verseNumber
+                            ? "selected-preview-verse"
+                            : undefined
+                        }
+                      >
+                        <span>{verse.verseNumber}</span>
+                        {verse.text}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p>选择搜索结果以预览完整章节。</p>
+            )}
+          </aside>
+        </div>
       )}
     </section>
   );

@@ -104,7 +104,7 @@ describe("ScriptureSearchWorkspace", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
-  it("batches results at 50 and exposes show more", async () => {
+  it("renders every result without show-more pagination", async () => {
     const capability = makeCapability();
     const many = Array.from({ length: 51 }, (_, index) => ({
       span: {
@@ -140,10 +140,9 @@ describe("ScriptureSearchWorkspace", () => {
     fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "文" } });
     fireEvent.click(screen.getByRole("button", { name: "搜索" }));
     await waitFor(() => {
-      expect(screen.getAllByRole("article")).toHaveLength(50);
+      expect(screen.getAllByRole("article")).toHaveLength(51);
     });
-    fireEvent.click(screen.getByRole("button", { name: "显示更多" }));
-    expect(screen.getAllByRole("article")).toHaveLength(51);
+    expect(screen.queryByRole("button", { name: "显示更多" })).not.toBeInTheDocument();
   });
 
   it("renders all 29 Verse results without a separate pagination step", async () => {
@@ -218,5 +217,52 @@ describe("ScriptureSearchWorkspace", () => {
     fireEvent.change(input, { target: { value: "起初" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect(capability.search).toHaveBeenCalled();
+  });
+
+  it("restores a retained search session and selected result", async () => {
+    const session = {
+      workCode: "CUVS",
+      mode: "literal" as const,
+      query: "起初",
+      caseSensitive: true,
+      regexFlags: "",
+      results: [{
+        span: {
+          workCode: "CUVS",
+          storageId: "verse-1",
+          bookNumber: 1,
+          chapterNumber: 1,
+          absoluteChapterNumber: 1,
+          verseNumber: 1,
+          osisId: "Gen.1.1",
+          characterStart: 0,
+          characterLength: 9,
+        },
+        verseText: "在起初神造天地",
+        matches: [{
+          characterStart: 1,
+          characterLength: 2,
+          characterEnd: 3,
+          matchedText: "起初",
+          captureGroups: [],
+        }],
+      }],
+      selectedResultKey: "CUVS-1-1",
+      error: null,
+      invalidRegex: false,
+      historyWarning: null,
+    };
+    render(
+      <ScriptureSearchWorkspace
+        capability={makeCapability()}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        session={session}
+        onOpenResult={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("搜索内容")).toHaveValue("起初");
+    expect(screen.getByRole("article", { name: /Genesis/ })).toBeInTheDocument();
   });
 });
