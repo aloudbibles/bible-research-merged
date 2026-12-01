@@ -1442,14 +1442,14 @@ describe("Repository-backed dual-pane UI", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("defines compact desktop, medium, and narrow candidate grids", () => {
+  it("wraps compact candidate controls without giving delete a separate row", () => {
     const css = readFileSync(
       `${process.cwd()}/src/styles.css`,
       "utf8",
     );
-    expect(css).toContain("grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));");
-    expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
-    expect(css).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));");
+    expect(css).toMatch(/\.candidate-list\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.candidate-item\s*\{[^}]*position:\s*relative/);
+    expect(css).toMatch(/\.candidate-custom-delete\s*\{[^}]*position:\s*absolute[^}]*top:[^}]*right:/);
   });
 
   it("defines full-width Verse rows without character-breaking text layout", () => {
@@ -2878,7 +2878,19 @@ describe("custom candidate route persistence", () => {
       store,
     );
     await waitForInitialVerses();
-    fireEvent.change(screen.getByLabelText("自定义公式"), {
+    const input = screen.getByRole("textbox", { name: "自定义公式" });
+    const help = screen.getByText(/n 是基准绝对章号/);
+    expect(input).toHaveAccessibleDescription(help.textContent);
+    expect(screen.queryByRole("button", { name: /删除自定义公式/ })).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "n*2" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(/最多添加 6 条自定义路线。.*只支持 n 与整数的简单加减法。/);
+    expect(help).toBeVisible();
+    expect(store.save).not.toHaveBeenCalled();
+
+    fireEvent.change(input, {
       target: { value: "n + 10" },
     });
     fireEvent.click(screen.getByRole("button", { name: "添加路线" }));
@@ -2889,15 +2901,19 @@ describe("custom candidate route persistence", () => {
     );
     expect(store.save).toHaveBeenCalledWith(["n+10"]);
 
-    fireEvent.click(screen.getByRole("button", {
+    const deleteButton = screen.getByRole("button", {
       name: "删除自定义公式 n+10",
-    }));
+    });
+    expect(deleteButton).toHaveTextContent("×");
+    expect(screen.getAllByRole("button", { name: /删除自定义公式/ })).toHaveLength(1);
+    fireEvent.click(deleteButton);
     await waitFor(() =>
       expect(screen.queryByRole("button", {
         name: /自定义公式：n\+10/,
       })).not.toBeInTheDocument(),
     );
     expect(store.save).toHaveBeenLastCalledWith([]);
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
 
     cleanup();
     renderApp(

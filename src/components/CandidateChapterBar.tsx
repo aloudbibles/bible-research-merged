@@ -11,6 +11,7 @@ export interface CandidateChapterBarItem {
   readonly selected: boolean;
   readonly shown: boolean;
   readonly custom?: boolean;
+  readonly deletable?: boolean;
 }
 
 interface CandidateChapterBarProps {
@@ -43,21 +44,18 @@ export function CandidateChapterBar({
 
   return (
     <section className="candidate-bar" aria-label="Candidate chapter panel">
-      <div className="candidate-bar-header">
-        <h3 className="candidate-bar-heading">Candidate chapter panel</h3>
-        <p className="candidate-wrap-note" title="实际章节 = ((公式原始结果 - 1) mod 1189 + 1189) mod 1189 + 1">
-          公式结果按 1–1189 章闭环计算。
-        </p>
-      </div>
+      <h3 className="candidate-bar-heading">Candidate chapter panel</h3>
       <div className="candidate-custom-form">
         <label htmlFor="custom-candidate-formula">自定义公式</label>
         <div className="candidate-custom-controls">
           <input
             id="custom-candidate-formula"
             value={customInput}
-            placeholder="+644"
+            placeholder="+10"
             disabled={loading || disabled}
-            aria-describedby="custom-candidate-feedback"
+            aria-describedby={customError === null
+              ? "custom-candidate-help"
+              : "custom-candidate-help custom-candidate-feedback"}
             aria-invalid={customError !== null}
             onChange={(event) => {
               setCustomInput(event.target.value);
@@ -74,6 +72,7 @@ export function CandidateChapterBar({
           />
           <button
             type="button"
+            className="candidate-custom-add"
             disabled={loading || disabled || customInput.trim().length === 0}
             onClick={() => {
               const error = onAddCustom(customInput);
@@ -84,13 +83,14 @@ export function CandidateChapterBar({
             添加路线
           </button>
         </div>
-        <p
-          id="custom-candidate-feedback"
-          className={customError ? "candidate-custom-error" : "candidate-custom-hint"}
-          role="status"
-        >
-          {customError ?? "支持 n、n±整数、整数±n；最多 6 条自定义路线。"}
-        </p>
+        <div className="candidate-custom-guidance">
+          <p id="custom-candidate-help" className="candidate-custom-hint">
+            n 是基准绝对章号。支持 n、n±整数、整数±n 或 ±整数（如 +10）；结果在 1–1189 章内循环，最多添加 6 条自定义路线。
+          </p>
+          <p id="custom-candidate-feedback" className="candidate-custom-error" role="status">
+            {customError}
+          </p>
+        </div>
         {storageError && (
           <p className="candidate-custom-error" role="status">
             {storageError}
@@ -100,6 +100,7 @@ export function CandidateChapterBar({
       <div className="candidate-list" role="group" aria-label="Chapter candidates">
         {candidates.map((candidate) => {
           const identity = candidate.identity ?? candidate.label;
+          const canDelete = candidate.custom && candidate.deletable;
           const selected =
             identity === activeCandidateIdentity &&
             candidate.selected;
@@ -118,10 +119,7 @@ export function CandidateChapterBar({
           return (
             <div
               key={identity}
-              className={[
-                "candidate-item",
-                candidate.custom ? "custom" : "",
-              ].filter(Boolean).join(" ")}
+              className={canDelete ? "candidate-item deletable" : "candidate-item"}
             >
               <button
                 type="button"
@@ -153,7 +151,7 @@ export function CandidateChapterBar({
                   <small className="candidate-shown">Shown in target</small>
                 )}
               </button>
-              {candidate.custom && (
+              {canDelete && (
                 <button
                   type="button"
                   className="candidate-custom-delete"
@@ -161,7 +159,7 @@ export function CandidateChapterBar({
                   disabled={loading || disabled}
                   onClick={() => onDeleteCustom(identity)}
                 >
-                  删除
+                  <span aria-hidden="true">×</span>
                 </button>
               )}
             </div>

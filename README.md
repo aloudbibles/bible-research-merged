@@ -11,6 +11,13 @@ VS Code-ready Vite + React + TypeScript prototype for scripture comparison.
 ## Architecture rule
 `src/core` stays UI/platform-independent. Capacitor-specific code belongs under `src/platform/capacitor`.
 
+## Candidate chapter formulas
+
+The Candidate chapter panel shows formula actions in compact, wrapping rows.
+Use **添加路线** to add a custom formula; the inline help beside the input
+describes the supported forms and limit. Use the top-right **×** to remove a
+deletable custom formula. Fixed candidates have no delete control.
+
 ## DeepDelta integration
 The reusable comparator lives in `src/core/deep-delta/`. Bible-domain modules may depend on DeepDelta, but DeepDelta must not import Scripture, Mapping, Evidence, or other Bible-domain modules.
 

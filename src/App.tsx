@@ -3724,6 +3724,7 @@ export default function App({
                 selected,
                 shown,
                 custom: true,
+                deletable: true,
               };
             }),
           ];

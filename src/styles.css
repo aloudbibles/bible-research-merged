@@ -1102,24 +1102,9 @@ aside label {
   line-height: 1.2;
 }
 
-.candidate-bar-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.candidate-wrap-note {
-  margin: 0;
-  color: #475569;
-  font-size: 12px;
-  text-align: right;
-}
-
 .candidate-custom-form {
-  display: grid;
-  grid-template-columns: max-content minmax(220px, 360px) minmax(180px, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -1133,7 +1118,9 @@ aside label {
 
 .candidate-custom-controls {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) auto;
+  flex: 0 1 200px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
 }
 
@@ -1146,11 +1133,23 @@ aside label {
   background: #fff;
 }
 
-.candidate-custom-controls button {
-  min-height: 34px;
+.candidate-custom-add {
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 7px;
   border-color: #166534;
   color: #14532d;
+  font-size: 12px;
   font-weight: 800;
+}
+
+.candidate-custom-guidance {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.candidate-custom-form > .candidate-custom-error {
+  flex-basis: 100%;
 }
 
 .candidate-custom-hint,
@@ -1210,23 +1209,21 @@ aside label {
 }
 
 .candidate-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
 }
 
 .candidate-item {
+  position: relative;
   display: grid;
   min-width: 0;
-  align-self: stretch;
-  grid-template-rows: minmax(54px, 1fr) auto;
-  gap: 4px;
+  max-width: 100%;
 }
 
-.candidate-item.custom {
-  border-radius: 10px;
-  background: #f0fdf4;
+.candidate-item.deletable .candidate-row {
+  padding-right: 36px;
 }
 
 .candidate-row.custom {
@@ -1246,15 +1243,24 @@ aside label {
 }
 
 .candidate-custom-delete {
-  min-height: 28px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
   justify-content: center;
   border: 1px solid #86efac;
   border-radius: 7px;
-  padding: 4px 6px;
+  padding: 0;
   background: #fff;
   color: #166534;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 800;
+}
+
+.candidate-bar button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 .candidate-row {
@@ -1262,10 +1268,8 @@ aside label {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  width: 100%;
   min-width: 0;
-  min-height: 54px;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
   text-align: left;
   font-size: 12px;
@@ -1365,10 +1369,6 @@ article pre {
   .layout.theme-chain-layout {
     grid-template-columns: 1fr;
     height: auto;
-  }
-
-  .candidate-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   header {
@@ -1875,22 +1875,6 @@ article pre {
   .comparison-layout {
     grid-template-columns: 1fr;
   }
-  .candidate-bar-header,
-  .candidate-custom-form {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  .candidate-wrap-note {
-    text-align: left;
-  }
-  .candidate-custom-controls {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .candidate-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .structure-step-card {
     position: sticky;
     top: 8px;
