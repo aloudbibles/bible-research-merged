@@ -1877,11 +1877,11 @@ article pre {
 .scripture-search-workspace {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(150px, auto) minmax(0, 1fr);
   grid-template-areas:
-    "form recent"
-    "status status status";
+    "top"
+    "content";
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -1900,25 +1900,27 @@ article pre {
   grid-column: 1 / -1;
 }
 
-.scripture-search-workspace > .search-form,
+.search-top-row,
+.search-controls-panel,
 .scripture-search-workspace > .recent-searches {
   align-self: stretch;
 }
 
-.search-form {
-  grid-area: form;
+.search-top-row {
+  grid-area: top;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
 }
 
-.recent-searches {
-  grid-area: recent;
+.search-controls-panel {
+  min-width: 0;
+  min-height: 0;
 }
 
-.search-status,
-.search-error,
-.search-history-warning,
-.search-summary,
 .search-main-split {
-  grid-column: 1 / -1;
+  grid-area: content;
 }
 
 .search-form {
@@ -1930,6 +1932,11 @@ article pre {
   border-radius: 10px;
   padding: 10px;
   background: #fff;
+}
+
+.search-controls-panel .search-form {
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .search-form label,
@@ -2049,12 +2056,15 @@ article pre {
 
 .recent-searches {
   min-height: 0;
-  max-height: 150px;
+  height: 100%;
+  max-height: none;
   margin-top: 0;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 8px 10px;
   background: #fff;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .recent-searches-heading {
@@ -2076,7 +2086,9 @@ article pre {
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
-  max-height: 88px;
+  min-height: 0;
+  max-height: none;
+  height: calc(100% - 34px);
   overflow-y: auto;
 }
 
@@ -2095,8 +2107,11 @@ article pre {
 }
 
 .search-summary {
+  flex: 0 0 auto;
   min-height: 24px;
-  margin: 10px 2px 6px;
+  margin: 0;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid #e2e8f0;
   color: #475569;
   font-weight: 800;
 }
@@ -2121,6 +2136,7 @@ article pre {
 
 .search-results-column {
   display: flex;
+  flex-direction: column;
 }
 
 .search-chapter-preview {
@@ -2245,10 +2261,14 @@ article pre {
 
 @media (max-width: 950px) {
   .scripture-search-workspace {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(150px, auto) minmax(0, 1fr);
     grid-template-areas:
-      "form recent"
-      "status status";
+      "top"
+      "content";
+  }
+  .search-top-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .search-main-split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2295,10 +2315,14 @@ article pre {
   }
   .scripture-search-workspace {
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-      "form"
-      "recent"
-      "status";
+      "top"
+      "content";
+  }
+  .search-top-row {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
   }
   .search-main-split {
     grid-template-columns: 1fr;

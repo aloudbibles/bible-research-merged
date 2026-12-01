@@ -396,7 +396,9 @@ export function ScriptureSearchWorkspace({
 
   return (
     <section className="scripture-search-workspace" aria-label="全书搜索">
-      <form className="search-form" onSubmit={submit} noValidate>
+      <div className="search-top-row">
+        <div className="search-controls-panel">
+          <form className="search-form" onSubmit={submit} noValidate>
         <label>
           圣经版本
           <select
@@ -484,29 +486,30 @@ export function ScriptureSearchWorkspace({
           </fieldset>
         )}
 
-        <div className="search-form-actions">
-          <button type="submit" disabled={works.length === 0 || searching}>
-            {searching ? "搜索中…" : "搜索"}
-          </button>
-          <button type="button" onClick={clearResults}>清除结果</button>
+            <div className="search-form-actions">
+              <button type="submit" disabled={works.length === 0 || searching}>
+                {searching ? "搜索中…" : "搜索"}
+              </button>
+              <button type="button" onClick={clearResults}>清除结果</button>
+            </div>
+          </form>
+
+          {works.length === 0 && (
+            <p className="search-status" role="status">
+              没有可搜索的经文版本。
+            </p>
+          )}
+          {error && (
+            <p id="search-error" className="search-error" role="alert">
+              {error}
+            </p>
+          )}
+          {historyWarning && (
+            <p className="search-history-warning" role="status">{historyWarning}</p>
+          )}
         </div>
-      </form>
 
-      {works.length === 0 && (
-        <p className="search-status" role="status">
-          没有可搜索的经文版本。
-        </p>
-      )}
-      {error && (
-        <p id="search-error" className="search-error" role="alert">
-          {error}
-        </p>
-      )}
-      {historyWarning && (
-        <p className="search-history-warning" role="status">{historyWarning}</p>
-      )}
-
-      <aside className="recent-searches" aria-labelledby="recent-searches-heading">
+        <aside className="recent-searches" aria-labelledby="recent-searches-heading">
         <div className="recent-searches-heading">
           <h2 id="recent-searches-heading">最近搜索</h2>
           {history.length > 0 && (
@@ -543,21 +546,15 @@ export function ScriptureSearchWorkspace({
             ))}
           </ul>
         )}
-      </aside>
-
-      <div className="search-summary" aria-live="polite">
-        {results.length > 0
-          ? `${results.length} 个经节，${matchCount} 个匹配`
-          : searching
-            ? "正在搜索…"
-            : !error && query.trim() && works.length > 0
-              ? "无匹配结果"
-              : ""}
+        </aside>
       </div>
 
       {results.length > 0 && (
         <div className="search-main-split">
           <section className="search-results-column" aria-label="完整搜索结果">
+            <div className="search-summary" aria-live="polite">
+              {results.length} 个经节，{matchCount} 个匹配
+            </div>
             <ol className="search-results">
               {results.map((result) => {
                 const label =

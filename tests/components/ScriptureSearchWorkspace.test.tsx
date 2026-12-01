@@ -61,6 +61,22 @@ function makeCapability(resultCount = 1): ScriptureSearchCapability {
 }
 
 describe("ScriptureSearchWorkspace", () => {
+  it("renders the Search command row and split result row as explicit workspace regions", () => {
+    const { container } = render(
+      <ScriptureSearchWorkspace
+        capability={makeCapability()}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector(".search-top-row")).toBeInTheDocument();
+    expect(container.querySelector(".search-controls-panel")).toBeInTheDocument();
+    expect(container.querySelector(".recent-searches")).toBeInTheDocument();
+  });
+
   it("uses the chapter cache and accessible selected markers within one Chapter", async () => {
     const getVerses = vi.fn(async () => [
       {
