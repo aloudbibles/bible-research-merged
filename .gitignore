@@ -29,3 +29,8 @@ Desktop.ini
 /local-output/fingerprint-analysis/
 
 /local-output/reviewed-theme-chain/
+
+# Existing local research directories
+/local-input/john-4-6-readiness-pack/
+/local-output/copilot-input/
+/local-output/l2/
