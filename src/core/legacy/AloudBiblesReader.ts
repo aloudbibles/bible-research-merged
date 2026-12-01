@@ -308,6 +308,7 @@ export class AloudBiblesReaderSession {
   readonly #chapterByStorageId: ReadonlyMap<string, LegacyChapterRecord>;
   readonly #locatedChapterById: ReadonlyMap<string, LocatedLegacyChapter>;
   readonly #verseByStorageId: ReadonlyMap<string, LegacyVerseRecord>;
+  readonly #searchSnapshot: ScriptureSearchSnapshot;
 
   constructor(
     token: typeof READER_SESSION_TOKEN,
@@ -329,6 +330,37 @@ export class AloudBiblesReaderSession {
     this.#verseByStorageId = new Map(
       input.verses.map((verse) => [verse.storageId, verse]),
     );
+    const verseSpans = [...this.#verseByStorageId.values()]
+      .map((record) => {
+        const chapter = this.#chapterByStorageId.get(record.chapterId);
+        const locatedChapter = chapter
+          ? this.#locatedChapterById.get(chapter.storageId)
+          : undefined;
+        if (!chapter || !locatedChapter) {
+          throw new Error(`Search snapshot Verse ${record.storageId} has no located Chapter.`);
+        }
+        return Object.freeze({
+          workCode: this.#work.code,
+          storageId: record.storageId,
+          bookNumber: locatedChapter.bookNumber,
+          chapterNumber: chapter.chapterNumber,
+          absoluteChapterNumber: locatedChapter.absoluteChapterNumber,
+          verseNumber: record.verseNumber,
+          osisId: locatedChapter.osisId,
+          characterStart: record.characterStart,
+          characterLength: record.characterLength,
+        });
+      })
+      .sort((left, right) =>
+        left.absoluteChapterNumber - right.absoluteChapterNumber ||
+        left.verseNumber - right.verseNumber ||
+        left.characterStart - right.characterStart
+      );
+    this.#searchSnapshot = Object.freeze({
+      workCode: this.#work.code,
+      wholeText: this.#wholeContent,
+      verseSpans: Object.freeze(verseSpans),
+    });
     Object.freeze(this);
   }
 
@@ -384,43 +416,8 @@ export class AloudBiblesReaderSession {
     };
   }
 
-  createSearchSnapshot(): ScriptureSearchSnapshot {
-    const verseSpans = [...this.#verseByStorageId.values()]
-      .map((record) => {
-        const chapter = this.#chapterByStorageId.get(record.chapterId);
-        const locatedChapter = chapter
-          ? this.#locatedChapterById.get(chapter.storageId)
-          : undefined;
-        if (!chapter || !locatedChapter) {
-          throw new Error(`Search snapshot Verse ${record.storageId} has no located Chapter.`);
-        }
-        return Object.freeze({
-          workCode: this.#work.code,
-          storageId: record.storageId,
-          bookNumber: locatedChapter.bookNumber,
-          chapterNumber: chapter.chapterNumber,
-          absoluteChapterNumber: locatedChapter.absoluteChapterNumber,
-          verseNumber: record.verseNumber,
-          osisId: locatedChapter.osisId,
-          characterStart: record.characterStart,
-          characterLength: record.characterLength,
-        });
-      })
-      .sort((left, right) =>
-        left.absoluteChapterNumber - right.absoluteChapterNumber ||
-        left.verseNumber - right.verseNumber ||
-        left.characterStart - right.characterStart
-      );
-
-    return Object.freeze({
-      workCode: this.#work.code,
-      wholeText: this.#wholeContent,
-      verseSpans: Object.freeze(verseSpans),
-    });
-  }
-
   getSearchSnapshot(): ScriptureSearchSnapshot {
-    return this.createSearchSnapshot();
+    return this.#searchSnapshot;
   }
 }
 

@@ -27,7 +27,6 @@ export interface AloudBiblesRepositoryWorkFailure {
 
 export interface AloudBiblesSearchSnapshotCapability {
   getSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
-  getScriptureSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
 }
 
 export class AloudBiblesRepositoryInitializationError extends Error {
@@ -118,12 +117,6 @@ export class AloudBiblesRepository
   async getSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null> {
     await this.initialize();
     return this.#states.get(workCode)?.searchSnapshot ?? null;
-  }
-
-  async getScriptureSearchSnapshot(
-    workCode: string,
-  ): Promise<ScriptureSearchSnapshot | null> {
-    return this.getSearchSnapshot(workCode);
   }
 
   async getBooks(workCode: string): Promise<readonly Book[]> {
@@ -480,7 +473,7 @@ function createWorkState(opened: Extract<
     chaptersByKey,
     verseRecordsByChapter,
     readerSession: opened.session,
-    searchSnapshot: opened.session.createSearchSnapshot(),
+    searchSnapshot: opened.session.getSearchSnapshot(),
     versesByStorageId: new Map(),
   };
 }

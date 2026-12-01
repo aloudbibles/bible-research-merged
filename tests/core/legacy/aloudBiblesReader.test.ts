@@ -135,6 +135,40 @@ function createReader(
 }
 
 describe("AloudBiblesReader", () => {
+  it("constructs and caches one immutable snapshot with production Verse slices", async () => {
+    const input = await createInput();
+    const opened = await createReader().open(input);
+
+    expect(opened.status).toBe("opened");
+    if (opened.status !== "opened") return;
+
+    const first = opened.session.getSearchSnapshot();
+    const repeated = opened.session.getSearchSnapshot();
+
+    expect(repeated).toBe(first);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.verseSpans)).toBe(true);
+    expect(first.verseSpans).toHaveLength(1);
+    const span = first.verseSpans[0];
+    const slicedText = first.wholeText.slice(
+      span.characterStart,
+      span.characterStart + span.characterLength,
+    );
+    const read = opened.session.readVerse(span.storageId);
+
+    expect(span.characterStart).toBe(1);
+    expect(span.characterLength).toBe(1);
+    expect(slicedText).toBe("é");
+    expect(read.status).toBe("verse-read");
+    if (read.status === "verse-read") {
+      expect(read.verse.text).toBe(slicedText);
+      expect(read.verse.record.byteStart).toBe(1);
+      expect(read.verse.record.byteLength).toBe(2);
+      expect(read.verse.record.characterStart).toBe(span.characterStart);
+      expect(read.verse.record.characterLength).toBe(span.characterLength);
+    }
+  });
+
   it("blocks offset extraction when content is not verified", async () => {
     const input = await createInput();
     const decode = vi.fn(textDecoder.decode.bind(textDecoder));

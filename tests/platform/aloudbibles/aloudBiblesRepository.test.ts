@@ -163,8 +163,10 @@ describe("AloudBiblesRepository", () => {
     const repository = createRepository([input]);
 
     const snapshot = await repository.getSearchSnapshot("SYN");
+    const repeatedSnapshot = await repository.getSearchSnapshot("SYN");
 
     expect(snapshot).not.toBeNull();
+    expect(repeatedSnapshot).toBe(snapshot);
     expect(snapshot).toMatchObject({
       workCode: "SYN",
       wholeText: "three|one|two|",

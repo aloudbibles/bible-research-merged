@@ -32,7 +32,6 @@ export type BrowserBibleRepositoryRuntimeOptions = {
 export interface BrowserBibleRepositoryRuntime {
   readonly repository: BibleRepository;
   getSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
-  getScriptureSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
   verify(): Promise<void>;
   dispose(): Promise<void>;
 }
@@ -97,12 +96,6 @@ export function createBrowserBibleRepositoryRuntime(
     async getSearchSnapshot(workCode: string) {
       if (disposed) throw new Error("The Bible directory runtime has been disposed.");
       const snapshot = await repository.getSearchSnapshot(workCode);
-      if (disposed) throw new Error("The Bible directory runtime has been disposed.");
-      return snapshot;
-    },
-    async getScriptureSearchSnapshot(workCode: string) {
-      if (disposed) throw new Error("The Bible directory runtime has been disposed.");
-      const snapshot = await repository.getScriptureSearchSnapshot(workCode);
       if (disposed) throw new Error("The Bible directory runtime has been disposed.");
       return snapshot;
     },

@@ -62,36 +62,96 @@ describe("Scripture search Core", () => {
     }).valid).toBe(false);
   });
 
-  it("finds whole-corpus literal matches with canonical containing spans", () => {
+  it("finds whole-corpus literal matches only inside one Verse and groups matches", () => {
     expect(searchWholeCorpusLiteral(snapshot, "Alpha")).toMatchObject([
-      { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
-      { characterStart: 11, characterLength: 5, characterEnd: 16, matchedText: "Alpha" },
+      {
+        span: { verseNumber: 1 },
+        matches: [
+          { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
+        ],
+      },
+      {
+        span: { verseNumber: 2 },
+        matches: [
+          { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
+        ],
+      },
     ]);
     expect(searchWholeCorpusLiteral(snapshot, "")).toEqual([]);
   });
 
-  it("finds regex matches within each Verse and preserves absolute offsets", () => {
+  it("rejects literal matches that cross a Verse boundary", () => {
+    const boundarySnapshot: ScriptureSearchSnapshot = Object.freeze({
+      workCode: "SYN",
+      wholeText: "ABCD",
+      verseSpans: Object.freeze([
+        span(1, 0, 2),
+        span(2, 2, 2),
+      ]),
+    });
+    expect(searchWholeCorpusLiteral(boundarySnapshot, "BC")).toEqual([]);
+  });
+
+  it("groups multiple literal matches in one Verse and freezes the result", () => {
+    const repeatedSnapshot: ScriptureSearchSnapshot = Object.freeze({
+      workCode: "SYN",
+      wholeText: "aba",
+      verseSpans: Object.freeze([span(1, 0, 3)]),
+    });
+    const results = searchWholeCorpusLiteral(repeatedSnapshot, "a");
+
+    expect(results).toHaveLength(1);
+    expect(results[0]?.span.verseNumber).toBe(1);
+    expect(results[0]?.matches.map((match) => match.characterStart)).toEqual([0, 2]);
+    expect(Object.isFrozen(results)).toBe(true);
+    expect(Object.isFrozen(results[0])).toBe(true);
+    expect(Object.isFrozen(results[0]?.matches)).toBe(true);
+  });
+
+  it("finds regex matches within each Verse and exposes relative offsets", () => {
     expect(searchVersesByRegex(snapshot, "Alpha")).toMatchObject([
       {
-        characterStart: 0,
-        characterLength: 5,
-        characterEnd: 5,
-        matchedText: "Alpha",
         span: { verseNumber: 1 },
+        matches: [
+          { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
+        ],
       },
       {
-        characterStart: 11,
-        characterLength: 5,
-        characterEnd: 16,
-        matchedText: "Alpha",
         span: { verseNumber: 2 },
+        matches: [
+          { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
+        ],
       },
     ]);
   });
 
   it("returns capture groups and rejects invalid regular expressions", () => {
     const matches = searchVersesByRegex(snapshot, "(Al)(pha)");
-    expect(matches[0]?.captureGroups).toEqual(["Al", "pha"]);
+    expect(matches[0]?.matches[0]?.captureGroups).toEqual(["Al", "pha"]);
     expect(() => searchVersesByRegex(snapshot, "[")).toThrow(ScriptureSearchRegexError);
+  });
+
+  it("ignores zero-length Regex matches", () => {
+    expect(searchVersesByRegex(snapshot, "")).toEqual([]);
+    expect(searchVersesByRegex(snapshot, "(?=Alpha)")).toEqual([]);
+  });
+
+  it("uses UTF-16 relative match ranges for Unicode Verse text", () => {
+    const unicodeSnapshot: ScriptureSearchSnapshot = Object.freeze({
+      workCode: "SYN",
+      wholeText: "Aé😀B",
+      verseSpans: Object.freeze([
+        span(1, 0, 4),
+        span(2, 4, 1),
+      ]),
+    });
+    expect(searchVersesByRegex(unicodeSnapshot, "😀", "u")).toMatchObject([
+      {
+        span: { verseNumber: 1 },
+        matches: [
+          { characterStart: 2, characterLength: 2, characterEnd: 4, matchedText: "😀" },
+        ],
+      },
+    ]);
   });
 });
