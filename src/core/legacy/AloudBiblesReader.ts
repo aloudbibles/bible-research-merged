@@ -228,6 +228,14 @@ export class AloudBiblesReader {
     if (offsetFailure) {
       return offsetFailure;
     }
+    const verseTextValidation = validateVerseTextEquality(
+      snapshot,
+      wholeContent,
+      this.textDecoder,
+    );
+    if (verseTextValidation.status === "failure") {
+      return verseTextValidation.failure;
+    }
 
     const canonicalByNumber = new Map(
       CANONICAL_BOOKS.map((book) => [book.bookNumber, book]),
@@ -285,6 +293,7 @@ export class AloudBiblesReader {
           chapter,
         ]),
       ),
+      verseTextValidation.texts,
     );
 
     return {
@@ -309,6 +318,7 @@ export class AloudBiblesReaderSession {
   readonly #locatedChapterById: ReadonlyMap<string, LocatedLegacyChapter>;
   readonly #verseByStorageId: ReadonlyMap<string, LegacyVerseRecord>;
   readonly #searchSnapshot: ScriptureSearchSnapshot;
+  readonly #verifiedVerseTextByStorageId: ReadonlyMap<string, string>;
 
   constructor(
     token: typeof READER_SESSION_TOKEN,
@@ -317,6 +327,7 @@ export class AloudBiblesReaderSession {
     textDecoder: LegacyTextDecoder,
     chapterByStorageId: ReadonlyMap<string, LegacyChapterRecord>,
     locatedChapterById: ReadonlyMap<string, LocatedLegacyChapter>,
+    verifiedVerseTextByStorageId: ReadonlyMap<string, string>,
   ) {
     if (token !== READER_SESSION_TOKEN) {
       throw new Error("Reader sessions can only be created by AloudBiblesReader.open.");
@@ -327,6 +338,7 @@ export class AloudBiblesReaderSession {
     this.#textDecoder = textDecoder;
     this.#chapterByStorageId = chapterByStorageId;
     this.#locatedChapterById = locatedChapterById;
+    this.#verifiedVerseTextByStorageId = verifiedVerseTextByStorageId;
     this.#verseByStorageId = new Map(
       input.verses.map((verse) => [verse.storageId, verse]),
     );
@@ -372,34 +384,11 @@ export class AloudBiblesReaderSession {
 
     const chapter = this.#chapterByStorageId.get(record.chapterId)!;
     const locatedChapter = this.#locatedChapterById.get(chapter.storageId)!;
-    const byteDerivedTextResult = decodeText(
-      this.#textDecoder,
-      this.#contentBytes.slice(
-        record.byteStart,
-        record.byteStart + record.byteLength,
-      ),
-      this.#work.charset,
-    );
-    if (!byteDerivedTextResult.valid) {
+    const verifiedText = this.#verifiedVerseTextByStorageId.get(record.storageId);
+    if (verifiedText === undefined) {
       return {
-        status: "decode-error",
-        stage: "verse-bytes",
-        charset: this.#work.charset,
-        reason: byteDerivedTextResult.reason,
+        status: "verse-not-found",
         verseStorageId: record.storageId,
-      };
-    }
-    const byteDerivedText = byteDerivedTextResult.text;
-    const characterDerivedText = this.#wholeContent.slice(
-      record.characterStart,
-      record.characterStart + record.characterLength,
-    );
-    if (byteDerivedText !== characterDerivedText) {
-      return {
-        status: "offset-mismatch",
-        verseStorageId: record.storageId,
-        byteDerivedText,
-        characterDerivedText,
       };
     }
 
@@ -407,7 +396,7 @@ export class AloudBiblesReaderSession {
       status: "verse-read",
       verse: Object.freeze({
         record,
-        text: byteDerivedText,
+        text: verifiedText,
         bookNumber: locatedChapter.bookNumber,
         chapterNumber: chapter.chapterNumber,
         absoluteChapterNumber: locatedChapter.absoluteChapterNumber,
@@ -653,6 +642,55 @@ function validateAllOffsets(
     }
   }
   return undefined;
+}
+
+function validateVerseTextEquality(
+  input: AloudBiblesReadInput,
+  wholeContent: string,
+  textDecoder: LegacyTextDecoder,
+):
+  | { readonly status: "valid"; readonly texts: ReadonlyMap<string, string> }
+  | { readonly status: "failure"; readonly failure: AloudBiblesReaderFailure } {
+  const texts = new Map<string, string>();
+  for (const record of input.verses) {
+    const byteDerivedTextResult = decodeText(
+      textDecoder,
+      input.contentBytes.slice(
+        record.byteStart,
+        record.byteStart + record.byteLength,
+      ),
+      input.work.charset,
+    );
+    if (!byteDerivedTextResult.valid) {
+      return {
+        status: "failure",
+        failure: {
+          status: "decode-error",
+          stage: "verse-bytes",
+          charset: input.work.charset,
+          reason: byteDerivedTextResult.reason,
+          verseStorageId: record.storageId,
+        },
+      };
+    }
+    const characterDerivedText = wholeContent.slice(
+      record.characterStart,
+      record.characterStart + record.characterLength,
+    );
+    if (byteDerivedTextResult.text !== characterDerivedText) {
+      return {
+        status: "failure",
+        failure: {
+          status: "offset-mismatch",
+          verseStorageId: record.storageId,
+          byteDerivedText: byteDerivedTextResult.text,
+          characterDerivedText,
+        },
+      };
+    }
+    texts.set(record.storageId, byteDerivedTextResult.text);
+  }
+  return { status: "valid", texts };
 }
 
 function validateRange(

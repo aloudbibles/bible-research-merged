@@ -13,6 +13,7 @@ export interface ScriptureSearchMatch {
 
 export interface ScriptureSearchVerseResult {
   readonly span: ScriptureSearchVerseSpan;
+  readonly verseText: string;
   readonly matches: readonly ScriptureSearchMatch[];
 }
 
@@ -108,6 +109,11 @@ export function searchWholeCorpusLiteral(
     .map(([spanIndex, matches]) =>
       Object.freeze({
         span: Object.freeze({ ...snapshot.verseSpans[spanIndex] }),
+        verseText: snapshot.wholeText.slice(
+          snapshot.verseSpans[spanIndex].characterStart,
+          snapshot.verseSpans[spanIndex].characterStart +
+            snapshot.verseSpans[spanIndex].characterLength,
+        ),
         matches: Object.freeze(matches),
       })
     ));
@@ -135,14 +141,11 @@ export function searchVersesByRegex(
     regex.lastIndex = 0;
     const verseMatches: ScriptureSearchMatch[] = [];
     let match: RegExpExecArray | null;
-    let iterations = 0;
-    const maxIterations = verseText.length + 1;
     while ((match = regex.exec(verseText)) !== null) {
-      iterations += 1;
-      if (iterations > maxIterations) {
-        break;
-      }
       if (match[0].length === 0) {
+        if (match.index === verseText.length) {
+          break;
+        }
         const nextIndex = regex.unicode
           ? advanceUnicodeStringIndex(verseText, match.index)
           : match.index + 1;
@@ -158,6 +161,7 @@ export function searchVersesByRegex(
     if (verseMatches.length > 0) {
       results.push(Object.freeze({
         span: Object.freeze({ ...span }),
+        verseText,
         matches: Object.freeze(verseMatches),
       }));
     }

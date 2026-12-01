@@ -262,7 +262,7 @@ describe("AloudBiblesRepository", () => {
     await expect(repository.getChapterByAbsoluteNumber("SYN", 1190)).resolves.toBeNull();
   });
 
-  it("does not decode Verse text until requested and caches extracted text", async () => {
+  it("proves and caches every Verse slice during opening", async () => {
     const input = await createInput();
     const decode = vi.fn(defaultDecoder.decode.bind(defaultDecoder));
     const digest = vi.spyOn(hashProvider, "digest");
@@ -273,19 +273,19 @@ describe("AloudBiblesRepository", () => {
     const repository = createRepository([input], reader);
 
     await repository.getBooks("SYN");
-    expect(decode).toHaveBeenCalledTimes(1);
+    expect(decode).toHaveBeenCalledTimes(3);
     expect(digest).toHaveBeenCalledTimes(1);
 
     expect(await repository.getVerse("SYN", 1, 1, 1)).toMatchObject({
       verseNumber: 1,
       text: "three",
     });
-    expect(decode).toHaveBeenCalledTimes(2);
+    expect(decode).toHaveBeenCalledTimes(3);
     expect(await repository.getVerse("SYN", 1, 1, 1)).toMatchObject({
       verseNumber: 1,
       text: "three",
     });
-    expect(decode).toHaveBeenCalledTimes(2);
+    expect(decode).toHaveBeenCalledTimes(3);
     expect(await repository.getVerse("SYN", 1, 1, 2)).toMatchObject({
       verseNumber: 2,
       text: "one",

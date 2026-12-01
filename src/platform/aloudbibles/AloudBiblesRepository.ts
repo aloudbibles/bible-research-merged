@@ -171,6 +171,10 @@ export class AloudBiblesRepository
     chapterNumber: number,
   ): Promise<readonly Verse[]> {
     const state = await this.getState(workCode);
+    if (!state) {
+      this.throwOpenReaderFailure(workCode);
+      return EMPTY_VERSES;
+    }
     if (!state?.chaptersByKey.has(chapterKey(bookNumber, chapterNumber))) {
       return EMPTY_VERSES;
     }
@@ -190,8 +194,11 @@ export class AloudBiblesRepository
     verseNumber: number,
   ): Promise<Verse | null> {
     const state = await this.getState(workCode);
+    if (!state) {
+      this.throwOpenReaderFailure(workCode);
+      return null;
+    }
     if (
-      !state ||
       !Number.isInteger(verseNumber) ||
       verseNumber < 1 ||
       !state.chaptersByKey.has(chapterKey(bookNumber, chapterNumber))
@@ -268,6 +275,23 @@ export class AloudBiblesRepository
   private async getState(workCode: string): Promise<WorkState | undefined> {
     await this.initialize();
     return this.#states.get(workCode);
+  }
+
+  private throwOpenReaderFailure(workCode: string): void {
+    const failure = this.#failures.get(workCode)?.readerFailure;
+    if (
+      failure &&
+      (failure.status === "offset-mismatch" ||
+        failure.status === "decode-error")
+    ) {
+      throw new AloudBiblesRepositoryReadError(
+        workCode,
+        failure.status === "decode-error"
+          ? failure.verseStorageId ?? "unknown-verse"
+          : failure.verseStorageId,
+        failure,
+      );
+    }
   }
 
   private async readVerse(

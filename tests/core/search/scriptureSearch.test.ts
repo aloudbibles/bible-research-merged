@@ -66,12 +66,14 @@ describe("Scripture search Core", () => {
     expect(searchWholeCorpusLiteral(snapshot, "Alpha")).toMatchObject([
       {
         span: { verseNumber: 1 },
+        verseText: "Alpha beta",
         matches: [
           { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
         ],
       },
       {
         span: { verseNumber: 2 },
+        verseText: "Alpha",
         matches: [
           { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
         ],
@@ -112,12 +114,14 @@ describe("Scripture search Core", () => {
     expect(searchVersesByRegex(snapshot, "Alpha")).toMatchObject([
       {
         span: { verseNumber: 1 },
+        verseText: "Alpha beta",
         matches: [
           { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
         ],
       },
       {
         span: { verseNumber: 2 },
+        verseText: "Alpha",
         matches: [
           { characterStart: 0, characterLength: 5, characterEnd: 5, matchedText: "Alpha" },
         ],
@@ -134,6 +138,15 @@ describe("Scripture search Core", () => {
   it("ignores zero-length Regex matches", () => {
     expect(searchVersesByRegex(snapshot, "")).toEqual([]);
     expect(searchVersesByRegex(snapshot, "(?=Alpha)")).toEqual([]);
+  });
+
+  it("terminates immediately for a zero-length Regex match at Verse end", () => {
+    const endSnapshot: ScriptureSearchSnapshot = Object.freeze({
+      workCode: "SYN",
+      wholeText: "Alpha",
+      verseSpans: Object.freeze([span(1, 0, 5)]),
+    });
+    expect(searchVersesByRegex(endSnapshot, "$")).toEqual([]);
   });
 
   it("uses UTF-16 relative match ranges for Unicode Verse text", () => {

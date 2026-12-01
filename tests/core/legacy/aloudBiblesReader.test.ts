@@ -135,6 +135,31 @@ function createReader(
 }
 
 describe("AloudBiblesReader", () => {
+  it("rejects snapshot exposure when any Verse byte/character slice differs", async () => {
+    const input = await createInput({
+      verses: [
+        {
+          storageId: "verse-john-1-1",
+          chapterId: "chapter-998",
+          verseNumber: 1,
+          byteStart: 1,
+          byteLength: 2,
+          characterStart: 0,
+          characterLength: 1,
+        },
+      ],
+    });
+
+    const opened = await createReader().open(input);
+
+    expect(opened.status).toBe("offset-mismatch");
+    if (opened.status === "offset-mismatch") {
+      expect(opened.verseStorageId).toBe("verse-john-1-1");
+      expect(opened.byteDerivedText).toBe("é");
+      expect(opened.characterDerivedText).toBe("A");
+    }
+  });
+
   it("constructs and caches one immutable snapshot with production Verse slices", async () => {
     const input = await createInput();
     const opened = await createReader().open(input);
