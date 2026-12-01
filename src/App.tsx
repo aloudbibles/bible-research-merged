@@ -98,6 +98,13 @@ import {
   formatVersesForCopy,
   type ScriptureCopyPassage,
 } from "./application/scripture-copy/formatScriptureCopy.js";
+import { ScriptureSearchWorkspace } from "./components/ScriptureSearchWorkspace.js";
+import type {
+  ScriptureSearchCapability,
+  ScriptureSearchWork,
+} from "./application/scripture-search/ScriptureSearchCapability.js";
+import type { ScriptureSearchHistoryStore } from "./application/scripture-search/ScriptureSearchHistoryStore.js";
+import type { ScriptureSearchResult } from "./core/search/index.js";
 
 interface CrossPaneResearchSession {
   readonly sessionId: string;
@@ -1010,9 +1017,13 @@ function Passage({
       : "复制所选";
 
   return (
-    <section className={isBase ? "pane base-pane" : "pane target-pane"}>
+    <section
+      id={`${side}-scripture-pane`}
+      data-pane-side={side}
+      className={isBase ? "pane base-pane" : "pane target-pane"}
+    >
       <div className="pane-heading-row">
-        <h2>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
+        <h2 tabIndex={-1}>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
         <div className="pane-heading-actions" aria-label={`${side} copy actions`}>
           {copySelectionCount > 0 ? (
             <div className="selection-copy-toolbar" role="toolbar" aria-label={`${side} selection copy`}>
@@ -1585,6 +1596,8 @@ function Passage({
 
 export default function App({
   repository: initialRepository,
+  scriptureSearchCapability,
+  scriptureSearchHistoryStore,
   historyPersistence,
   scriptureClipboard,
   customCandidateRouteStore,
@@ -1601,6 +1614,8 @@ export default function App({
   evidenceCapability: _evidenceCapability,
 }: {
   readonly repository: BibleRepository;
+  readonly scriptureSearchCapability?: ScriptureSearchCapability;
+  readonly scriptureSearchHistoryStore?: ScriptureSearchHistoryStore;
   readonly historyPersistence: HistoryPersistencePort;
   readonly scriptureClipboard?: ScriptureClipboard;
   readonly customCandidateRouteStore?: CustomCandidateRouteStore;
@@ -1735,6 +1750,8 @@ export default function App({
   const [startup, setStartup] = useState<StartupState>("loading");
   const [startupError, setStartupError] = useState<string | null>(null);
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
+  const [workspaceView, setWorkspaceView] =
+    useState<"comparison" | "search">("comparison");
   const [historyHydration, setHistoryHydration] =
     useState<HistoryHydrationState>({ status: "loading", attempt: 0 });
   const [historySessionReady, setHistorySessionReady] = useState(false);
@@ -2780,6 +2797,40 @@ export default function App({
     }
   };
 
+  const openSearchResult = (
+    side: PaneSide,
+    result: ScriptureSearchResult,
+  ) => {
+    const location = absoluteChapterToBookChapter(
+      result.span.absoluteChapterNumber,
+    );
+    if (!location.valid) return;
+    beginUserTransition({
+      type: "navigation",
+      side,
+      source: "chapter",
+    });
+    setComparison((current) => ({
+      ...current,
+      selectedTransform: null,
+    }));
+    void loadPane(
+      side,
+      result.span.workCode,
+      location.value,
+      result.span.verseNumber,
+    );
+    setWorkspaceView("comparison");
+    window.setTimeout(() => {
+      const heading = document.querySelector(
+        `#${side}-scripture-pane h2`,
+      );
+      if (heading instanceof HTMLElement) {
+        heading.focus({ preventScroll: true });
+      }
+    }, 0);
+  };
+
   const handleCrossPaneOpenCandidate = useCallback((candidate: CrossPaneRelationCandidate) => {
     if (!crossPaneSession) return;
     const targetSide = crossPaneSession.targetSide;
@@ -3496,6 +3547,24 @@ export default function App({
       <header className="comparison-header">
         <div className="comparison-title">
           <small>RESEARCH WORKSPACE</small>
+          <nav className="workspace-switch" aria-label="工作区">
+            <button
+              type="button"
+              aria-current={workspaceView === "comparison" ? "page" : undefined}
+              className={workspaceView === "comparison" ? "active" : undefined}
+              onClick={() => setWorkspaceView("comparison")}
+            >
+              阅读与比较
+            </button>
+            <button
+              type="button"
+              aria-current={workspaceView === "search" ? "page" : undefined}
+              className={workspaceView === "search" ? "active" : undefined}
+              onClick={() => setWorkspaceView("search")}
+            >
+              全书搜索
+            </button>
+          </nav>
           <h1>经文双栏比较</h1>
           <section
             className="comparison-summary"
@@ -3526,7 +3595,11 @@ export default function App({
             </div>
           )}
         </div>
-        <div className="comparison-toolbar" aria-label="Comparison controls">
+        <div
+          className="comparison-toolbar"
+          aria-label="Comparison controls"
+          style={workspaceView === "search" ? { display: "none" } : undefined}
+        >
           <fieldset className="toolbar-group toolbar-version-layout">
             <legend>版本与布局</legend>
             {(["left", "right"] as const).map((side) => (
@@ -3605,6 +3678,24 @@ export default function App({
         </p>
       )}
       <div className={themeChainOpen ? "layout theme-chain-layout" : "layout comparison-layout"}>
+        {workspaceView === "search" &&
+        scriptureSearchCapability &&
+        scriptureSearchHistoryStore ? (
+          <ScriptureSearchWorkspace
+            capability={scriptureSearchCapability}
+            historyStore={scriptureSearchHistoryStore}
+            works={works.map((work): ScriptureSearchWork => ({
+              code: work.code,
+              name: work.name,
+              compatibility: work.compatibility,
+            }))}
+            preferredWorkCode={
+              leftPane.workCode ?? rightPane.workCode
+            }
+            onOpenResult={openSearchResult}
+          />
+        ) : (
+          <>
         {themeChainOpen && themeChainReader && (
           <ReviewedThemeChainPanel
             reader={themeChainReader}
@@ -3872,6 +3963,8 @@ export default function App({
           onCrossPaneClose={closeCrossPaneSession}
           onCrossPaneDisconnect={closeCrossPaneSession}
         />
+          </>
+        )}
       </div>
     </main>
   );

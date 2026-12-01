@@ -31,6 +31,11 @@ import { createProductionApprovedAnalysisRuntime } from "./platform/browser/crea
 import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalStorageCustomCandidateRouteStore.js";
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
+import { createBrowserScriptureSearchCapability } from "./platform/browser/BrowserScriptureSearchCapability.js";
+import {
+  LocalStorageScriptureSearchHistoryStore,
+  MemoryScriptureSearchHistoryStore,
+} from "./platform/browser/LocalStorageScriptureSearchHistoryStore.js";
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
@@ -65,6 +70,20 @@ function BrowserApplication() {
   const [runtime, setRuntime] = useState<BrowserBibleRepositoryRuntime | null>(
     null,
   );
+  const searchHistoryStoreRef =
+    useRef<
+      LocalStorageScriptureSearchHistoryStore |
+      MemoryScriptureSearchHistoryStore |
+      null
+    >(null);
+  if (!searchHistoryStoreRef.current) {
+    try {
+      searchHistoryStoreRef.current =
+        new LocalStorageScriptureSearchHistoryStore(window.localStorage);
+    } catch {
+      searchHistoryStoreRef.current = new MemoryScriptureSearchHistoryStore();
+    }
+  }
   const bibleLibraryManagement = useMemo(
     () => runtime ? createUnavailableBibleLibraryManagement(runtime.repository) : null,
     [runtime],
@@ -224,6 +243,8 @@ function BrowserApplication() {
       {overlayError && <p role="alert">{overlayError}</p>}
       <App
         repository={runtime.repository}
+        scriptureSearchCapability={createBrowserScriptureSearchCapability(runtime)}
+        scriptureSearchHistoryStore={searchHistoryStoreRef.current}
         historyPersistence={historyPersistence}
         scriptureClipboard={new BrowserScriptureClipboard()}
         customCandidateRouteStore={customCandidateRouteStore}

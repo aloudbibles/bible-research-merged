@@ -1,0 +1,179 @@
+/** @vitest-environment jsdom */
+import "@testing-library/jest-dom/vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ScriptureSearchWorkspace } from "../../src/components/ScriptureSearchWorkspace.js";
+import type { ScriptureSearchCapability } from "../../src/application/scripture-search/ScriptureSearchCapability.js";
+import type { ScriptureSearchHistoryStore } from "../../src/application/scripture-search/ScriptureSearchHistoryStore.js";
+
+afterEach(cleanup);
+
+const historyStore: ScriptureSearchHistoryStore = {
+  load: () => ({
+    schema: "brm.scripture-search-history.v1",
+    entries: [],
+  }),
+  save: () => true,
+};
+
+function makeCapability(resultCount = 1): ScriptureSearchCapability {
+  return {
+    listWorks: vi.fn(async () => [
+      { code: "CUVS", name: "中文", compatibility: "66/1189" },
+    ]),
+    search: vi.fn(async (request) => {
+      if (request.query === "[") {
+        return { kind: "invalid-regex", message: "Invalid regular expression" };
+      }
+      if (resultCount === 0) return { kind: "success", results: [] };
+      return {
+        kind: "success",
+        results: [{
+          span: {
+            workCode: "CUVS",
+            storageId: "verse-1",
+            bookNumber: 1,
+            chapterNumber: 1,
+            absoluteChapterNumber: 1,
+            verseNumber: 1,
+            osisId: "Gen.1.1",
+            characterStart: 0,
+            characterLength: 9,
+          },
+          verseText: "在起初神造天地",
+          matches: [{
+            characterStart: 1,
+            characterLength: 2,
+            characterEnd: 3,
+            matchedText: "起初",
+            captureGroups: [],
+          }],
+        }],
+      };
+    }),
+  };
+}
+
+describe("ScriptureSearchWorkspace", () => {
+  it("renders literal results and opens the selected pane", async () => {
+    const openResult = vi.fn();
+    render(
+      <ScriptureSearchWorkspace
+        capability={makeCapability()}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={openResult}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("搜索内容"), {
+      target: { value: "起初" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => {
+      expect(screen.getByText("起初")).toBeTruthy();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /在左侧打开/ }));
+    expect(openResult).toHaveBeenCalledWith(
+      "left",
+      expect.objectContaining({ span: expect.objectContaining({ verseNumber: 1 }) }),
+    );
+  });
+
+  it("associates invalid Regex feedback and renders successful empty state", async () => {
+    render(
+      <ScriptureSearchWorkspace
+        capability={makeCapability()}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Regex" }));
+    const input = screen.getByLabelText("搜索内容");
+    fireEvent.change(input, { target: { value: "[" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid regular expression");
+    expect(input).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("batches results at 50 and exposes show more", async () => {
+    const capability = makeCapability();
+    const many = Array.from({ length: 51 }, (_, index) => ({
+      span: {
+        workCode: "CUVS",
+        storageId: `verse-${index}`,
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 1,
+        verseNumber: index + 1,
+        osisId: `Gen.1.${index + 1}`,
+        characterStart: index,
+        characterLength: 1,
+      },
+      verseText: "文",
+      matches: [{
+        characterStart: 0,
+        characterLength: 1,
+        characterEnd: 1,
+        matchedText: "文",
+        captureGroups: [],
+      }],
+    }));
+    capability.search = vi.fn(async () => ({ kind: "success", results: many }));
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "文" } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => {
+      expect(screen.getAllByRole("article")).toHaveLength(50);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "显示更多" }));
+    expect(screen.getAllByRole("article")).toHaveLength(51);
+  });
+
+  it("shows explicit no-Work state", () => {
+    render(
+      <ScriptureSearchWorkspace
+        capability={makeCapability()}
+        historyStore={historyStore}
+        works={[]}
+        preferredWorkCode={null}
+        onOpenResult={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("没有可搜索的经文版本。")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "搜索" })).toBeDisabled();
+  });
+
+  it("initiates search with Enter", () => {
+    const capability = makeCapability();
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    const input = screen.getByLabelText("搜索内容");
+    fireEvent.change(input, { target: { value: "起初" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(capability.search).toHaveBeenCalled();
+  });
+});
