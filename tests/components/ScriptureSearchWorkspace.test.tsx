@@ -332,17 +332,106 @@ describe("ScriptureSearchWorkspace", () => {
       invalidRegex: false,
       historyWarning: null,
     };
+    const repository = {
+      getBooks: vi.fn(async (workCode: string) => [{
+        workCode,
+        bookNumber: 1,
+        osisId: "Gen",
+        title: "创世记",
+        abbreviation: "创",
+        chaptersOffset: 0,
+        chapterCount: 50,
+        sectionCount: 0,
+        verseCount: 1533,
+      }]),
+      getVerses: vi.fn(async () => []),
+    };
     render(
       <ScriptureSearchWorkspace
         capability={makeCapability()}
         historyStore={historyStore}
         works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
         preferredWorkCode="CUVS"
+        repository={repository as never}
         session={session}
         onOpenResult={vi.fn()}
       />,
     );
     expect(screen.getByLabelText("搜索内容")).toHaveValue("起初");
-    expect(screen.getByRole("article", { name: /Genesis/ })).toBeInTheDocument();
+    expect(await screen.findByRole("article", { name: /创世记 1:1/ })).toBeInTheDocument();
+  });
+
+  it("uses KJV Work metadata for result and Chapter-preview labels", async () => {
+    const repository = {
+      getBooks: vi.fn(async (workCode: string) => [{
+        workCode,
+        bookNumber: 1,
+        osisId: "Gen",
+        title: "Genesis",
+        abbreviation: "Gen",
+        chaptersOffset: 0,
+        chapterCount: 50,
+        sectionCount: 0,
+        verseCount: 1533,
+      }]),
+      getVerses: vi.fn(async () => [{
+        workCode: "KJV",
+        bookNumber: 1,
+        chapterNumber: 1,
+        verseNumber: 1,
+        reference: {
+          workCode: "KJV",
+          bookNumber: 1,
+          osisId: "Gen",
+          chapterNumber: 1,
+          verseNumber: 1,
+        },
+        text: "In the beginning",
+      }]),
+    };
+    const capability = makeCapability();
+    capability.listWorks = vi.fn(async () => [
+      { code: "KJV", name: "King James Version", compatibility: "66/1189" },
+    ]);
+    capability.search = vi.fn(async () => ({
+      kind: "success",
+      results: [{
+        span: {
+          workCode: "KJV",
+          storageId: "verse-1",
+          bookNumber: 1,
+          chapterNumber: 1,
+          absoluteChapterNumber: 1,
+          verseNumber: 1,
+          osisId: "Gen.1.1",
+          characterStart: 0,
+          characterLength: 3,
+        },
+        verseText: "In the beginning",
+        matches: [{
+          characterStart: 0,
+          characterLength: 3,
+          characterEnd: 3,
+          matchedText: "In ",
+          captureGroups: [],
+        }],
+      }],
+    }));
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "KJV", name: "King James Version", compatibility: "66/1189" }]}
+        preferredWorkCode="KJV"
+        repository={repository as never}
+        onOpenResult={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "beginning" } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+
+    expect(await screen.findByRole("article", { name: "Genesis 1:1" })).toBeInTheDocument();
+    expect(screen.queryByText("King James Version Genesis")).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Genesis 1" })).toBeInTheDocument();
   });
 });

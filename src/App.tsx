@@ -3564,7 +3564,7 @@ export default function App({
             <button
               type="button"
               aria-current={workspaceView === "search" ? "page" : undefined}
-              className={workspaceView === "search" ? "active" : undefined}
+              className={workspaceView === "search" ? "active search-title-active" : undefined}
               onClick={() => setWorkspaceView("search")}
             >
               全书搜索

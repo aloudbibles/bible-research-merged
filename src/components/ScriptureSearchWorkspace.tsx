@@ -18,9 +18,9 @@ import {
   type ScriptureSearchResult,
 } from "../core/search/index.js";
 import type { PaneSide } from "./candidateChapterPanelModel.js";
-import { CANONICAL_BOOKS } from "../core/scripture/standardBookStructure.js";
 import type { BibleRepository } from "../core/repository/BibleRepository.js";
 import type { Verse } from "../core/scripture/Verse.js";
+import type { Book } from "../core/scripture/Book.js";
 
 export interface ScriptureSearchSession {
   readonly workCode: string;
@@ -109,6 +109,7 @@ export function ScriptureSearchWorkspace({
   const [previewCacheKey, setPreviewCacheKey] = useState<string | null>(
     session?.previewCacheKey ?? null,
   );
+  const [workBooks, setWorkBooks] = useState<readonly Book[]>([]);
   const requestGeneration = useRef(0);
   const activeAbort = useRef<AbortController | null>(null);
   const previewGeneration = useRef(0);
@@ -158,6 +159,24 @@ export function ScriptureSearchWorkspace({
   useEffect(() => {
     if (!workCode && works.length > 0) setWorkCode(works[0].code);
   }, [workCode, works]);
+
+  useEffect(() => {
+    if (!repository || typeof repository.getBooks !== "function" || !workCode) {
+      setWorkBooks([]);
+      return;
+    }
+    let active = true;
+    void repository.getBooks(workCode)
+      .then((books) => {
+        if (active) setWorkBooks(books);
+      })
+      .catch(() => {
+        if (active) setWorkBooks([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [repository, workCode]);
 
   const persistHistory = (entries: readonly ScriptureSearchHistoryEntry[]) => {
     setHistory(entries);
@@ -297,8 +316,13 @@ export function ScriptureSearchWorkspace({
     setInvalidRegex(false);
   };
 
-  const workName = (code: string) =>
-    works.find((work) => work.code === code)?.name ?? code;
+  const bookLabel = (workCodeForBook: string, bookNumber: number) => {
+    const book = workBooks.find((candidate) =>
+      candidate.workCode === workCodeForBook &&
+      candidate.bookNumber === bookNumber
+    );
+    return book?.title || book?.abbreviation || String(bookNumber);
+  };
 
   const matchCount = countScriptureSearchMatches(results);
   const selectedResult =
@@ -371,12 +395,7 @@ export function ScriptureSearchWorkspace({
   }, [previewLoading, previewVerses, selectedResult]);
 
   return (
-    <section className="scripture-search-workspace" aria-labelledby="scripture-search-heading">
-      <div className="search-header">
-        <small>RESEARCH WORKSPACE</small>
-        <h1 id="scripture-search-heading">全书搜索</h1>
-      </div>
-
+    <section className="scripture-search-workspace" aria-label="全书搜索">
       <form className="search-form" onSubmit={submit} noValidate>
         <label>
           圣经版本
@@ -541,11 +560,8 @@ export function ScriptureSearchWorkspace({
           <section className="search-results-column" aria-label="完整搜索结果">
             <ol className="search-results">
               {results.map((result) => {
-                const book = CANONICAL_BOOKS.find(
-                  (item) => item.bookNumber === result.span.bookNumber,
-                );
                 const label =
-                  `${workName(result.span.workCode)} ${book?.title ?? result.span.bookNumber}.${result.span.chapterNumber}:${result.span.verseNumber}`;
+                  `${bookLabel(result.span.workCode, result.span.bookNumber)} ${result.span.chapterNumber}:${result.span.verseNumber}`;
                 const key = resultKey(result);
                 return (
                   <li key={key}>
@@ -596,9 +612,10 @@ export function ScriptureSearchWorkspace({
             {selectedResult ? (
               <>
                 <h2>
-                  {CANONICAL_BOOKS.find(
-                    (item) => item.bookNumber === selectedResult.span.bookNumber,
-                  )?.title ?? selectedResult.span.bookNumber}
+                  {bookLabel(
+                    selectedResult.span.workCode,
+                    selectedResult.span.bookNumber,
+                  )}
                   {" "}
                   {selectedResult.span.chapterNumber}
                 </h2>
