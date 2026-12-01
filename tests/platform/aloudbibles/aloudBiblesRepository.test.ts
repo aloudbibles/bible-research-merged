@@ -158,6 +158,30 @@ function createRepository(
 }
 
 describe("AloudBiblesRepository", () => {
+  it("exposes an immutable decoded-work search snapshot without changing BibleRepository reads", async () => {
+    const input = await createInput();
+    const repository = createRepository([input]);
+
+    const snapshot = await repository.getSearchSnapshot("SYN");
+
+    expect(snapshot).not.toBeNull();
+    expect(snapshot).toMatchObject({
+      workCode: "SYN",
+      wholeText: "three|one|two|",
+    });
+    expect(Object.isFrozen(snapshot)).toBe(true);
+    expect(Object.isFrozen(snapshot?.verseSpans)).toBe(true);
+    expect(snapshot?.verseSpans.map((span) => [
+      span.absoluteChapterNumber,
+      span.verseNumber,
+      span.characterStart,
+      span.characterLength,
+    ])).toEqual([
+      [1, 1, 0, 5],
+      [1, 2, 6, 3],
+    ]);
+  });
+
   it("exposes a Work only after content verification and structure validation", async () => {
     const input = await createInput();
     const digest = vi.spyOn(hashProvider, "digest");

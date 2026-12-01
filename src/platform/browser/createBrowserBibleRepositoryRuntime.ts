@@ -17,6 +17,7 @@ import {
   BrowserDirectoryRawByteFileReader, BrowserLibraryRawByteFileReader,
 } from "./BrowserDirectoryRawByteFileReader.js";
 import type { BrowserDirectoryHandle } from "./BrowserDirectoryRawByteFileReader.js";
+import type { ScriptureSearchSnapshot } from "../../core/search/ScriptureSearchSnapshot.js";
 
 export type BrowserBibleRepositoryRuntimeOptions = {
   readonly directoryHandle: BrowserDirectoryHandle;
@@ -30,6 +31,8 @@ export type BrowserBibleRepositoryRuntimeOptions = {
 
 export interface BrowserBibleRepositoryRuntime {
   readonly repository: BibleRepository;
+  getSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
+  getScriptureSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
   verify(): Promise<void>;
   dispose(): Promise<void>;
 }
@@ -91,6 +94,18 @@ export function createBrowserBibleRepositoryRuntime(
 
   return {
     repository: guarded,
+    async getSearchSnapshot(workCode: string) {
+      if (disposed) throw new Error("The Bible directory runtime has been disposed.");
+      const snapshot = await repository.getSearchSnapshot(workCode);
+      if (disposed) throw new Error("The Bible directory runtime has been disposed.");
+      return snapshot;
+    },
+    async getScriptureSearchSnapshot(workCode: string) {
+      if (disposed) throw new Error("The Bible directory runtime has been disposed.");
+      const snapshot = await repository.getScriptureSearchSnapshot(workCode);
+      if (disposed) throw new Error("The Bible directory runtime has been disposed.");
+      return snapshot;
+    },
     async verify() {
       if (disposed) throw new Error("The Bible directory runtime has been disposed.");
       if (library) {

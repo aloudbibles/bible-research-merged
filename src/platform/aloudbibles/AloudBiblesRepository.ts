@@ -15,6 +15,7 @@ import type {
   LocatedLegacyChapter,
 } from "../../core/legacy/AloudBiblesReader.js";
 import type { LegacyVerseRecord } from "../../core/legacy/LegacyRecords.js";
+import type { ScriptureSearchSnapshot } from "../../core/search/ScriptureSearchSnapshot.js";
 import { AloudBiblesReader } from "../../core/legacy/AloudBiblesReader.js";
 import type { AloudBiblesRepositorySource } from "./AloudBiblesRepositorySource.js";
 
@@ -22,6 +23,11 @@ export interface AloudBiblesRepositoryWorkFailure {
   readonly workCode: string;
   readonly reason: string;
   readonly readerFailure?: AloudBiblesReaderFailure;
+}
+
+export interface AloudBiblesSearchSnapshotCapability {
+  getSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
+  getScriptureSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null>;
 }
 
 export class AloudBiblesRepositoryInitializationError extends Error {
@@ -64,6 +70,7 @@ interface WorkState {
   readonly chaptersByKey: ReadonlyMap<string, Chapter>;
   readonly verseRecordsByChapter: ReadonlyMap<string, readonly LegacyVerseRecord[]>;
   readonly readerSession: AloudBiblesReaderSession;
+  readonly searchSnapshot: ScriptureSearchSnapshot;
   readonly versesByStorageId: Map<string, Promise<Verse>>;
 }
 
@@ -71,7 +78,8 @@ const EMPTY_BOOKS: readonly Book[] = Object.freeze([]);
 const EMPTY_VERSES: readonly Verse[] = Object.freeze([]);
 const EMPTY_LEGACY_VERSE_RECORDS: readonly LegacyVerseRecord[] = Object.freeze([]);
 
-export class AloudBiblesRepository implements BibleRepository {
+export class AloudBiblesRepository
+  implements BibleRepository, AloudBiblesSearchSnapshotCapability {
   readonly #states = new Map<string, WorkState>();
   readonly #failures = new Map<string, AloudBiblesRepositoryWorkFailure>();
   #initialization?: Promise<void>;
@@ -105,6 +113,17 @@ export class AloudBiblesRepository implements BibleRepository {
   async getWork(workCode: string): Promise<BibleWork | null> {
     await this.initialize();
     return this.#states.get(workCode)?.work ?? null;
+  }
+
+  async getSearchSnapshot(workCode: string): Promise<ScriptureSearchSnapshot | null> {
+    await this.initialize();
+    return this.#states.get(workCode)?.searchSnapshot ?? null;
+  }
+
+  async getScriptureSearchSnapshot(
+    workCode: string,
+  ): Promise<ScriptureSearchSnapshot | null> {
+    return this.getSearchSnapshot(workCode);
   }
 
   async getBooks(workCode: string): Promise<readonly Book[]> {
@@ -461,6 +480,7 @@ function createWorkState(opened: Extract<
     chaptersByKey,
     verseRecordsByChapter,
     readerSession: opened.session,
+    searchSnapshot: opened.session.createSearchSnapshot(),
     versesByStorageId: new Map(),
   };
 }
