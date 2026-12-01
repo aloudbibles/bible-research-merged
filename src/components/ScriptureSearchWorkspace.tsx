@@ -399,9 +399,10 @@ export function ScriptureSearchWorkspace({
       <div className="search-top-row">
         <div className="search-controls-panel">
           <form className="search-form" onSubmit={submit} noValidate>
-        <label>
-          圣经版本
+        <div className="search-control-row search-work-row">
+          <label htmlFor="search-work">圣经版本</label>
           <select
+            id="search-work"
             aria-label="圣经版本"
             value={workCode}
             onChange={(event) => setWorkCode(event.target.value)}
@@ -413,78 +414,81 @@ export function ScriptureSearchWorkspace({
               </option>,
             )}
           </select>
-        </label>
+        </div>
 
-        <fieldset className="search-mode">
+        <fieldset className="search-control-row search-mode">
           <legend>搜索模式</legend>
-          <label>
-            <input
-              type="radio"
-              name="search-mode"
-              checked={mode === "literal"}
-              onChange={() => setMode("literal")}
-            />
-            Literal
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="search-mode"
-              checked={mode === "regex"}
-              onChange={() => setMode("regex")}
-            />
-            Regex
-          </label>
+          <div className="search-mode-segmented" role="radiogroup" aria-label="搜索模式">
+            <label>
+              <input
+                type="radio"
+                name="search-mode"
+                checked={mode === "literal"}
+                onChange={() => setMode("literal")}
+              />
+              <span>Literal</span>
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="search-mode"
+                checked={mode === "regex"}
+                onChange={() => setMode("regex")}
+              />
+              <span>Regex</span>
+            </label>
+          </div>
         </fieldset>
 
-        <label className="search-query-label">
-          搜索内容
-          <input
-            ref={queryRef}
-            type="search"
-            value={query}
-            aria-invalid={invalidRegex || (!error ? undefined : true)}
-            aria-describedby={mode === "regex" ? "regex-help search-error" : "search-error"}
-            onChange={(event) => setQuery(event.target.value)}
-            disabled={works.length === 0}
-          />
-        </label>
-
-        <label className="search-case-sensitive">
-          <input
-            type="checkbox"
-            checked={caseSensitive}
-            onChange={(event) => setCaseSensitive(event.target.checked)}
-          />
-          区分大小写
-        </label>
-
-        {mode === "regex" && (
-          <fieldset className="regex-flags">
-            <legend>Regex flags</legend>
-            {[
-              ["i", "i（忽略大小写）"],
-              ["m", "m（多行）"],
-              ["u", "u（Unicode）"],
-              ["s", "s（dotAll）"],
-            ].map(([flag, label]) => (
-              <label key={flag}>
+        <div className="search-control-row search-query-row">
+          <label htmlFor="search-query">搜索内容</label>
+          <div className="search-query-options">
+            <input
+              id="search-query"
+              ref={queryRef}
+              type="search"
+              aria-label="搜索内容"
+              value={query}
+              aria-invalid={invalidRegex || (!error ? undefined : true)}
+              aria-describedby={mode === "regex" ? "regex-help search-error" : "search-error"}
+              onChange={(event) => setQuery(event.target.value)}
+              disabled={works.length === 0}
+            />
+            {mode === "literal" ? (
+              <label className="search-case-sensitive">
                 <input
                   type="checkbox"
-                  checked={normalizeSearchRegexFlags(regexFlags).includes(flag)}
-                  onChange={(event) => {
-                    const next = new Set(normalizeSearchRegexFlags(regexFlags));
-                    if (event.target.checked) next.add(flag);
-                    else next.delete(flag);
-                    setRegexFlags(normalizeSearchRegexFlags(Array.from(next).join("")));
-                  }}
+                  checked={caseSensitive}
+                  onChange={(event) => setCaseSensitive(event.target.checked)}
                 />
-                {label}
+                区分大小写
               </label>
-            ))}
-            <small id="regex-help">Supported flags exclude duplicate global matching (g).</small>
-          </fieldset>
-        )}
+            ) : (
+              <fieldset className="regex-flags" aria-label="Regex flags">
+                <legend>Regex flags</legend>
+                {[
+                  ["i", "忽略大小写"],
+                  ["s", "dotAll"],
+                ].map(([flag, label]) => (
+                  <label key={flag}>
+                    <input
+                      type="checkbox"
+                      checked={normalizeSearchRegexFlags(regexFlags).includes(flag)}
+                      onChange={(event) => {
+                        const next = new Set(normalizeSearchRegexFlags(regexFlags));
+                        if (event.target.checked) next.add(flag);
+                        else next.delete(flag);
+                        setRegexFlags(normalizeSearchRegexFlags(Array.from(next).join("")));
+                      }}
+                    />
+                    {label}
+                  </label>
+                ))}
+                <small id="regex-help">全局匹配已自动启用</small>
+              </fieldset>
+            )}
+          </div>
+        </div>
 
             <div className="search-form-actions">
               <button type="submit" disabled={works.length === 0 || searching}>
@@ -565,12 +569,12 @@ export function ScriptureSearchWorkspace({
                   `${bookLabel(result.span.workCode, result.span.bookNumber)} ${result.span.chapterNumber}:${result.span.verseNumber}`;
                 const key = resultKey(result);
                 return (
-                  <li key={key}>
-                    <article
-                      aria-label={label}
-                      aria-current={key === selectedResultKey ? "true" : undefined}
-                      className={key === selectedResultKey ? "selected" : undefined}
-                    >
+                  <li
+                    key={key}
+                    aria-label={label}
+                    aria-current={key === selectedResultKey ? "true" : undefined}
+                    className={key === selectedResultKey ? "selected" : undefined}
+                  >
                       <button
                         type="button"
                         className="search-result-select"
@@ -602,7 +606,6 @@ export function ScriptureSearchWorkspace({
                           </button>
                         </div>
                       )}
-                    </article>
                   </li>
                 );
               })}

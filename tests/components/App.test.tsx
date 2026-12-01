@@ -2883,7 +2883,7 @@ describe("Scripture Search workspace round trip", () => {
     await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
 
     await waitFor(() => {
-      expect(screen.getAllByRole("article")).toHaveLength(2);
+      expect(document.querySelectorAll(".search-results > li")).toHaveLength(2);
     });
     const resultButtons = screen.getAllByRole("button", {
       name: /1:2/,
@@ -2901,7 +2901,7 @@ describe("Scripture Search workspace round trip", () => {
     fireEvent.click(screen.getByRole("button", { name: "全书搜索" }));
     await waitFor(() => {
       expect(screen.getByLabelText("搜索内容")).toHaveValue("ONE");
-      expect(screen.getAllByRole("article")).toHaveLength(2);
+      expect(document.querySelectorAll(".search-results > li")).toHaveLength(2);
     });
     expect(search).toHaveBeenCalledTimes(1);
     expect(

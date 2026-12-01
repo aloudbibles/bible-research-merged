@@ -22,6 +22,10 @@ const historyStore: ScriptureSearchHistoryStore = {
   save: () => true,
 };
 
+function getResultRows(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>(".search-results > li"));
+}
+
 function makeCapability(resultCount = 1): ScriptureSearchCapability {
   return {
     listWorks: vi.fn(async () => [
@@ -145,15 +149,15 @@ describe("ScriptureSearchWorkspace", () => {
     );
     fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "节" } });
     fireEvent.click(screen.getByRole("button", { name: "搜索" }));
-    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    await waitFor(() => expect(getResultRows()).toHaveLength(2));
     await waitFor(() => expect(getVerses).toHaveBeenCalledTimes(1));
 
-    const resultArticles = screen.getAllByRole("article");
-    const secondResultButton = resultArticles[1].querySelector("button");
+    const resultRows = getResultRows();
+    const secondResultButton = resultRows[1].querySelector("button");
     if (!secondResultButton) throw new Error("Second search result button missing.");
     fireEvent.click(secondResultButton);
     await waitFor(() => expect(getVerses).toHaveBeenCalledTimes(1));
-    expect(screen.getAllByRole("article")[1]).toHaveAttribute("aria-current", "true");
+    expect(getResultRows()[1]).toHaveAttribute("aria-current", "true");
     expect(screen.getByText("第二节").closest("p")).toHaveAttribute("aria-current", "true");
   });
 
@@ -180,6 +184,30 @@ describe("ScriptureSearchWorkspace", () => {
       "left",
       expect.objectContaining({ span: expect.objectContaining({ verseNumber: 1 }) }),
     );
+  });
+
+  it("renders compact mode and mode-specific query controls", () => {
+    render(
+      <ScriptureSearchWorkspace
+        capability={makeCapability()}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("radiogroup", { name: "搜索模式" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Literal" })).toBeChecked();
+    expect(screen.getByText("区分大小写")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Regex" }));
+
+    expect(screen.queryByText("区分大小写")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "忽略大小写" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "dotAll" })).toBeInTheDocument();
+    expect(screen.queryByText(/多行/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Unicode/)).not.toBeInTheDocument();
   });
 
   it("associates invalid Regex feedback and renders successful empty state", async () => {
@@ -236,7 +264,7 @@ describe("ScriptureSearchWorkspace", () => {
     fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "文" } });
     fireEvent.click(screen.getByRole("button", { name: "搜索" }));
     await waitFor(() => {
-      expect(screen.getAllByRole("article")).toHaveLength(51);
+      expect(getResultRows()).toHaveLength(51);
     });
     expect(screen.queryByRole("button", { name: "显示更多" })).not.toBeInTheDocument();
   });
@@ -279,7 +307,7 @@ describe("ScriptureSearchWorkspace", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "搜索" }));
     await waitFor(() => {
-      expect(screen.getAllByRole("article")).toHaveLength(29);
+      expect(getResultRows()).toHaveLength(29);
     });
     expect(screen.queryByRole("button", { name: "显示更多" })).not.toBeInTheDocument();
   });
@@ -424,7 +452,7 @@ describe("ScriptureSearchWorkspace", () => {
       />,
     );
     expect(screen.getByLabelText("搜索内容")).toHaveValue("起初");
-    expect(await screen.findByRole("article", { name: /创世记 1:1/ })).toBeInTheDocument();
+    expect(await screen.findByRole("listitem", { name: /创世记 1:1/ })).toBeInTheDocument();
   });
 
   it("uses KJV Work metadata for result and Chapter-preview labels", async () => {
@@ -496,7 +524,7 @@ describe("ScriptureSearchWorkspace", () => {
     fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "beginning" } });
     fireEvent.click(screen.getByRole("button", { name: "搜索" }));
 
-    expect(await screen.findByRole("article", { name: "Genesis 1:1" })).toBeInTheDocument();
+    expect(await screen.findByRole("listitem", { name: "Genesis 1:1" })).toBeInTheDocument();
     expect(screen.queryByText("King James Version Genesis")).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Genesis 1" })).toBeInTheDocument();
   });

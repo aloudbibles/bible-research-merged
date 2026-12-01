@@ -46,7 +46,7 @@ describe("Scripture search history", () => {
   });
 
   it("normalizes flags and prevents Work or mode collisions", () => {
-    expect(normalizeSearchRegexFlags("sgim")).toBe("ims");
+    expect(normalizeSearchRegexFlags("sgim")).toBe("is");
     expect(deduplicateSearchHistory([
       { query: "A", mode: "literal", workCode: "CUVS", caseSensitive: true, regexFlags: "" },
       { query: "A", mode: "regex", workCode: "KJV", caseSensitive: true, regexFlags: "iu" },

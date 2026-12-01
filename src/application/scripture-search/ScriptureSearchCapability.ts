@@ -52,16 +52,14 @@ export interface ScriptureSearchCapability {
 
 export function normalizeRegexFlags(
   flags: string,
-  caseSensitive: boolean,
+  _caseSensitive: boolean,
 ): string {
-  const supported = new Set(["i", "m", "u", "s"]);
+  const supported = new Set(["i", "s"]);
   const selected = new Set<string>();
   for (const flag of flags) {
     if (supported.has(flag) && flag !== "g") selected.add(flag);
   }
-  if (!caseSensitive) selected.add("i");
-  if (caseSensitive) selected.delete("i");
-  return ["i", "m", "u", "s"].filter((flag) => selected.has(flag)).join("");
+  return ["i", "s"].filter((flag) => selected.has(flag)).join("");
 }
 
 export function createScriptureSearchCapability(

@@ -21,7 +21,7 @@ export interface ScriptureSearchHistoryStore {
 }
 
 export function normalizeSearchRegexFlags(flags: string): string {
-  const ordered = ["i", "m", "u", "s"];
+  const ordered = ["i", "s"];
   const selected = new Set(Array.from(flags).filter((flag) => ordered.includes(flag)));
   selected.delete("g");
   return ordered.filter((flag) => selected.has(flag)).join("");

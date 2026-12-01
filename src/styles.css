@@ -1925,9 +1925,9 @@ article pre {
 
 .search-form {
   display: grid;
-  grid-template-columns: minmax(130px, 170px) minmax(220px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  align-items: end;
+  align-items: center;
   border: 1px solid #dbe1e8;
   border-radius: 10px;
   padding: 10px;
@@ -1939,15 +1939,83 @@ article pre {
   box-sizing: border-box;
 }
 
-.search-form label,
-.search-mode legend,
-.regex-flags legend {
+.search-control-row,
+.regex-flags {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  align-items: center;
+  gap: 8px;
   color: #334155;
   font-size: 13px;
   font-weight: 800;
+}
+
+.search-control-row > label,
+.search-control-row > legend {
+  flex: 0 0 84px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.search-work-row select {
+  flex: 1 1 auto;
+}
+
+.search-mode {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.search-mode legend {
+  float: left;
+  width: 84px;
+  margin: 0 8px 0 0;
+  padding: 0;
+  line-height: 38px;
+}
+
+.search-mode-segmented {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.search-mode-segmented label {
+  position: relative;
+  margin: 0;
+  border-right: 1px solid #94a3b8;
+  color: #334155;
+  cursor: pointer;
+}
+
+.search-mode-segmented label:last-child {
+  border-right: 0;
+}
+
+.search-mode-segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.search-mode-segmented span {
+  display: block;
+  min-width: 74px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.search-mode-segmented input:checked + span {
+  background: #172033;
+  color: #fff;
+}
+
+.search-mode-segmented input:focus-visible + span {
+  outline: 3px solid #93c5fd;
+  outline-offset: -3px;
 }
 
 .search-form input[type="search"],
@@ -1961,47 +2029,59 @@ article pre {
   background: #fff;
 }
 
-.search-mode,
-.regex-flags {
+.search-query-row {
+  align-items: center;
+}
+
+.search-query-options {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-query-options > input[type="search"] {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.search-case-sensitive,
+.regex-flags label {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  border: 0;
-  margin: 0;
-  padding: 0;
+  gap: 5px;
+  white-space: nowrap;
 }
 
-.search-mode legend,
-.regex-flags legend {
-  width: 100%;
-}
-
-.search-mode label,
-.regex-flags label,
 .search-case-sensitive {
   flex-direction: row !important;
-  align-items: center;
   font-weight: 700;
 }
 
-.search-query-label {
-  min-width: 0;
-}
-
-.search-case-sensitive {
-  min-height: 38px;
-  align-self: end;
-}
-
 .regex-flags {
-  grid-column: 1 / -1;
+  flex: 0 1 auto;
+  gap: 6px 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font-weight: 700;
+}
+
+.regex-flags legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .regex-flags small {
-  width: 100%;
   color: #64748b;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .search-form-actions {
@@ -2194,38 +2274,34 @@ article pre {
 
 .search-results > li {
   border-top: 1px solid #e2e8f0;
-  padding: 3px 2px;
+  padding: 5px 2px;
+  min-width: 0;
 }
 
 .search-results > li:first-child {
   border-top: 0;
 }
 
-.search-results article {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: 2px 8px;
-  min-width: 0;
-  border-radius: 8px;
-  padding: 4px;
-}
-
-.search-results article.selected {
+.search-results > li.selected {
   background: #f8fafc;
   box-shadow: inset 3px 0 #172033;
 }
 
 .search-result-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 8px;
   width: 100%;
   border: 0;
+  padding: 0 2px;
   background: transparent;
   text-align: left;
   cursor: pointer;
   color: inherit;
 }
 
-.search-results article h3 {
+.search-result-select h3 {
   grid-column: 1 / -1;
   margin: 0;
   font-size: 0.9rem;
@@ -2314,6 +2390,20 @@ article pre {
   }
   .search-form {
     grid-template-columns: 1fr;
+  }
+  .search-control-row {
+    flex-wrap: wrap;
+  }
+  .search-control-row > label,
+  .search-mode legend {
+    flex-basis: 72px;
+  }
+  .search-query-options {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+  .search-query-options > input[type="search"] {
+    flex-basis: 100%;
   }
   .scripture-search-workspace {
     grid-template-columns: 1fr;

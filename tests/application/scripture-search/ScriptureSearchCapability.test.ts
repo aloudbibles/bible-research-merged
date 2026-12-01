@@ -90,6 +90,6 @@ describe("ScriptureSearchCapability", () => {
   });
 
   it("normalizes supported flags and excludes duplicate g", () => {
-    expect(normalizeRegexFlags("gmsi", true)).toBe("ms");
+    expect(normalizeRegexFlags("gsi", true)).toBe("is");
   });
 });
