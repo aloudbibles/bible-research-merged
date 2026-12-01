@@ -44,6 +44,8 @@ import { CANONICAL_BOOKS, TOTAL_CHAPTERS } from "../../src/core/scripture/standa
 import type { Verse } from "../../src/core/scripture/Verse.js";
 import type { CustomCandidateRouteStore } from "../../src/application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import type { ScriptureClipboard } from "../../src/application/scripture-copy/ScriptureClipboard.js";
+import type { ScriptureSearchCapability } from "../../src/application/scripture-search/ScriptureSearchCapability.js";
+import type { ScriptureSearchHistoryStore } from "../../src/application/scripture-search/ScriptureSearchHistoryStore.js";
 
 const WORKS: readonly BibleWork[] = ["ONE", "TWO"].map((code) => ({
   code,
@@ -145,6 +147,7 @@ interface SyntheticRepositoryOptions {
 
 class SyntheticBibleRepository implements BibleRepository {
   readonly resolutionRequests: VerseRequest[] = [];
+  readonly verseReadCalls: string[] = [];
   readonly #options: SyntheticRepositoryOptions;
 
   constructor(options: SyntheticRepositoryOptions = {}) {
@@ -217,6 +220,7 @@ class SyntheticBibleRepository implements BibleRepository {
     bookNumber: number,
     chapterNumber: number,
   ): Promise<readonly Verse[]> {
+    this.verseReadCalls.push(`${workCode}-${bookNumber}-${chapterNumber}`);
     const absolute = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
     if (!absolute.valid) return [];
     const delayed = this.#options.beforeVerseRead?.(absolute.value);
@@ -359,6 +363,8 @@ function renderApp(
   scriptureClipboard?: ScriptureClipboard,
   approvedAnalysisRuntimeStatus?: "LOADING" | "READY" | "FAILED",
   approvedAnalysisRegistry?: ComponentProps<typeof App>["approvedAnalysisRegistry"],
+  scriptureSearchCapability?: ScriptureSearchCapability,
+  scriptureSearchHistoryStore?: ScriptureSearchHistoryStore,
 ) {
   return render(
     <App
@@ -371,6 +377,8 @@ function renderApp(
       scriptureClipboard={scriptureClipboard}
       approvedAnalysisRuntimeStatus={approvedAnalysisRuntimeStatus}
       approvedAnalysisRegistry={approvedAnalysisRegistry}
+      scriptureSearchCapability={scriptureSearchCapability}
+      scriptureSearchHistoryStore={scriptureSearchHistoryStore}
     />,
   );
 }
@@ -2811,6 +2819,94 @@ describe("Repository-backed dual-pane UI", () => {
     expect(persistence.saved[1].current()?.left.absoluteChapterNumber).toBe(
       1000,
     );
+  });
+});
+
+describe("Scripture Search workspace round trip", () => {
+  it("preserves the search preview across Comparison and does not re-run the query", async () => {
+    const repository = new SyntheticBibleRepository();
+    const search = vi.fn(async () => ({
+      kind: "success" as const,
+      results: [1, 2].map((verseNumber) => ({
+        span: {
+          workCode: "ONE",
+          storageId: `ONE-998-${verseNumber}`,
+          bookNumber: 43,
+          chapterNumber: 1,
+          absoluteChapterNumber: 998,
+          verseNumber,
+          osisId: `John.1.${verseNumber}`,
+          characterStart: verseNumber - 1,
+          characterLength: 4,
+        },
+        verseText: `ONE John 1:${verseNumber} actual text`,
+        matches: [{
+          characterStart: 0,
+          characterLength: 4,
+          characterEnd: 4,
+          matchedText: "ONE ",
+          captureGroups: [],
+        }],
+      })),
+    }));
+    const searchCapability: ScriptureSearchCapability = {
+      listWorks: vi.fn(async () => [
+        { code: "ONE", name: "Work One", compatibility: "66/1189" as const },
+      ]),
+      search,
+    };
+    const searchHistoryStore: ScriptureSearchHistoryStore = {
+      load: () => ({ schema: "brm.scripture-search-history.v1", entries: [] }),
+      save: () => true,
+    };
+
+    renderApp(
+      repository,
+      NO_HISTORY,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      searchCapability,
+      searchHistoryStore,
+    );
+    await waitForInitialVerses();
+
+    fireEvent.click(screen.getByRole("button", { name: "全书搜索" }));
+    fireEvent.change(screen.getByLabelText("搜索内容"), {
+      target: { value: "ONE" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("article")).toHaveLength(2);
+    });
+    const resultButtons = screen.getAllByRole("button", {
+      name: /1:2/,
+    });
+    fireEvent.click(resultButtons[0]);
+
+    fireEvent.click(screen.getByRole("button", { name: /在右侧打开/ }));
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
+    });
+    const previewReadsAtComparison = repository.verseReadCalls.filter(
+      (call) => call === "ONE-43-1",
+    ).length;
+
+    fireEvent.click(screen.getByRole("button", { name: "全书搜索" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("搜索内容")).toHaveValue("ONE");
+      expect(screen.getAllByRole("article")).toHaveLength(2);
+    });
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(
+      repository.verseReadCalls.filter((call) => call === "ONE-43-1").length,
+    ).toBe(previewReadsAtComparison);
   });
 });
 

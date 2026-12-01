@@ -30,6 +30,8 @@ export interface ScriptureSearchSession {
   readonly regexFlags: string;
   readonly results: readonly ScriptureSearchResult[];
   readonly selectedResultKey: string | null;
+  readonly previewCacheKey?: string | null;
+  readonly previewVerses?: readonly Verse[];
   readonly error: string | null;
   readonly invalidRegex: boolean;
   readonly historyWarning: string | null;
@@ -99,13 +101,25 @@ export function ScriptureSearchWorkspace({
   const [historyWarning, setHistoryWarning] = useState<string | null>(
     session?.historyWarning ?? null,
   );
-  const [previewVerses, setPreviewVerses] = useState<readonly Verse[]>([]);
+  const [previewVerses, setPreviewVerses] = useState<readonly Verse[]>(
+    session?.previewVerses ?? [],
+  );
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewCacheKey, setPreviewCacheKey] = useState<string | null>(
+    session?.previewCacheKey ?? null,
+  );
   const requestGeneration = useRef(0);
   const activeAbort = useRef<AbortController | null>(null);
   const previewGeneration = useRef(0);
   const queryRef = useRef<HTMLInputElement | null>(null);
+  const resultRefs = useRef(new Map<string, HTMLButtonElement>());
+  const previewVerseRefs = useRef(new Map<number, HTMLParagraphElement>());
+  const previewCache = useRef(
+    session?.previewCacheKey
+      ? new Map([[session.previewCacheKey, session.previewVerses ?? []]])
+      : new Map<string, readonly Verse[]>(),
+  );
 
   const resultKey = (result: ScriptureSearchResult) =>
     `${result.span.workCode}-${result.span.absoluteChapterNumber}-${result.span.verseNumber}`;
@@ -119,6 +133,8 @@ export function ScriptureSearchWorkspace({
       regexFlags,
       results,
       selectedResultKey,
+      previewCacheKey,
+      previewVerses,
       error,
       invalidRegex,
       historyWarning,
@@ -131,6 +147,8 @@ export function ScriptureSearchWorkspace({
     regexFlags,
     results,
     selectedResultKey,
+    previewCacheKey,
+    previewVerses,
     error,
     invalidRegex,
     historyWarning,
@@ -287,13 +305,25 @@ export function ScriptureSearchWorkspace({
     results.find((result) => resultKey(result) === selectedResultKey) ??
     results[0] ??
     null;
+  const previewKey = selectedResult
+    ? `${selectedResult.span.workCode}-${selectedResult.span.bookNumber}-${selectedResult.span.chapterNumber}`
+    : null;
 
   useEffect(() => {
     const generation = ++previewGeneration.current;
-    if (!selectedResult || !repository) {
+    if (!selectedResult || !previewKey || !repository) {
       setPreviewVerses([]);
       setPreviewLoading(false);
       setPreviewError(repository ? null : "章预览不可用。");
+      setPreviewCacheKey(previewKey);
+      return;
+    }
+    const cached = previewCache.current.get(previewKey);
+    if (cached) {
+      setPreviewVerses(cached);
+      setPreviewLoading(false);
+      setPreviewError(null);
+      setPreviewCacheKey(previewKey);
       return;
     }
     setPreviewLoading(true);
@@ -304,7 +334,9 @@ export function ScriptureSearchWorkspace({
       selectedResult.span.chapterNumber,
     ).then((verses) => {
       if (previewGeneration.current !== generation) return;
+      previewCache.current.set(previewKey, verses);
       setPreviewVerses(verses);
+      setPreviewCacheKey(previewKey);
       setPreviewLoading(false);
     }).catch((caught) => {
       if (previewGeneration.current !== generation) return;
@@ -312,7 +344,31 @@ export function ScriptureSearchWorkspace({
       setPreviewLoading(false);
       setPreviewError(caught instanceof Error ? caught.message : String(caught));
     });
-  }, [repository, selectedResult]);
+  }, [repository, previewKey, selectedResult]);
+
+  useEffect(() => {
+    if (!selectedResultKey) return;
+    const frame = window.requestAnimationFrame(() => {
+      resultRefs.current.get(selectedResultKey)?.scrollIntoView?.({
+        block: "nearest",
+        inline: "nearest",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedResultKey]);
+
+  useEffect(() => {
+    if (!selectedResult || previewLoading) return;
+    const frame = window.requestAnimationFrame(() => {
+      previewVerseRefs.current
+        .get(selectedResult.span.verseNumber)
+        ?.scrollIntoView?.({
+          block: "nearest",
+          inline: "nearest",
+        });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [previewLoading, previewVerses, selectedResult]);
 
   return (
     <section className="scripture-search-workspace" aria-labelledby="scripture-search-heading">
@@ -495,12 +551,17 @@ export function ScriptureSearchWorkspace({
                   <li key={key}>
                     <article
                       aria-label={label}
+                      aria-current={key === selectedResultKey ? "true" : undefined}
                       className={key === selectedResultKey ? "selected" : undefined}
                     >
                       <button
                         type="button"
                         className="search-result-select"
                         aria-pressed={key === selectedResultKey}
+                        ref={(element) => {
+                          if (element) resultRefs.current.set(key, element);
+                          else resultRefs.current.delete(key);
+                        }}
                         onClick={() => setSelectedResultKey(key)}
                       >
                         <h3>{label}</h3>
@@ -548,6 +609,18 @@ export function ScriptureSearchWorkspace({
                     {previewVerses.map((verse) => (
                       <p
                         key={verse.verseNumber}
+                        ref={(element) => {
+                          if (element) {
+                            previewVerseRefs.current.set(verse.verseNumber, element);
+                          } else {
+                            previewVerseRefs.current.delete(verse.verseNumber);
+                          }
+                        }}
+                        aria-current={
+                          verse.verseNumber === selectedResult.span.verseNumber
+                            ? "true"
+                            : undefined
+                        }
                         className={
                           verse.verseNumber === selectedResult.span.verseNumber
                             ? "selected-preview-verse"

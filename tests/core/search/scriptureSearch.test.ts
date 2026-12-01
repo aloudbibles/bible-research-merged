@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  countScriptureSearchMatches,
+  getScriptureSearchHighlightSegments,
   searchVersesByRegex,
   searchWholeCorpusLiteral,
   ScriptureSearchRegexError,
@@ -37,6 +39,32 @@ const snapshot: ScriptureSearchSnapshot = Object.freeze({
 });
 
 describe("Scripture search Core", () => {
+  it("counts matches and builds non-overlapping highlight segments", () => {
+    const results = searchWholeCorpusLiteral(snapshot, "Alpha");
+    expect(countScriptureSearchMatches(results)).toBe(2);
+    expect(getScriptureSearchHighlightSegments(results[0].verseText, results[0])).toEqual([
+      { text: "Alpha", marked: true },
+      { text: " beta", marked: false },
+    ]);
+  });
+
+  it("guards highlight ranges and counts only positive-length matches", () => {
+    const result = Object.freeze({
+      span: span(1, 0, 10),
+      verseText: "abc",
+      matches: Object.freeze([
+        Object.freeze({ characterStart: -5, characterLength: 2, characterEnd: -3, matchedText: "ab", captureGroups: Object.freeze([]) }),
+        Object.freeze({ characterStart: 1, characterLength: 0, characterEnd: 1, matchedText: "", captureGroups: Object.freeze([]) }),
+        Object.freeze({ characterStart: 2, characterLength: 20, characterEnd: 22, matchedText: "c", captureGroups: Object.freeze([]) }),
+      ]),
+    });
+    expect(countScriptureSearchMatches([result])).toBe(2);
+    expect(getScriptureSearchHighlightSegments("abc", result)).toEqual([
+      { text: "ab", marked: true },
+      { text: "c", marked: true },
+    ]);
+  });
+
   it("validates immutable snapshot identity and ordered non-overlapping spans", () => {
     expect(validateScriptureSearchSnapshot(snapshot)).toEqual({ valid: true });
     expect(Object.isFrozen(snapshot)).toBe(true);

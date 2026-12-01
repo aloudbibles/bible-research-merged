@@ -61,6 +61,86 @@ function makeCapability(resultCount = 1): ScriptureSearchCapability {
 }
 
 describe("ScriptureSearchWorkspace", () => {
+  it("uses the chapter cache and accessible selected markers within one Chapter", async () => {
+    const getVerses = vi.fn(async () => [
+      {
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterNumber: 1,
+        verseNumber: 1,
+        reference: {
+          workCode: "CUVS",
+          bookNumber: 1,
+          osisId: "Gen",
+          chapterNumber: 1,
+          verseNumber: 1,
+        },
+        text: "第一节",
+      },
+      {
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterNumber: 1,
+        verseNumber: 2,
+        reference: {
+          workCode: "CUVS",
+          bookNumber: 1,
+          osisId: "Gen",
+          chapterNumber: 1,
+          verseNumber: 2,
+        },
+        text: "第二节",
+      },
+    ]);
+    const capability = makeCapability();
+    capability.search = vi.fn(async () => ({
+      kind: "success",
+      results: [1, 2].map((verseNumber) => ({
+        span: {
+          workCode: "CUVS",
+          storageId: `verse-${verseNumber}`,
+          bookNumber: 1,
+          chapterNumber: 1,
+          absoluteChapterNumber: 1,
+          verseNumber,
+          osisId: `Gen.1.${verseNumber}`,
+          characterStart: verseNumber - 1,
+          characterLength: 1,
+        },
+        verseText: verseNumber === 1 ? "第一节" : "第二节",
+        matches: [{
+          characterStart: 0,
+          characterLength: 1,
+          characterEnd: 1,
+          matchedText: "节",
+          captureGroups: [],
+        }],
+      })),
+    }));
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        repository={{ getVerses } as never}
+        onOpenResult={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "节" } });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(2));
+    await waitFor(() => expect(getVerses).toHaveBeenCalledTimes(1));
+
+    const resultArticles = screen.getAllByRole("article");
+    const secondResultButton = resultArticles[1].querySelector("button");
+    if (!secondResultButton) throw new Error("Second search result button missing.");
+    fireEvent.click(secondResultButton);
+    await waitFor(() => expect(getVerses).toHaveBeenCalledTimes(1));
+    expect(screen.getAllByRole("article")[1]).toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("第二节").closest("p")).toHaveAttribute("aria-current", "true");
+  });
+
   it("renders literal results and opens the selected pane", async () => {
     const openResult = vi.fn();
     render(

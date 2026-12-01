@@ -2091,7 +2091,7 @@ article pre {
 
 .recent-searches .history-run {
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2107,7 +2107,7 @@ article pre {
   min-height: 0;
   height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.75fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   overflow: hidden;
 }
@@ -2130,6 +2130,7 @@ article pre {
   flex-direction: column;
   padding: 10px 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .search-chapter-preview h2 {
@@ -2140,8 +2141,7 @@ article pre {
 
 .search-preview-verses {
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: visible;
   padding-right: 4px;
 }
 
@@ -2254,7 +2254,7 @@ article pre {
       "status status";
   }
   .search-main-split {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .theme-chain-content {
     grid-template-columns: 1fr;
