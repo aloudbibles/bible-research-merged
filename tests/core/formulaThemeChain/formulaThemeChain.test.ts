@@ -17,6 +17,7 @@ import {
   validatePublishedThemeChainRevision,
   validateScriptureReference,
   validateThemeChainScope,
+  validateThemeChainProject,
   validateThemeFormula,
   type PublishedThemeChainRevision,
   type ScriptureReference,
@@ -25,6 +26,7 @@ import {
   type ThemeChainDetail,
   type ThemeChainNode,
   type ThemeChainParallelComparison,
+  type ThemeChainProject,
   type ThemeFormula,
 } from "../../../src/core/formulaThemeChain/index.js";
 
@@ -478,5 +480,96 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
       },
     });
     expect(validatePublishedThemeChainRevision(duplicate).valid).toBe(false);
+  });
+
+  it("requires complete project coverage to cover every declared chapter interval", () => {
+    const project: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [{
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterStart: 1,
+        chapterEnd: 10,
+      }],
+      coverage: {
+        completeness: "complete",
+        claims: [{
+          id: "claim-1",
+          scope: { workCode: "CUVS", bookNumber: 1, chapterStart: 1, chapterEnd: 5 },
+          assessment: "link-supported",
+          note: "Covered",
+        }],
+        coverageNote: "Gap remains",
+      },
+      publicationStatus: "published-complete",
+      currentRevisionId: "revision-1",
+    };
+    expect(validateThemeChainProject(project).valid).toBe(false);
+    expect(validateThemeChainProject({
+      ...project,
+      coverage: {
+        ...project.coverage,
+        claims: [
+          project.coverage.claims[0],
+          {
+            id: "claim-2",
+            scope: { workCode: "CUVS", bookNumber: 1, chapterStart: 6, chapterEnd: 10 },
+            assessment: "no-link-observed",
+            note: "Examined with no link",
+          },
+        ],
+      },
+    }).valid).toBe(true);
+  });
+
+  it("rejects branch comparisons attached to the wrong subject", () => {
+    expect(validatePublishedThemeChainRevision(revision({
+      detail: detail({
+        branches: [branch("branch-1", { comparisonId: "comparison-1" })],
+        comparisons: [comparison("comparison-1", {
+          subject: { kind: "node", nodeId: "node-1" },
+        })],
+      }),
+    })).valid).toBe(false);
+  });
+
+  it("rejects duplicate attribution entity IDs", () => {
+    expect(validatePublishedThemeChainRevision(revision({
+      attribution: [{
+        contributionId: "contribution-1",
+        authorId: "author-1",
+        displayName: "Contributor",
+        creditedNodeIds: ["node-1", "node-1"],
+        creditedBranchIds: [],
+        creditedComparisonIds: [],
+      }],
+    })).valid).toBe(false);
+  });
+
+  it("rejects accepted revision decisions without both reviews", () => {
+    expect(validatePublishedThemeChainRevision(revision({
+      review: {
+        structuralReviewPassed: false,
+        editorialReviewPassed: true,
+        decision: "accepted",
+        note: "Accepted",
+      },
+    })).valid).toBe(false);
+  });
+
+  it("rejects runtime-invalid enum values", () => {
+    expect(validateThemeFormula({
+      id: "formula-1",
+      expression: "N+644",
+      title: "Formula",
+      summary: "Summary",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "unknown" as ThemeFormula["status"],
+      projectIds: [],
+    }).valid).toBe(false);
   });
 });
