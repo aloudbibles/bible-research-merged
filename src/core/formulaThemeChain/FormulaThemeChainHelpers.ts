@@ -19,6 +19,7 @@ export interface BranchStatusSummary {
   readonly detached: number;
   readonly contested: number;
   readonly deferred: number;
+  readonly counterevidence: number;
 }
 
 export function findEntityById<T extends { readonly id: string }>(
@@ -164,8 +165,12 @@ export function summarizeBranchStatuses(
     contested: 0,
     deferred: 0,
   };
+  let counterevidence = 0;
   for (const branch of branches) {
     counts[branch.status] += 1;
+    if (branch.kind === "counterevidence") {
+      counterevidence += 1;
+    }
   }
 
   return Object.freeze({
@@ -175,6 +180,7 @@ export function summarizeBranchStatuses(
     detached: counts.detached,
     contested: counts.contested,
     deferred: counts.deferred,
+    counterevidence,
   });
 }
 

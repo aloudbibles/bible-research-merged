@@ -241,3 +241,9 @@ export interface PublishedThemeChainRevision {
   readonly review: ThemeChainReviewRecord;
   readonly contentHash: string;
 }
+
+export interface ThemeChainPublishedBundle {
+  readonly formula: ThemeFormula;
+  readonly project: ThemeChainProject;
+  readonly revision: PublishedThemeChainRevision;
+}

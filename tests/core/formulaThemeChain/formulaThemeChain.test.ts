@@ -12,14 +12,17 @@ import {
   locateComparisonForNode,
   locateComparisonForSubject,
   summarizeBranchStatuses,
+  validatePublishedThemeChainDetail,
   validateCoverageClaim,
   validateFormulaBookScope,
+  validateThemeChainPublishedBundle,
   validatePublishedThemeChainRevision,
   validateScriptureReference,
   validateThemeChainScope,
   validateThemeChainProject,
   validateThemeFormula,
   type PublishedThemeChainRevision,
+  type ThemeChainPublishedBundle,
   type ScriptureReference,
   type ThemeChainBranch,
   type ThemeChainCoverage,
@@ -312,7 +315,7 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
     expect(result.valid).toBe(false);
   });
 
-  it("retains counterevidence and rejects silent detached counterevidence", () => {
+  it("retains detached counterevidence without inventing an attachment-note rule", () => {
     const validCounterevidence = revision({
       detail: detail({
         branches: [branch("branch-1", {
@@ -324,7 +327,7 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
     });
     expect(validatePublishedThemeChainRevision(validCounterevidence).valid).toBe(true);
 
-    const silentDetached = revision({
+    const validSilentDetached = revision({
       detail: detail({
         branches: [branch("branch-1", {
           kind: "counterevidence",
@@ -333,7 +336,7 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
         })],
       }),
     });
-    expect(validatePublishedThemeChainRevision(silentDetached).valid).toBe(false);
+    expect(validatePublishedThemeChainRevision(validSilentDetached).valid).toBe(true);
   });
 
   it("rejects attribution credits for missing entities", () => {
@@ -364,7 +367,16 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
   });
 
   it("deep-freezes a construction copy", () => {
-    const source = revision();
+    const source = revision({
+      attribution: [{
+        contributionId: "contribution-1",
+        authorId: "author-1",
+        displayName: "Contributor",
+        creditedNodeIds: ["node-1"],
+        creditedBranchIds: ["branch-1"],
+        creditedComparisonIds: ["comparison-1"],
+      }],
+    });
     const frozen = createFrozenPublishedRevision(source);
     expect(frozen).not.toBe(source);
     expect(frozen.detail).not.toBe(source.detail);
@@ -372,6 +384,38 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
     expect(Object.isFrozen(frozen.detail)).toBe(true);
     expect(Object.isFrozen(frozen.detail.nodes)).toBe(true);
     expect(Object.isFrozen(frozen.detail.nodes[0])).toBe(true);
+    expect(Object.isFrozen(frozen.detail.nodes[0].references)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.nodes[0].references[0])).toBe(true);
+    expect(Object.isFrozen(frozen.detail.branches)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.branches[0])).toBe(true);
+    expect(Object.isFrozen(frozen.detail.branches[0].references)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0])).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0].subject)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0].left)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0].left.references)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0].right)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0].right.references)).toBe(true);
+    expect(Object.isFrozen(frozen.detail.comparisons[0].detail)).toBe(true);
+    expect(Object.isFrozen(frozen.coverage)).toBe(true);
+    expect(Object.isFrozen(frozen.coverage.claims)).toBe(true);
+    expect(Object.isFrozen(frozen.coverage.claims[0])).toBe(true);
+    expect(Object.isFrozen(frozen.coverage.claims[0].scope)).toBe(true);
+    expect(Object.isFrozen(frozen.attribution)).toBe(true);
+    expect(Object.isFrozen(frozen.attribution[0])).toBe(true);
+    expect(Object.isFrozen(frozen.attribution[0].creditedNodeIds)).toBe(true);
+    expect(Object.isFrozen(frozen.attribution[0].creditedBranchIds)).toBe(true);
+    expect(Object.isFrozen(frozen.attribution[0].creditedComparisonIds)).toBe(true);
+    expect(Object.isFrozen(frozen.review)).toBe(true);
+    expect(frozen.detail.projectId).toBe("project-1");
+    expect(frozen.detail.nodes[0].relationToPrevious).toBeNull();
+    expect(frozen.detail.comparisons[0].detail.leftGodRelationshipChange).toBeNull();
+    expect(frozen.detail.comparisons[0].detail.rightGodRelationshipChange).toBeNull();
+    expect(Object.isFrozen(source)).toBe(false);
+    expect(Object.isFrozen(source.detail)).toBe(false);
+    expect(() => {
+      (frozen.detail.nodes as unknown as { push(value: unknown): void }).push({});
+    }).toThrow();
   });
 
   it("provides entity lookup helpers", () => {
@@ -455,6 +499,7 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
       detached: 1,
       contested: 1,
       deferred: 1,
+      counterevidence: 0,
     });
   });
 
@@ -571,5 +616,302 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
       status: "unknown" as ThemeFormula["status"],
       projectIds: [],
     }).valid).toBe(false);
+  });
+
+  it("returns structured accumulated issues with stable codes and paths", () => {
+    const result = validateScriptureReference({
+      workCode: "",
+      bookNumber: 0,
+      chapterNumber: 0,
+      absoluteChapterNumber: 0,
+      verseStart: 5,
+      verseEnd: 2,
+    });
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    expect(result.issues.length).toBeGreaterThanOrEqual(5);
+    expect(result.issues.every((item) => item.code.length > 0)).toBe(true);
+    expect(result.issues.every((item) => item.entityKind === "scripture-reference")).toBe(true);
+    expect(result.issues.map((item) => item.code)).toContain("scripture.work.empty");
+    expect(result.issues.map((item) => item.code)).toContain("scripture.range.reversed");
+    expect(result.issues.find((item) => item.code === "scripture.verseEnd.invalid")?.path)
+      .toBeUndefined();
+    expect(result.issues.find((item) => item.code === "scripture.range.reversed")?.path)
+      .toBe("scripture.verseEnd");
+    expect(Object.isFrozen(result.issues)).toBe(true);
+    expect(validateScriptureReference({
+      workCode: "",
+      bookNumber: 0,
+      chapterNumber: 0,
+      absoluteChapterNumber: 0,
+      verseStart: 5,
+      verseEnd: 2,
+    })).toEqual(result);
+  });
+
+  it("returns frozen valid success issues", () => {
+    const result = validateScriptureReference(reference());
+    expect(result).toEqual({ valid: true, issues: [] });
+    expect(result.issues).toBeDefined();
+    expect(Object.isFrozen(result.issues)).toBe(true);
+  });
+
+  it("rejects empty node, branch, and comparison passage references", () => {
+    const result = validatePublishedThemeChainRevision(revision({
+      detail: detail({
+        nodes: [node("node-1", 1, { references: [] })],
+        branches: [branch("branch-1", { references: [] })],
+        comparisons: [
+          comparison("comparison-1", {
+            left: { label: "Left", references: [] },
+            right: { label: "Right", references: [] },
+          }),
+        ],
+      }),
+    }));
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    expect(result.issues.map((item) => item.code)).toContain("node.references.empty");
+    expect(result.issues.map((item) => item.code)).toContain("branch.references.empty");
+    expect(result.issues.map((item) => item.code)).toContain("comparison.left.references.empty");
+    expect(result.issues.map((item) => item.code)).toContain("comparison.right.references.empty");
+  });
+
+  it("reports comparison content fields at exact paths", () => {
+    const result = validatePublishedThemeChainRevision(revision({
+      detail: detail({
+        comparisons: [comparison("comparison-1", {
+          left: { label: " ", references: [reference()] },
+          right: { label: " ", references: [reference()] },
+          detail: {
+            sharedQuestion: " ",
+            leftSubject: "Left",
+            rightSubject: "Right",
+            leftAction: " ",
+            rightAction: "Right",
+            leftObject: "Left",
+            rightObject: "Right",
+            leftStateChange: " ",
+            rightStateChange: " ",
+            leftGodRelationshipChange: null,
+            rightGodRelationshipChange: null,
+            relationship: "unresolved",
+            conclusion: " ",
+          },
+        })],
+      }),
+    }));
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    const byCode = new Map(result.issues.map((item) => [item.code, item.path]));
+    expect(byCode.get("comparison.left.label.empty")).toBe("revision.detail.comparisons[0].left.label");
+    expect(byCode.get("comparison.right.label.empty")).toBe("revision.detail.comparisons[0].right.label");
+    expect(byCode.get("comparison.sharedQuestion.empty")).toBe("revision.detail.comparisons[0].detail.sharedQuestion");
+    expect(byCode.get("comparison.leftAction.empty")).toBe("revision.detail.comparisons[0].detail.leftAction");
+    expect(byCode.get("comparison.rightStateChange.empty")).toBe("revision.detail.comparisons[0].detail.rightStateChange");
+    expect(byCode.get("comparison.conclusion.empty")).toBe("revision.detail.comparisons[0].detail.conclusion");
+  });
+
+  it("validates runtime enum boundaries independently", () => {
+    expect(validateThemeChainProject({
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [],
+      coverage: {
+        completeness: "unknown" as ThemeChainProject["coverage"]["completeness"],
+        claims: [{
+          id: "claim-1",
+          scope: { workCode: "CUVS", bookNumber: 1, chapterStart: 1, chapterEnd: 1 },
+          assessment: "unknown" as never,
+          note: "",
+        }],
+        coverageNote: "",
+      },
+      publicationStatus: "unknown" as ThemeChainProject["publicationStatus"],
+      currentRevisionId: null,
+    }).valid).toBe(false);
+
+    const invalidSubject = validatePublishedThemeChainRevision(revision({
+      detail: detail({
+        comparisons: [comparison("comparison-1", {
+          subject: { kind: "unknown" } as never,
+        })],
+      }),
+    }));
+    expect(invalidSubject.valid).toBe(false);
+    if (invalidSubject.valid) throw new Error("Expected invalid result");
+    expect(invalidSubject.issues.map((item) => item.code)).toContain("comparison.subject.kind.invalid");
+  });
+
+  it("closes complete coverage gaps with adjoining examined claims", () => {
+    const project: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [{
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterStart: 1,
+        chapterEnd: 10,
+      }],
+      coverage: {
+        completeness: "complete",
+        claims: [
+          {
+            id: "claim-1",
+            scope: { workCode: "CUVS", bookNumber: 1, chapterStart: 1, chapterEnd: 5 },
+            assessment: "link-supported",
+            note: "",
+          },
+          {
+            id: "claim-2",
+            scope: { workCode: "CUVS", bookNumber: 1, chapterStart: 6, chapterEnd: 10 },
+            assessment: "counterevidence-observed",
+            note: "",
+          },
+        ],
+        coverageNote: "Complete",
+      },
+      publicationStatus: "published-complete",
+      currentRevisionId: "revision-1",
+    };
+    expect(validateThemeChainProject(project).valid).toBe(true);
+
+    const gap = validateThemeChainProject({
+      ...project,
+      coverage: {
+        ...project.coverage,
+        claims: [project.coverage.claims[0]],
+      },
+    });
+    expect(gap.valid).toBe(false);
+    if (gap.valid) throw new Error("Expected invalid result");
+    expect(gap.issues.map((item) => item.code)).toContain("coverage.complete.gap");
+  });
+
+  it("rejects accepted-as-partial complete coverage and accepts an empty exploratory project", () => {
+    expect(validatePublishedThemeChainRevision(revision({
+      coverage: {
+        completeness: "complete",
+        claims: [],
+        coverageNote: "Not partial",
+      },
+      review: {
+        structuralReviewPassed: true,
+        editorialReviewPassed: true,
+        decision: "accepted-as-partial",
+        note: "Accepted",
+      },
+    })).valid).toBe(false);
+
+    const exploratory: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [],
+      coverage: { completeness: "exploratory", claims: [], coverageNote: "" },
+      publicationStatus: "exploratory",
+      currentRevisionId: null,
+    };
+    expect(validateThemeChainProject(exploratory).valid).toBe(true);
+  });
+
+  it("accumulates duplicate and missing attribution IDs", () => {
+    const result = validatePublishedThemeChainRevision(revision({
+      attribution: [{
+        contributionId: "contribution-1",
+        authorId: "author-1",
+        displayName: "Contributor",
+        creditedNodeIds: ["node-1", "node-1", "missing-node"],
+        creditedBranchIds: ["branch-1", "branch-1", "missing-branch"],
+        creditedComparisonIds: ["comparison-1", "comparison-1", "missing-comparison"],
+      }, {
+        contributionId: "contribution-1",
+        authorId: "author-2",
+        displayName: "Contributor 2",
+        creditedNodeIds: [],
+        creditedBranchIds: [],
+        creditedComparisonIds: [],
+      }],
+    }));
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    const codes = result.issues.map((item) => item.code);
+    expect(codes).toContain("attribution.contributionId.duplicate");
+    expect(codes).toContain("attribution.node.duplicate");
+    expect(codes).toContain("attribution.branch.duplicate");
+    expect(codes).toContain("attribution.comparison.duplicate");
+    expect(codes).toContain("attribution.node.missing");
+    expect(codes).toContain("attribution.branch.missing");
+    expect(codes).toContain("attribution.comparison.missing");
+  });
+
+  it("validates a published bundle and its cross-entity consistency", () => {
+    const formula: ThemeFormula = {
+      id: "formula-1",
+      expression: "N+644",
+      title: "Formula",
+      summary: "Summary",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-1"],
+    };
+    const project: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [],
+      coverage: {
+        completeness: "partial",
+        claims: [],
+        coverageNote: "Partial",
+      },
+      publicationStatus: "published-partial",
+      currentRevisionId: "revision-1",
+    };
+    const bundle: ThemeChainPublishedBundle = {
+      formula,
+      project: { ...project, formulaId: "missing" },
+      revision: revision(),
+    };
+    expect(validateThemeChainPublishedBundle(bundle).valid).toBe(false);
+
+    const validBundle: ThemeChainPublishedBundle = {
+      formula,
+      project,
+      revision: revision({
+        projectId: "project-1",
+        detail: detail({ projectId: "project-1" }),
+      }),
+    };
+    expect(validateThemeChainPublishedBundle(validBundle).valid).toBe(true);
+
+    const mismatched = validateThemeChainPublishedBundle({
+      ...validBundle,
+      project: { ...project, formulaId: "missing", id: "project-2" },
+      formula: { ...formula, projectIds: ["other"] },
+    });
+    expect(mismatched.valid).toBe(false);
+    if (mismatched.valid) throw new Error("Expected invalid result");
+    expect(mismatched.issues.map((item) => item.code)).toContain("bundle.formulaProjectMismatch");
+    expect(mismatched.issues.map((item) => item.code)).toContain("bundle.formulaProjectMissing");
+  });
+
+  it("counts counterevidence independently and preserves branch source order", () => {
+    const branches = [
+      branch("branch-1", { kind: "branch", status: "attached" }),
+      branch("branch-2", { kind: "counterevidence", status: "detached" }),
+      branch("branch-3", { kind: "counterevidence", status: "contested" }),
+    ];
+    const summary = summarizeBranchStatuses(branches);
+    expect(summary.counterevidence).toBe(2);
+    expect(summary.detached).toBe(1);
+    expect(summary.contested).toBe(1);
   });
 });
