@@ -914,4 +914,254 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
     expect(summary.detached).toBe(1);
     expect(summary.contested).toBe(1);
   });
+
+  it("validates every remaining runtime enum boundary", () => {
+    const coverageClaimRevision = revision({
+      coverage: {
+        completeness: "partial",
+        claims: [{
+          id: "claim-1",
+          scope: { workCode: "CUVS", bookNumber: 1, chapterStart: 1, chapterEnd: 1 },
+          assessment: "unknown" as never,
+          note: "Unknown",
+        }],
+        coverageNote: "Partial",
+      },
+    });
+    expect(validatePublishedThemeChainRevision(coverageClaimRevision).valid).toBe(false);
+
+    const nodeRevision = revision({
+      detail: detail({
+        nodes: [node("node-1", 1, {
+          evidenceStatus: "unknown" as never,
+          relationToPrevious: "unknown" as never,
+        })],
+      }),
+    });
+    expect(validatePublishedThemeChainRevision(nodeRevision).valid).toBe(false);
+
+    const branchRevision = revision({
+      detail: detail({
+        branches: [branch("branch-1", {
+          status: "unknown" as never,
+          kind: "unknown" as never,
+          evidenceStatus: "unknown" as never,
+        })],
+      }),
+    });
+    expect(validatePublishedThemeChainRevision(branchRevision).valid).toBe(false);
+
+    const comparisonRevision = revision({
+      detail: detail({
+        comparisons: [comparison("comparison-1", {
+          detail: {
+            ...comparison().detail,
+            relationship: "unknown" as never,
+          },
+          assessment: "unknown" as never,
+          evidenceStatus: "unknown" as never,
+        })],
+      }),
+    });
+    expect(validatePublishedThemeChainRevision(comparisonRevision).valid).toBe(false);
+
+    expect(validatePublishedThemeChainRevision(revision({
+      coverage: {
+        completeness: "unknown" as never,
+        claims: [],
+        coverageNote: "Unknown",
+      },
+    })).valid).toBe(false);
+
+    expect(validatePublishedThemeChainRevision(revision({
+      review: {
+        structuralReviewPassed: true,
+        editorialReviewPassed: true,
+        decision: "unknown" as never,
+        note: "Unknown",
+      },
+    })).valid).toBe(false);
+  });
+
+  it("covers every Bundle cross-entity issue code", () => {
+    const formula: ThemeFormula = {
+      id: "formula-1",
+      expression: "N+644",
+      title: "Formula",
+      summary: "Summary",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-1"],
+    };
+    const project: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [],
+      coverage: { completeness: "partial", claims: [], coverageNote: "Partial" },
+      publicationStatus: "published-partial",
+      currentRevisionId: "revision-1",
+    };
+    const validBundle: ThemeChainPublishedBundle = {
+      formula,
+      project,
+      revision: revision({
+        projectId: "project-1",
+        detail: detail({ projectId: "project-1" }),
+      }),
+    };
+
+    const mismatches: ReadonlyArray<{ readonly bundle: ThemeChainPublishedBundle; readonly code: string }> = [
+      {
+        bundle: { ...validBundle, project: { ...project, formulaId: "missing" } },
+        code: "bundle.formulaProjectMismatch",
+      },
+      {
+        bundle: { ...validBundle, formula: { ...formula, projectIds: ["other"] } },
+        code: "bundle.formulaProjectMissing",
+      },
+      {
+        bundle: { ...validBundle, project: { ...project, currentRevisionId: "other" } },
+        code: "bundle.currentRevisionMismatch",
+      },
+      {
+        bundle: { ...validBundle, revision: revision({ projectId: "other", detail: detail({ projectId: "project-1" }) }) },
+        code: "bundle.revisionProjectMismatch",
+      },
+      {
+        bundle: { ...validBundle, revision: revision({ projectId: "project-1", detail: detail({ projectId: "other" }) }) },
+        code: "bundle.detailProjectMismatch",
+      },
+      {
+        bundle: {
+          ...validBundle,
+          project: { ...project, publicationStatus: "published-complete", coverage: { completeness: "partial", claims: [], coverageNote: "" } },
+          revision: revision({
+            projectId: "project-1",
+            detail: detail({ projectId: "project-1" }),
+            coverage: { completeness: "partial", claims: [], coverageNote: "Partial" },
+          }),
+        },
+        code: "bundle.publicationCoverageMismatch",
+      },
+      {
+        bundle: {
+          ...validBundle,
+          project: { ...project, publicationStatus: "published-complete", coverage: { completeness: "complete", claims: [], coverageNote: "Complete" } },
+          revision: revision({
+            projectId: "project-1",
+            detail: detail({ projectId: "project-1" }),
+            review: {
+              structuralReviewPassed: true,
+              editorialReviewPassed: true,
+              decision: "accepted-as-partial",
+              note: "Partial",
+            },
+          }),
+        },
+        code: "bundle.reviewCoverageMismatch",
+      },
+    ];
+
+    mismatches.forEach(({ bundle, code }) => {
+      const result = validateThemeChainPublishedBundle(bundle);
+      expect(result.valid).toBe(false);
+      if (result.valid) throw new Error("Expected invalid result");
+      expect(result.issues.map((issue) => issue.code)).toContain(code);
+    });
+  });
+
+  it("validates review booleans at runtime", () => {
+    const result = validatePublishedThemeChainRevision(revision({
+      review: {
+        structuralReviewPassed: "true" as never,
+        editorialReviewPassed: 1 as never,
+        decision: "pending",
+        note: "Runtime check",
+      },
+    }));
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    expect(result.issues.map((issue) => issue.code)).toContain("review.structuralReviewPassed.invalid");
+    expect(result.issues.map((issue) => issue.code)).toContain("review.editorialReviewPassed.invalid");
+  });
+
+  it("freezes individual validation issues", () => {
+    const result = validatePublishedThemeChainRevision(revision({
+      detail: detail({ nodes: [node("node-1", 1, { title: " " })] }),
+    }));
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    expect(result.issues.every((issue) => Object.isFrozen(issue))).toBe(true);
+    const titleIssue = result.issues.find((issue) => issue.code === "node.title.empty");
+    expect(titleIssue).toBeDefined();
+    if (titleIssue) {
+      expect(() => {
+        (titleIssue as unknown as { code: string }).code = "changed";
+      }).toThrow();
+    }
+  });
+
+  it("enforces the ReadonlyMap helper boundary and freezes grouped values", () => {
+    const branches = [
+      branch("branch-1", { parentNodeId: "node-1" }),
+      branch("branch-2", { parentNodeId: "node-1" }),
+    ];
+    const grouped = groupBranchesByParentNode(branches);
+    expect(grouped.get("node-1")).toHaveLength(2);
+    expect(Object.isFrozen(grouped.get("node-1"))).toBe(true);
+    expect(Object.isFrozen(grouped)).toBe(true);
+    expect(() => {
+      (grouped as unknown as Map<string, readonly ThemeChainBranch[]>).set(
+        "node-2",
+        [branch("branch-3", { parentNodeId: "node-2" })],
+      );
+    }).toThrow();
+  });
+
+  it("orders a representative nested invalid Revision deterministically", () => {
+    const invalid = revision({
+      detail: detail({
+        nodes: [node("node-1", 1, {
+          title: " ",
+          evidenceStatus: "unknown" as never,
+        })],
+        branches: [branch("branch-1", {
+          title: " ",
+          status: "unknown" as never,
+        })],
+        comparisons: [comparison("comparison-1", {
+          left: { label: " ", references: [reference()] },
+          detail: {
+            ...comparison().detail,
+            sharedQuestion: " ",
+            relationship: "unknown" as never,
+          },
+        })],
+      }),
+      coverage: {
+        completeness: "unknown" as never,
+        claims: [],
+        coverageNote: "Unknown",
+      },
+    });
+    const first = validatePublishedThemeChainRevision(invalid);
+    const second = validatePublishedThemeChainRevision(invalid);
+    expect(first.valid).toBe(false);
+    expect(second.valid).toBe(false);
+    if (first.valid || second.valid) throw new Error("Expected invalid result");
+    expect(second.issues).toEqual(first.issues);
+    expect(first.issues.map((issue) => `${issue.code}@${issue.path ?? ""}`)).toEqual([
+      "node.title.empty@revision.detail.nodes[0].title",
+      "enum.invalid@revision.detail.nodes[0].evidenceStatus",
+      "branch.title.empty@revision.detail.branches[0].title",
+      "enum.invalid@revision.detail.branches[0].status",
+      "comparison.left.label.empty@revision.detail.comparisons[0].left.label",
+      "comparison.sharedQuestion.empty@revision.detail.comparisons[0].detail.sharedQuestion",
+      "enum.invalid@revision.detail.comparisons[0].detail.relationship",
+      "enum.invalid@revision.coverage.completeness",
+    ]);
+  });
 });

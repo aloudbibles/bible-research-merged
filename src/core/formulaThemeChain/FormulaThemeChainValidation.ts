@@ -177,7 +177,6 @@ const publicationDecisions = [
   "changes-requested",
   "rejected",
 ] as const;
-
 export function validateScriptureReference(
   reference: ScriptureReference,
 ): ThemeChainValidationResult {
@@ -810,14 +809,26 @@ export function validatePublishedThemeChainRevision(
   if (!isOneOf(revision.review.decision as string, publicationDecisions)) {
     collector.add(issue("enum.invalid", "Revision review decision is invalid.", "review", "revision.review.decision", revisionId));
   }
+  if (typeof revision.review.structuralReviewPassed !== "boolean") {
+    collector.add(issue("review.structuralReviewPassed.invalid", "Structural review passed must be a boolean.", "review", "revision.review.structuralReviewPassed", revisionId));
+  }
+  if (typeof revision.review.editorialReviewPassed !== "boolean") {
+    collector.add(issue("review.editorialReviewPassed.invalid", "Editorial review passed must be a boolean.", "review", "revision.review.editorialReviewPassed", revisionId));
+  }
   if (
     revision.review.decision === "accepted" ||
     revision.review.decision === "accepted-as-partial"
   ) {
-    if (!revision.review.structuralReviewPassed) {
+    if (
+      typeof revision.review.structuralReviewPassed !== "boolean" ||
+      !revision.review.structuralReviewPassed
+    ) {
       collector.add(issue("review.accepted.requiresStructural", "Accepted revisions require structural review.", "review", "revision.review.structuralReviewPassed", revisionId));
     }
-    if (!revision.review.editorialReviewPassed) {
+    if (
+      typeof revision.review.editorialReviewPassed !== "boolean" ||
+      !revision.review.editorialReviewPassed
+    ) {
       collector.add(issue("review.accepted.requiresEditorial", "Accepted revisions require editorial review.", "review", "revision.review.editorialReviewPassed", revisionId));
     }
   }
@@ -840,7 +851,6 @@ export function validatePublishedThemeChainRevision(
     if (!isNonEmpty(credit.displayName)) {
       collector.add(issue("attribution.displayName.empty", "Contribution credit displayName must be non-empty.", "attribution", `revision.attribution[${creditIndex}].displayName`));
     }
-
     const creditedNodes = new Set<string>();
     credit.creditedNodeIds.forEach((nodeId, index) => {
       if (creditedNodes.has(nodeId)) {

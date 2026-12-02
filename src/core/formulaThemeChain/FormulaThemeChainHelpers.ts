@@ -76,6 +76,47 @@ export function themeChainScopesOverlap(
   );
 }
 
+class ReadonlyMapView<K, V> implements ReadonlyMap<K, V> {
+  constructor(private readonly source: ReadonlyMap<K, V>) {}
+
+  get size(): number {
+    return this.source.size;
+  }
+
+  get(key: K): V | undefined {
+    return this.source.get(key);
+  }
+
+  has(key: K): boolean {
+    return this.source.has(key);
+  }
+
+  forEach(
+    callbackfn: (value: V, key: K, map: ReadonlyMap<K, V>) => void,
+    thisArg?: unknown,
+  ): void {
+    this.source.forEach((value, key) => {
+      callbackfn.call(thisArg, value, key, this);
+    });
+  }
+
+  entries(): IterableIterator<[K, V]> {
+    return this.source.entries();
+  }
+
+  keys(): IterableIterator<K> {
+    return this.source.keys();
+  }
+
+  values(): IterableIterator<V> {
+    return this.source.values();
+  }
+
+  [Symbol.iterator](): IterableIterator<[K, V]> {
+    return this.source[Symbol.iterator]();
+  }
+}
+
 export function isThemeChainScopeExamined(
   scope: ThemeChainScope,
   coverage: ThemeChainCoverage,
@@ -112,7 +153,7 @@ export function groupBranchesByParentNode(
   for (const [nodeId, nodeBranches] of mutable) {
     grouped.set(nodeId, Object.freeze([...nodeBranches]));
   }
-  return Object.freeze(grouped);
+  return Object.freeze(new ReadonlyMapView(grouped));
 }
 
 export function getBranchesForParentNode(
