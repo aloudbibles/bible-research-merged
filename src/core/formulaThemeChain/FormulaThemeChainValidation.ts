@@ -820,13 +820,13 @@ export function validatePublishedThemeChainRevision(
     revision.review.decision === "accepted-as-partial"
   ) {
     if (
-      typeof revision.review.structuralReviewPassed !== "boolean" ||
+      typeof revision.review.structuralReviewPassed === "boolean" &&
       !revision.review.structuralReviewPassed
     ) {
       collector.add(issue("review.accepted.requiresStructural", "Accepted revisions require structural review.", "review", "revision.review.structuralReviewPassed", revisionId));
     }
     if (
-      typeof revision.review.editorialReviewPassed !== "boolean" ||
+      typeof revision.review.editorialReviewPassed === "boolean" &&
       !revision.review.editorialReviewPassed
     ) {
       collector.add(issue("review.accepted.requiresEditorial", "Accepted revisions require editorial review.", "review", "revision.review.editorialReviewPassed", revisionId));

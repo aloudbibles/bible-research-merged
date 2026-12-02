@@ -903,6 +903,137 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
     expect(mismatched.issues.map((item) => item.code)).toContain("bundle.formulaProjectMissing");
   });
 
+  it("accepts direct published-partial and published-complete bundles", () => {
+    const formula: ThemeFormula = {
+      id: "formula-1",
+      expression: "N+644",
+      title: "Formula",
+      summary: "Summary",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-1"],
+    };
+    const partialProject: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "formula-1",
+      title: "Project",
+      summary: "Summary",
+      declaredScopes: [],
+      coverage: { completeness: "partial", claims: [], coverageNote: "Partial" },
+      publicationStatus: "published-partial",
+      currentRevisionId: "revision-1",
+    };
+    const partialRevision = revision({
+      projectId: "project-1",
+      detail: detail({ projectId: "project-1" }),
+      coverage: { completeness: "partial", claims: [], coverageNote: "Partial" },
+      review: {
+        structuralReviewPassed: true,
+        editorialReviewPassed: true,
+        decision: "accepted-as-partial",
+        note: "Accepted",
+      },
+    });
+    expect(validateThemeChainPublishedBundle({
+      formula,
+      project: partialProject,
+      revision: partialRevision,
+    }).valid).toBe(true);
+
+    const completeProject: ThemeChainProject = {
+      ...partialProject,
+      coverage: { completeness: "complete", claims: [], coverageNote: "Complete" },
+      publicationStatus: "published-complete",
+      currentRevisionId: "revision-2",
+    };
+    const completeRevision = revision({
+      id: "revision-2",
+      projectId: "project-1",
+      detail: detail({ projectId: "project-1" }),
+      coverage: { completeness: "complete", claims: [], coverageNote: "Complete" },
+      review: {
+        structuralReviewPassed: true,
+        editorialReviewPassed: true,
+        decision: "accepted",
+        note: "Accepted",
+      },
+    });
+    expect(validateThemeChainPublishedBundle({
+      formula,
+      project: completeProject,
+      revision: completeRevision,
+    }).valid).toBe(true);
+  });
+
+  it("accumulates Formula, Project, Revision and cross-entity Bundle issues", () => {
+    const formula: ThemeFormula = {
+      id: "formula-1",
+      expression: "",
+      title: "Formula",
+      summary: "Summary",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "unknown" as ThemeFormula["status"],
+      projectIds: ["other"],
+    };
+    const project: ThemeChainProject = {
+      id: "project-1",
+      formulaId: "missing",
+      title: " ",
+      summary: "Summary",
+      declaredScopes: [],
+      coverage: { completeness: "unknown" as never, claims: [], coverageNote: "" },
+      publicationStatus: "unknown" as ThemeChainProject["publicationStatus"],
+      currentRevisionId: "revision-1",
+    };
+    const invalidRevision = revision({
+      id: " ",
+      projectId: "other",
+      detail: detail({
+        projectId: "project-1",
+        nodes: [node("node-1", 1, { title: " " })],
+      }),
+    });
+    const result = validateThemeChainPublishedBundle({
+      formula,
+      project,
+      revision: invalidRevision,
+    });
+    expect(result.valid).toBe(false);
+    if (result.valid) throw new Error("Expected invalid result");
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "formula",
+      path: "bundle.formula.status",
+    }));
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "project.title.empty",
+      entityKind: "project",
+      path: "bundle.project.title",
+    }));
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "coverage",
+      path: "bundle.project.coverage.completeness",
+    }));
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "node.title.empty",
+      entityKind: "node",
+      path: "bundle.revision.detail.nodes[0].title",
+    }));
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "bundle.formulaProjectMismatch",
+      entityKind: "bundle",
+      path: "bundle.project.formulaId",
+    }));
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "bundle.formulaProjectMissing",
+      entityKind: "bundle",
+      path: "bundle.formula.projectIds",
+    }));
+  });
+
   it("counts counterevidence independently and preserves branch source order", () => {
     const branches = [
       branch("branch-1", { kind: "branch", status: "attached" }),
@@ -928,7 +1059,13 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
         coverageNote: "Partial",
       },
     });
-    expect(validatePublishedThemeChainRevision(coverageClaimRevision).valid).toBe(false);
+    const coverageClaimResult = validatePublishedThemeChainRevision(coverageClaimRevision);
+    expect(coverageClaimResult.valid).toBe(false);
+    expect(coverageClaimResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "coverage-claim",
+      path: "revision.coverage.claims[0].assessment",
+    }));
 
     const nodeRevision = revision({
       detail: detail({
@@ -938,7 +1075,18 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
         })],
       }),
     });
-    expect(validatePublishedThemeChainRevision(nodeRevision).valid).toBe(false);
+    const nodeResult = validatePublishedThemeChainRevision(nodeRevision);
+    expect(nodeResult.valid).toBe(false);
+    expect(nodeResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "node",
+      path: "revision.detail.nodes[0].evidenceStatus",
+    }));
+    expect(nodeResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "node",
+      path: "revision.detail.nodes[0].relationToPrevious",
+    }));
 
     const branchRevision = revision({
       detail: detail({
@@ -949,7 +1097,23 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
         })],
       }),
     });
-    expect(validatePublishedThemeChainRevision(branchRevision).valid).toBe(false);
+    const branchResult = validatePublishedThemeChainRevision(branchRevision);
+    expect(branchResult.valid).toBe(false);
+    expect(branchResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "branch",
+      path: "revision.detail.branches[0].status",
+    }));
+    expect(branchResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "branch",
+      path: "revision.detail.branches[0].kind",
+    }));
+    expect(branchResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "branch",
+      path: "revision.detail.branches[0].evidenceStatus",
+    }));
 
     const comparisonRevision = revision({
       detail: detail({
@@ -963,24 +1127,52 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
         })],
       }),
     });
-    expect(validatePublishedThemeChainRevision(comparisonRevision).valid).toBe(false);
+    const comparisonResult = validatePublishedThemeChainRevision(comparisonRevision);
+    expect(comparisonResult.valid).toBe(false);
+    expect(comparisonResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "comparison",
+      path: "revision.detail.comparisons[0].detail.relationship",
+    }));
+    expect(comparisonResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "comparison",
+      path: "revision.detail.comparisons[0].assessment",
+    }));
+    expect(comparisonResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "comparison",
+      path: "revision.detail.comparisons[0].evidenceStatus",
+    }));
 
-    expect(validatePublishedThemeChainRevision(revision({
+    const completenessResult = validatePublishedThemeChainRevision(revision({
       coverage: {
         completeness: "unknown" as never,
         claims: [],
         coverageNote: "Unknown",
       },
-    })).valid).toBe(false);
+    }));
+    expect(completenessResult.valid).toBe(false);
+    expect(completenessResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "coverage",
+      path: "revision.coverage.completeness",
+    }));
 
-    expect(validatePublishedThemeChainRevision(revision({
+    const decisionResult = validatePublishedThemeChainRevision(revision({
       review: {
         structuralReviewPassed: true,
         editorialReviewPassed: true,
         decision: "unknown" as never,
         note: "Unknown",
       },
-    })).valid).toBe(false);
+    }));
+    expect(decisionResult.valid).toBe(false);
+    expect(decisionResult.issues).toContainEqual(expect.objectContaining({
+      code: "enum.invalid",
+      entityKind: "review",
+      path: "revision.review.decision",
+    }));
   });
 
   it("covers every Bundle cross-entity issue code", () => {
@@ -1013,26 +1205,31 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
       }),
     };
 
-    const mismatches: ReadonlyArray<{ readonly bundle: ThemeChainPublishedBundle; readonly code: string }> = [
+    const mismatches: ReadonlyArray<{ readonly bundle: ThemeChainPublishedBundle; readonly code: string; readonly path: string }> = [
       {
         bundle: { ...validBundle, project: { ...project, formulaId: "missing" } },
         code: "bundle.formulaProjectMismatch",
+        path: "bundle.project.formulaId",
       },
       {
         bundle: { ...validBundle, formula: { ...formula, projectIds: ["other"] } },
         code: "bundle.formulaProjectMissing",
+        path: "bundle.formula.projectIds",
       },
       {
         bundle: { ...validBundle, project: { ...project, currentRevisionId: "other" } },
         code: "bundle.currentRevisionMismatch",
+        path: "bundle.project.currentRevisionId",
       },
       {
         bundle: { ...validBundle, revision: revision({ projectId: "other", detail: detail({ projectId: "project-1" }) }) },
         code: "bundle.revisionProjectMismatch",
+        path: "bundle.revision.projectId",
       },
       {
         bundle: { ...validBundle, revision: revision({ projectId: "project-1", detail: detail({ projectId: "other" }) }) },
         code: "bundle.detailProjectMismatch",
+        path: "bundle.revision.detail.projectId",
       },
       {
         bundle: {
@@ -1045,6 +1242,7 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
           }),
         },
         code: "bundle.publicationCoverageMismatch",
+        path: "bundle.project.coverage.completeness",
       },
       {
         bundle: {
@@ -1062,14 +1260,20 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
           }),
         },
         code: "bundle.reviewCoverageMismatch",
+        path: "bundle.revision.review.decision",
       },
     ];
 
-    mismatches.forEach(({ bundle, code }) => {
+    mismatches.forEach(({ bundle, code, path }) => {
       const result = validateThemeChainPublishedBundle(bundle);
       expect(result.valid).toBe(false);
       if (result.valid) throw new Error("Expected invalid result");
       expect(result.issues.map((issue) => issue.code)).toContain(code);
+      expect(result.issues).toContainEqual(expect.objectContaining({
+        code,
+        entityKind: "bundle",
+        path,
+      }));
     });
   });
 
@@ -1078,14 +1282,24 @@ describe("Formula Index and Theme Chain V1 pure types", () => {
       review: {
         structuralReviewPassed: "true" as never,
         editorialReviewPassed: 1 as never,
-        decision: "pending",
+        decision: "accepted",
         note: "Runtime check",
       },
     }));
     expect(result.valid).toBe(false);
     if (result.valid) throw new Error("Expected invalid result");
-    expect(result.issues.map((issue) => issue.code)).toContain("review.structuralReviewPassed.invalid");
-    expect(result.issues.map((issue) => issue.code)).toContain("review.editorialReviewPassed.invalid");
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "review.structuralReviewPassed.invalid",
+      entityKind: "review",
+      path: "revision.review.structuralReviewPassed",
+    }));
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: "review.editorialReviewPassed.invalid",
+      entityKind: "review",
+      path: "revision.review.editorialReviewPassed",
+    }));
+    expect(result.issues.map((issue) => issue.code)).not.toContain("review.accepted.requiresStructural");
+    expect(result.issues.map((issue) => issue.code)).not.toContain("review.accepted.requiresEditorial");
   });
 
   it("freezes individual validation issues", () => {
