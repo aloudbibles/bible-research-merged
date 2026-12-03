@@ -25,6 +25,7 @@ import type {
   ThemeChainProject,
   ThemeFormula,
   ThemeChainNode,
+  ThemeChainBranch,
 } from "../../src/core/formulaThemeChain/index.js";
 import type {
 } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
@@ -316,8 +317,7 @@ describe("Formula Theme Chain workspace shell", () => {
     const content = await middle.findByRole("region", { name: "已发布 Revision 内容" });
     expect(await within(content).findByText("已发布 Revision 1")).toBeInTheDocument();
     expect(content).toHaveTextContent("贡献者：Public Contributor");
-    expect(middle.getByText("研究细节与枝子将在下一切片接入。"))
-      .toBeInTheDocument();
+    expect(middle.queryByRole("button", { name: /研究细节：/ })).not.toBeInTheDocument();
     const right = expectEvidenceStatus("当前：此 Revision 暂无主节点");
     expect(right.queryByText(/Public Contributor|已发布 Revision 1/)).not.toBeInTheDocument();
   });
@@ -691,13 +691,108 @@ describe("Formula Theme Chain workspace shell", () => {
     }
     expect(screen.getAllByText(/Verse \d text\./)).toHaveLength(6);
     expect(screen.queryByText("此已发布 Revision 暂无主节点。")).not.toBeInTheDocument();
-    expect(screen.getByText("研究细节与枝子将在下一切片接入。")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "研究细节：暂无枝子" })).toHaveLength(2);
 
     const secondArticle = within(nodeList).getAllByRole("article")[1]!;
     fireEvent.click(within(secondArticle).getByRole("button", { name: "在左侧打开" }));
     fireEvent.click(within(secondArticle).getByRole("button", { name: "在右侧打开" }));
     expect(open).toHaveBeenNthCalledWith(1, "left", secondNode.references[0]);
     expect(open).toHaveBeenNthCalledWith(2, "right", secondNode.references[0]);
+  });
+
+  it("renders ordered Branch details, preserves counterevidence, and supports Branch selection and preview", async () => {
+    const branchReference = {
+      workCode: "CUVS",
+      bookNumber: 1,
+      chapterNumber: 3,
+      absoluteChapterNumber: 3,
+      verseStart: 4,
+      verseEnd: 6,
+    };
+    const attachedBranch: ThemeChainBranch = {
+      id: "branch-attached",
+      parentNodeId: firstNode.id,
+      title: "Attached branch",
+      references: [branchReference],
+      kind: "branch",
+      status: "attached",
+      observation: "Authored attached observation.",
+      attachmentNote: "Attached note.",
+      targetNodeId: secondNode.id,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const counterBranch: ThemeChainBranch = {
+      id: "branch-counter",
+      parentNodeId: firstNode.id,
+      title: "Counter branch",
+      references: [],
+      kind: "counterevidence",
+      status: "contested",
+      observation: "Authored counterevidence observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "contested",
+      comparisonId: null,
+    };
+    const branchRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [attachedBranch, counterBranch],
+      },
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => branchRevision),
+    };
+    const previewCapability: FormulaScripturePreviewCapability = {
+      loadChapter: vi.fn(async () => makePreview({
+        ...firstNode,
+        references: [branchReference],
+      })),
+    };
+    const open = vi.fn();
+
+    render(
+      <Workspace
+        capability={capability}
+        previewCapability={previewCapability}
+        onOpenScriptureReference={open}
+      />,
+    );
+
+    const summary = await screen.findByRole("button", {
+      name: "研究细节：1 已接 · 1 争议 · 1 反证",
+    });
+    expect(summary).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(summary);
+    expect(summary).toHaveAttribute("aria-expanded", "true");
+
+    const branchList = screen.getByRole("list", { name: "First node的枝子" });
+    const branchRows = within(branchList).getAllByRole("article");
+    expect(within(branchRows[0]!).getByText("Attached branch")).toBeInTheDocument();
+    expect(within(branchRows[0]!).getByText("枝子")).toBeInTheDocument();
+    expect(within(branchRows[0]!).getByText("已接入")).toBeInTheDocument();
+    expect(within(branchRows[0]!).getByText("已支持")).toBeInTheDocument();
+    expect(within(branchRows[0]!).getByText("附加说明：Attached note.")).toBeInTheDocument();
+    expect(within(branchRows[1]!).getByText("反证")).toBeInTheDocument();
+    expect(within(branchRows[1]!).getAllByText("有争议")).toHaveLength(2);
+    expect(within(branchRows[1]!).getByText("无经文引用")).toBeInTheDocument();
+
+    fireEvent.click(within(branchRows[0]!).getByRole("button", { name: "Attached branch" }));
+    await waitFor(() => {
+      expect(previewCapability.loadChapter).toHaveBeenCalledWith(
+        branchReference,
+        expect.any(AbortSignal),
+      );
+    });
+    expect(branchRows[0]).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(within(branchRows[0]!).getByRole("button", { name: /^在左侧打开/ }));
+    expect(open).toHaveBeenCalledWith("left", branchReference);
   });
 
   it("keeps an aborted Preview silent and ignores a stale late result", async () => {

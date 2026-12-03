@@ -37,7 +37,15 @@ import type {
   ThemeChainProject,
   ThemeFormula,
   ThemeChainNode,
+  ThemeChainBranch,
+  ThemeChainBranchKind,
+  ThemeChainBranchStatus,
+  ThemeChainEvidenceStatus,
   ScriptureReference,
+} from "../../core/formulaThemeChain/index.js";
+import {
+  getBranchesForParentNode,
+  summarizeBranchStatuses,
 } from "../../core/formulaThemeChain/index.js";
 
 type CatalogState<T> =
@@ -162,6 +170,43 @@ function neutralReferenceLabel(reference: ScriptureReference): string {
   return `${reference.workCode} · 书卷 ${reference.bookNumber} · ${reference.chapterNumber}:${reference.verseStart}–${reference.verseEnd}`;
 }
 
+const branchKindLabels: Record<ThemeChainBranchKind, string> = {
+  branch: "枝子",
+  bridge: "桥接",
+  counterevidence: "反证",
+  foreshadowing: "预示",
+  mirror: "镜像",
+  unclassified: "未分类",
+};
+
+const branchStatusLabels: Record<ThemeChainBranchStatus, string> = {
+  attached: "已接入",
+  "partially-attached": "部分接入",
+  detached: "当前未接入",
+  contested: "有争议",
+  deferred: "已暂缓",
+};
+
+const branchEvidenceLabels: Record<ThemeChainEvidenceStatus, string> = {
+  observation: "观察",
+  supported: "已支持",
+  contested: "有争议",
+  unresolved: "未解决",
+};
+
+function branchResearchSummary(branches: readonly ThemeChainBranch[]): string {
+  if (branches.length === 0) return "研究细节：暂无枝子";
+  const summary = summarizeBranchStatuses(branches);
+  const parts: string[] = [];
+  if (summary.attached > 0) parts.push(`${summary.attached} 已接`);
+  if (summary.partiallyAttached > 0) parts.push(`${summary.partiallyAttached} 部分`);
+  if (summary.detached > 0) parts.push(`${summary.detached} 未接`);
+  if (summary.deferred > 0) parts.push(`${summary.deferred} 暂缓`);
+  if (summary.contested > 0) parts.push(`${summary.contested} 争议`);
+  if (summary.counterevidence > 0) parts.push(`${summary.counterevidence} 反证`);
+  return `研究细节：${parts.join(" · ")}`;
+}
+
 function formulaBookSummary(formula: ThemeFormula): string {
   const booksByWork = new Map<string, Set<number>>();
   for (const scope of [...formula.sourceScopes, ...formula.targetScopes]) {
@@ -188,6 +233,7 @@ function revisionEvidenceStatusText(
   selectedProject: ThemeChainProject | null,
   revision: RevisionState,
   selectedNode: ThemeChainNode | null,
+  selectedBranch: ThemeChainBranch | null,
   preview: PreviewState,
 ): string {
   if (!selectedProject) return "当前：尚未选择主题链项目";
@@ -203,14 +249,24 @@ function revisionEvidenceStatusText(
     case "unavailable":
       return "当前：Revision 读取能力尚未配置";
     case "success": {
-      if (!selectedNode) {
+      if (!selectedNode && !selectedBranch) {
         return revision.revision.detail.nodes.length === 0
           ? "当前：此 Revision 暂无主节点"
           : "当前：已加载项目研究结构，尚未选择主节点";
       }
+      if (selectedBranch) {
+        const subject = `枝子 · ${branchKindLabels[selectedBranch.kind]} · ${branchStatusLabels[selectedBranch.status]}`;
+        if (selectedBranch.references.length === 0) return `当前：${subject} · 无经文引用`;
+        if (preview.status === "loading") return `当前：${subject} · 正在读取经文`;
+        if (preview.status === "success") return `当前：${subject} · 经文已加载`;
+        if (preview.status === "error") return `当前：${subject} · 经文读取失败`;
+        if (preview.status === "unavailable") return `当前：${subject} · 经文预览能力尚未配置`;
+        return `当前：${subject}`;
+      }
       if (preview.status === "loading") return "当前：主节点 · 正在读取经文";
       if (preview.status === "success") return "当前：主节点 · 经文已加载";
       if (preview.status === "error") return "当前：主节点 · 经文读取失败";
+      if (preview.status === "unavailable") return "当前：主节点 · 经文预览能力尚未配置";
       return "当前：主节点";
     }
   }
@@ -246,6 +302,10 @@ export function FormulaThemeChainWorkspace({
     requestKey: null,
   });
   const [previewRetry, setPreviewRetry] = useState(0);
+  const [branchPreviewOverride, setBranchPreviewOverride] = useState<{
+    readonly branchId: string;
+    readonly reference: ScriptureReference;
+  } | null>(null);
   const [mobileStep, setMobileStep] = useState<WorkspaceStep>("formula");
   const formulaDirectoryRef = useRef<HTMLElement | null>(null);
   const projectDirectoryRef = useRef<HTMLElement | null>(null);
@@ -254,6 +314,7 @@ export function FormulaThemeChainWorkspace({
   const revisionRequestGeneration = useRef(0);
   const scriptureTabRef = useRef<HTMLButtonElement | null>(null);
   const comparisonTabRef = useRef<HTMLButtonElement | null>(null);
+  const branchParentRef = useRef(new Map<string, string>());
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
@@ -428,9 +489,17 @@ export function FormulaThemeChainWorkspace({
   const selectedRevision =
     currentRevision.status === "success" ? currentRevision.revision : null;
   const nodes = selectedRevision?.detail.nodes ?? [];
+  const branches = selectedRevision?.detail.branches ?? [];
+  for (const branch of branches) {
+    branchParentRef.current.set(branch.id, branch.parentNodeId);
+  }
   const selectedNode =
     session.selectedSubject?.kind === "node"
       ? nodes.find((node) => node.id === session.selectedSubject?.id) ?? null
+      : null;
+  const selectedBranch =
+    session.selectedSubject?.kind === "branch"
+      ? branches.find((branch) => branch.id === session.selectedSubject?.id) ?? null
       : null;
 
   useEffect(() => {
@@ -453,10 +522,29 @@ export function FormulaThemeChainWorkspace({
       }
       return;
     }
-    const retained = session.selectedSubject?.kind === "node"
+    if (session.selectedSubject?.kind === "branch") {
+      const revisionBranches = currentRevision.revision.detail.branches;
+      const retainedBranch = revisionBranches.find(
+        (branch) => branch.id === session.selectedSubject?.id,
+      );
+      if (retainedBranch) return;
+      const parentNodeId = branchParentRef.current.get(session.selectedSubject.id);
+      const removedParent = parentNodeId
+        ? revisionNodes.find((node) => node.id === parentNodeId)
+        : null;
+      if (removedParent) {
+        onSessionChange({
+          ...session,
+          selectedSubject: { kind: "node", id: removedParent.id },
+          previewKey: null,
+        });
+        return;
+      }
+    }
+    const retainedNode = session.selectedSubject?.kind === "node"
       ? revisionNodes.find((node) => node.id === session.selectedSubject?.id)
       : null;
-    if (!retained) {
+    if (!retainedNode) {
       onSessionChange({
         ...session,
         selectedSubject: { kind: "node", id: revisionNodes[0]!.id },
@@ -465,7 +553,11 @@ export function FormulaThemeChainWorkspace({
     }
   }, [currentRevision, onSessionChange, session]);
 
-  const selectedReference = selectedNode?.references[0] ?? null;
+  const selectedReference =
+    selectedBranch &&
+    branchPreviewOverride?.branchId === selectedBranch.id
+      ? branchPreviewOverride.reference
+      : selectedBranch?.references[0] ?? selectedNode?.references[0] ?? null;
   const previewRequestKey = selectedReference
     ? JSON.stringify([
       selectedReference.workCode,
@@ -483,6 +575,9 @@ export function FormulaThemeChainWorkspace({
     const requestGeneration = ++previewRequestGeneration.current;
     if (!selectedReference) {
       setPreview({ status: "idle", requestKey: null });
+      if (sessionRef.current.previewKey !== null) {
+        onSessionChange({ ...sessionRef.current, previewKey: null });
+      }
       return;
     }
     if (!previewCapability) {
@@ -720,10 +815,23 @@ export function FormulaThemeChainWorkspace({
       currentRevision.revision.attribution.map((credit) => credit.displayName),
     )];
     const revisionNodes = currentRevision.revision.detail.nodes;
+    const revisionBranches = currentRevision.revision.detail.branches;
+    const nodeIds = new Set(revisionNodes.map((node) => node.id));
+    const unassociatedBranches = revisionBranches.filter(
+      (branch) => !nodeIds.has(branch.parentNodeId),
+    );
     return (
       <>
         <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
         <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
+        {unassociatedBranches.length > 0 && (
+          <div className="formula-workspace-error" role="alert">
+            <p>部分枝子的父主节点不存在，已保留为未关联数据：</p>
+            {unassociatedBranches.map((branch) => (
+              <p key={branch.id}>{branch.title}</p>
+            ))}
+          </div>
+        )}
         {revisionNodes.length === 0 ? (
           <p className="formula-workspace-empty" role="status">
             此已发布 Revision 暂无主节点。
@@ -732,6 +840,8 @@ export function FormulaThemeChainWorkspace({
           <ul className="formula-workspace-node-list" aria-label="主节点">
             {revisionNodes.map((node) => {
               const reference = node.references[0] ?? null;
+              const ownedBranches = getBranchesForParentNode(revisionBranches, node.id);
+              const isExpanded = session.expandedNodeIds.includes(node.id);
               const isSelected =
                 session.selectedSubject?.kind === "node" &&
                 session.selectedSubject.id === node.id;
@@ -746,11 +856,14 @@ export function FormulaThemeChainWorkspace({
                         type="button"
                         className="formula-workspace-node-select"
                         aria-current={isSelected ? "true" : undefined}
-                        onClick={() => onSessionChange({
-                          ...session,
-                          selectedSubject: { kind: "node", id: node.id },
-                          previewKey: null,
-                        })}
+                        onClick={() => {
+                          setBranchPreviewOverride(null);
+                          onSessionChange({
+                            ...session,
+                            selectedSubject: { kind: "node", id: node.id },
+                            previewKey: null,
+                          });
+                        }}
                       >
                         {node.order} · {node.title}
                       </button>
@@ -761,11 +874,25 @@ export function FormulaThemeChainWorkspace({
                         : neutralReferenceLabel(reference)}</p>
                     )}
                     {node.explanation && <p>{node.explanation}</p>}
+                    <button
+                      type="button"
+                      className="formula-workspace-research-toggle"
+                      aria-expanded={isExpanded}
+                      onClick={() => onSessionChange({
+                        ...session,
+                        expandedNodeIds: isExpanded
+                          ? session.expandedNodeIds.filter((id) => id !== node.id)
+                          : [...session.expandedNodeIds, node.id],
+                      })}
+                    >
+                      {branchResearchSummary(ownedBranches)}
+                    </button>
                     <div className="formula-workspace-node-actions">
                       <button
                         type="button"
                         aria-current={isSelected ? "true" : undefined}
                         onClick={() => {
+                          setBranchPreviewOverride(null);
                           onSessionChange({
                             ...session,
                             selectedSubject: { kind: "node", id: node.id },
@@ -794,15 +921,117 @@ export function FormulaThemeChainWorkspace({
                         </>
                       )}
                     </div>
+                    {isExpanded && (
+                      ownedBranches.length === 0 ? (
+                        <p className="formula-workspace-empty">此主节点暂无枝子。</p>
+                      ) : (
+                        <ul className="formula-workspace-branch-list" aria-label={`${node.title}的枝子`}>
+                          {ownedBranches.map((branch) => {
+                            const isBranchSelected =
+                              session.selectedSubject?.kind === "branch" &&
+                              session.selectedSubject.id === branch.id;
+                            return (
+                              <li key={branch.id}>
+                                <article
+                                  className="formula-workspace-branch"
+                                  aria-current={isBranchSelected ? "true" : undefined}
+                                >
+                                  <h5>
+                                    <button
+                                      type="button"
+                                      className="formula-workspace-branch-select"
+                                      aria-current={isBranchSelected ? "true" : undefined}
+                                      onClick={() => {
+                                        setBranchPreviewOverride(null);
+                                        onSessionChange({
+                                          ...session,
+                                          selectedSubject: { kind: "branch", id: branch.id },
+                                          previewKey: null,
+                                          rightPaneTab: "scripture",
+                                        });
+                                      }}
+                                    >
+                                      {branch.title}
+                                    </button>
+                                  </h5>
+                                  <p className="formula-workspace-branch-badges">
+                                    <span>{branchKindLabels[branch.kind]}</span>
+                                    <span>{branchStatusLabels[branch.status]}</span>
+                                    <span>{branchEvidenceLabels[branch.evidenceStatus]}</span>
+                                  </p>
+                                  <p>{branch.observation}</p>
+                                  {branch.attachmentNote !== null && (
+                                    <p>附加说明：{branch.attachmentNote}</p>
+                                  )}
+                                  {branch.references.length === 0 ? (
+                                    <p className="formula-workspace-no-reference" role="status">
+                                      无经文引用
+                                    </p>
+                                  ) : (
+                                    branch.references.map((branchReference, referenceIndex) => (
+                                      <div
+                                        className="formula-workspace-branch-reference"
+                                        key={`${branchReference.workCode}:${branchReference.bookNumber}:${branchReference.chapterNumber}:${branchReference.verseStart}:${branchReference.verseEnd}:${referenceIndex}`}
+                                      >
+                                        <p>{neutralReferenceLabel(branchReference)}</p>
+                                        <div className="formula-workspace-node-actions">
+                                          <button
+                                            type="button"
+                                            aria-label={`预览：${neutralReferenceLabel(branchReference)}`}
+                                            onClick={() => {
+                                              setBranchPreviewOverride({
+                                                branchId: branch.id,
+                                                reference: branchReference,
+                                              });
+                                              onSessionChange({
+                                                ...session,
+                                                selectedSubject: { kind: "branch", id: branch.id },
+                                                previewKey: null,
+                                                rightPaneTab: "scripture",
+                                              });
+                                              setMobileStep("evidence");
+                                            }}
+                                          >
+                                            预览
+                                          </button>
+                                          <button
+                                            type="button"
+                                            aria-label={`在左侧打开：${neutralReferenceLabel(branchReference)}`}
+                                            onClick={() => onOpenScriptureReference?.("left", branchReference)}
+                                          >
+                                            在左侧打开
+                                          </button>
+                                          <button
+                                            type="button"
+                                            aria-label={`在右侧打开：${neutralReferenceLabel(branchReference)}`}
+                                            onClick={() => onOpenScriptureReference?.("right", branchReference)}
+                                          >
+                                            在右侧打开
+                                          </button>
+                                        </div>
+                                      </div>
+                                    ))
+                                  )}
+                                  {branch.references.length === 0 && (
+                                    <div className="formula-workspace-node-actions">
+                                      <button type="button" disabled>预览</button>
+                                      <button type="button" disabled>在左侧打开</button>
+                                      <button type="button" disabled>在右侧打开</button>
+                                    </div>
+                                  )}
+                                </article>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )
+                    )}
                   </article>
                 </li>
               );
             })}
           </ul>
         )}
-        <p className="formula-workspace-boundary">
-          研究细节与枝子将在下一切片接入。
-        </p>
       </>
     );
   };
@@ -818,6 +1047,7 @@ export function FormulaThemeChainWorkspace({
           selectedProject,
           currentRevision,
           selectedNode,
+          selectedBranch,
           preview,
         )}
       </div>
@@ -949,9 +1179,6 @@ export function FormulaThemeChainWorkspace({
             {revisionContent()}
           </section>
         )}
-        <div className="formula-workspace-detail-placeholder" role="status">
-          主节点和枝子详情将在后续工作区切片中显示。
-        </div>
       </section>
 
       <section
@@ -1005,11 +1232,15 @@ export function FormulaThemeChainWorkspace({
         >
           {session.rightPaneTab === "scripture" ? (
             <div className="formula-workspace-scripture-preview">
-              {!selectedNode ? (
+              {!selectedNode && !selectedBranch ? (
                 <p className="formula-workspace-empty">
                   {nodes.length === 0
                     ? "此已发布 Revision 暂无主节点。"
-                    : "选择主节点后，将在此预览完整章节。"}
+                    : "选择主节点或枝子后，将在此预览完整章节。"}
+                </p>
+              ) : selectedBranch && selectedBranch.references.length === 0 ? (
+                <p className="formula-workspace-empty" role="status">
+                  当前枝子没有经文引用，无法预览经文。
                 </p>
               ) : !previewCapability ? (
                 <p className="formula-workspace-empty" role="status">
@@ -1076,15 +1307,17 @@ export function FormulaThemeChainWorkspace({
                 </>
               ) : (
                 <p className="formula-workspace-empty">
-                  {selectedNode
+                  {selectedNode || selectedBranch
                     ? "经文预览尚未读取。"
-                    : "选择主节点后，将在此预览完整章节。"}
+                    : "选择主节点或枝子后，将在此预览完整章节。"}
                 </p>
               )}
             </div>
           ) : (
             <p className="formula-workspace-empty">
-              当前主节点的结构化比较将在后续切片接入。
+              {selectedBranch
+                ? "当前枝子的结构化比较将在后续切片接入。"
+                : "当前主节点的结构化比较将在后续切片接入。"}
             </p>
           )}
         </div>

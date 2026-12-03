@@ -636,6 +636,93 @@ button {
   color: #fff;
 }
 
+.formula-workspace-research-toggle {
+  width: 100%;
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: #334155;
+  text-align: left;
+  cursor: pointer;
+}
+
+.formula-workspace-research-toggle[aria-expanded="true"] {
+  border-color: #94a3b8;
+  background: #eef2ff;
+}
+
+.formula-workspace-branch-list {
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-branch {
+  margin: 0 0 8px;
+  padding: 9px;
+  border: 1px solid #dbe1e8;
+  border-left: 3px solid #94a3b8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.formula-workspace-branch[aria-current="true"] {
+  border-color: #475569;
+  border-left-color: #172033;
+  background: #f8fafc;
+}
+
+.formula-workspace-branch h5,
+.formula-workspace-branch p {
+  margin: 4px 0;
+}
+
+.formula-workspace-branch h5 {
+  font-size: 0.9rem;
+}
+
+.formula-workspace-branch-select {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.formula-workspace-branch-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.formula-workspace-branch-badges span {
+  padding: 2px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.78rem;
+}
+
+.formula-workspace-branch-reference {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed #dbe1e8;
+}
+
+.formula-workspace-no-reference {
+  color: #64748b;
+  font-weight: 700;
+}
+
 .formula-workspace-scripture-preview {
   min-height: 0;
 }
