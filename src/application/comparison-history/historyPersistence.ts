@@ -3,6 +3,7 @@ import {
   type HistoryTimelineSnapshot,
 } from "../../core/comparison-history/HistoryTimeline.js";
 import type { HistoryTimelineState } from "../../core/comparison-history/HistoryTypes.js";
+import { singleVerseRange } from "../../core/comparison-history/RequestedVerseRange.js";
 
 export type HistoryPersistenceLoadResult =
   | { readonly status: "missing" }
@@ -41,6 +42,43 @@ export type HistoryTimelineValidationResult =
       readonly reason: "invalid-timeline" | "invalid-entry" | "candidate-mismatch";
       readonly error: string;
     };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function migrateLegacyPane(value: unknown): unknown {
+  if (!isRecord(value) ||
+      Reflect.ownKeys(value).length !== 3 ||
+      !Object.hasOwn(value, "workCode") ||
+      !Object.hasOwn(value, "absoluteChapterNumber") ||
+      !Object.hasOwn(value, "requestedVerseNumber")) return undefined;
+  const { workCode, absoluteChapterNumber, requestedVerseNumber } = value;
+  if (requestedVerseNumber !== null &&
+      (typeof requestedVerseNumber !== "number" ||
+        !Number.isSafeInteger(requestedVerseNumber) || requestedVerseNumber < 1)) return undefined;
+  return {
+    workCode,
+    absoluteChapterNumber,
+    requestedVerseRange: requestedVerseNumber === null ? null : singleVerseRange(requestedVerseNumber),
+  };
+}
+
+export function migratePersistedHistoryV1(value: unknown): HistoryTimelineValidationResult {
+  if (!isRecord(value) || !Array.isArray(value.entries)) {
+    return { valid: false, reason: "invalid-timeline", error: "Legacy History timeline is malformed." };
+  }
+  // Only the two strictly shaped v1 panes are translated; the shared validator
+  // still checks every entry field, candidate relation and timeline invariant.
+  return validatePersistedHistoryTimeline({
+    ...value,
+    entries: value.entries.map((entry: unknown) => isRecord(entry) ? {
+      ...entry,
+      left: migrateLegacyPane(entry.left),
+      right: migrateLegacyPane(entry.right),
+    } : entry),
+  });
+}
 
 export function validatePersistedHistoryTimeline(
   value: unknown,

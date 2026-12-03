@@ -14,7 +14,12 @@ function pane(
   requestedVerseNumber: number | null = 1,
   workCode = "KJV",
 ): HistoryPaneSnapshot {
-  return { workCode, absoluteChapterNumber, requestedVerseNumber };
+  return {
+    workCode,
+    absoluteChapterNumber,
+    requestedVerseRange: requestedVerseNumber === null ? null
+      : { verseStart: requestedVerseNumber, verseEnd: requestedVerseNumber },
+  };
 }
 
 function draft(
@@ -159,8 +164,8 @@ describe("Comparison History Core", () => {
       createHistoryTimeline(),
       draft("verse", { left: pane(1, 7), right: pane(2, null) }),
     );
-    expect(selected.entry.left.requestedVerseNumber).toBe(7);
-    expect(selected.entry.right.requestedVerseNumber).toBeNull();
+    expect(selected.entry.left.requestedVerseRange).toEqual({ verseStart: 7, verseEnd: 7 });
+    expect(selected.entry.right.requestedVerseRange).toBeNull();
   });
 
   it("validates a transform target through the frozen Core transform", () => {
@@ -320,7 +325,23 @@ describe("Comparison History Core", () => {
       }),
       sequence: 1,
     });
+
     expect(result).toMatchObject({ valid: false, reason: "invalid-entry" });
+  });
+
+  it.each([
+    { verseStart: 2, verseEnd: 1 },
+    { verseStart: 1, verseEnd: 0 },
+    { verseStart: 1, verseEnd: Number.MAX_SAFE_INTEGER + 1 },
+    { verseStart: 1 },
+    { verseStart: 1, verseEnd: 2, extra: true },
+  ])("rejects malformed or reversed ranges: %j", (requestedVerseRange) => {
+    const entry = draft("invalid-range");
+    expect(validateHistoryEntry({
+      ...entry,
+      sequence: 1,
+      left: { ...entry.left, requestedVerseRange },
+    })).toMatchObject({ valid: false, reason: "invalid-entry" });
   });
 
   it("rejects persistence, Scripture text, and UI state on HistoryEntry", () => {
@@ -418,12 +439,17 @@ describe("Comparison History Core", () => {
   });
 
   it("copies and freezes accepted entries so caller mutation cannot alter history", () => {
-    const mutablePane = { workCode: "KJV", absoluteChapterNumber: 1, requestedVerseNumber: 1 };
+    const mutablePane = {
+      workCode: "KJV", absoluteChapterNumber: 1,
+      requestedVerseRange: { verseStart: 1, verseEnd: 3 },
+    };
     const input = draft("immutable", { left: mutablePane });
     const result = push(createHistoryTimeline(), input);
     mutablePane.workCode = "MUTATED";
+    mutablePane.requestedVerseRange.verseEnd = 4;
 
     expect(result.entry.left.workCode).toBe("KJV");
+    expect(result.entry.left.requestedVerseRange).toEqual({ verseStart: 1, verseEnd: 3 });
     expect(Object.isFrozen(result.entry)).toBe(true);
     expect(Object.isFrozen(result.entry.left)).toBe(true);
     expect(Object.isFrozen(result.timeline.entries)).toBe(true);

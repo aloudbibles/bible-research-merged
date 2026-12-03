@@ -22,12 +22,12 @@ function draft(id: string, chapter: number): HistoryEntryDraft {
     left: {
       workCode: "KJV",
       absoluteChapterNumber: chapter,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     right: {
       workCode: "CUVS",
       absoluteChapterNumber: chapter,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     baseSide: "left",
     candidate: { status: "none" },
@@ -46,7 +46,10 @@ function timelineWithBranch(): HistoryTimelineState {
     if (!result.valid) throw new Error(result.error);
     timeline = result.timeline;
   }
-  const afterBranch = timeline.back().push(draft("s3", 1001));
+  const branch = draft("s3", 1001);
+  const afterBranch = timeline.back().push({
+    ...branch, left: { ...branch.left, requestedVerseRange: { verseStart: 2, verseEnd: 5 } },
+  });
   if (!afterBranch.valid) throw new Error(afterBranch.error);
   return afterBranch.timeline;
 }
@@ -208,7 +211,7 @@ function createQuotaFailingFactory(
   return wrappedFactory;
 }
 
-function envelope(timeline: unknown, version = 1) {
+function envelope(timeline: unknown, version = 2) {
   return { format: "ComparisonHistory", version, timeline };
 }
 
@@ -243,7 +246,8 @@ describe("IndexedDB Comparison History persistence", () => {
     expect(firstLoad.timeline.nextSequence).toBe(5);
 
     const serialized = await readRaw(factory);
-    expect(serialized).toContain('"version":1');
+    expect(serialized).toContain('"version":2');
+    expect(serialized).not.toContain("requestedVerseNumber");
     expect(serialized).not.toContain('"text"');
     expect(serialized).not.toContain("scrollTop");
 
@@ -277,12 +281,69 @@ describe("IndexedDB Comparison History persistence", () => {
     const factory = new IDBFactory();
     const store = new IndexedDbHistoryPersistence(factory);
     await store.load();
-    const raw = JSON.stringify(envelope({ entries: [], cursor: -1, nextSequence: 1 }, 2));
+    const raw = JSON.stringify(envelope({ entries: [], cursor: -1, nextSequence: 1 }, 3));
     await storeRaw(factory, raw);
 
     await expect(store.load()).rejects.toMatchObject({
       kind: "unsupported-version",
     });
+    expect(await readRaw(factory)).toBe(raw);
+  });
+
+  it("migrates the whole v1 timeline in memory without modifying its durable bytes", async () => {
+    const factory = new IDBFactory();
+    const store = new IndexedDbHistoryPersistence(factory);
+    const entries = timelineWithBranch().entries.map((entry, index) => {
+      const { workCode, absoluteChapterNumber } = entry.left;
+      return {
+        ...entry,
+        left: { workCode, absoluteChapterNumber, requestedVerseNumber: index === 1 ? 2 : null },
+        right: {
+          workCode: entry.right.workCode,
+          absoluteChapterNumber: entry.right.absoluteChapterNumber,
+          requestedVerseNumber: null,
+        },
+      };
+    });
+    const raw = JSON.stringify(envelope({ entries, cursor: 1, nextSequence: 6 }, 1));
+    await storeRaw(factory, raw);
+    const loaded = await store.load();
+    expect(loaded.status).toBe("loaded");
+    if (loaded.status !== "loaded") throw new Error("Missing migrated timeline.");
+    expect(loaded.timeline.entries).toEqual(entries.map(({ left, right, ...entry }) => ({
+      ...entry,
+      left: {
+        workCode: left.workCode, absoluteChapterNumber: left.absoluteChapterNumber,
+        requestedVerseRange: left.requestedVerseNumber === 2 ? { verseStart: 2, verseEnd: 2 } : null,
+      },
+      right: {
+        workCode: right.workCode, absoluteChapterNumber: right.absoluteChapterNumber,
+        requestedVerseRange: null,
+      },
+    })));
+    expect(loaded.timeline.cursor).toBe(1);
+    expect(loaded.timeline.nextSequence).toBe(6);
+    expect(await readRaw(factory)).toBe(raw);
+  });
+
+  it.each([
+    { version: 1, target: { requestedVerseNumber: -1 } },
+    { version: 1, target: { requestedVerseRange: null } },
+    { version: 2, target: { requestedVerseNumber: 1 } },
+    { version: 2, target: { requestedVerseRange: { verseStart: 3, verseEnd: 2 } } },
+  ])("rejects a malformed v$version pane without rewriting it", async ({ version, target }) => {
+    const factory = new IDBFactory();
+    const entry = timelineWithBranch().entries[0];
+    const raw = JSON.stringify(envelope({
+      entries: [{
+        ...entry,
+        left: { workCode: "KJV", absoluteChapterNumber: 998, ...target },
+      }],
+      cursor: 0,
+      nextSequence: 2,
+    }, version));
+    await storeRaw(factory, raw);
+    await expect(new IndexedDbHistoryPersistence(factory).load()).rejects.toMatchObject({ kind: "malformed" });
     expect(await readRaw(factory)).toBe(raw);
   });
 
@@ -346,7 +407,7 @@ describe("IndexedDB Comparison History persistence", () => {
       await expect(store.load()).rejects.toMatchObject({ kind: "malformed" });
       await expect(store.save(duplicated as unknown as HistoryTimelineState))
         .rejects.toMatchObject({ kind: "malformed" });
-      expect(await readRaw(factory)).toContain('"version":1');
+      expect(await readRaw(factory)).toContain('"version":2');
     },
   );
 

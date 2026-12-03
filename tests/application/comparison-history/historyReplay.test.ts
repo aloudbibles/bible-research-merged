@@ -10,6 +10,7 @@ import {
 } from "../../../src/application/comparison-history/historyReplay.js";
 import { InMemoryBibleRepository } from "../../../src/platform/memory/InMemoryBibleRepository.js";
 import type { HistoryEntry } from "../../../src/core/comparison-history/HistoryTypes.js";
+import { singleVerseRange } from "../../../src/core/comparison-history/RequestedVerseRange.js";
 import { absoluteChapterToBookChapter } from "../../../src/core/scripture/chapterCoordinates.js";
 
 const REPOSITORY = new InMemoryBibleRepository();
@@ -29,12 +30,12 @@ function historyEntry(
     left: {
       workCode: "DEMO",
       absoluteChapterNumber: 998,
-      requestedVerseNumber: leftVerse,
+      requestedVerseRange: leftVerse === null ? null : singleVerseRange(leftVerse),
     },
     right: {
       workCode: "DEMO",
       absoluteChapterNumber: 998,
-      requestedVerseNumber: rightVerse,
+      requestedVerseRange: rightVerse === null ? null : singleVerseRange(rightVerse),
     },
     baseSide: "left",
     candidate: { status: "none" },
@@ -51,7 +52,7 @@ function currentPane(
     books: [],
     location: LOCATION,
     loading: false,
-    requestedVerseNumber: null,
+    requestedVerseRange: null,
     selectedVerseNumber: null,
     chapter: null,
     verses: [],
@@ -127,10 +128,10 @@ describe("Comparison History application replay", () => {
 
     expect(
       candidateAfterBaseSideChange({
-        left: { ...candidateMismatch.left, requestedVerseNumber: 1 },
+        left: { ...candidateMismatch.left, requestedVerseRange: { verseStart: 1, verseEnd: 1 } },
         right: {
           ...candidateMismatch.right,
-          requestedVerseNumber: 2,
+          requestedVerseRange: { verseStart: 1, verseEnd: 2 },
         },
         baseSide: "right",
         candidate: { status: "in-place" },
@@ -169,8 +170,8 @@ describe("Comparison History application replay", () => {
       },
     });
     const result = captureHistoryEntryDraft({
-      left: { ...pane, requestedVerseNumber: 2 },
-      right: { ...pane, requestedVerseNumber: 2 },
+      left: { ...pane, requestedVerseRange: { verseStart: 2, verseEnd: 3 } },
+      right: { ...pane, requestedVerseRange: { verseStart: 2, verseEnd: 3 } },
       baseSide: "left",
       candidate: { status: "in-place" },
       cause: { type: "candidate-navigation", candidate: { status: "in-place" } },
@@ -181,16 +182,18 @@ describe("Comparison History application replay", () => {
     if (!result.valid) return;
     expect(Object.keys(result.value.left).sort()).toEqual([
       "absoluteChapterNumber",
-      "requestedVerseNumber",
+      "requestedVerseRange",
       "workCode",
     ]);
+    expect(result.value.left.requestedVerseRange).toEqual({ verseStart: 2, verseEnd: 3 });
+    expect(result.value.right.requestedVerseRange).toEqual({ verseStart: 2, verseEnd: 3 });
 
     const mismatch = captureHistoryEntryDraft({
-      left: { ...pane, requestedVerseNumber: 2 },
+      left: { ...pane, requestedVerseRange: singleVerseRange(2) },
       right: {
         ...pane,
         location: { ...LOCATION, absoluteChapterNumber: 999 },
-        requestedVerseNumber: 2,
+        requestedVerseRange: singleVerseRange(2),
       },
       baseSide: "left",
       candidate: { status: "in-place" },
@@ -221,6 +224,12 @@ describe("Comparison History application replay", () => {
       createdAt: next.createdAt,
     };
     expect(hasSameHistoryState(current, draft)).toBe(true);
+    expect(hasSameHistoryState(current, {
+      ...draft, left: { ...draft.left, requestedVerseRange: singleVerseRange(2) },
+    })).toBe(true);
+    expect(hasSameHistoryState(current, {
+      ...draft, left: { ...draft.left, requestedVerseRange: { verseStart: 2, verseEnd: 3 } },
+    })).toBe(false);
   });
 
   it("replays current Repository data and preserves unavailable Verse requests", async () => {
@@ -232,10 +241,10 @@ describe("Comparison History application replay", () => {
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;
     expect(result.left.availability).toBe("verse-unavailable");
-    expect(result.left.requestedVerseNumber).toBe(99);
+    expect(result.left.requestedVerseRange).toEqual(singleVerseRange(99));
     expect(result.left.selectedVerseNumber).toBeNull();
     expect(result.right.availability).toBe("available");
-    expect(result.right.requestedVerseNumber).toBeNull();
+    expect(result.right.requestedVerseRange).toBeNull();
   });
 
   it("preserves Work and Chapter unavailability as pane state", async () => {
@@ -260,7 +269,7 @@ describe("Comparison History application replay", () => {
         left: {
           ...base.left,
           absoluteChapterNumber: 999,
-          requestedVerseNumber: null,
+          requestedVerseRange: null,
         },
       },
       { left: currentPane(), right: currentPane() },
@@ -268,7 +277,7 @@ describe("Comparison History application replay", () => {
     expect(chapterUnavailable.status).toBe("ready");
     if (chapterUnavailable.status === "ready") {
       expect(chapterUnavailable.left.availability).toBe("chapter-unavailable");
-      expect(chapterUnavailable.left.requestedVerseNumber).toBeNull();
+      expect(chapterUnavailable.left.requestedVerseRange).toBeNull();
     }
   });
 
@@ -304,8 +313,8 @@ describe("Comparison History application replay", () => {
       workCode: "DEMO",
       books,
       location: LOCATION,
-      requestedVerseNumber: 1,
-      selectedVerseNumber: 1,
+      requestedVerseRange: singleVerseRange(2),
+      selectedVerseNumber: 2,
       chapter,
       verses,
       availability: "available",
@@ -323,14 +332,17 @@ describe("Comparison History application replay", () => {
         return { status: "available", request, chapter, verse };
       });
 
+    const entry = historyEntry(2, 2);
+    const range = { verseStart: 2, verseEnd: 3 };
     const result = await prepareHistoryReplay(
       REPOSITORY,
-      historyEntry(2, 2),
+      { ...entry, left: { ...entry.left, requestedVerseRange: range } },
       { left: current, right: current },
     );
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;
     expect(result.left.selectedVerseNumber).toBe(2);
+    expect(result.left.requestedVerseRange).toEqual(range);
     expect(getBooks).not.toHaveBeenCalled();
     expect(getChapter).not.toHaveBeenCalled();
     expect(getVerses).not.toHaveBeenCalled();

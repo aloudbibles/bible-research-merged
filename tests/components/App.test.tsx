@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
-import type { ComponentProps } from "react";
+import { createRef, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -12,7 +12,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import App from "../../src/App.js";
+import App, { type ScripturePaneNavigation } from "../../src/App.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { FormulaIndexCapability } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import type { ThemeChainProject, ThemeFormula } from "../../src/core/formulaThemeChain/index.js";
@@ -329,12 +329,12 @@ function historyDraft(
     left: {
       workCode: "ONE",
       absoluteChapterNumber: leftAbsoluteChapterNumber,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     right: {
       workCode: "TWO",
       absoluteChapterNumber: rightAbsoluteChapterNumber,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     baseSide: "left",
     candidate: { status: "none" },
@@ -1219,6 +1219,71 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
 });
 
 describe("Repository-backed dual-pane UI", () => {
+  it("opens exact ranges on either physical pane and replays endpoint-only changes", async () => {
+    const ref = createRef<ScripturePaneNavigation>();
+    const repository = new SyntheticBibleRepository();
+    const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+    const researchSave = vi.fn(EMPTY_RESEARCH.save);
+    const researchService = new ResearchService({ ...EMPTY_RESEARCH, save: researchSave }, () => crypto.randomUUID());
+    render(<App ref={ref} repository={repository} historyPersistence={history} researchService={researchService} />);
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.saved).toHaveLength(1));
+    const left = within(screen.getByLabelText("left Scripture passage"));
+    const right = within(screen.getByLabelText("right Scripture passage"));
+    const open = (side: "left" | "right", workCode: string, absoluteChapterNumber: number, verseStart: number, verseEnd: number) => {
+      act(() => ref.current!.navigateScripturePane(side, {
+        workCode, absoluteChapterNumber, requestedVerseRange: { verseStart, verseEnd },
+      }));
+    };
+
+    open("left", "TWO", 998, 1, 2);
+    await waitFor(() => expect(history.saved).toHaveLength(2));
+    expect(await left.findByText("Requested verses 1–2")).toBeVisible();
+    expect(left.getByRole("button", { name: /^Verse 1: TWO .*in requested range/ })).toHaveAttribute("aria-pressed", "true");
+    expect(left.getByRole("button", { name: /^Verse 2: TWO .*in requested range/ })).toHaveAttribute("aria-pressed", "false");
+    expect(left.getByRole("button", { name: /^Verse 3:/ })).not.toHaveAttribute("data-requested-range");
+    expect(right.getByRole("button", { name: /^Verse 1: ONE / })).toBeVisible();
+    expect(right.queryByText(/Requested verses/)).not.toBeInTheDocument();
+
+    open("right", "ONE", 1000, 4, 6);
+    await waitFor(() => expect(history.saved).toHaveLength(3));
+    expect(await right.findByText("Requested verses 4–6")).toBeVisible();
+    expect(right.getAllByRole("button", { name: /in requested range/ })).toHaveLength(3);
+    expect(left.getByText("Requested verses 1–2")).toBeVisible();
+    open("left", "TWO", 998, 1, 3);
+    await waitFor(() => expect(history.saved).toHaveLength(4));
+    expect(history.saved.at(-1)?.current()).toMatchObject({
+      left: { workCode: "TWO", absoluteChapterNumber: 998, requestedVerseRange: { verseStart: 1, verseEnd: 3 } },
+      right: { workCode: "ONE", absoluteChapterNumber: 1000, requestedVerseRange: { verseStart: 4, verseEnd: 6 } },
+    });
+
+    open("left", "TWO", 998, 1, 3);
+    await waitForHistoryEntries(4);
+    expect(history.saved).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    expect(await left.findByText("Requested verses 1–2")).toBeVisible();
+    expect(right.getByText("Requested verses 4–6")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    expect(await left.findByText("Requested verses 1–3")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^History entry 2:.*Verses 1–2/ }));
+    expect(await left.findByText("Requested verses 1–2")).toBeVisible();
+    expect(right.queryByText(/Requested verses/)).not.toBeInTheDocument();
+
+    const chapter = await screen.findByLabelText("left Chapter");
+    fireEvent.change(chapter, { target: { value: "3" } });
+    await waitFor(() => expect(history.saved.at(-1)?.current()?.left).toEqual({
+      workCode: "TWO", absoluteChapterNumber: 1000, requestedVerseRange: null,
+    }));
+    expect(left.queryByText(/Requested verses/)).not.toBeInTheDocument();
+    fireEvent.click(left.getByRole("button", { name: /^Verse 2: TWO / }));
+    await waitFor(() => expect(history.saved.at(-1)?.current()?.left.requestedVerseRange)
+      .toEqual({ verseStart: 2, verseEnd: 2 }));
+    fireEvent.click(screen.getByRole("button", { name: /^原位:/ }));
+    await waitFor(() => expect(history.saved.at(-1)?.current()?.right.requestedVerseRange)
+      .toEqual({ verseStart: 2, verseEnd: 2 }));
+    expect(researchSave).not.toHaveBeenCalled();
+  });
+
   it("selects copy Verses independently and copies a single selection or the loaded chapter", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     renderApp(

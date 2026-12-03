@@ -61,10 +61,16 @@ function freezeCause(cause: HistoryCause): HistoryCause {
 
 function freezeEntry(entry: HistoryEntry): HistoryEntry {
   const candidate = Object.freeze({ ...entry.candidate });
+  const freezePane = (pane: HistoryPaneSnapshot) => Object.freeze({
+    ...pane,
+    requestedVerseRange: pane.requestedVerseRange === null
+      ? null
+      : Object.freeze({ ...pane.requestedVerseRange }),
+  });
   return Object.freeze({
     ...entry,
-    left: Object.freeze({ ...entry.left }),
-    right: Object.freeze({ ...entry.right }),
+    left: freezePane(entry.left),
+    right: freezePane(entry.right),
     candidate,
     cause: freezeCause(entry.cause),
   });

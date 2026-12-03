@@ -1,12 +1,14 @@
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type MouseEvent,
   type ReactNode,
+  type Ref,
 } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
@@ -25,6 +27,13 @@ import {
   type HistoryPaneSnapshot,
   type HistoryTimelineState,
 } from "./core/comparison-history/index.js";
+import { isPaneSnapshot } from "./core/comparison-history/historyValidation.js";
+import type { RequestedVerseRange } from "./core/comparison-history/HistoryTypes.js";
+import {
+  includesRequestedVerse,
+  sameVerseRange,
+  singleVerseRange,
+} from "./core/comparison-history/RequestedVerseRange.js";
 import type { BibleWork } from "./core/scripture/BibleWork.js";
 import type { Book } from "./core/scripture/Book.js";
 import type { Chapter } from "./core/scripture/Chapter.js";
@@ -165,13 +174,17 @@ interface PaneState {
   readonly workCode: string | null;
   readonly books: readonly Book[];
   readonly location: LocatedChapter;
-  readonly requestedVerseNumber: number | null;
+  readonly requestedVerseRange: RequestedVerseRange | null;
   readonly selectedVerseNumber: number | null;
   readonly chapter: Chapter | null;
   readonly verses: readonly Verse[];
   readonly loading: boolean;
   readonly availability: Availability;
   readonly readError: string | null;
+}
+
+export interface ScripturePaneNavigation {
+  navigateScripturePane(side: PaneSide, target: HistoryPaneSnapshot): void;
 }
 
 type CopyStatus =
@@ -219,7 +232,7 @@ function initialPane(): PaneState {
     workCode: null,
     books: [],
     location: result.value,
-    requestedVerseNumber: null,
+    requestedVerseRange: null,
     selectedVerseNumber: null,
     chapter: null,
     verses: [],
@@ -264,7 +277,13 @@ function historyLabel(
 ): string {
   const workName = (code: string) =>
     works.find((work) => work.code === code)?.name ?? code;
-  return `${entry.sequence}. ${workName(entry.left.workCode)} ${entry.left.absoluteChapterNumber} ↔ ${workName(entry.right.workCode)} ${entry.right.absoluteChapterNumber}`;
+  const labelPosition = (range: RequestedVerseRange | null) =>
+    range === null ? "Chapter only"
+      : range.verseStart === range.verseEnd ? `Verse ${range.verseStart}`
+        : `Verses ${range.verseStart}–${range.verseEnd}`;
+  const labelPane = ({ workCode, absoluteChapterNumber }: HistoryPaneSnapshot) =>
+    `${workName(workCode)} ${absoluteChapterNumber}`;
+  return `${entry.sequence}. ${labelPane(entry.left)} ↔ ${labelPane(entry.right)} · ${labelPosition(entry.left.requestedVerseRange)} ↔ ${labelPosition(entry.right.requestedVerseRange)}`;
 }
 
 export function StructureStepResearchCard({
@@ -945,8 +964,12 @@ function Passage({
   };
 
   const chapterVerseNumbers = pane.verses.map((verse) => verse.verseNumber);
-  const fingerprintVerse = pane.requestedVerseNumber !== null &&
-    chapterVerseNumbers.includes(pane.requestedVerseNumber) ? pane.requestedVerseNumber : null;
+  const requestedVerseStart = pane.requestedVerseRange?.verseStart ?? null;
+  const multiVerseRange = pane.requestedVerseRange !== null &&
+    pane.requestedVerseRange.verseStart < pane.requestedVerseRange.verseEnd
+    ? pane.requestedVerseRange : null;
+  const fingerprintVerse = requestedVerseStart !== null &&
+    chapterVerseNumbers.includes(requestedVerseStart) ? requestedVerseStart : null;
 
   const copySelectedVerses = async () => {
     if (!copyPassage || !scriptureClipboard || copySelection.verseNumbers.length === 0) return;
@@ -1213,7 +1236,7 @@ function Passage({
             )}
             {pane.availability === "verse-unavailable" && (
               <p role="status">
-                Verse {pane.requestedVerseNumber} is unavailable in this Chapter.
+                Verse {requestedVerseStart} is unavailable in this Chapter.
               </p>
             )}
             {pane.availability === "invalid-request" && (
@@ -1223,13 +1246,19 @@ function Passage({
               pane.availability === "verse-unavailable") &&
               pane.chapter && (
               <>
+                {multiVerseRange && (
+                  <p className="requested-range-label">
+                    Requested verses {multiVerseRange.verseStart}–{multiVerseRange.verseEnd}
+                  </p>
+                )}
                 {pane.verses.map((verse) => {
                   if (
                     pane.workCode === "JND" &&
                     pane.location.book.osisId === "Prov" &&
                     pane.location.chapterNumber === 31 &&
                     verse.verseNumber === 10 &&
-                    verse.text.length === 0
+                    verse.text.length === 0 &&
+                    !includesRequestedVerse(multiVerseRange, verse.verseNumber)
                   ) return null;
                   const themeAnchor = themeStepAnchors.find((anchor) =>
                     anchor.bookCode === pane.location.book.osisId &&
@@ -1297,6 +1326,7 @@ function Passage({
                   const researchMatch = researchResult?.kind === "THEME_CHAIN_MATCH";
                   const researchAmbiguous = researchResult?.kind === "THEME_CHAIN_AMBIGUOUS";
                   const copySelected = copySelection.verseNumbers.includes(verse.verseNumber);
+                  const rangeMember = includesRequestedVerse(multiVerseRange, verse.verseNumber);
                   return (
                   <div key={verse.verseNumber}
                     className={stepDecoration ? [
@@ -1468,6 +1498,7 @@ function Passage({
                   )}
                   <button
                     data-verse-number={verse.verseNumber}
+                    data-requested-range={rangeMember || undefined}
                     type="button"
                     className={[
                       "verse",
@@ -1486,9 +1517,10 @@ function Passage({
                       pane.selectedVerseNumber === verse.verseNumber
                     }
                     data-copy-selected={copySelected ? "true" : undefined}
-                    aria-label={verse.text.length === 0
+                    aria-label={(verse.text.length === 0
                       ? `Verse ${verse.verseNumber}: 正文为空（源数据）`
-                      : `Verse ${verse.verseNumber}: ${verse.text}`}
+                      : `Verse ${verse.verseNumber}: ${verse.text}`) +
+                      (rangeMember ? " (in requested range)" : "")}
                     onMouseEnter={() => setHoveredStepId(decoration?.step.stepId ?? null)}
                     onMouseLeave={() => setHoveredStepId(null)}
                     onFocus={() => setFocusedStepId(decoration?.step.stepId ?? null)}
@@ -1619,6 +1651,7 @@ export default function App({
   approvedAnalysisRegistry,
   approvedAnalysisRuntimeStatus,
   formulaIndexCapability,
+  ref,
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
@@ -1641,6 +1674,7 @@ export default function App({
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
   readonly formulaIndexCapability?: FormulaIndexCapability;
+  readonly ref?: Ref<ScripturePaneNavigation>;
 }) {
   const [approvedAnalysisLiveStatus, setApprovedAnalysisLiveStatus] =
     useState<ApprovedAnalysisRuntimeStatus>(
@@ -1863,7 +1897,7 @@ export default function App({
       Record<
         PaneSide,
         {
-          readonly action: "preserve" | "top" | "ensure-verse";
+          readonly action: "top" | "ensure-verse";
           readonly verseNumber: number | null;
         }
       >
@@ -2002,10 +2036,11 @@ export default function App({
       side: PaneSide,
       workCode: string,
       location: LocatedChapter,
-      requestedVerseNumber: number | null,
+      requestedVerseRange: RequestedVerseRange | null,
       books?: readonly Book[],
       sourceRepository: BibleRepository = repository,
     ) => {
+      const requestedVerseNumber = requestedVerseRange?.verseStart ?? null;
       const requestVersion = ++requestVersions.current[side];
       resolutionVersions.current[side] += 1;
       resolutionPending.current[side] = false;
@@ -2016,7 +2051,7 @@ export default function App({
           books ??
           (pane.workCode === workCode ? pane.books : []),
         location,
-        requestedVerseNumber,
+        requestedVerseRange,
         selectedVerseNumber: null,
         chapter: null,
         verses: [],
@@ -2127,7 +2162,7 @@ export default function App({
           availability,
           selectedVerseNumber,
           readError: null,
-          requestedVerseNumber,
+          requestedVerseRange,
         }));
       } catch (error) {
         if (!isCurrent()) return;
@@ -2149,13 +2184,14 @@ export default function App({
       side: PaneSide,
       workCode: string,
       absoluteChapterNumber: number,
-      requestedVerseNumber: number | null,
+      requestedVerseRange: RequestedVerseRange | null,
     ) => {
+      const requestedVerseNumber = requestedVerseRange?.verseStart ?? null;
       const resolutionVersion = ++resolutionVersions.current[side];
       resolutionPending.current[side] = requestedVerseNumber !== null;
       setPane(side, (pane) => ({
         ...pane,
-        requestedVerseNumber,
+        requestedVerseRange,
         selectedVerseNumber: null,
         availability: requestedVerseNumber === null ? "available" : pane.availability,
         readError: null,
@@ -2177,7 +2213,7 @@ export default function App({
         if (
           pane.workCode !== workCode ||
           pane.location.absoluteChapterNumber !== absoluteChapterNumber ||
-          pane.requestedVerseNumber !== requestedVerseNumber
+          !sameVerseRange(pane.requestedVerseRange, requestedVerseRange)
         ) {
           resolutionPending.current[side] = false;
           return;
@@ -2364,7 +2400,7 @@ export default function App({
     replayScrollPlan.current = {};
     for (const side of ["left", "right"] as const) {
       const sidePlan = plan[side];
-      if (!sidePlan || sidePlan.action === "preserve") continue;
+      if (!sidePlan) continue;
       const container =
         side === "left" ? leftScrollRef.current : rightScrollRef.current;
       if (!container) continue;
@@ -2541,7 +2577,7 @@ export default function App({
           targetSide,
           candidate.workCode ?? targetPane.workCode ?? works[0]?.code ?? "",
           targetAbsolute.value,
-          candidate.startVerse,
+          singleVerseRange(candidate.startVerse),
         );
       }
       return;
@@ -2617,7 +2653,7 @@ export default function App({
             targetSide,
             candidate.workCode ?? targetPane.workCode ?? works[0]?.code ?? "",
             absolute.value,
-            candidate.startVerse,
+            singleVerseRange(candidate.startVerse),
           );
         }
       }
@@ -2644,7 +2680,7 @@ export default function App({
     resolutionPending.current.right;
   const syncSelectedTransform = (
     baseAbsoluteChapter: number,
-    requestedVerseNumber: number | null,
+    requestedVerseRange: RequestedVerseRange | null,
     targetSnapshot?: PaneState,
   ) => {
     if (!selectedTransform) return;
@@ -2681,7 +2717,7 @@ export default function App({
       currentTarget.location.absoluteChapterNumber ===
         location.value.absoluteChapterNumber &&
       currentTarget.chapter &&
-      currentTarget.requestedVerseNumber === requestedVerseNumber &&
+      sameVerseRange(currentTarget.requestedVerseRange, requestedVerseRange) &&
       currentTarget.readError === null
     ) {
       return;
@@ -2698,7 +2734,7 @@ export default function App({
         targetSide,
         workCode,
         location.value.absoluteChapterNumber,
-        requestedVerseNumber,
+        requestedVerseRange,
       );
       return;
     }
@@ -2707,7 +2743,7 @@ export default function App({
       targetSide,
       workCode,
       location.value,
-      requestedVerseNumber,
+      requestedVerseRange,
       currentTarget.books,
     );
   };
@@ -2753,16 +2789,17 @@ export default function App({
       }
     }
 
-    const requestedVerseNumber =
-      clearRequestedVerse && pane.location.absoluteChapterNumber !== location.absoluteChapterNumber && selectedTransform === null
+    const requestedVerseRange = followsSelectedTransform
+      ? basePane.requestedVerseRange
+      : clearRequestedVerse &&
+          pane.location.absoluteChapterNumber !== location.absoluteChapterNumber &&
+          selectedTransform === null
         ? null
-        : followsSelectedTransform
-          ? basePane.requestedVerseNumber
-          : pane.requestedVerseNumber;
+        : pane.requestedVerseRange;
     if (
       pane.location.absoluteChapterNumber ===
         location.absoluteChapterNumber &&
-      pane.requestedVerseNumber === requestedVerseNumber &&
+      sameVerseRange(pane.requestedVerseRange, requestedVerseRange) &&
       pane.readError === null
     ) {
       return;
@@ -2786,7 +2823,7 @@ export default function App({
         side,
         pane.workCode,
         location.absoluteChapterNumber,
-        requestedVerseNumber,
+        requestedVerseRange,
       );
       return;
     }
@@ -2802,24 +2839,27 @@ export default function App({
       side,
       pane.workCode ?? works[0].code,
       location,
-      requestedVerseNumber,
+      requestedVerseRange,
     );
     if (side === baseSide) {
       syncSelectedTransform(
         location.absoluteChapterNumber,
-        pane.requestedVerseNumber,
+        requestedVerseRange,
       );
     }
   };
 
-  const openSearchResult = (
+  const navigateScripturePane = (
     side: PaneSide,
-    result: ScriptureSearchResult,
+    target: HistoryPaneSnapshot,
   ) => {
+    if (!isPaneSnapshot(target)) throw new Error("Invalid Scripture pane navigation target.");
     const location = absoluteChapterToBookChapter(
-      result.span.absoluteChapterNumber,
+      target.absoluteChapterNumber,
     );
-    if (!location.valid) return;
+    if (!location.valid) throw new Error(location.error);
+    const range = target.requestedVerseRange === null ? null : { ...target.requestedVerseRange };
+    const pane = side === "left" ? leftPane : rightPane;
     beginUserTransition({
       type: "navigation",
       side,
@@ -2829,12 +2869,15 @@ export default function App({
       ...current,
       selectedTransform: null,
     }));
-    void loadPane(
-      side,
-      result.span.workCode,
-      location.value,
-      result.span.verseNumber,
-    );
+    if (pane.workCode === target.workCode &&
+        pane.location.absoluteChapterNumber === target.absoluteChapterNumber &&
+        pane.chapter !== null && pane.readError === null) {
+      if (!sameVerseRange(pane.requestedVerseRange, range)) {
+        void resolvePaneVerse(side, target.workCode, target.absoluteChapterNumber, range);
+      }
+    } else {
+      void loadPane(side, target.workCode, location.value, range);
+    }
     setWorkspaceView("comparison");
     window.setTimeout(() => {
       const heading = document.querySelector(
@@ -2845,6 +2888,14 @@ export default function App({
       }
     }, 0);
   };
+  useImperativeHandle(ref, () => ({ navigateScripturePane }));
+
+  const openSearchResult = (side: PaneSide, { span }: ScriptureSearchResult) =>
+    navigateScripturePane(side, {
+      workCode: span.workCode,
+      absoluteChapterNumber: span.absoluteChapterNumber,
+      requestedVerseRange: singleVerseRange(span.verseNumber),
+    });
 
   const handleCrossPaneOpenCandidate = useCallback((candidate: CrossPaneRelationCandidate) => {
     if (!crossPaneSession) return;
@@ -2882,21 +2933,21 @@ export default function App({
   const changeWork = (side: PaneSide, workCode: string) => {
     const pane = side === "left" ? leftPane : rightPane;
     if (pane.workCode === workCode) return;
-    const requestedVerseNumber =
+    const requestedVerseRange =
       side === targetSide && selectedTransform
-        ? basePane.requestedVerseNumber
-        : pane.requestedVerseNumber;
+        ? basePane.requestedVerseRange
+        : pane.requestedVerseRange;
     beginUserTransition({ type: "work-change", side });
     void loadPane(
       side,
       workCode,
       pane.location,
-      requestedVerseNumber,
+      requestedVerseRange,
     );
     if (side === baseSide) {
       syncSelectedTransform(
         pane.location.absoluteChapterNumber,
-        pane.requestedVerseNumber,
+        requestedVerseRange,
       );
     }
   };
@@ -2935,15 +2986,16 @@ export default function App({
       plan.works.some((work) => work.code === pane.workCode)
         ? pane.workCode! : plan.works[0].code;
     void loadPane("left", nextCode(plan.left), plan.left.location,
-      plan.left.requestedVerseNumber);
+      plan.left.requestedVerseRange);
     void loadPane("right", nextCode(plan.right), plan.right.location,
-      plan.right.requestedVerseNumber);
+      plan.right.requestedVerseRange);
   }, [repository, loadPane]);
 
   const selectVerse = (side: PaneSide, verseNumber: number) => {
     const pane = side === "left" ? leftPane : rightPane;
+    const range = singleVerseRange(verseNumber);
     if (
-      pane.requestedVerseNumber === verseNumber &&
+      sameVerseRange(pane.requestedVerseRange, range) &&
       pane.selectedVerseNumber === verseNumber &&
       pane.availability === "available"
     ) {
@@ -2955,10 +3007,10 @@ export default function App({
     const clearsCandidate =
       side === targetSide &&
       selectedTransform !== null &&
-      verseNumber !== basePane.requestedVerseNumber;
+      !sameVerseRange(range, basePane.requestedVerseRange);
     setPane(side, (current) => ({
       ...current,
-      requestedVerseNumber: verseNumber,
+      requestedVerseRange: range,
       selectedVerseNumber: verseNumber,
       availability: "available",
       readError: null,
@@ -2972,7 +3024,7 @@ export default function App({
     if (side === baseSide && selectedTransform && pane.workCode) {
       syncSelectedTransform(
         pane.location.absoluteChapterNumber,
-        verseNumber,
+        range,
       );
     }
   };
@@ -2984,14 +3036,14 @@ export default function App({
       ? {
           workCode: leftPane.workCode,
           absoluteChapterNumber: leftPane.location.absoluteChapterNumber,
-          requestedVerseNumber: leftPane.requestedVerseNumber,
+          requestedVerseRange: leftPane.requestedVerseRange,
         }
       : null;
     const nextRight: HistoryPaneSnapshot | null = rightPane.workCode
       ? {
           workCode: rightPane.workCode,
           absoluteChapterNumber: rightPane.location.absoluteChapterNumber,
-          requestedVerseNumber: rightPane.requestedVerseNumber,
+          requestedVerseRange: rightPane.requestedVerseRange,
         }
       : null;
     let selectedAfterChange: CandidateLabel | null = null;
@@ -3013,7 +3065,7 @@ export default function App({
           row.valid &&
           newTarget.location.absoluteChapterNumber ===
             row.value.targetAbsoluteChapter &&
-          newTarget.requestedVerseNumber === newBase.requestedVerseNumber
+          sameVerseRange(newTarget.requestedVerseRange, newBase.requestedVerseRange)
         ) {
           selectedAfterChange = selectedTransform;
         }
@@ -3086,12 +3138,12 @@ export default function App({
           baseSide,
           newBase.workCode,
           newBase.location,
-          newBase.requestedVerseNumber,
+          newBase.requestedVerseRange,
           newBase.books,
         );
         syncSelectedTransform(
           newBase.location.absoluteChapterNumber,
-          newBase.requestedVerseNumber,
+          newBase.requestedVerseRange,
           newTarget,
         );
       }
@@ -3101,7 +3153,7 @@ export default function App({
           "left",
           left.workCode,
           left.location,
-          left.requestedVerseNumber,
+          left.requestedVerseRange,
           left.books,
         );
       }
@@ -3110,7 +3162,7 @@ export default function App({
           "right",
           right.workCode,
           right.location,
-          right.requestedVerseNumber,
+          right.requestedVerseRange,
           right.books,
         );
       }
@@ -3118,11 +3170,12 @@ export default function App({
   };
 
   const selectCandidate = (candidate: CandidatePanelRow) => {
+    const range = basePane.requestedVerseRange;
     const navigationResult = getCandidateNavigationForLabel(
       baseSide,
       candidateResult,
       candidate.label,
-      basePane.requestedVerseNumber,
+      range?.verseStart ?? null,
     );
     if (!navigationResult.valid) return;
     const navigation = navigationResult.value;
@@ -3139,7 +3192,7 @@ export default function App({
       selectedTransform === candidate.label &&
       targetPane.location.absoluteChapterNumber ===
         targetLocation.value.absoluteChapterNumber &&
-      targetPane.requestedVerseNumber === navigation.requestedVerseNumber
+      sameVerseRange(targetPane.requestedVerseRange, range)
     ) {
       return;
     }
@@ -3159,13 +3212,13 @@ export default function App({
       targetPane.readError === null
     ) {
       if (
-        targetPane.requestedVerseNumber !== navigation.requestedVerseNumber
+        !sameVerseRange(targetPane.requestedVerseRange, range)
       ) {
         void resolvePaneVerse(
           navigation.targetSide,
           targetWorkCode,
           targetLocation.value.absoluteChapterNumber,
-          navigation.requestedVerseNumber,
+          range,
         );
       }
       return;
@@ -3174,7 +3227,7 @@ export default function App({
       navigation.targetSide,
       targetWorkCode,
       targetLocation.value,
-      navigation.requestedVerseNumber,
+      range,
     );
   };
 
@@ -3240,6 +3293,7 @@ export default function App({
   };
 
   const selectCustomCandidate = (candidate: CandidatePanelRow) => {
+    const range = basePane.requestedVerseRange;
     const candidateIdentity = candidate.identity ?? candidate.label;
     const targetLocation = absoluteChapterToBookChapter(
       candidate.targetAbsoluteChapter,
@@ -3248,7 +3302,7 @@ export default function App({
     const navigation = getCandidateNavigation(
       baseSide,
       candidate,
-      basePane.requestedVerseNumber,
+      range?.verseStart ?? null,
     );
     const targetWorkCode = targetPane.workCode ?? works[0]?.code;
     if (!targetWorkCode) return;
@@ -3256,7 +3310,7 @@ export default function App({
       selectedTransform === candidateIdentity &&
       targetPane.location.absoluteChapterNumber ===
         targetLocation.value.absoluteChapterNumber &&
-      targetPane.requestedVerseNumber === navigation.requestedVerseNumber
+      sameVerseRange(targetPane.requestedVerseRange, range)
     ) {
       return;
     }
@@ -3277,13 +3331,13 @@ export default function App({
       targetPane.readError === null
     ) {
       if (
-        targetPane.requestedVerseNumber !== navigation.requestedVerseNumber
+        !sameVerseRange(targetPane.requestedVerseRange, range)
       ) {
         void resolvePaneVerse(
           navigation.targetSide,
           targetWorkCode,
           targetLocation.value.absoluteChapterNumber,
-          navigation.requestedVerseNumber,
+          range,
         );
       }
       return;
@@ -3292,7 +3346,7 @@ export default function App({
       navigation.targetSide,
       targetWorkCode,
       targetLocation.value,
-      navigation.requestedVerseNumber,
+      range,
     );
   };
 
@@ -3335,36 +3389,21 @@ export default function App({
       return false;
     }
 
-    const scrollFor = (
-      currentPane: PaneState,
-      snapshot: HistoryPaneSnapshot,
-      replayPane: HistoryReplayPane,
-    ) => {
-      const sameChapter =
-        currentPane.workCode === snapshot.workCode &&
-        currentPane.location.absoluteChapterNumber ===
-          snapshot.absoluteChapterNumber;
-      if (sameChapter) {
-        return replayPane.availability === "available" &&
-          replayPane.selectedVerseNumber !== null
-          ? {
-              action: "ensure-verse" as const,
-              verseNumber: replayPane.selectedVerseNumber,
-            }
-          : { action: "preserve" as const, verseNumber: null };
-      }
-      return replayPane.availability === "available" &&
-        replayPane.selectedVerseNumber !== null
+    const scrollFor = (replayPane: HistoryReplayPane) => {
+      const firstRequestedVerse = replayPane.verses.find((verse) =>
+        includesRequestedVerse(replayPane.requestedVerseRange, verse.verseNumber),
+      );
+      return firstRequestedVerse
         ? {
             action: "ensure-verse" as const,
-            verseNumber: replayPane.selectedVerseNumber,
+            verseNumber: firstRequestedVerse.verseNumber,
           }
         : { action: "top" as const, verseNumber: null };
     };
 
     replayScrollPlan.current = {
-      left: scrollFor(leftPane, entry.left, prepared.left),
-      right: scrollFor(rightPane, entry.right, prepared.right),
+      left: scrollFor(prepared.left),
+      right: scrollFor(prepared.right),
     };
     setComparison((current) => ({
       ...current,
@@ -3805,8 +3844,7 @@ export default function App({
               selectedTransform === candidate.label &&
               candidate.targetAbsoluteChapter ===
                 targetPane.location.absoluteChapterNumber &&
-              targetPane.requestedVerseNumber ===
-                basePane.requestedVerseNumber;
+              sameVerseRange(targetPane.requestedVerseRange, basePane.requestedVerseRange);
             const shown =
               selected &&
               !targetPane.loading &&
@@ -3826,7 +3864,7 @@ export default function App({
               bookTitle: title,
               chapterNumber: candidate.chapterNumber,
               targetAbsoluteChapter: candidate.targetAbsoluteChapter,
-              requestedVerseNumber: basePane.requestedVerseNumber,
+              requestedVerseNumber: basePane.requestedVerseRange?.verseStart ?? null,
               selected,
               shown,
             };
@@ -3837,8 +3875,7 @@ export default function App({
                 selectedTransform === identity &&
                 candidate.targetAbsoluteChapter ===
                   targetPane.location.absoluteChapterNumber &&
-                targetPane.requestedVerseNumber ===
-                  basePane.requestedVerseNumber;
+                sameVerseRange(targetPane.requestedVerseRange, basePane.requestedVerseRange);
               const shown =
                 selected &&
                 !targetPane.loading &&
@@ -3858,7 +3895,7 @@ export default function App({
                 bookTitle: title,
                 chapterNumber: candidate.chapterNumber,
                 targetAbsoluteChapter: candidate.targetAbsoluteChapter,
-                requestedVerseNumber: basePane.requestedVerseNumber,
+                requestedVerseNumber: basePane.requestedVerseRange?.verseStart ?? null,
                 selected,
                 shown,
                 custom: true,

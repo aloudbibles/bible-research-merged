@@ -1286,6 +1286,16 @@ aside {
   user-select: none;
 }
 
+.verse[data-requested-range] {
+  border-inline-start: 3px double currentColor;
+}
+
+.requested-range-label {
+  margin: 0 0 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .verse-row.copy-selected .verse,
 .structure-verse.copy-selected .verse {
   background: #fef9c3;

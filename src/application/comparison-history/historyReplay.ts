@@ -11,7 +11,9 @@ import type {
   HistoryEntryDraft,
   HistoryPaneSide,
   HistoryPaneSnapshot,
+  RequestedVerseRange,
 } from "../../core/comparison-history/HistoryTypes.js";
+import { sameVerseRange } from "../../core/comparison-history/RequestedVerseRange.js";
 import {
   validateCandidateConsistency,
   validateHistoryEntry,
@@ -34,7 +36,7 @@ export interface HistoryReplayPane {
   readonly workCode: string;
   readonly books: readonly Book[];
   readonly location: LocatedChapter;
-  readonly requestedVerseNumber: number | null;
+  readonly requestedVerseRange: RequestedVerseRange | null;
   readonly selectedVerseNumber: number | null;
   readonly chapter: Chapter | null;
   readonly verses: readonly Verse[];
@@ -48,7 +50,7 @@ export interface CurrentHistoryPane {
   readonly books: readonly Book[];
   readonly location: LocatedChapter;
   readonly loading: boolean;
-  readonly requestedVerseNumber: number | null;
+  readonly requestedVerseRange: RequestedVerseRange | null;
   readonly selectedVerseNumber: number | null;
   readonly chapter: Chapter | null;
   readonly verses: readonly Verse[];
@@ -158,12 +160,12 @@ export function captureHistoryEntryDraft(
     left: {
       workCode: left.workCode,
       absoluteChapterNumber: left.location.absoluteChapterNumber,
-      requestedVerseNumber: left.requestedVerseNumber,
+      requestedVerseRange: left.requestedVerseRange,
     },
     right: {
       workCode: right.workCode,
       absoluteChapterNumber: right.location.absoluteChapterNumber,
-      requestedVerseNumber: right.requestedVerseNumber,
+      requestedVerseRange: right.requestedVerseRange,
     },
     baseSide: input.baseSide,
     candidate: input.candidate,
@@ -188,10 +190,10 @@ export function hasSameHistoryState(
   return (
     current.left.workCode === next.left.workCode &&
     current.left.absoluteChapterNumber === next.left.absoluteChapterNumber &&
-    current.left.requestedVerseNumber === next.left.requestedVerseNumber &&
+    sameVerseRange(current.left.requestedVerseRange, next.left.requestedVerseRange) &&
     current.right.workCode === next.right.workCode &&
     current.right.absoluteChapterNumber === next.right.absoluteChapterNumber &&
-    current.right.requestedVerseNumber === next.right.requestedVerseNumber &&
+    sameVerseRange(current.right.requestedVerseRange, next.right.requestedVerseRange) &&
     current.baseSide === next.baseSide &&
     current.candidate.status === next.candidate.status &&
     (current.candidate.status !== "transform" ||
@@ -213,7 +215,7 @@ function paneFromAvailability(
     workCode: snapshot.workCode,
     books,
     location,
-    requestedVerseNumber: snapshot.requestedVerseNumber,
+    requestedVerseRange: snapshot.requestedVerseRange,
     selectedVerseNumber,
     chapter,
     verses,
@@ -231,7 +233,7 @@ function assertResolutionRequest(
     resolution.request.workCode !== snapshot.workCode ||
     resolution.request.absoluteChapterNumber !==
       snapshot.absoluteChapterNumber ||
-    resolution.request.requestedVerseNumber !== snapshot.requestedVerseNumber
+    resolution.request.requestedVerseNumber !== snapshot.requestedVerseRange?.verseStart
   ) {
     throw new Error("BibleRepository returned a mismatched VerseResolution request.");
   }
@@ -249,6 +251,7 @@ async function preparePane(
     throw new Error(locationResult.error);
   }
   const location = locationResult.value;
+  const requestedVerseNumber = snapshot.requestedVerseRange?.verseStart;
 
   if (
     current.workCode === snapshot.workCode &&
@@ -256,7 +259,7 @@ async function preparePane(
     current.chapter !== null &&
     current.readError === null
   ) {
-    if (snapshot.requestedVerseNumber === null) {
+    if (requestedVerseNumber === undefined) {
       return paneFromAvailability(
         snapshot,
         location,
@@ -270,7 +273,7 @@ async function preparePane(
     const resolution = await repository.resolveVerse({
       workCode: snapshot.workCode,
       absoluteChapterNumber: snapshot.absoluteChapterNumber,
-      requestedVerseNumber: snapshot.requestedVerseNumber,
+      requestedVerseNumber,
     });
     assertResolutionRequest(resolution, snapshot);
     return resolvePaneFromResolution(
@@ -318,7 +321,7 @@ async function preparePane(
     location.bookNumber,
     location.chapterNumber,
   );
-  if (snapshot.requestedVerseNumber === null) {
+  if (requestedVerseNumber === undefined) {
     return paneFromAvailability(
       snapshot,
       location,
@@ -332,7 +335,7 @@ async function preparePane(
   const resolution = await repository.resolveVerse({
     workCode: snapshot.workCode,
     absoluteChapterNumber: snapshot.absoluteChapterNumber,
-    requestedVerseNumber: snapshot.requestedVerseNumber,
+    requestedVerseNumber,
   });
   assertResolutionRequest(resolution, snapshot);
   return resolvePaneFromResolution(
@@ -356,7 +359,7 @@ function resolvePaneFromResolution(
   switch (resolution.status) {
     case "available":
       if (
-        resolution.verse.verseNumber !== snapshot.requestedVerseNumber ||
+        resolution.verse.verseNumber !== snapshot.requestedVerseRange?.verseStart ||
         !verses.some(
           (verse) => verse.verseNumber === resolution.verse.verseNumber,
         )

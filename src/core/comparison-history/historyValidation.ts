@@ -4,6 +4,7 @@ import {
   type CandidateTransformLabel,
 } from "../scripture/candidateChapterTransforms.js";
 import { TOTAL_CHAPTERS } from "../scripture/standardBookStructure.js";
+import { sameVerseRange } from "./RequestedVerseRange.js";
 import type {
   HistoryCandidateSnapshot,
   HistoryCause,
@@ -13,6 +14,7 @@ import type {
   HistoryPaneSnapshot,
   HistoryNavigationSource,
   CandidateConsistencyResult,
+  RequestedVerseRange,
 } from "./HistoryTypes.js";
 
 const ENTRY_KEYS = [
@@ -28,7 +30,7 @@ const ENTRY_KEYS = [
 const PANE_KEYS = [
   "workCode",
   "absoluteChapterNumber",
-  "requestedVerseNumber",
+  "requestedVerseRange",
 ] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -86,7 +88,15 @@ function isPositiveSafeInteger(value: unknown): value is number {
   );
 }
 
-function isPaneSnapshot(value: unknown): value is HistoryPaneSnapshot {
+export function isRequestedVerseRange(value: unknown): value is RequestedVerseRange {
+  return isRecord(value) &&
+    hasExactKeys(value, ["verseStart", "verseEnd"]) &&
+    isPositiveSafeInteger(value.verseStart) &&
+    isPositiveSafeInteger(value.verseEnd) &&
+    value.verseStart <= value.verseEnd;
+}
+
+export function isPaneSnapshot(value: unknown): value is HistoryPaneSnapshot {
   if (!isRecord(value) || !hasExactKeys(value, PANE_KEYS)) {
     return false;
   }
@@ -95,8 +105,8 @@ function isPaneSnapshot(value: unknown): value is HistoryPaneSnapshot {
     typeof value.workCode === "string" &&
     value.workCode.trim().length > 0 &&
     isCanonicalChapterNumber(value.absoluteChapterNumber) &&
-    (value.requestedVerseNumber === null ||
-      isPositiveSafeInteger(value.requestedVerseNumber))
+    (value.requestedVerseRange === null ||
+      isRequestedVerseRange(value.requestedVerseRange))
   );
 }
 
@@ -205,13 +215,13 @@ export function validateCandidateConsistency(
 
   if (
     targetChapter !== target.absoluteChapterNumber ||
-    base.requestedVerseNumber !== target.requestedVerseNumber
+    !sameVerseRange(base.requestedVerseRange, target.requestedVerseRange)
   ) {
     return {
       valid: false,
       reason: "candidate-mismatch",
       error:
-        "Active candidate target chapter and requested verse must match the physical base candidate result.",
+        "Active candidate target chapter and requested verse range must match the physical base candidate result.",
     };
   }
 

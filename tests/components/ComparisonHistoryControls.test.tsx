@@ -11,12 +11,12 @@ function timelineWithTwoEntries() {
     left: {
       workCode: "ONE",
       absoluteChapterNumber: 998,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     right: {
       workCode: "ONE",
       absoluteChapterNumber: 998,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     baseSide: "left",
     candidate: { status: "none" },
@@ -29,12 +29,12 @@ function timelineWithTwoEntries() {
     left: {
       workCode: "ONE",
       absoluteChapterNumber: 1000,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     right: {
       workCode: "ONE",
       absoluteChapterNumber: 998,
-      requestedVerseNumber: null,
+      requestedVerseRange: null,
     },
     baseSide: "left",
     candidate: { status: "none" },

@@ -1,6 +1,7 @@
 import type { HistoryTimelineState } from "../../core/comparison-history/HistoryTypes.js";
 import {
   HistoryPersistenceError,
+  migratePersistedHistoryV1,
   validatePersistedHistoryTimeline,
   type HistoryPersistenceLoadResult,
   type HistoryPersistencePort,
@@ -11,11 +12,11 @@ const DATABASE_VERSION = 1;
 const STORE_NAME = "history";
 const HISTORY_KEY = "active-timeline";
 const FORMAT_NAME = "ComparisonHistory";
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 
 interface HistoryEnvelope {
   readonly format: typeof FORMAT_NAME;
-  readonly version: typeof FORMAT_VERSION;
+  readonly version: 1 | typeof FORMAT_VERSION;
   readonly timeline: unknown;
 }
 
@@ -34,7 +35,9 @@ export class IndexedDbHistoryPersistence implements HistoryPersistencePort {
       }
 
       const envelope = parseEnvelope(value);
-      const validation = validatePersistedHistoryTimeline(envelope.timeline);
+      const validation = envelope.version === 1
+        ? migratePersistedHistoryV1(envelope.timeline)
+        : validatePersistedHistoryTimeline(envelope.timeline);
       if (!validation.valid) {
         throw new HistoryPersistenceError(
           "malformed",
@@ -190,13 +193,13 @@ function parseEnvelope(value: unknown): HistoryEnvelope {
       "Persisted History format identifier is unsupported.",
     );
   }
-  if (envelope.version !== FORMAT_VERSION) {
+  if (envelope.version !== 1 && envelope.version !== FORMAT_VERSION) {
     throw new HistoryPersistenceError(
       "unsupported-version",
       `Persisted History version ${String(envelope.version)} is not supported.`,
     );
   }
-  return envelope as unknown as HistoryEnvelope;
+  return { format: FORMAT_NAME, version: envelope.version, timeline: envelope.timeline };
 }
 
 function getIndexedDbFactory(): IDBFactory {

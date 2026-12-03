@@ -2,10 +2,15 @@ import type { CandidateTransformLabel } from "../scripture/candidateChapterTrans
 
 export type HistoryPaneSide = "left" | "right";
 
+export interface RequestedVerseRange {
+  readonly verseStart: number;
+  readonly verseEnd: number;
+}
+
 export interface HistoryPaneSnapshot {
   readonly workCode: string;
   readonly absoluteChapterNumber: number;
-  readonly requestedVerseNumber: number | null;
+  readonly requestedVerseRange: RequestedVerseRange | null;
 }
 
 export type HistoryCandidateSnapshot =
