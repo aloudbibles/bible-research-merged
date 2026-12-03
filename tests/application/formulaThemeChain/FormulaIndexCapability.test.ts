@@ -249,6 +249,28 @@ describe("FormulaIndexCapability trust boundary", () => {
     await expect(capability.listProjects(secondFormula.id)).resolves.toEqual([projectZ, projectA]);
   });
 
+  it("orders Formula expression, title, and ID explicitly in visible fields", async () => {
+    const formulas: readonly ThemeFormula[] = [
+      { ...formula, id: "formula-title-z", expression: "N+2", title: "Zulu", projectIds: [] },
+      { ...formula, id: "formula-z", expression: "N+2", title: "Alpha", projectIds: [] },
+      { ...formula, id: "formula-ten", expression: "N+10", title: "Alpha", projectIds: [] },
+      { ...formula, id: "formula-a", expression: "N+2", title: "Alpha", projectIds: [] },
+    ];
+    const capability = createFormulaIndexCapability(createReader({
+      formulas,
+      listProjects: async () => [],
+    }));
+
+    const result = await capability.listFormulas(allFilter);
+
+    expect(result.map(({ expression, title, id }) => ({ expression, title, id }))).toEqual([
+      { expression: "N+2", title: "Alpha", id: "formula-a" },
+      { expression: "N+2", title: "Alpha", id: "formula-z" },
+      { expression: "N+2", title: "Zulu", id: "formula-title-z" },
+      { expression: "N+10", title: "Alpha", id: "formula-ten" },
+    ]);
+  });
+
   it("distinguishes unknown Formula, Formula with no Projects, and unknown Project", async () => {
     const emptyFormula = { ...formula, id: "empty-formula", projectIds: [] };
     const reader = createReader({
@@ -306,6 +328,32 @@ describe("FormulaIndexCapability trust boundary", () => {
     await expect(capability.getPublishedRevision(missingRevisionProject.id)).rejects.toBeInstanceOf(
       FormulaIndexMissingRevisionError,
     );
+  });
+
+  it("caches a null Revision without repeating the Project read", async () => {
+    const noRevisionFormula = {
+      ...formula,
+      id: "no-revision-formula",
+      projectIds: ["no-revision"],
+    };
+    const noRevisionProject = {
+      ...project,
+      id: "no-revision",
+      formulaId: noRevisionFormula.id,
+      currentRevisionId: null,
+    };
+    const reader = createReader({
+      formulas: [noRevisionFormula],
+      projects: { [noRevisionFormula.id]: [noRevisionProject] },
+    });
+    const capability = createFormulaIndexCapability(reader);
+
+    await expect(capability.getPublishedRevision(noRevisionProject.id)).resolves.toBeNull();
+    await expect(capability.getPublishedRevision(noRevisionProject.id)).resolves.toBeNull();
+
+    expect(reader.listFormulas).toHaveBeenCalledTimes(1);
+    expect(reader.listProjects).toHaveBeenCalledTimes(1);
+    expect(reader.getPublishedRevision).not.toHaveBeenCalled();
   });
 
   it("reports Revision ID, Revision Project ID, and Detail Project ID mismatches separately", async () => {
@@ -491,6 +539,68 @@ describe("FormulaIndexCapability trust boundary", () => {
     expect(listProjects).toHaveBeenCalledTimes(1);
   });
 
+  it("isolates Formula Catalog cancellation between same-key consumers", async () => {
+    const catalogFormula = { ...formula, projectIds: [] };
+    let resolveCatalog!: (value: readonly ThemeFormula[]) => void;
+    let markStarted!: () => void;
+    let sourceSignal: AbortSignal | undefined;
+    const started = new Promise<void>((done) => { markStarted = done; });
+    const listFormulas = vi.fn((_signal?: AbortSignal) =>
+      new Promise<readonly ThemeFormula[]>((resolve) => {
+        sourceSignal = _signal;
+        resolveCatalog = resolve;
+        markStarted();
+      }),
+    );
+    const capability = createFormulaIndexCapability(createReader({
+      formulas: [catalogFormula],
+      listFormulas,
+      listProjects: async () => [],
+    }));
+    const firstController = new AbortController();
+    const secondController = new AbortController();
+
+    const first = capability.listFormulas(allFilter, firstController.signal);
+    const second = capability.listFormulas(allFilter, secondController.signal);
+    await started;
+    expect(listFormulas).toHaveBeenCalledTimes(1);
+
+    firstController.abort();
+    await expect(first).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(sourceSignal?.aborted).toBe(false);
+    resolveCatalog([catalogFormula]);
+    await expect(second).resolves.toEqual([catalogFormula]);
+    expect(listFormulas).toHaveBeenCalledTimes(1);
+  });
+
+  it("isolates same-key cancellation when the later Project consumer aborts", async () => {
+    let resolveProjects!: (value: readonly ThemeChainProject[]) => void;
+    let markStarted!: () => void;
+    let sourceSignal: AbortSignal | undefined;
+    const started = new Promise<void>((done) => { markStarted = done; });
+    const listProjects = vi.fn((
+      _formulaId: string,
+      signal?: AbortSignal,
+    ) => new Promise<readonly ThemeChainProject[]>((resolve) => {
+      sourceSignal = signal;
+      resolveProjects = resolve;
+      markStarted();
+    }));
+    const capability = createFormulaIndexCapability(createReader({ listProjects }));
+    const secondController = new AbortController();
+
+    const first = capability.listProjects(formula.id);
+    const second = capability.listProjects(formula.id, secondController.signal);
+    await started;
+
+    secondController.abort();
+    await expect(second).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(sourceSignal?.aborted).toBe(false);
+    resolveProjects([project]);
+    await expect(first).resolves.toEqual([project]);
+    expect(listProjects).toHaveBeenCalledTimes(1);
+  });
+
   it("shares same-key published Revision reads and caches only the validated result", async () => {
     let resolve!: (value: PublishedThemeChainRevision) => void;
     let markStarted!: () => void;
@@ -514,6 +624,39 @@ describe("FormulaIndexCapability trust boundary", () => {
     expect(firstResult).toEqual(revision);
     expect(secondResult).toEqual(firstResult);
     await capability.getPublishedRevision(project.id);
+    expect(getPublishedRevision).toHaveBeenCalledTimes(1);
+  });
+
+  it("isolates cancellation between consumers of a same-key Revision read", async () => {
+    let resolveRevision!: (value: PublishedThemeChainRevision) => void;
+    let markStarted!: () => void;
+    let sourceSignal: AbortSignal | undefined;
+    const started = new Promise<void>((done) => { markStarted = done; });
+    const getPublishedRevision = vi.fn((
+      _projectId: string,
+      signal?: AbortSignal,
+    ) => new Promise<PublishedThemeChainRevision>((resolve) => {
+      sourceSignal = signal;
+      resolveRevision = resolve;
+      markStarted();
+    }));
+    const capability = createFormulaIndexCapability(createReader({
+      getPublishedRevision,
+    }));
+    const firstController = new AbortController();
+    const secondController = new AbortController();
+
+    const first = capability.getPublishedRevision(project.id, firstController.signal);
+    const second = capability.getPublishedRevision(project.id, secondController.signal);
+    await started;
+    expect(getPublishedRevision).toHaveBeenCalledTimes(1);
+
+    firstController.abort();
+    await expect(first).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(sourceSignal?.aborted).toBe(false);
+    resolveRevision(revision);
+    await expect(second).resolves.toEqual(revision);
+    await expect(capability.getPublishedRevision(project.id)).resolves.toEqual(revision);
     expect(getPublishedRevision).toHaveBeenCalledTimes(1);
   });
 
@@ -702,6 +845,158 @@ describe("FormulaIndexCapability trust boundary", () => {
     expect(pending.get(secondFormula.id)?.signal?.aborted).toBe(false);
     pending.get(secondFormula.id)?.resolve([secondProject]);
     await expect(second).resolves.toEqual([secondProject]);
+  });
+
+  it("isolates failures between different Revision keys", async () => {
+    const secondFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-two",
+      expression: "N+2",
+      projectIds: ["project-two"],
+    };
+    const secondProject: ThemeChainProject = {
+      ...project,
+      id: "project-two",
+      formulaId: secondFormula.id,
+      currentRevisionId: "revision-two",
+    };
+    const secondRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-two",
+      projectId: secondProject.id,
+      detail: { ...revision.detail, projectId: secondProject.id },
+      coverage: secondProject.coverage,
+    };
+    const settle = new Map<string, {
+      readonly reject: (error: Error) => void;
+      readonly resolve: (value: PublishedThemeChainRevision) => void;
+    }>();
+    let markBothStarted!: () => void;
+    const bothStarted = new Promise<void>((done) => { markBothStarted = done; });
+    const getPublishedRevision = vi.fn((projectId: string) =>
+      new Promise<PublishedThemeChainRevision>((resolve, reject) => {
+        settle.set(projectId, { resolve, reject });
+        if (settle.size === 2) markBothStarted();
+      }),
+    );
+    const capability = createFormulaIndexCapability(createReader({
+      formulas: [formula, secondFormula],
+      projects: {
+        [formula.id]: [project],
+        [secondFormula.id]: [secondProject],
+      },
+      getPublishedRevision,
+    }));
+
+    const failed = capability.getPublishedRevision(project.id);
+    const successful = capability.getPublishedRevision(secondProject.id);
+    await bothStarted;
+    settle.get(project.id)?.reject(new Error("source failure"));
+    settle.get(secondProject.id)?.resolve(secondRevision);
+    const results = await Promise.allSettled([failed, successful]);
+
+    expect(results[0]).toMatchObject({
+      status: "rejected",
+      reason: { kind: "read-failure" },
+    });
+    expect(results[1]).toEqual({
+      status: "fulfilled",
+      value: secondRevision,
+    });
+  });
+
+  it("isolates cancellation between different Revision keys", async () => {
+    const secondFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-two",
+      expression: "N+2",
+      projectIds: ["project-two"],
+    };
+    const secondProject: ThemeChainProject = {
+      ...project,
+      id: "project-two",
+      formulaId: secondFormula.id,
+      currentRevisionId: "revision-two",
+    };
+    const secondRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-two",
+      projectId: secondProject.id,
+      detail: { ...revision.detail, projectId: secondProject.id },
+      coverage: secondProject.coverage,
+    };
+    const pending = new Map<string, {
+      readonly resolve: (value: PublishedThemeChainRevision) => void;
+      readonly signal?: AbortSignal;
+    }>();
+    let markBothStarted!: () => void;
+    const bothStarted = new Promise<void>((done) => { markBothStarted = done; });
+    const getPublishedRevision = vi.fn((
+      projectId: string,
+      signal?: AbortSignal,
+    ) => new Promise<PublishedThemeChainRevision>((resolve) => {
+      pending.set(projectId, { resolve, signal });
+      if (pending.size === 2) markBothStarted();
+    }));
+    const capability = createFormulaIndexCapability(createReader({
+      formulas: [formula, secondFormula],
+      projects: {
+        [formula.id]: [project],
+        [secondFormula.id]: [secondProject],
+      },
+      getPublishedRevision,
+    }));
+    const firstController = new AbortController();
+    const first = capability.getPublishedRevision(project.id, firstController.signal);
+    const second = capability.getPublishedRevision(secondProject.id);
+    await bothStarted;
+
+    firstController.abort();
+    await expect(first).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(pending.get(project.id)?.signal?.aborted).toBe(true);
+    expect(pending.get(secondProject.id)?.signal?.aborted).toBe(false);
+    pending.get(secondProject.id)?.resolve(secondRevision);
+    await expect(second).resolves.toEqual(secondRevision);
+  });
+
+  it("does not cache a late Revision resolution after all consumers abort", async () => {
+    let resolveLateRevision!: (value: PublishedThemeChainRevision) => void;
+    let markStarted!: () => void;
+    let sourceSignal: AbortSignal | undefined;
+    const started = new Promise<void>((done) => { markStarted = done; });
+    const getPublishedRevision = vi.fn((
+      _projectId: string,
+      signal?: AbortSignal,
+    ) => new Promise<PublishedThemeChainRevision>((resolve) => {
+      sourceSignal = signal;
+      resolveLateRevision = resolve;
+      markStarted();
+    }).then(
+      (value) => value,
+    ));
+    const reader = createReader({
+      getPublishedRevision: vi.fn()
+        .mockImplementationOnce(getPublishedRevision)
+        .mockResolvedValue(revision),
+    });
+    const capability = createFormulaIndexCapability(reader);
+    const firstController = new AbortController();
+    const secondController = new AbortController();
+
+    const first = capability.getPublishedRevision(project.id, firstController.signal);
+    const second = capability.getPublishedRevision(project.id, secondController.signal);
+    await started;
+    firstController.abort();
+    secondController.abort();
+    await expect(Promise.all([first, second])).rejects.toBeInstanceOf(
+      FormulaIndexRequestAbortedError,
+    );
+    expect(sourceSignal?.aborted).toBe(true);
+
+    resolveLateRevision(revision);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await expect(capability.getPublishedRevision(project.id)).resolves.toEqual(revision);
+    expect(reader.getPublishedRevision).toHaveBeenCalledTimes(2);
   });
 
   it("does not cache failed or invalid reads", async () => {
