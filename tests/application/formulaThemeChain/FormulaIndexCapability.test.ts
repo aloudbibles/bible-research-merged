@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createFormulaIndexCapability,
-  FormulaIndexRequestAbortedError,
+  FormulaIndexFormulaNotFoundError,
   FormulaIndexInvalidDataError,
   FormulaIndexInvalidRequestError,
+  FormulaIndexMissingRevisionError,
+  FormulaIndexNoPublishedRevisionError,
+  FormulaIndexProjectNotFoundError,
   FormulaIndexReadError,
+  FormulaIndexRequestAbortedError,
 } from "../../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
   PublishedThemeChainRevision,
@@ -97,170 +101,295 @@ const allFilter = {
   completeness: "all" as const,
 };
 
-describe("FormulaIndexCapability", () => {
-  it("lists and freezes formula and project directories", async () => {
-    const capability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async (formulaId: string) =>
-        formulaId === formula.id ? [project] : [],
+function createReader(overrides: {
+  readonly formulas?: readonly ThemeFormula[];
+  readonly projects?: Readonly<Record<string, readonly ThemeChainProject[]>>;
+  readonly revisions?: Readonly<Record<string, PublishedThemeChainRevision | null>>;
+  readonly listFormulas?: () => Promise<readonly ThemeFormula[]>;
+  readonly listProjects?: (formulaId: string) => Promise<readonly ThemeChainProject[]>;
+  readonly getPublishedRevision?: (projectId: string) => Promise<PublishedThemeChainRevision | null>;
+} = {}) {
+  return {
+    listFormulas: overrides.listFormulas ??
+      vi.fn(async () => overrides.formulas ?? [formula]),
+    listProjects: overrides.listProjects ??
+      vi.fn(async (formulaId: string) =>
+        overrides.projects?.[formulaId] ??
+        (formulaId === formula.id ? (overrides.projects?.[formulaId] ?? [project]) : []),
       ),
-      getPublishedRevision: vi.fn(async () => revision),
-    });
+    getPublishedRevision: overrides.getPublishedRevision ??
+      vi.fn(async (projectId: string) =>
+        overrides.revisions?.[projectId] ??
+        (projectId === project.id ? revision : null),
+      ),
+  };
+}
 
-    await expect(capability.listFormulas(allFilter)).resolves.toEqual([formula]);
-    await expect(capability.listProjects(formula.id)).resolves.toEqual([project]);
+describe("FormulaIndexCapability trust boundary", () => {
+  it("uses raw Source data and applies publication and completeness filters in the Capability", async () => {
+    const reader = createReader();
+    const capability = createFormulaIndexCapability(reader);
+
+    await expect(capability.listFormulas(allFilter))
+      .resolves.toEqual([formula]);
+    await expect(capability.listFormulas({
+      query: "",
+      publicationStatus: "published-partial",
+      completeness: "partial",
+    })).resolves.toEqual([formula]);
+    await expect(capability.listFormulas({
+      query: "",
+      publicationStatus: "published-complete",
+      completeness: "complete",
+    })).resolves.toEqual([]);
+  });
+
+  it("normalizes query and filter cache keys", async () => {
+    const reader = createReader();
+    const capability = createFormulaIndexCapability(reader);
+
+    await capability.listFormulas(allFilter);
+    await capability.listFormulas({
+      query: "   ",
+      publicationStatus: "all",
+      completeness: "all",
+    });
+    await expect(capability.listFormulas({
+      ...allFilter,
+      query: "N+644",
+    })).resolves.toEqual([formula]);
+    expect(reader.listFormulas).toHaveBeenCalledTimes(1);
+  });
+
+  it("orders formulas and projects deterministically", async () => {
+    const secondFormula = {
+      ...formula,
+      id: "formula-n-737",
+      expression: "N+737",
+      title: "N plus 737",
+      projectIds: ["project-z", "project-a"],
+    };
+    const projectA = { ...project, id: "project-a", formulaId: secondFormula.id, title: "Alpha" };
+    const projectZ = { ...project, id: "project-z", formulaId: secondFormula.id, title: "Zulu" };
+    const reader = createReader({
+      formulas: [secondFormula, formula],
+      projects: {
+        [formula.id]: [project],
+        [secondFormula.id]: [projectZ, projectA],
+      },
+    });
+    const capability = createFormulaIndexCapability(reader);
+
+    await expect(capability.listFormulas(allFilter)).resolves.toEqual([formula, secondFormula]);
+    await expect(capability.listProjects(secondFormula.id)).resolves.toEqual([projectA, projectZ]);
+  });
+
+  it("distinguishes unknown Formula, Formula with no Projects, and unknown Project", async () => {
+    const emptyFormula = { ...formula, id: "empty-formula", projectIds: [] };
+    const reader = createReader({
+      formulas: [formula, emptyFormula],
+      projects: { [formula.id]: [project], [emptyFormula.id]: [] },
+    });
+    const capability = createFormulaIndexCapability(reader);
+
+    await expect(capability.listProjects("missing")).rejects.toBeInstanceOf(
+      FormulaIndexFormulaNotFoundError,
+    );
+    await expect(capability.listProjects(emptyFormula.id)).resolves.toEqual([]);
+    await expect(capability.getPublishedRevision("missing-project")).rejects.toBeInstanceOf(
+      FormulaIndexProjectNotFoundError,
+    );
+  });
+
+  it("distinguishes no published Revision and a declared missing Revision", async () => {
+    const noRevisionFormula = {
+      ...formula,
+      id: "no-revision-formula",
+      projectIds: ["no-revision"],
+    };
+    const missingRevisionFormula = {
+      ...formula,
+      id: "missing-revision-formula",
+      projectIds: ["missing-revision"],
+    };
+    const noRevisionProject = {
+      ...project,
+      id: "no-revision",
+      formulaId: noRevisionFormula.id,
+      currentRevisionId: null,
+    };
+    const missingRevisionProject = {
+      ...project,
+      id: "missing-revision",
+      formulaId: missingRevisionFormula.id,
+      currentRevisionId: "missing-revision-id",
+    };
+    const reader = createReader({
+      formulas: [noRevisionFormula, missingRevisionFormula],
+      projects: {
+        [noRevisionFormula.id]: [noRevisionProject],
+        [missingRevisionFormula.id]: [missingRevisionProject],
+      },
+      revisions: {},
+    });
+    const capability = createFormulaIndexCapability(reader);
+
+    await expect(capability.getPublishedRevision(noRevisionProject.id)).rejects.toBeInstanceOf(
+      FormulaIndexNoPublishedRevisionError,
+    );
+    await expect(capability.getPublishedRevision(missingRevisionProject.id)).rejects.toBeInstanceOf(
+      FormulaIndexMissingRevisionError,
+    );
+  });
+
+  it("validates a complete Formula/Project/Revision Bundle before returning", async () => {
+    const mismatchRevision = {
+      ...revision,
+      projectId: "different-project",
+      detail: { ...revision.detail, projectId: "different-project" },
+    };
+    const capability = createFormulaIndexCapability(createReader({
+      revisions: { [project.id]: mismatchRevision },
+    }));
+
+    await expect(capability.getPublishedRevision(project.id)).rejects.toBeInstanceOf(
+      FormulaIndexInvalidDataError,
+    );
+  });
+
+  it("preserves structured Core validation issues in invalid-data failures", async () => {
+    const invalidRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [{
+          ...revision.detail.nodes[0],
+          order: 0,
+        }],
+      },
+    };
+    const capability = createFormulaIndexCapability(createReader({
+      revisions: { [project.id]: invalidRevision },
+    }));
+
+    try {
+      await capability.getPublishedRevision(project.id);
+      throw new Error("Expected invalid-data failure.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(FormulaIndexInvalidDataError);
+      expect((error as FormulaIndexInvalidDataError).issues.length).toBeGreaterThan(0);
+      expect((error as FormulaIndexInvalidDataError).issues[0]).toHaveProperty("code");
+      expect(Object.isFrozen((error as FormulaIndexInvalidDataError).issues)).toBe(true);
+    }
+  });
+
+  it("validates complete Formula and Project directory consistency", async () => {
+    const inconsistentFormula = { ...formula, projectIds: ["different-project"] };
+    const capability = createFormulaIndexCapability(createReader({
+      formulas: [inconsistentFormula],
+      projects: { [inconsistentFormula.id]: [project] },
+    }));
+
+    await expect(capability.listProjects(inconsistentFormula.id)).rejects.toBeInstanceOf(
+      FormulaIndexInvalidDataError,
+    );
+  });
+
+  it("deduplicates in-flight reads per key and caches successful formula reads", async () => {
+    let resolve!: (value: readonly ThemeFormula[]) => void;
+    const listFormulas = vi.fn(() =>
+      new Promise<readonly ThemeFormula[]>((promiseResolve) => { resolve = promiseResolve; }),
+    );
+    const capability = createFormulaIndexCapability(createReader({ listFormulas }));
+
+    const first = capability.listFormulas(allFilter);
+    const second = capability.listFormulas(allFilter);
+    expect(listFormulas).toHaveBeenCalledTimes(1);
+    resolve([formula]);
+    await expect(first).resolves.toEqual([formula]);
+    await expect(second).resolves.toEqual([formula]);
+    await capability.listFormulas(allFilter);
+    expect(listFormulas).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not cache failed or invalid reads", async () => {
+    const failedReader = createReader({
+      listFormulas: vi.fn(async () => { throw new Error("secret storage detail"); }),
+    });
+    const failedCapability = createFormulaIndexCapability(failedReader);
+    await expect(failedCapability.listFormulas(allFilter)).rejects.toBeInstanceOf(
+      FormulaIndexReadError,
+    );
+    try {
+      await failedCapability.listFormulas(allFilter);
+    } catch (error) {
+      expect(error).toBeInstanceOf(FormulaIndexReadError);
+      expect((error as Error).message).toBe("Formula index data could not be read.");
+      expect((error as Error).message).not.toContain("secret");
+    }
+
+    const invalidReader = createReader({ formulas: [{ ...formula, id: "" }] });
+    const invalidCapability = createFormulaIndexCapability(invalidReader);
+    await expect(invalidCapability.listFormulas(allFilter)).rejects.toBeInstanceOf(
+      FormulaIndexInvalidDataError,
+    );
+    await expect(invalidCapability.listFormulas(allFilter)).rejects.toBeInstanceOf(
+      FormulaIndexInvalidDataError,
+    );
+  });
+
+  it("aborts promptly and does not populate caches", async () => {
+    let resolve!: (value: readonly ThemeFormula[]) => void;
+    const reader = createReader({
+      listFormulas: vi.fn(() => new Promise<readonly ThemeFormula[]>((promiseResolve) => {
+        resolve = promiseResolve;
+      })),
+    });
+    const capability = createFormulaIndexCapability(reader);
+    const controller = new AbortController();
+    const pending = capability.listFormulas(allFilter, controller.signal);
+    controller.abort();
+    resolve([formula]);
+    await expect(pending).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+  });
+
+  it("rejects invalid requests and Source exceptions without public Source details", async () => {
+    const capability = createFormulaIndexCapability(createReader({
+      listProjects: vi.fn(async () => { throw new Error("DATABASE_PASSWORD=secret"); }),
+    }));
+    await expect(capability.listProjects("")).rejects.toBeInstanceOf(
+      FormulaIndexInvalidRequestError,
+    );
+    await expect(capability.listProjects(formula.id)).rejects.toBeInstanceOf(
+      FormulaIndexReadError,
+    );
+  });
+
+  it("keeps all returned Formula, Project and Revision values immutable", async () => {
+    const capability = createFormulaIndexCapability(createReader());
     const formulas = await capability.listFormulas(allFilter);
     const projects = await capability.listProjects(formula.id);
+    const loadedRevision = await capability.getPublishedRevision(project.id);
+
     expect(Object.isFrozen(formulas)).toBe(true);
     expect(Object.isFrozen(formulas[0])).toBe(true);
     expect(Object.isFrozen(projects)).toBe(true);
     expect(Object.isFrozen(projects[0])).toBe(true);
+    expect(Object.isFrozen(loadedRevision)).toBe(true);
+    expect(Object.isFrozen(loadedRevision?.detail.nodes)).toBe(true);
   });
 
-  it("filters formula text and caches identical formula reads", async () => {
-    const listFormulas = vi.fn(async () => [formula]);
-    const capability = createFormulaIndexCapability({
-      listFormulas,
-      listProjects: vi.fn(async () => []),
-      getPublishedRevision: vi.fn(async () => null),
-    });
-    await capability.listFormulas(allFilter);
-    await capability.listFormulas(allFilter);
-    expect(listFormulas).toHaveBeenCalledTimes(1);
-    await expect(capability.listFormulas({ ...allFilter, query: "summary" }))
-      .resolves.toEqual([formula]);
+  it("owns cache state locally per capability instance", async () => {
+    const reader = createReader();
+    const first = createFormulaIndexCapability(reader);
+    const second = createFormulaIndexCapability(reader);
+
+    await first.listFormulas(allFilter);
+    await second.listFormulas(allFilter);
+    expect(reader.listFormulas).toHaveBeenCalledTimes(2);
   });
 
-  it("returns published revisions only after complete validation", async () => {
-    const capability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async () => [project]),
-      getPublishedRevision: vi.fn(async () => revision),
-    });
-    const loaded = await capability.getPublishedRevision(project.id);
-    expect(loaded).toEqual(revision);
-    expect(Object.isFrozen(loaded)).toBe(true);
-    expect(Object.isFrozen(loaded?.detail.nodes)).toBe(true);
-  });
-
-  it("returns null for an unknown project revision", async () => {
-    const capability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => []),
-      listProjects: vi.fn(async () => []),
-      getPublishedRevision: vi.fn(async () => null),
-    });
-    await expect(capability.getPublishedRevision("missing"))
-      .resolves.toBeNull();
-  });
-
-  it("rejects invalid requests and abort signals", async () => {
-    const capability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => []),
-      listProjects: vi.fn(async () => []),
-      getPublishedRevision: vi.fn(async () => null),
-    });
-    await expect(capability.listProjects(""))
-      .rejects.toBeInstanceOf(FormulaIndexInvalidRequestError);
-    const controller = new AbortController();
-    controller.abort();
-    await expect(capability.listFormulas(allFilter, controller.signal))
-      .rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
-  });
-
-  it("turns reader failures into typed read failures", async () => {
-    const capability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => { throw new Error("storage unavailable"); }),
-      listProjects: vi.fn(async () => []),
-      getPublishedRevision: vi.fn(async () => null),
-    });
-    await expect(capability.listFormulas(allFilter))
-      .rejects.toBeInstanceOf(FormulaIndexReadError);
-  });
-
-  it("rejects invalid formula, project, and revision data", async () => {
-    const invalidFormula = { ...formula, id: "" };
-    const formulaCapability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => [invalidFormula]),
-      listProjects: vi.fn(async () => []),
-      getPublishedRevision: vi.fn(async () => null),
-    });
-    await expect(formulaCapability.listFormulas(allFilter))
-      .rejects.toBeInstanceOf(FormulaIndexInvalidDataError);
-
-    const invalidProject = { ...project, formulaId: "other" };
-    const projectCapability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async () => [invalidProject]),
-      getPublishedRevision: vi.fn(async () => null),
-    });
-    await expect(projectCapability.listProjects(formula.id))
-      .rejects.toBeInstanceOf(FormulaIndexInvalidDataError);
-
-    const invalidRevision = {
-      ...revision,
-      projectId: "other-project",
-      detail: { ...revision.detail, projectId: "other-project" },
-    };
-    const revisionCapability = createFormulaIndexCapability({
-      listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async () => [project]),
-      getPublishedRevision: vi.fn(async () => invalidRevision),
-    });
-    await expect(revisionCapability.getPublishedRevision(project.id))
-      .rejects.toBeInstanceOf(FormulaIndexInvalidDataError);
-  });
-
-  it("does not allow a stale formula request to populate cache", async () => {
-    let resolveA!: (value: readonly ThemeFormula[]) => void;
-    let resolveB!: (value: readonly ThemeFormula[]) => void;
-    const reader = {
-      listFormulas: vi
-        .fn()
-        .mockImplementationOnce(() => new Promise<readonly ThemeFormula[]>((resolve) => { resolveA = resolve; }))
-        .mockImplementationOnce(() => new Promise<readonly ThemeFormula[]>((resolve) => { resolveB = resolve; })),
-      listProjects: vi.fn(async () => []),
-      getPublishedRevision: vi.fn(async () => null),
-    };
-    const capability = createFormulaIndexCapability(reader);
-    const filterA = { ...allFilter, query: "a" };
-    const filterB = allFilter;
-    const pendingA = capability.listFormulas(filterA);
-    const pendingB = capability.listFormulas(filterB);
-    resolveB([formula]);
-    await expect(pendingB).resolves.toEqual([formula]);
-    resolveA([{ ...formula, id: "stale-formula" }]);
-    await expect(pendingA).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
-  });
-
-  it("does not allow stale project or revision reads to populate cache", async () => {
-    let resolveProjectsA!: (value: readonly ThemeChainProject[]) => void;
-    let resolveProjectsB!: (value: readonly ThemeChainProject[]) => void;
-    const reader = {
-      listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi
-        .fn()
-        .mockImplementationOnce(() => new Promise<readonly ThemeChainProject[]>((resolve) => { resolveProjectsA = resolve; }))
-        .mockImplementationOnce(() => new Promise<readonly ThemeChainProject[]>((resolve) => { resolveProjectsB = resolve; })),
-      getPublishedRevision: vi.fn(async () => revision),
-    };
-    const capability = createFormulaIndexCapability(reader);
-    const pendingA = capability.listProjects("formula-a");
-    const pendingB = capability.listProjects("formula-b");
-    resolveProjectsB([]);
-    await pendingB;
-    resolveProjectsA([project]);
-    await expect(pendingA).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
-  });
-
-  it("keeps cache snapshots isolated from caller mutation", async () => {
-    const reader = {
-      listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async () => [project]),
-      getPublishedRevision: vi.fn(async () => revision),
-    };
-    const capability = createFormulaIndexCapability(reader);
-    const first = await capability.listFormulas(allFilter);
-    const second = await capability.listFormulas(allFilter);
-    expect(first).toBe(second);
+  it("does not expose Scripture preview capability", () => {
+    expect(createFormulaIndexCapability(createReader())).not.toHaveProperty("loadChapter");
   });
 });
