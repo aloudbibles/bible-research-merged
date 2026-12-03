@@ -26,14 +26,12 @@ import {
   type HistoryEntry,
   type HistoryPaneSnapshot,
   type HistoryTimelineState,
-} from "./core/comparison-history/index.js";
-import { isPaneSnapshot } from "./core/comparison-history/historyValidation.js";
-import type { RequestedVerseRange } from "./core/comparison-history/HistoryTypes.js";
-import {
+  type RequestedVerseRange,
   includesRequestedVerse,
   sameVerseRange,
   singleVerseRange,
-} from "./core/comparison-history/RequestedVerseRange.js";
+} from "./core/comparison-history/index.js";
+import { isPaneSnapshot } from "./core/comparison-history/historyValidation.js";
 import type { BibleWork } from "./core/scripture/BibleWork.js";
 import type { Book } from "./core/scripture/Book.js";
 import type { Chapter } from "./core/scripture/Chapter.js";
