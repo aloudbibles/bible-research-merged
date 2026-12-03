@@ -151,6 +151,54 @@ function assertSignalActive(signal?: AbortSignal): void {
   }
 }
 
+function awaitWithAbort<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (signal === undefined) {
+    return promise;
+  }
+  assertSignalActive(signal);
+  return new Promise<T>((resolve, reject) => {
+    const cleanup = () => signal.removeEventListener("abort", onAbort);
+    const onAbort = () => {
+      cleanup();
+      reject(new FormulaIndexRequestAbortedError());
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        cleanup();
+        try {
+          assertSignalActive(signal);
+          resolve(value);
+        } catch (error) {
+          reject(error);
+        }
+      },
+      (error: unknown) => {
+        cleanup();
+        reject(signal.aborted ? new FormulaIndexRequestAbortedError() : error);
+      },
+    );
+  });
+}
+
+async function readSource<T>(
+  read: (signal?: AbortSignal) => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  assertSignalActive(signal);
+  try {
+    return await awaitWithAbort(Promise.resolve(read(signal)), signal);
+  } catch {
+    if (signal?.aborted) {
+      throw new FormulaIndexRequestAbortedError();
+    }
+    throw new FormulaIndexReadError();
+  }
+}
+
 function freezeArray<T>(values: readonly T[]): readonly T[] {
   return Object.freeze([...values]);
 }
@@ -159,6 +207,16 @@ function compareText(left: string, right: string): number {
   if (left < right) return -1;
   if (left > right) return 1;
   return 0;
+}
+
+const formulaExpressionCollator = new Intl.Collator("en-US", {
+  numeric: true,
+  sensitivity: "variant",
+});
+
+function compareFormulas(left: ThemeFormula, right: ThemeFormula): number {
+  return formulaExpressionCollator.compare(left.expression, right.expression) ||
+    compareText(left.id, right.id);
 }
 
 function normalizeQuery(query: string): string {
@@ -250,7 +308,7 @@ export function createFormulaIndexCapability(
   const projectInFlight =
     new Map<ThemeFormulaId, Promise<readonly ThemeChainProject[]>>();
   const revisionCache =
-    new Map<ThemeChainProjectId, PublishedThemeChainRevision>();
+    new Map<ThemeChainProjectId, PublishedThemeChainRevision | null>();
   const revisionInFlight =
     new Map<ThemeChainProjectId, Promise<PublishedThemeChainRevision | null>>();
 
@@ -266,18 +324,16 @@ export function createFormulaIndexCapability(
     const key = "raw-formula-list";
     const existing = rawFormulaListInFlight.get(key);
     if (existing) {
-      const result = await existing;
+      const result = await awaitWithAbort(existing, signal);
       assertSignalActive(signal);
       return result;
     }
 
     const pending = (async () => {
-      let raw: readonly ThemeFormula[];
-      try {
-        raw = await reader.listFormulas();
-      } catch {
-        throw new FormulaIndexReadError();
-      }
+      const raw = await readSource(
+        (sourceSignal) => reader.listFormulas(sourceSignal),
+        signal,
+      );
 
       const normalized: ThemeFormula[] = [];
       const ids = new Set<string>();
@@ -301,13 +357,13 @@ export function createFormulaIndexCapability(
         ids.add(formula.id);
         const frozen = createFrozenFormula(formula);
         normalized.push(frozen);
-        rawFormulaCache.set(formula.id, frozen);
       }
-      normalized.sort((left, right) =>
-        compareText(left.expression, right.expression) ||
-        compareText(left.id, right.id),
-      );
+      normalized.sort(compareFormulas);
       const result = freezeArray(normalized);
+      assertSignalActive(signal);
+      for (const formula of result) {
+        rawFormulaCache.set(formula.id, formula);
+      }
       rawFormulaList = result;
       return result;
     })();
@@ -332,18 +388,16 @@ export function createFormulaIndexCapability(
 
     const existing = projectInFlight.get(formulaId);
     if (existing) {
-      const result = await existing;
+      const result = await awaitWithAbort(existing, signal);
       assertSignalActive(signal);
       return result;
     }
 
     const pending = (async () => {
-      let raw: readonly ThemeChainProject[];
-      try {
-        raw = await reader.listProjects(formulaId);
-      } catch {
-        throw new FormulaIndexReadError();
-      }
+      const raw = await readSource(
+        (sourceSignal) => reader.listProjects(formulaId, sourceSignal),
+        signal,
+      );
 
       const normalized: ThemeChainProject[] = [];
       const ids = new Set<string>();
@@ -379,11 +433,32 @@ export function createFormulaIndexCapability(
         ids.add(project.id);
         normalized.push(createFrozenProject(project));
       }
-      normalized.sort((left, right) =>
-        compareText(left.title, right.title) ||
-        compareText(left.id, right.id),
+      const formula = rawFormulaCache.get(formulaId);
+      if (formula === undefined) {
+        throw new FormulaIndexFormulaNotFoundError(formulaId);
+      }
+      const actualIds = normalized.map((project) => project.id).sort(compareText);
+      const expectedIds = [...formula.projectIds].sort(compareText);
+      if (
+        expectedIds.length !== actualIds.length ||
+        expectedIds.some((id, index) => id !== actualIds[index])
+      ) {
+        throw new FormulaIndexInvalidDataError(
+          "Formula and Project directory IDs are inconsistent.",
+          [{
+            code: "directory.formulaProjectsMismatch",
+            message: "Formula projectIds must exactly match its Project directory.",
+            entityKind: "bundle",
+            entityId: formula.id,
+            path: "formula.projectIds",
+          }],
+        );
+      }
+      const projectsById = new Map(normalized.map((project) => [project.id, project]));
+      const result = freezeArray(
+        formula.projectIds.map((id) => projectsById.get(id)!),
       );
-      const result = freezeArray(normalized);
+      assertSignalActive(signal);
       projectCache.set(formulaId, result);
       return result;
     })();
@@ -459,7 +534,7 @@ export function createFormulaIndexCapability(
 
       const existing = formulaListInFlight.get(key);
       if (existing) {
-        const result = await existing;
+        const result = await awaitWithAbort(existing, signal);
         assertSignalActive(signal);
         return result;
       }
@@ -471,23 +546,6 @@ export function createFormulaIndexCapability(
 
         for (const formula of rawFormulas) {
           const projects = await loadProjects(formula.id, signal);
-          const expectedIds = [...formula.projectIds].sort(compareText);
-          const actualIds = projects.map((project) => project.id).sort(compareText);
-          if (
-            expectedIds.length !== actualIds.length ||
-            expectedIds.some((id, index) => id !== actualIds[index])
-          ) {
-            throw new FormulaIndexInvalidDataError(
-              "Formula and Project directory IDs are inconsistent.",
-              [{
-                code: "directory.formulaProjectsMismatch",
-                message: "Formula projectIds must exactly match its Project directory.",
-                entityKind: "bundle",
-                entityId: formula.id,
-                path: "formula.projectIds",
-              }],
-            );
-          }
           const formulaTextMatches =
             query === "" ||
             normalizeQuery(formula.expression).includes(query) ||
@@ -499,30 +557,27 @@ export function createFormulaIndexCapability(
               normalizeQuery(project.title).includes(query) ||
               normalizeQuery(project.summary).includes(query),
             );
-          const publicationMatches =
-            filter.publicationStatus === "all" ||
-            projects.some((project) =>
-              project.publicationStatus === filter.publicationStatus,
-            );
-          const completenessMatches =
-            filter.completeness === "all" ||
-            projects.some((project) =>
-              project.coverage.completeness === filter.completeness,
-            );
+          const projectMatches =
+            projects.length === 0
+              ? filter.publicationStatus === "all" &&
+                filter.completeness === "all"
+              : projects.some((project) =>
+                  (filter.publicationStatus === "all" ||
+                    project.publicationStatus === filter.publicationStatus) &&
+                  (filter.completeness === "all" ||
+                    project.coverage.completeness === filter.completeness),
+                );
 
           if (
             (formulaTextMatches || projectTextMatches) &&
-            publicationMatches &&
-            completenessMatches
+            projectMatches
           ) {
             selected.push(formula);
           }
         }
-        selected.sort((left, right) =>
-          compareText(left.expression, right.expression) ||
-          compareText(left.id, right.id),
-        );
+        selected.sort(compareFormulas);
         const result = freezeArray(selected);
+        assertSignalActive(signal);
         formulaListCache.set(key, result);
         return result;
       })();
@@ -549,23 +604,6 @@ export function createFormulaIndexCapability(
         throw new FormulaIndexFormulaNotFoundError(formulaId);
       }
       const projects = await loadProjects(formulaId, signal);
-      const expectedIds = [...formula.projectIds].sort(compareText);
-      const actualIds = projects.map((project) => project.id).sort(compareText);
-      if (
-        expectedIds.length !== actualIds.length ||
-        expectedIds.some((id, index) => id !== actualIds[index])
-      ) {
-        throw new FormulaIndexInvalidDataError(
-          "Formula and Project directory IDs are inconsistent.",
-          [{
-            code: "directory.formulaProjectsMismatch",
-            message: "Formula projectIds must exactly match its Project directory.",
-            entityKind: "bundle",
-            entityId: formula.id,
-            path: "formula.projectIds",
-          }],
-        );
-      }
       return projects;
     },
 
@@ -582,7 +620,7 @@ export function createFormulaIndexCapability(
 
       const existing = revisionInFlight.get(projectId);
       if (existing) {
-        const result = await existing;
+        const result = await awaitWithAbort(existing, signal);
         assertSignalActive(signal);
         return result;
       }
@@ -590,35 +628,53 @@ export function createFormulaIndexCapability(
       const pending = (async () => {
         const { formula, project } = await findProject(projectId, signal);
         if (project.currentRevisionId === null) {
-          throw new FormulaIndexNoPublishedRevisionError(projectId);
+          assertSignalActive(signal);
+          revisionCache.set(projectId, null);
+          return null;
         }
 
-        let revision: PublishedThemeChainRevision | null;
-        try {
-          revision = await reader.getPublishedRevision(projectId);
-        } catch {
-          throw new FormulaIndexReadError();
-        }
+        const revision = await readSource(
+          (sourceSignal) => reader.getPublishedRevision(projectId, sourceSignal),
+          signal,
+        );
         if (revision === null) {
           throw new FormulaIndexMissingRevisionError(
             projectId,
             project.currentRevisionId,
           );
         }
-        if (
-          revision.projectId !== project.id ||
-          revision.detail.projectId !== project.id ||
-          revision.id !== project.currentRevisionId
-        ) {
+        const identityIssues: ThemeChainValidationIssue[] = [];
+        if (revision.id !== project.currentRevisionId) {
+          identityIssues.push({
+            code: "revision.idMismatch",
+            message: "Revision ID must match the Project currentRevisionId.",
+            entityKind: "revision",
+            entityId: revision.id,
+            path: "revision.id",
+          });
+        }
+        if (revision.projectId !== project.id) {
+          identityIssues.push({
+            code: "revision.projectMismatch",
+            message: "Revision projectId must match the Project ID.",
+            entityKind: "revision",
+            entityId: revision.id,
+            path: "revision.projectId",
+          });
+        }
+        if (revision.detail.projectId !== project.id) {
+          identityIssues.push({
+            code: "revision.detailProjectMismatch",
+            message: "Revision detail projectId must match the Project ID.",
+            entityKind: "revision",
+            entityId: revision.id,
+            path: "revision.detail.projectId",
+          });
+        }
+        if (identityIssues.length > 0) {
           throw new FormulaIndexInvalidDataError(
             "Published Revision is inconsistent with its Project.",
-            [{
-              code: "revision.projectMismatch",
-              message: "Revision IDs must match the Project and its declared currentRevisionId.",
-              entityKind: "revision",
-              entityId: revision.id,
-              path: "revision.projectId",
-            }],
+            identityIssues,
           );
         }
         const validation = validateThemeChainPublishedBundle({
@@ -634,6 +690,7 @@ export function createFormulaIndexCapability(
         }
 
         const frozen = createFrozenPublishedRevision(revision);
+        assertSignalActive(signal);
         revisionCache.set(projectId, frozen);
         return frozen;
       })();
