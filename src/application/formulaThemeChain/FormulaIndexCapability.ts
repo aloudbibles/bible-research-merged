@@ -140,6 +140,101 @@ export interface FormulaIndexCapability {
   ): Promise<PublishedThemeChainRevision | null>;
 }
 
+interface SharedRead<T> {
+  readonly promise: Promise<T>;
+  readonly controller: AbortController;
+  consumers: number;
+  settled: boolean;
+}
+
+function subscribeToSharedRead<T>(
+  shared: SharedRead<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  assertSignalActive(signal);
+  shared.consumers += 1;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    shared.consumers -= 1;
+    if (shared.consumers === 0 && !shared.settled) {
+      shared.controller.abort();
+    }
+  };
+
+  return new Promise<T>((resolve, reject) => {
+    let completed = false;
+    const cleanup = () => signal?.removeEventListener("abort", onAbort);
+    const finish = () => {
+      if (completed) return false;
+      completed = true;
+      cleanup();
+      release();
+      return true;
+    };
+    const onAbort = () => {
+      if (finish()) {
+        reject(new FormulaIndexRequestAbortedError());
+      }
+    };
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+
+    shared.promise.then(
+      (value) => {
+        if (signal?.aborted) {
+          onAbort();
+        } else if (finish()) {
+          resolve(value);
+        }
+      },
+      (error: unknown) => {
+        if (finish()) {
+          reject(
+            signal?.aborted
+              ? new FormulaIndexRequestAbortedError()
+              : error,
+          );
+        }
+      },
+    );
+  });
+}
+
+function readShared<T, K>(
+  inFlight: Map<K, SharedRead<T>>,
+  key: K,
+  signal: AbortSignal | undefined,
+  operation: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  assertSignalActive(signal);
+  let shared = inFlight.get(key);
+  if (shared === undefined) {
+    const controller = new AbortController();
+    const created: SharedRead<T> = {
+      controller,
+      consumers: 0,
+      settled: false,
+      promise: Promise.resolve().then(() => operation(controller.signal)),
+    };
+    shared = created;
+    inFlight.set(key, created);
+    const removeFlight = () => {
+      created.settled = true;
+      if (inFlight.get(key) === created) {
+        inFlight.delete(key);
+      }
+    };
+    void created.promise.then(removeFlight, removeFlight);
+  }
+  return subscribeToSharedRead(shared, signal);
+}
+
 const publicationStatuses: readonly ThemeChainPublicationStatus[] =
   ["exploratory", "published-partial", "published-complete", "inactive"];
 const completenessValues: readonly ThemeChainCompleteness[] =
@@ -216,6 +311,7 @@ const formulaExpressionCollator = new Intl.Collator("en-US", {
 
 function compareFormulas(left: ThemeFormula, right: ThemeFormula): number {
   return formulaExpressionCollator.compare(left.expression, right.expression) ||
+    compareText(left.title, right.title) ||
     compareText(left.id, right.id);
 }
 
@@ -298,19 +394,19 @@ export function createFormulaIndexCapability(
     | readonly ThemeFormula[]
     | null = null;
   const rawFormulaListInFlight =
-    new Map<string, Promise<readonly ThemeFormula[]>>();
+    new Map<string, SharedRead<readonly ThemeFormula[]>>();
   const formulaListCache =
     new Map<string, readonly ThemeFormula[]>();
   const formulaListInFlight =
-    new Map<string, Promise<readonly ThemeFormula[]>>();
+    new Map<string, SharedRead<readonly ThemeFormula[]>>();
   const projectCache =
     new Map<ThemeFormulaId, readonly ThemeChainProject[]>();
   const projectInFlight =
-    new Map<ThemeFormulaId, Promise<readonly ThemeChainProject[]>>();
+    new Map<ThemeFormulaId, SharedRead<readonly ThemeChainProject[]>>();
   const revisionCache =
     new Map<ThemeChainProjectId, PublishedThemeChainRevision | null>();
   const revisionInFlight =
-    new Map<ThemeChainProjectId, Promise<PublishedThemeChainRevision | null>>();
+    new Map<ThemeChainProjectId, SharedRead<PublishedThemeChainRevision | null>>();
 
   const loadRawFormulaList = async (
     signal?: AbortSignal,
@@ -321,59 +417,49 @@ export function createFormulaIndexCapability(
       return rawFormulaList;
     }
 
-    const key = "raw-formula-list";
-    const existing = rawFormulaListInFlight.get(key);
-    if (existing) {
-      const result = await awaitWithAbort(existing, signal);
-      assertSignalActive(signal);
-      return result;
-    }
+    return readShared(
+      rawFormulaListInFlight,
+      "raw-formula-list",
+      signal,
+      async (sharedSignal) => {
+        const raw = await readSource(
+          (sourceSignal) => reader.listFormulas(sourceSignal),
+          sharedSignal,
+        );
 
-    const pending = (async () => {
-      const raw = await readSource(
-        (sourceSignal) => reader.listFormulas(sourceSignal),
-        signal,
-      );
-
-      const normalized: ThemeFormula[] = [];
-      const ids = new Set<string>();
-      for (const formula of raw) {
-        const validation = validateThemeFormula(formula);
-        if (!validation.valid) {
-          throw invalidData("Formula directory contains invalid Formula data.", validation);
+        const normalized: ThemeFormula[] = [];
+        const ids = new Set<string>();
+        for (const formula of raw) {
+          const validation = validateThemeFormula(formula);
+          if (!validation.valid) {
+            throw invalidData("Formula directory contains invalid Formula data.", validation);
+          }
+          if (ids.has(formula.id)) {
+            throw new FormulaIndexInvalidDataError(
+              "Formula directory contains duplicate Formula IDs.",
+              [{
+                code: "formula.id.duplicate",
+                message: "Formula IDs must be unique.",
+                entityKind: "formula",
+                entityId: formula.id,
+                path: "formula.id",
+              }],
+            );
+          }
+          ids.add(formula.id);
+          const frozen = createFrozenFormula(formula);
+          normalized.push(frozen);
         }
-        if (ids.has(formula.id)) {
-          throw new FormulaIndexInvalidDataError(
-            "Formula directory contains duplicate Formula IDs.",
-            [{
-              code: "formula.id.duplicate",
-              message: "Formula IDs must be unique.",
-              entityKind: "formula",
-              entityId: formula.id,
-              path: "formula.id",
-            }],
-          );
+        normalized.sort(compareFormulas);
+        const result = freezeArray(normalized);
+        assertSignalActive(sharedSignal);
+        for (const formula of result) {
+          rawFormulaCache.set(formula.id, formula);
         }
-        ids.add(formula.id);
-        const frozen = createFrozenFormula(formula);
-        normalized.push(frozen);
-      }
-      normalized.sort(compareFormulas);
-      const result = freezeArray(normalized);
-      assertSignalActive(signal);
-      for (const formula of result) {
-        rawFormulaCache.set(formula.id, formula);
-      }
-      rawFormulaList = result;
-      return result;
-    })();
-
-    rawFormulaListInFlight.set(key, pending);
-    try {
-      return await pending;
-    } finally {
-      rawFormulaListInFlight.delete(key);
-    }
+        rawFormulaList = result;
+        return result;
+      },
+    );
   };
 
   const loadProjects = async (
@@ -386,89 +472,80 @@ export function createFormulaIndexCapability(
       return projectCache.get(formulaId)!;
     }
 
-    const existing = projectInFlight.get(formulaId);
-    if (existing) {
-      const result = await awaitWithAbort(existing, signal);
-      assertSignalActive(signal);
-      return result;
-    }
-
-    const pending = (async () => {
-      const raw = await readSource(
-        (sourceSignal) => reader.listProjects(formulaId, sourceSignal),
-        signal,
-      );
-
-      const normalized: ThemeChainProject[] = [];
-      const ids = new Set<string>();
-      for (const project of raw) {
-        const validation = validateThemeChainProject(project);
-        if (!validation.valid) {
-          throw invalidData("Project directory contains invalid Project data.", validation);
-        }
-        if (project.formulaId !== formulaId) {
-          throw new FormulaIndexInvalidDataError(
-            "Project directory contains a Project belonging to another Formula.",
-            [{
-              code: "project.formulaMismatch",
-              message: "Project formulaId must match the requested Formula.",
-              entityKind: "project",
-              entityId: project.id,
-              path: "project.formulaId",
-            }],
-          );
-        }
-        if (ids.has(project.id)) {
-          throw new FormulaIndexInvalidDataError(
-            "Project directory contains duplicate Project IDs.",
-            [{
-              code: "project.id.duplicate",
-              message: "Project IDs must be unique.",
-              entityKind: "project",
-              entityId: project.id,
-              path: "project.id",
-            }],
-          );
-        }
-        ids.add(project.id);
-        normalized.push(createFrozenProject(project));
-      }
-      const formula = rawFormulaCache.get(formulaId);
-      if (formula === undefined) {
-        throw new FormulaIndexFormulaNotFoundError(formulaId);
-      }
-      const actualIds = normalized.map((project) => project.id).sort(compareText);
-      const expectedIds = [...formula.projectIds].sort(compareText);
-      if (
-        expectedIds.length !== actualIds.length ||
-        expectedIds.some((id, index) => id !== actualIds[index])
-      ) {
-        throw new FormulaIndexInvalidDataError(
-          "Formula and Project directory IDs are inconsistent.",
-          [{
-            code: "directory.formulaProjectsMismatch",
-            message: "Formula projectIds must exactly match its Project directory.",
-            entityKind: "bundle",
-            entityId: formula.id,
-            path: "formula.projectIds",
-          }],
+    return readShared(
+      projectInFlight,
+      formulaId,
+      signal,
+      async (sharedSignal) => {
+        const raw = await readSource(
+          (sourceSignal) => reader.listProjects(formulaId, sourceSignal),
+          sharedSignal,
         );
-      }
-      const projectsById = new Map(normalized.map((project) => [project.id, project]));
-      const result = freezeArray(
-        formula.projectIds.map((id) => projectsById.get(id)!),
-      );
-      assertSignalActive(signal);
-      projectCache.set(formulaId, result);
-      return result;
-    })();
 
-    projectInFlight.set(formulaId, pending);
-    try {
-      return await pending;
-    } finally {
-      projectInFlight.delete(formulaId);
-    }
+        const normalized: ThemeChainProject[] = [];
+        const ids = new Set<string>();
+        for (const project of raw) {
+          const validation = validateThemeChainProject(project);
+          if (!validation.valid) {
+            throw invalidData("Project directory contains invalid Project data.", validation);
+          }
+          if (project.formulaId !== formulaId) {
+            throw new FormulaIndexInvalidDataError(
+              "Project directory contains a Project belonging to another Formula.",
+              [{
+                code: "project.formulaMismatch",
+                message: "Project formulaId must match the requested Formula.",
+                entityKind: "project",
+                entityId: project.id,
+                path: "project.formulaId",
+              }],
+            );
+          }
+          if (ids.has(project.id)) {
+            throw new FormulaIndexInvalidDataError(
+              "Project directory contains duplicate Project IDs.",
+              [{
+                code: "project.id.duplicate",
+                message: "Project IDs must be unique.",
+                entityKind: "project",
+                entityId: project.id,
+                path: "project.id",
+              }],
+            );
+          }
+          ids.add(project.id);
+          normalized.push(createFrozenProject(project));
+        }
+        const formula = rawFormulaCache.get(formulaId);
+        if (formula === undefined) {
+          throw new FormulaIndexFormulaNotFoundError(formulaId);
+        }
+        const actualIds = normalized.map((project) => project.id).sort(compareText);
+        const expectedIds = [...formula.projectIds].sort(compareText);
+        if (
+          expectedIds.length !== actualIds.length ||
+          expectedIds.some((id, index) => id !== actualIds[index])
+        ) {
+          throw new FormulaIndexInvalidDataError(
+            "Formula and Project directory IDs are inconsistent.",
+            [{
+              code: "directory.formulaProjectsMismatch",
+              message: "Formula projectIds must exactly match its Project directory.",
+              entityKind: "bundle",
+              entityId: formula.id,
+              path: "formula.projectIds",
+            }],
+          );
+        }
+        const projectsById = new Map(normalized.map((project) => [project.id, project]));
+        const result = freezeArray(
+          formula.projectIds.map((id) => projectsById.get(id)!),
+        );
+        assertSignalActive(sharedSignal);
+        projectCache.set(formulaId, result);
+        return result;
+      },
+    );
   };
 
   const findFormula = async (
@@ -532,64 +609,53 @@ export function createFormulaIndexCapability(
         return formulaListCache.get(key)!;
       }
 
-      const existing = formulaListInFlight.get(key);
-      if (existing) {
-        const result = await awaitWithAbort(existing, signal);
-        assertSignalActive(signal);
-        return result;
-      }
+      return readShared(
+        formulaListInFlight,
+        key,
+        signal,
+        async (sharedSignal) => {
+          const rawFormulas = await loadRawFormulaList(sharedSignal);
+          const query = normalizeQuery(filter.query);
+          const selected: ThemeFormula[] = [];
 
-      const pending = (async () => {
-        const rawFormulas = await loadRawFormulaList(signal);
-        const query = normalizeQuery(filter.query);
-        const selected: ThemeFormula[] = [];
+          for (const formula of rawFormulas) {
+            const projects = await loadProjects(formula.id, sharedSignal);
+            const formulaTextMatches =
+              query === "" ||
+              normalizeQuery(formula.expression).includes(query) ||
+              normalizeQuery(formula.title).includes(query) ||
+              normalizeQuery(formula.summary).includes(query);
+            const projectTextMatches =
+              query !== "" &&
+              projects.some((project) =>
+                normalizeQuery(project.title).includes(query) ||
+                normalizeQuery(project.summary).includes(query),
+              );
+            const projectMatches =
+              projects.length === 0
+                ? filter.publicationStatus === "all" &&
+                  filter.completeness === "all"
+                : projects.some((project) =>
+                    (filter.publicationStatus === "all" ||
+                      project.publicationStatus === filter.publicationStatus) &&
+                    (filter.completeness === "all" ||
+                      project.coverage.completeness === filter.completeness),
+                  );
 
-        for (const formula of rawFormulas) {
-          const projects = await loadProjects(formula.id, signal);
-          const formulaTextMatches =
-            query === "" ||
-            normalizeQuery(formula.expression).includes(query) ||
-            normalizeQuery(formula.title).includes(query) ||
-            normalizeQuery(formula.summary).includes(query);
-          const projectTextMatches =
-            query !== "" &&
-            projects.some((project) =>
-              normalizeQuery(project.title).includes(query) ||
-              normalizeQuery(project.summary).includes(query),
-            );
-          const projectMatches =
-            projects.length === 0
-              ? filter.publicationStatus === "all" &&
-                filter.completeness === "all"
-              : projects.some((project) =>
-                  (filter.publicationStatus === "all" ||
-                    project.publicationStatus === filter.publicationStatus) &&
-                  (filter.completeness === "all" ||
-                    project.coverage.completeness === filter.completeness),
-                );
-
-          if (
-            (formulaTextMatches || projectTextMatches) &&
-            projectMatches
-          ) {
-            selected.push(formula);
+            if (
+              (formulaTextMatches || projectTextMatches) &&
+              projectMatches
+            ) {
+              selected.push(formula);
+            }
           }
-        }
-        selected.sort(compareFormulas);
-        const result = freezeArray(selected);
-        assertSignalActive(signal);
-        formulaListCache.set(key, result);
-        return result;
-      })();
-
-      formulaListInFlight.set(key, pending);
-      try {
-        const result = await pending;
-        assertSignalActive(signal);
-        return result;
-      } finally {
-        formulaListInFlight.delete(key);
-      }
+          selected.sort(compareFormulas);
+          const result = freezeArray(selected);
+          assertSignalActive(sharedSignal);
+          formulaListCache.set(key, result);
+          return result;
+        },
+      );
     },
 
     async listProjects(formulaId, signal) {
@@ -618,91 +684,80 @@ export function createFormulaIndexCapability(
         return revisionCache.get(projectId)!;
       }
 
-      const existing = revisionInFlight.get(projectId);
-      if (existing) {
-        const result = await awaitWithAbort(existing, signal);
-        assertSignalActive(signal);
-        return result;
-      }
+      return readShared(
+        revisionInFlight,
+        projectId,
+        signal,
+        async (sharedSignal) => {
+          const { formula, project } = await findProject(projectId, sharedSignal);
+          if (project.currentRevisionId === null) {
+            assertSignalActive(sharedSignal);
+            revisionCache.set(projectId, null);
+            return null;
+          }
 
-      const pending = (async () => {
-        const { formula, project } = await findProject(projectId, signal);
-        if (project.currentRevisionId === null) {
-          assertSignalActive(signal);
-          revisionCache.set(projectId, null);
-          return null;
-        }
-
-        const revision = await readSource(
-          (sourceSignal) => reader.getPublishedRevision(projectId, sourceSignal),
-          signal,
-        );
-        if (revision === null) {
-          throw new FormulaIndexMissingRevisionError(
-            projectId,
-            project.currentRevisionId,
+          const revision = await readSource(
+            (sourceSignal) => reader.getPublishedRevision(projectId, sourceSignal),
+            sharedSignal,
           );
-        }
-        const identityIssues: ThemeChainValidationIssue[] = [];
-        if (revision.id !== project.currentRevisionId) {
-          identityIssues.push({
-            code: "revision.idMismatch",
-            message: "Revision ID must match the Project currentRevisionId.",
-            entityKind: "revision",
-            entityId: revision.id,
-            path: "revision.id",
+          if (revision === null) {
+            throw new FormulaIndexMissingRevisionError(
+              projectId,
+              project.currentRevisionId,
+            );
+          }
+          const identityIssues: ThemeChainValidationIssue[] = [];
+          if (revision.id !== project.currentRevisionId) {
+            identityIssues.push({
+              code: "revision.idMismatch",
+              message: "Revision ID must match the Project currentRevisionId.",
+              entityKind: "revision",
+              entityId: revision.id,
+              path: "revision.id",
+            });
+          }
+          if (revision.projectId !== project.id) {
+            identityIssues.push({
+              code: "revision.projectMismatch",
+              message: "Revision projectId must match the Project ID.",
+              entityKind: "revision",
+              entityId: revision.id,
+              path: "revision.projectId",
+            });
+          }
+          if (revision.detail.projectId !== project.id) {
+            identityIssues.push({
+              code: "revision.detailProjectMismatch",
+              message: "Revision detail projectId must match the Project ID.",
+              entityKind: "detail",
+              entityId: revision.id,
+              path: "revision.detail.projectId",
+            });
+          }
+          if (identityIssues.length > 0) {
+            throw new FormulaIndexInvalidDataError(
+              "Published Revision is inconsistent with its Project.",
+              identityIssues,
+            );
+          }
+          const validation = validateThemeChainPublishedBundle({
+            formula,
+            project,
+            revision,
           });
-        }
-        if (revision.projectId !== project.id) {
-          identityIssues.push({
-            code: "revision.projectMismatch",
-            message: "Revision projectId must match the Project ID.",
-            entityKind: "revision",
-            entityId: revision.id,
-            path: "revision.projectId",
-          });
-        }
-        if (revision.detail.projectId !== project.id) {
-          identityIssues.push({
-            code: "revision.detailProjectMismatch",
-            message: "Revision detail projectId must match the Project ID.",
-            entityKind: "revision",
-            entityId: revision.id,
-            path: "revision.detail.projectId",
-          });
-        }
-        if (identityIssues.length > 0) {
-          throw new FormulaIndexInvalidDataError(
-            "Published Revision is inconsistent with its Project.",
-            identityIssues,
-          );
-        }
-        const validation = validateThemeChainPublishedBundle({
-          formula,
-          project,
-          revision,
-        });
-        if (!validation.valid) {
-          throw invalidData(
-            "Published Formula/Project/Revision Bundle is invalid.",
-            validation,
-          );
-        }
+          if (!validation.valid) {
+            throw invalidData(
+              "Published Formula/Project/Revision Bundle is invalid.",
+              validation,
+            );
+          }
 
-        const frozen = createFrozenPublishedRevision(revision);
-        assertSignalActive(signal);
-        revisionCache.set(projectId, frozen);
-        return frozen;
-      })();
-
-      revisionInFlight.set(projectId, pending);
-      try {
-        const result = await pending;
-        assertSignalActive(signal);
-        return result;
-      } finally {
-        revisionInFlight.delete(projectId);
-      }
+          const frozen = createFrozenPublishedRevision(revision);
+          assertSignalActive(sharedSignal);
+          revisionCache.set(projectId, frozen);
+          return frozen;
+        },
+      );
     },
   };
 }
