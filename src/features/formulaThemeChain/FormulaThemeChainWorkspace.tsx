@@ -131,6 +131,27 @@ function formulaBookSummary(formula: ThemeFormula): string {
     : "未指定书卷范围";
 }
 
+function revisionEvidenceStatusText(
+  selectedProject: ThemeChainProject | null,
+  revision: RevisionState,
+): string {
+  if (!selectedProject) return "当前：尚未选择主题链项目";
+  switch (revision.status) {
+    case "idle":
+      return "当前：等待读取项目研究结构";
+    case "loading":
+      return "当前：正在读取已发布 Revision";
+    case "unpublished":
+      return "当前：项目尚无已发布 Revision";
+    case "error":
+      return "当前：已发布 Revision 读取失败";
+    case "unavailable":
+      return "当前：Revision 读取能力尚未配置";
+    case "success":
+      return "当前：已加载项目研究结构，尚未选择主节点";
+  }
+}
+
 export function FormulaThemeChainWorkspace({
   capability,
   session,
@@ -471,10 +492,7 @@ export function FormulaThemeChainWorkspace({
     ));
   };
 
-  const revisionStatus = () => {
-    if (!selectedProject) {
-      return <p role="status">当前状态：未选择项目</p>;
-    }
+  const revisionContent = () => {
     if (currentRevision.status === "loading") {
       return <p role="status">正在读取已发布 Revision…</p>;
     }
@@ -494,22 +512,27 @@ export function FormulaThemeChainWorkspace({
     if (currentRevision.status === "unavailable") {
       return <p className="formula-workspace-empty" role="status">Revision 读取能力尚未配置。</p>;
     }
-    if (currentRevision.status === "success") {
-      return <p role="status">当前状态：已发布</p>;
-    }
-    return null;
-  };
-
-  const revisionContent = () => {
     if (currentRevision.status !== "success") return null;
     const contributors = [...new Set(
       currentRevision.revision.attribution.map((credit) => credit.displayName),
     )];
     return (
-      <section className="formula-workspace-revision" aria-label="已发布 Revision 内容">
+      <>
         <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
         <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
-      </section>
+      </>
+    );
+  };
+
+  const revisionEvidenceStatus = () => {
+    return (
+      <div
+        className="formula-workspace-detail-placeholder"
+        role="status"
+        aria-label="当前研究状态"
+      >
+        {revisionEvidenceStatusText(selectedProject, currentRevision)}
+      </div>
     );
   };
 
@@ -629,7 +652,15 @@ export function FormulaThemeChainWorkspace({
             {selectedFormula ? "选择主题链项目以查看研究结构。" : "选择公式以查看项目与研究结构。"}
           </p>
         )}
-        {revisionContent()}
+        {selectedProject && (
+          <section
+            className="formula-workspace-detail-placeholder"
+            aria-label="已发布 Revision 内容"
+            aria-busy={currentRevision.status === "loading"}
+          >
+            {revisionContent()}
+          </section>
+        )}
         <div className="formula-workspace-detail-placeholder" role="status">
           主节点和枝子详情将在后续工作区切片中显示。
         </div>
@@ -639,13 +670,7 @@ export function FormulaThemeChainWorkspace({
         className={`formula-workspace-column formula-workspace-evidence${mobileStep === "evidence" ? " mobile-active" : ""}`}
         aria-label="经文与比较"
       >
-        <section
-          className="formula-workspace-revision-status"
-          aria-label="已发布 Revision 状态"
-          aria-busy={currentRevision.status === "loading"}
-        >
-          {revisionStatus()}
-        </section>
+        {revisionEvidenceStatus()}
         <div
           className="formula-workspace-tabs"
           role="tablist"

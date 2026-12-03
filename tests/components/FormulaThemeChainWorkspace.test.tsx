@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -103,6 +104,16 @@ function Workspace({
   );
 }
 
+function expectEvidenceStatus(text: string) {
+  const rightColumn = within(screen.getByRole("region", { name: "经文与比较" }));
+  const status = rightColumn.getByRole("status", { name: "当前研究状态" });
+  expect(rightColumn.getAllByRole("status")).toEqual([status]);
+  expect(status.textContent).toBe(text);
+  expect(rightColumn.queryByRole("button")).not.toBeInTheDocument();
+  expect(rightColumn.queryByRole("alert")).not.toBeInTheDocument();
+  return rightColumn;
+}
+
 describe("Formula Theme Chain workspace shell", () => {
   it("shows a clear unavailable state and all three empty workspace columns", () => {
     render(<Workspace />);
@@ -116,8 +127,8 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByRole("navigation", { name: "公式索引步骤" }))
       .toContainElement(screen.getByRole("button", { name: "证据" }));
     expect(screen.getByText("公式目录读取能力尚未配置。")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "已发布 Revision 状态" }))
-      .toHaveTextContent("当前状态：未选择项目");
+    expectEvidenceStatus("当前：尚未选择主题链项目");
+    expect(screen.queryByRole("region", { name: "已发布 Revision 内容" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "经文" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -160,9 +171,12 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByText("A formula summary")).toBeInTheDocument();
     expect(screen.getAllByText("部分覆盖").length).toBeGreaterThan(0);
     expect(screen.getAllByText("A partial theme-chain project.")).toHaveLength(2);
-    expect(await screen.findByText("此项目尚无已发布 Revision。")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "已发布 Revision 状态" }))
-      .toHaveAttribute("aria-busy", "false");
+    const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));
+    const content = await middle.findByRole("region", { name: "已发布 Revision 内容" });
+    expect(await within(content).findByText("此项目尚无已发布 Revision。")).toBeInTheDocument();
+    expect(content).toHaveAttribute("aria-busy", "false");
+    expect(expectEvidenceStatus("当前：项目尚无已发布 Revision")
+      .queryByText("此项目尚无已发布 Revision。")).not.toBeInTheDocument();
     expect(screen.getByText("未覆盖或空白范围表示尚未研究/尚未发布，不表示没有关系。"))
       .toBeInTheDocument();
     expect(capability.listProjects).toHaveBeenCalledWith(
@@ -214,20 +228,14 @@ describe("Formula Theme Chain workspace shell", () => {
 
     render(<Workspace capability={capability} />);
 
-    const content = await screen.findByRole("region", { name: "已发布 Revision 内容" });
-    const middleColumn = screen.getByRole("region", { name: "项目与研究结构" });
-    const statusStrip = screen.getByRole("region", { name: "已发布 Revision 状态" });
-    const rightColumn = screen.getByRole("region", { name: "经文与比较" });
-    expect(middleColumn).toContainElement(content);
-    expect(content).toHaveTextContent("已发布 Revision 1");
+    const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));
+    const content = await middle.findByRole("region", { name: "已发布 Revision 内容" });
+    expect(await within(content).findByText("已发布 Revision 1")).toBeInTheDocument();
     expect(content).toHaveTextContent("贡献者：Public Contributor");
-    expect(screen.getByText("主节点和枝子详情将在后续工作区切片中显示。"))
+    expect(middle.getByText("主节点和枝子详情将在后续工作区切片中显示。"))
       .toBeInTheDocument();
-    expect(statusStrip).toHaveTextContent("当前状态：已发布");
-    expect(statusStrip).not.toHaveTextContent("Public Contributor");
-    expect(statusStrip).not.toHaveTextContent("已发布 Revision 1");
-    expect(rightColumn).toContainElement(statusStrip);
-    expect(rightColumn).not.toContainElement(content);
+    const right = expectEvidenceStatus("当前：已加载项目研究结构，尚未选择主节点");
+    expect(right.queryByText(/Public Contributor|已发布 Revision 1/)).not.toBeInTheDocument();
   });
 
   it("rejects a published Revision that belongs to a different project", async () => {
@@ -244,12 +252,12 @@ describe("Formula Theme Chain workspace shell", () => {
 
     render(<Workspace capability={capability} />);
 
-    const statusStrip = screen.getByRole("region", { name: "已发布 Revision 状态" });
-    expect(await screen.findByRole("alert")).toHaveTextContent(
+    const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));
+    expect(await middle.findByRole("alert")).toHaveTextContent(
       "已发布 Revision 读取失败：目录数据无效，无法显示。",
     );
-    expect(statusStrip).toHaveAttribute("aria-busy", "false");
-    expect(screen.getByRole("region", { name: "经文与比较" })).toContainElement(statusStrip);
+    expect(middle.getByRole("region", { name: "已发布 Revision 内容" }))
+      .toHaveAttribute("aria-busy", "false");
     expect(screen.queryByText("已发布 Revision 1")).not.toBeInTheDocument();
   });
 
@@ -266,6 +274,7 @@ describe("Formula Theme Chain workspace shell", () => {
 
     await screen.findByText("正在读取已发布 Revision…");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "重试 Revision" })).not.toBeInTheDocument();
     expect(screen.queryByText("读取已取消，请重试。")).not.toBeInTheDocument();
   });
 
@@ -297,10 +306,14 @@ describe("Formula Theme Chain workspace shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "重试项目目录" }));
     fireEvent.click(await screen.findByRole("button", { name: /Genesis theme chain/ }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("已发布 Revision 读取失败：读取失败，请重试。");
+    const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));
+    const error = await middle.findByRole("alert");
+    expect(error).toHaveTextContent("已发布 Revision 读取失败：读取失败，请重试。");
     expect(screen.queryByText("private revision details")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "重试 Revision" }));
-    expect(await screen.findByText("已发布 Revision 1")).toBeInTheDocument();
+    const right = expectEvidenceStatus("当前：已发布 Revision 读取失败");
+    expect(right.queryByText(/读取失败，请重试。/)).not.toBeInTheDocument();
+    fireEvent.click(within(error).getByRole("button", { name: "重试 Revision" }));
+    expect(await middle.findByText("已发布 Revision 1")).toBeInTheDocument();
     expect(listFormulas).toHaveBeenCalledTimes(2);
     expect(listProjects).toHaveBeenCalledTimes(2);
     expect(getPublishedRevision).toHaveBeenCalledTimes(2);
@@ -493,10 +506,13 @@ describe("Formula Theme Chain workspace shell", () => {
     };
 
     render(<Workspace capability={capability} initialSession={initialSession} />);
-    expect(await screen.findByText("正在读取已发布 Revision…")).toBeInTheDocument();
-    const statusStrip = screen.getByRole("region", { name: "已发布 Revision 状态" });
-    expect(statusStrip).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("region", { name: "经文与比较" })).toContainElement(statusStrip);
+    const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));
+    const content = await middle.findByRole("region", { name: "已发布 Revision 内容" });
+    expect(within(content).getByRole("status")).toHaveTextContent("正在读取已发布 Revision…");
+    expect(content).toHaveAttribute("aria-busy", "true");
+    const right = expectEvidenceStatus("当前：正在读取已发布 Revision");
+    expect(right.queryByText(/正在读取已发布 Revision…|已发布 Revision \d|贡献者：/))
+      .not.toBeInTheDocument();
     await waitFor(() => expect(getPublishedRevision).toHaveBeenCalledTimes(1));
     fireEvent.click(await screen.findByRole("button", { name: /Second project/ }));
 
