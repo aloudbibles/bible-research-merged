@@ -32,6 +32,7 @@ import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalS
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
 import { createBrowserScriptureSearchCapability } from "./platform/browser/BrowserScriptureSearchCapability.js";
+import { createFormulaScripturePreviewCapability } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import {
   LocalStorageScriptureSearchHistoryStore,
   MemoryScriptureSearchHistoryStore,
@@ -86,6 +87,10 @@ function BrowserApplication() {
   }
   const bibleLibraryManagement = useMemo(
     () => runtime ? createUnavailableBibleLibraryManagement(runtime.repository) : null,
+    [runtime],
+  );
+  const formulaPreviewCapability = useMemo(
+    () => runtime ? createFormulaScripturePreviewCapability(runtime.repository) : undefined,
     [runtime],
   );
   const [opening, setOpening] = useState(false);
@@ -255,6 +260,7 @@ function BrowserApplication() {
         l2l3Pilot={ruthL2L3PilotRuntime.capability}
         l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
         approvedAnalysisRegistry={approvedAnalysisRuntime.getRegistry()}
+        formulaPreviewCapability={formulaPreviewCapability}
       />
       </>
     );

@@ -13,6 +13,9 @@ import {
 import { ArrowLeftRight } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
 import type { FormulaIndexCapability } from "./application/formulaThemeChain/FormulaIndexCapability.js";
+import type {
+  FormulaScripturePreviewCapability,
+} from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import {
   createFormulaWorkspaceSession,
   type FormulaWorkspaceSession,
@@ -1649,6 +1652,7 @@ export default function App({
   approvedAnalysisRegistry,
   approvedAnalysisRuntimeStatus,
   formulaIndexCapability,
+  formulaPreviewCapability,
   ref,
   researchService: _researchService,
   historyRead: _historyRead,
@@ -1672,6 +1676,7 @@ export default function App({
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
   readonly formulaIndexCapability?: FormulaIndexCapability;
+  readonly formulaPreviewCapability?: FormulaScripturePreviewCapability;
   readonly ref?: Ref<ScripturePaneNavigation>;
 }) {
   const [approvedAnalysisLiveStatus, setApprovedAnalysisLiveStatus] =
@@ -3756,8 +3761,19 @@ export default function App({
         {workspaceView === "formula-index" ? (
           <FormulaThemeChainWorkspace
             capability={formulaIndexCapability}
+            previewCapability={formulaPreviewCapability}
             session={formulaWorkspaceSession}
             onSessionChange={setFormulaWorkspaceSession}
+            onOpenScriptureReference={(side, reference) => {
+              navigateScripturePane(side, {
+                workCode: reference.workCode,
+                absoluteChapterNumber: reference.absoluteChapterNumber,
+                requestedVerseRange: {
+                  verseStart: reference.verseStart,
+                  verseEnd: reference.verseEnd,
+                },
+              });
+            }}
           />
         ) : workspaceView === "search" &&
         scriptureSearchCapability &&

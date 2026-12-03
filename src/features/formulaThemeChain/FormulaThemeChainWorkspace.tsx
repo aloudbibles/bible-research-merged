@@ -20,10 +20,24 @@ import {
 import type {
   FormulaWorkspaceSession,
 } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
+import {
+  FormulaScripturePreviewBookNotFoundError,
+  FormulaScripturePreviewChapterNotFoundError,
+  FormulaScripturePreviewInvalidDataError,
+  FormulaScripturePreviewInvalidReferenceError,
+  FormulaScripturePreviewReadError,
+  FormulaScripturePreviewRequestAbortedError,
+  FormulaScripturePreviewUnsupportedWorkError,
+  FormulaScripturePreviewWorkNotFoundError,
+  type FormulaChapterPreview,
+  type FormulaScripturePreviewCapability,
+} from "../../application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import type {
   PublishedThemeChainRevision,
   ThemeChainProject,
   ThemeFormula,
+  ThemeChainNode,
+  ScriptureReference,
 } from "../../core/formulaThemeChain/index.js";
 
 type CatalogState<T> =
@@ -42,10 +56,22 @@ type RevisionState =
 
 type WorkspaceStep = "formula" | "project" | "evidence";
 
+type PreviewState =
+  | { readonly status: "idle"; readonly requestKey: null }
+  | { readonly status: "loading"; readonly requestKey: string }
+  | { readonly status: "success"; readonly requestKey: string; readonly preview: FormulaChapterPreview }
+  | { readonly status: "error"; readonly requestKey: string; readonly message: string }
+  | { readonly status: "unavailable"; readonly requestKey: string };
+
 interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
+  readonly previewCapability?: FormulaScripturePreviewCapability;
   readonly session: FormulaWorkspaceSession;
   readonly onSessionChange: (session: FormulaWorkspaceSession) => void;
+  readonly onOpenScriptureReference?: (
+    side: "left" | "right",
+    reference: ScriptureReference,
+  ) => void;
 }
 
 const publicationOptions = [
@@ -109,6 +135,33 @@ function initialProject(projects: readonly ThemeChainProject[]): ThemeChainProje
     null;
 }
 
+function previewErrorMessage(error: unknown): string {
+  if (error instanceof FormulaScripturePreviewInvalidReferenceError) {
+    return "所选主节点的经文引用无法通过验证。";
+  }
+  if (error instanceof FormulaScripturePreviewWorkNotFoundError ||
+      error instanceof FormulaScripturePreviewUnsupportedWorkError) {
+    return "所选经文版本当前不可用。";
+  }
+  if (error instanceof FormulaScripturePreviewBookNotFoundError) {
+    return "所选书卷当前不可用。";
+  }
+  if (error instanceof FormulaScripturePreviewChapterNotFoundError) {
+    return "所选章节当前不可用。";
+  }
+  if (error instanceof FormulaScripturePreviewInvalidDataError) {
+    return "经文数据无法通过验证。";
+  }
+  if (error instanceof FormulaScripturePreviewReadError) {
+    return "经文暂时无法读取。";
+  }
+  return "经文暂时无法读取。";
+}
+
+function neutralReferenceLabel(reference: ScriptureReference): string {
+  return `${reference.workCode} · 书卷 ${reference.bookNumber} · ${reference.chapterNumber}:${reference.verseStart}–${reference.verseEnd}`;
+}
+
 function formulaBookSummary(formula: ThemeFormula): string {
   const booksByWork = new Map<string, Set<number>>();
   for (const scope of [...formula.sourceScopes, ...formula.targetScopes]) {
@@ -134,6 +187,8 @@ function formulaBookSummary(formula: ThemeFormula): string {
 function revisionEvidenceStatusText(
   selectedProject: ThemeChainProject | null,
   revision: RevisionState,
+  selectedNode: ThemeChainNode | null,
+  preview: PreviewState,
 ): string {
   if (!selectedProject) return "当前：尚未选择主题链项目";
   switch (revision.status) {
@@ -147,15 +202,26 @@ function revisionEvidenceStatusText(
       return "当前：已发布 Revision 读取失败";
     case "unavailable":
       return "当前：Revision 读取能力尚未配置";
-    case "success":
-      return "当前：已加载项目研究结构，尚未选择主节点";
+    case "success": {
+      if (!selectedNode) {
+        return revision.revision.detail.nodes.length === 0
+          ? "当前：此 Revision 暂无主节点"
+          : "当前：已加载项目研究结构，尚未选择主节点";
+      }
+      if (preview.status === "loading") return "当前：主节点 · 正在读取经文";
+      if (preview.status === "success") return "当前：主节点 · 经文已加载";
+      if (preview.status === "error") return "当前：主节点 · 经文读取失败";
+      return "当前：主节点";
+    }
   }
 }
 
 export function FormulaThemeChainWorkspace({
   capability,
+  previewCapability,
   session,
   onSessionChange,
+  onOpenScriptureReference,
 }: FormulaThemeChainWorkspaceProps) {
   const [formulaRetry, setFormulaRetry] = useState(0);
   const [projectRetry, setProjectRetry] = useState(0);
@@ -175,6 +241,11 @@ export function FormulaThemeChainWorkspace({
     requestKey: null,
     status: "idle",
   });
+  const [preview, setPreview] = useState<PreviewState>({
+    status: "idle",
+    requestKey: null,
+  });
+  const [previewRetry, setPreviewRetry] = useState(0);
   const [mobileStep, setMobileStep] = useState<WorkspaceStep>("formula");
   const formulaDirectoryRef = useRef<HTMLElement | null>(null);
   const projectDirectoryRef = useRef<HTMLElement | null>(null);
@@ -183,6 +254,8 @@ export function FormulaThemeChainWorkspace({
   const revisionRequestGeneration = useRef(0);
   const scriptureTabRef = useRef<HTMLButtonElement | null>(null);
   const comparisonTabRef = useRef<HTMLButtonElement | null>(null);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
 
   const formulaFilter: FormulaDirectoryFilter = {
     query: session.directoryQuery,
@@ -298,7 +371,6 @@ export function FormulaThemeChainWorkspace({
       onSessionChange({
         ...session,
         selectedProjectId: nextProjectId,
-        selectedSubject: null,
       });
     }
   }, [currentProjects, onSessionChange, selectedProject, session]);
@@ -353,6 +425,107 @@ export function FormulaThemeChainWorkspace({
     return () => controller.abort();
   }, [capability, revisionRetry, selectedProject?.id]);
 
+  const selectedRevision =
+    currentRevision.status === "success" ? currentRevision.revision : null;
+  const nodes = selectedRevision?.detail.nodes ?? [];
+  const selectedNode =
+    session.selectedSubject?.kind === "node"
+      ? nodes.find((node) => node.id === session.selectedSubject?.id) ?? null
+      : null;
+
+  useEffect(() => {
+    if (currentRevision.status !== "success") {
+      if (session.selectedSubject !== null || session.previewKey !== null) {
+        onSessionChange({ ...session, selectedSubject: null, previewKey: null });
+      }
+      return;
+    }
+    const revisionNodes = currentRevision.revision.detail.nodes;
+    if (revisionNodes.length === 0) {
+      if (session.selectedSubject !== null || session.previewKey !== null) {
+        onSessionChange({ ...session, selectedSubject: null, previewKey: null });
+      }
+      return;
+    }
+    const retained = session.selectedSubject?.kind === "node"
+      ? revisionNodes.find((node) => node.id === session.selectedSubject?.id)
+      : null;
+    if (!retained) {
+      onSessionChange({
+        ...session,
+        selectedSubject: { kind: "node", id: revisionNodes[0]!.id },
+        previewKey: null,
+      });
+    }
+  }, [currentRevision, onSessionChange, session]);
+
+  const selectedReference = selectedNode?.references[0] ?? null;
+  const previewRequestKey = selectedReference
+    ? JSON.stringify([
+      selectedReference.workCode,
+      selectedReference.bookNumber,
+      selectedReference.chapterNumber,
+      selectedReference.absoluteChapterNumber,
+      selectedReference.verseStart,
+      selectedReference.verseEnd,
+    ])
+    : null;
+  const previewRequestGeneration = useRef(0);
+  const previewContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const requestGeneration = ++previewRequestGeneration.current;
+    if (!selectedReference) {
+      setPreview({ status: "idle", requestKey: null });
+      return;
+    }
+    if (!previewCapability) {
+      setPreview({ status: "unavailable", requestKey: previewRequestKey! });
+      return;
+    }
+
+    const controller = new AbortController();
+    const isCurrent = () =>
+      !controller.signal.aborted &&
+      requestGeneration === previewRequestGeneration.current;
+    setPreview({ status: "loading", requestKey: previewRequestKey! });
+    void previewCapability.loadChapter(selectedReference, controller.signal).then(
+      (loadedPreview) => {
+        if (!isCurrent()) return;
+        setPreview({
+          status: "success",
+          requestKey: previewRequestKey!,
+          preview: loadedPreview,
+        });
+        onSessionChange({
+          ...sessionRef.current,
+          previewKey: loadedPreview.key,
+        });
+      },
+      (error: unknown) => {
+        if (!isCurrent() || error instanceof FormulaScripturePreviewRequestAbortedError) return;
+        const message = previewErrorMessage(error);
+        setPreview({
+          status: "error",
+          requestKey: previewRequestKey!,
+          message,
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [
+    previewCapability,
+    previewRetry,
+    previewRequestKey,
+    onSessionChange,
+    selectedReference?.workCode,
+    selectedReference?.bookNumber,
+    selectedReference?.chapterNumber,
+    selectedReference?.absoluteChapterNumber,
+    selectedReference?.verseStart,
+    selectedReference?.verseEnd,
+  ]);
+
   useLayoutEffect(() => {
     if (formulaDirectoryRef.current) {
       formulaDirectoryRef.current.scrollTop =
@@ -363,6 +536,30 @@ export function FormulaThemeChainWorkspace({
         session.scroll.projectDirectoryScrollTop;
     }
   }, [session.scroll.formulaDirectoryScrollTop, session.scroll.projectDirectoryScrollTop]);
+
+  useLayoutEffect(() => {
+    if (preview.status !== "success") return;
+    if (previewContainerRef.current) {
+      previewContainerRef.current.scrollTop = session.scroll.previewScrollTop;
+    }
+    const range = preview.preview.requestedVerseRange;
+    const verse = preview.preview.verses.find((item) =>
+      item.verseNumber >= range.verseStart &&
+      item.verseNumber <= range.verseEnd,
+    );
+    if (!verse) return;
+    const verseElement = previewContainerRef.current?.querySelector(
+      `[data-preview-verse="${verse.verseNumber}"]`,
+    );
+    if (verseElement instanceof HTMLElement) {
+      if (typeof verseElement.scrollIntoView === "function") {
+        verseElement.scrollIntoView({
+          block: "start",
+          behavior: "smooth",
+        });
+      }
+    }
+  }, [preview]);
 
   const changeDirectoryFilter = (
     update: Partial<Pick<
@@ -516,10 +713,90 @@ export function FormulaThemeChainWorkspace({
     const contributors = [...new Set(
       currentRevision.revision.attribution.map((credit) => credit.displayName),
     )];
+    const revisionNodes = currentRevision.revision.detail.nodes;
     return (
       <>
         <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
         <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
+        {revisionNodes.length === 0 ? (
+          <p className="formula-workspace-empty" role="status">
+            此已发布 Revision 暂无主节点。
+          </p>
+        ) : (
+          <ul className="formula-workspace-node-list" aria-label="主节点">
+            {revisionNodes.map((node) => {
+              const reference = node.references[0] ?? null;
+              const isSelected =
+                session.selectedSubject?.kind === "node" &&
+                session.selectedSubject.id === node.id;
+              return (
+                <li key={node.id}>
+                  <article
+                    className="formula-workspace-node"
+                    aria-current={isSelected ? "true" : undefined}
+                  >
+                    <h4>
+                      <button
+                        type="button"
+                        className="formula-workspace-node-select"
+                        aria-current={isSelected ? "true" : undefined}
+                        onClick={() => onSessionChange({
+                          ...session,
+                          selectedSubject: { kind: "node", id: node.id },
+                          previewKey: null,
+                        })}
+                      >
+                        {node.order} · {node.title}
+                      </button>
+                    </h4>
+                    {reference && (
+                      <p>{isSelected && preview.status === "success"
+                        ? `${preview.preview.work.name} · ${preview.preview.book.title} · ${preview.preview.chapter.chapterNumber}:${preview.preview.requestedVerseRange.verseStart}–${preview.preview.requestedVerseRange.verseEnd}`
+                        : neutralReferenceLabel(reference)}</p>
+                    )}
+                    {node.explanation && <p>{node.explanation}</p>}
+                    <div className="formula-workspace-node-actions">
+                      <button
+                        type="button"
+                        aria-current={isSelected ? "true" : undefined}
+                        onClick={() => {
+                          onSessionChange({
+                            ...session,
+                            selectedSubject: { kind: "node", id: node.id },
+                            previewKey: null,
+                            rightPaneTab: "scripture",
+                          });
+                          setMobileStep("evidence");
+                        }}
+                      >
+                        预览
+                      </button>
+                      {reference && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onOpenScriptureReference?.("left", reference)}
+                          >
+                            在左侧打开
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onOpenScriptureReference?.("right", reference)}
+                          >
+                            在右侧打开
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="formula-workspace-boundary">
+          研究细节与枝子将在下一切片接入。
+        </p>
       </>
     );
   };
@@ -531,7 +808,12 @@ export function FormulaThemeChainWorkspace({
         role="status"
         aria-label="当前研究状态"
       >
-        {revisionEvidenceStatusText(selectedProject, currentRevision)}
+        {revisionEvidenceStatusText(
+          selectedProject,
+          currentRevision,
+          selectedNode,
+          preview,
+        )}
       </div>
     );
   };
@@ -715,11 +997,90 @@ export function FormulaThemeChainWorkspace({
             ? "formula-scripture-tab"
             : "formula-comparison-tab"}
         >
-          <p className="formula-workspace-empty">
-            {selectedProject
-              ? "选择主节点或枝子后，此处显示经文与比较内容。"
-              : "选择主题链项目后，此处显示经文与比较内容。"}
-          </p>
+          {session.rightPaneTab === "scripture" ? (
+            <div className="formula-workspace-scripture-preview">
+              {!selectedNode ? (
+                <p className="formula-workspace-empty">
+                  {nodes.length === 0
+                    ? "此已发布 Revision 暂无主节点。"
+                    : "选择主节点后，将在此预览完整章节。"}
+                </p>
+              ) : !previewCapability ? (
+                <p className="formula-workspace-empty" role="status">
+                  经文预览能力尚未配置。
+                </p>
+              ) : preview.status === "loading" ? (
+                <p role="status">正在读取完整章节…</p>
+              ) : preview.status === "error" ? (
+                <div className="formula-workspace-error" role="alert">
+                  <p>{preview.message}</p>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewRetry((attempt) => attempt + 1)}
+                  >
+                    重试经文预览
+                  </button>
+                </div>
+              ) : preview.status === "success" ? (
+                <>
+                  <h3>
+                    {preview.preview.work.name} · {preview.preview.book.title}
+                    {" "}· {preview.preview.chapter.chapterNumber}
+                  </h3>
+                  <div
+                    ref={previewContainerRef}
+                    className="formula-workspace-preview-verses"
+                    onScroll={(event) => {
+                      if (session.scroll.previewScrollTop === event.currentTarget.scrollTop) return;
+                      onSessionChange({
+                        ...session,
+                        scroll: {
+                          ...session.scroll,
+                          previewScrollTop: event.currentTarget.scrollTop,
+                        },
+                      });
+                    }}
+                  >
+                    {preview.preview.verses.map((verse) => {
+                      const highlighted =
+                        verse.verseNumber >= preview.preview.requestedVerseRange.verseStart &&
+                        verse.verseNumber <= preview.preview.requestedVerseRange.verseEnd;
+                      return (
+                        <p
+                          key={verse.verseNumber}
+                          data-preview-verse={verse.verseNumber}
+                          className={highlighted
+                            ? "formula-workspace-preview-verse highlighted"
+                            : "formula-workspace-preview-verse"}
+                          aria-current={highlighted ? "true" : undefined}
+                        >
+                          <span className="formula-workspace-verse-number">
+                            {verse.verseNumber}
+                          </span>
+                          {highlighted && (
+                            <span className="formula-workspace-current-reference">
+                              当前引用
+                            </span>
+                          )}
+                          <span>{verse.text}</span>
+                        </p>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <p className="formula-workspace-empty">
+                  {selectedNode
+                    ? "经文预览尚未读取。"
+                    : "选择主节点后，将在此预览完整章节。"}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="formula-workspace-empty">
+              当前主节点的结构化比较将在后续切片接入。
+            </p>
+          )}
         </div>
       </section>
     </section>

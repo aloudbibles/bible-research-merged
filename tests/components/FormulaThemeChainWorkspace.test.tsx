@@ -24,7 +24,15 @@ import type {
   PublishedThemeChainRevision,
   ThemeChainProject,
   ThemeFormula,
+  ThemeChainNode,
 } from "../../src/core/formulaThemeChain/index.js";
+import type {
+} from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
+import {
+  FormulaScripturePreviewRequestAbortedError,
+  type FormulaChapterPreview,
+  type FormulaScripturePreviewCapability,
+} from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 
 const formula: ThemeFormula = {
   id: "formula-one",
@@ -84,12 +92,86 @@ const revision: PublishedThemeChainRevision = {
 
 afterEach(cleanup);
 
+const firstNode: ThemeChainNode = {
+  id: "node-one",
+  order: 1,
+  title: "First node",
+  explanation: "First explanation.",
+  references: [{
+    workCode: "CUVS",
+    bookNumber: 1,
+    chapterNumber: 1,
+    absoluteChapterNumber: 1,
+    verseStart: 1,
+    verseEnd: 3,
+  }],
+  relationToPrevious: "origin",
+  evidenceStatus: "observation",
+};
+
+const secondNode: ThemeChainNode = {
+  id: "node-two",
+  order: 2,
+  title: "Second node",
+  explanation: "Second explanation.",
+  references: [{
+    workCode: "CUVS",
+    bookNumber: 1,
+    chapterNumber: 2,
+    absoluteChapterNumber: 2,
+    verseStart: 2,
+    verseEnd: 4,
+  }],
+  relationToPrevious: "development",
+  evidenceStatus: "supported",
+};
+
+function makePreview(node: ThemeChainNode): FormulaChapterPreview {
+  const reference = node.references[0]!;
+  return {
+    key: {
+      workCode: reference.workCode,
+      bookNumber: reference.bookNumber,
+      chapterNumber: reference.chapterNumber,
+    },
+    work: { code: "CUVS", name: "和合本", version: "1", locale: "zh-CN" },
+    book: {
+      bookNumber: 1,
+      osisId: "Gen",
+      title: "创世记",
+      abbreviation: "创",
+    },
+    chapter: {
+      chapterNumber: reference.chapterNumber,
+      absoluteChapterNumber: reference.absoluteChapterNumber,
+    },
+    requestedVerseRange: {
+      verseStart: reference.verseStart,
+      verseEnd: reference.verseEnd,
+    },
+    verses: Array.from(
+      { length: 6 },
+      (_, index) => ({
+        verseNumber: index + 1,
+        text: `Verse ${index + 1} text.`,
+      }),
+    ),
+  };
+}
+
 function Workspace({
   capability,
   initialSession,
+  previewCapability,
+  onOpenScriptureReference,
 }: {
   readonly capability?: FormulaIndexCapability;
   readonly initialSession?: FormulaWorkspaceSession;
+  readonly previewCapability?: FormulaScripturePreviewCapability;
+  readonly onOpenScriptureReference?: (
+    side: "left" | "right",
+    reference: import("../../src/core/formulaThemeChain/index.js").ScriptureReference,
+  ) => void;
 }) {
   const [session, setSession] =
     useState<FormulaWorkspaceSession>(
@@ -98,8 +180,10 @@ function Workspace({
   return (
     <FormulaThemeChainWorkspace
       capability={capability}
+      previewCapability={previewCapability}
       session={session}
       onSessionChange={setSession}
+      onOpenScriptureReference={onOpenScriptureReference}
     />
   );
 }
@@ -232,9 +316,9 @@ describe("Formula Theme Chain workspace shell", () => {
     const content = await middle.findByRole("region", { name: "已发布 Revision 内容" });
     expect(await within(content).findByText("已发布 Revision 1")).toBeInTheDocument();
     expect(content).toHaveTextContent("贡献者：Public Contributor");
-    expect(middle.getByText("主节点和枝子详情将在后续工作区切片中显示。"))
+    expect(middle.getByText("研究细节与枝子将在下一切片接入。"))
       .toBeInTheDocument();
-    const right = expectEvidenceStatus("当前：已加载项目研究结构，尚未选择主节点");
+    const right = expectEvidenceStatus("当前：此 Revision 暂无主节点");
     expect(right.queryByText(/Public Contributor|已发布 Revision 1/)).not.toBeInTheDocument();
   });
 
@@ -551,6 +635,115 @@ describe("Formula Theme Chain workspace shell", () => {
     const nextTab = screen.getByRole("tab", { name: nextTabName });
     expect(nextTab).toHaveFocus();
     expect(nextTab).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("renders authored Nodes, restores second selection, highlights a complete Chapter, and exposes explicit open actions", async () => {
+    const nodesRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [],
+      },
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => nodesRevision),
+    };
+    const previewCapability: FormulaScripturePreviewCapability = {
+      loadChapter: vi.fn(async (reference) =>
+        makePreview(
+          reference.chapterNumber === 1 ? firstNode : secondNode,
+        ),
+      ),
+    };
+    const open = vi.fn();
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedSubject: { kind: "node" as const, id: secondNode.id },
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        previewCapability={previewCapability}
+        initialSession={initialSession}
+        onOpenScriptureReference={open}
+      />,
+    );
+
+    const nodeList = await screen.findByRole("list", { name: "主节点" });
+    expect(within(nodeList).getAllByRole("article").length).toBe(2);
+    expect(within(nodeList).getAllByRole("heading").map((heading) =>
+      heading.textContent,
+    )).toEqual(["1 · First node", "2 · Second node"]);
+
+    await waitFor(() => {
+      const evidence = within(screen.getByRole("region", { name: "经文与比较" }));
+      expect(evidence.getByRole("heading", { level: 3 }).textContent)
+        .toContain("创世记");
+    });
+    expect(screen.getAllByText("当前引用")).toHaveLength(3);
+    for (const marker of screen.getAllByText("当前引用")) {
+      expect(marker).toBeInTheDocument();
+      expect(marker.parentElement).toHaveAttribute("aria-current", "true");
+    }
+    expect(screen.getAllByText(/Verse \d text\./)).toHaveLength(6);
+    expect(screen.queryByText("此已发布 Revision 暂无主节点。")).not.toBeInTheDocument();
+    expect(screen.getByText("研究细节与枝子将在下一切片接入。")).toBeInTheDocument();
+
+    const secondArticle = within(nodeList).getAllByRole("article")[1]!;
+    fireEvent.click(within(secondArticle).getByRole("button", { name: "在左侧打开" }));
+    fireEvent.click(within(secondArticle).getByRole("button", { name: "在右侧打开" }));
+    expect(open).toHaveBeenNthCalledWith(1, "left", secondNode.references[0]);
+    expect(open).toHaveBeenNthCalledWith(2, "right", secondNode.references[0]);
+  });
+
+  it("keeps an aborted Preview silent and ignores a stale late result", async () => {
+    const nodesRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: { ...revision.detail, nodes: [firstNode, secondNode] },
+    };
+    let resolveSecond!: (preview: FormulaChapterPreview) => void;
+    const secondPreview = new Promise<FormulaChapterPreview>((resolve) => {
+      resolveSecond = resolve;
+    });
+    const previewCapability: FormulaScripturePreviewCapability = {
+      loadChapter: vi.fn((reference) => {
+        if (reference.chapterNumber === 1) {
+          return new Promise<FormulaChapterPreview>((_, reject) => {
+            const signal = previewCapability.loadChapter.mock.calls
+              .find((call) => call[0].chapterNumber === 1)?.[1];
+            signal?.addEventListener("abort", () =>
+              reject(new FormulaScripturePreviewRequestAbortedError()),
+            );
+          });
+        }
+        return secondPreview;
+      }),
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => nodesRevision),
+    };
+
+    render(
+      <Workspace capability={capability} previewCapability={previewCapability} />,
+    );
+    await screen.findByRole("button", { name: "1 · First node" });
+    const firstPreview = screen.getAllByRole("button", { name: "预览" })[0]!;
+    const secondNodeButton = screen.getByRole("button", { name: "2 · Second node" });
+    fireEvent.click(firstPreview);
+    fireEvent.click(secondNodeButton);
+    resolveSecond(makePreview(secondNode));
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: /和合本.*创世记.*2/ }))
+        .toBeInTheDocument();
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("does not read or write workspace state through localStorage during interactions", async () => {
