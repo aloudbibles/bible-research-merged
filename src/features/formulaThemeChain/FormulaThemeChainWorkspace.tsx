@@ -434,7 +434,13 @@ export function FormulaThemeChainWorkspace({
       : null;
 
   useEffect(() => {
-    if (currentRevision.status !== "success") {
+    if (currentRevision.status === "idle" ||
+        currentRevision.status === "loading" ||
+        currentRevision.status === "error" ||
+        currentRevision.status === "unavailable") {
+      return;
+    }
+    if (currentRevision.status === "unpublished") {
       if (session.selectedSubject !== null || session.previewKey !== null) {
         onSessionChange({ ...session, selectedSubject: null, previewKey: null });
       }
