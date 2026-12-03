@@ -2977,6 +2977,11 @@ transform logic, or presentation.
 V0.4-F is frozen. Preserve the existing dual-pane Scripture comparison
 UI and its state machine.
 
+For Slice 4N only, the [range amendment](docs/architecture/BRM-COMPARISON-HISTORY-RANGE-CONTRACT-4NC-V1.md)
+supersedes the single-Verse pane navigation, propagation and replay
+rules in this document. The single-Verse wording below records the
+pre-4N runtime; BibleRepository request and resolution contracts are unchanged.
+
 Each physical pane independently owns:
 
 - workCode;
@@ -3154,9 +3159,11 @@ unless explicitly approved after independent evidence.
 
 ### G. Comparison History Core
 
-V0.5-A Comparison History Core is frozen. Core History is automatic,
-mechanical, and replayable. It is not Observation, Evidence,
-Hypothesis, or Conclusion.
+V0.5-A Comparison History Core is frozen except for the bounded
+requested-Verse migration approved by the
+[Slice 4N-C amendment](docs/architecture/BRM-COMPARISON-HISTORY-RANGE-CONTRACT-4NC-V1.md).
+Core History remains automatic, mechanical, and replayable. It is not
+Observation, Evidence, Hypothesis, or Conclusion.
 
 The module is under src/core/comparison-history/. Its public API is
 exported from index.ts:
@@ -3176,12 +3183,16 @@ exported from index.ts:
 - validateHistoryEntry;
 - validateCandidateConsistency.
 
-HistoryPaneSide is "left" | "right". HistoryPaneSnapshot contains
-only:
+HistoryPaneSide is "left" | "right". The v1 baseline snapshot contains only:
 
 - workCode;
 - absoluteChapterNumber;
 - requestedVerseNumber | null.
+
+In the amended contract for Slice 4N, `requestedVerseRange | null`
+replaces `requestedVerseNumber | null`; there is no second requested
+coordinate. The single-Verse validation and equality descriptions in
+this section describe the baseline, not the amended schema.
 
 Do not add a second bookNumber/chapterNumber coordinate truth.
 History MUST NOT store Scripture text or title, storageId, legacy _id,
@@ -3385,6 +3396,11 @@ Status:
 
 FROZEN
 
+The V0.5-B capture, replay, candidate and scroll descriptions in this
+document are preserved as the single-Verse baseline. For Slice 4N,
+the [range amendment](docs/architecture/BRM-COMPARISON-HISTORY-RANGE-CONTRACT-4NC-V1.md)
+governs those rules where they depend on the requested Verse representation.
+
 V0.5-B integrates the frozen V0.5-A Comparison History Core with the
 existing Repository-backed dual-pane UI.
 
@@ -3415,6 +3431,12 @@ Persistent History belongs to V0.5-C.
 Status:
 
 FROZEN
+
+The sole format exception is the
+[Slice 4N-C amendment](docs/architecture/BRM-COMPARISON-HISTORY-RANGE-CONTRACT-4NC-V1.md):
+strict v1 reads migrate in memory, strict v2 reads preserve the complete
+range, and Slice 4N writes only v2. Complete-snapshot durability remains
+frozen. Slice 4N-C itself does not change the runtime or enable Formula Slice 4.
 
 V0.5-C implements durable persistence for the existing frozen
 Comparison History timeline. It does not create another History model,
