@@ -271,6 +271,32 @@ describe("FormulaIndexCapability trust boundary", () => {
     ]);
   });
 
+  it("preserves deterministic Formula order after filtering", async () => {
+    const formulas: readonly ThemeFormula[] = [
+      { ...formula, id: "formula-ten", expression: "N+10", title: "Alpha", projectIds: [] },
+      { ...formula, id: "formula-title-z", expression: "N+2", title: "Zulu", projectIds: [] },
+      { ...formula, id: "formula-z", expression: "N+2", title: "Alpha", projectIds: [] },
+      { ...formula, id: "formula-a", expression: "N+2", title: "Alpha", projectIds: [] },
+      { ...formula, id: "formula-excluded", expression: "A+1", title: "Unrelated", summary: "Other", projectIds: [] },
+    ];
+    const capability = createFormulaIndexCapability(createReader({
+      formulas,
+      listProjects: async () => [],
+    }));
+
+    const result = await capability.listFormulas({
+      ...allFilter,
+      query: "N+",
+    });
+
+    expect(result.map(({ id }) => id)).toEqual([
+      "formula-a",
+      "formula-z",
+      "formula-title-z",
+      "formula-ten",
+    ]);
+  });
+
   it("distinguishes unknown Formula, Formula with no Projects, and unknown Project", async () => {
     const emptyFormula = { ...formula, id: "empty-formula", projectIds: [] };
     const reader = createReader({
@@ -573,6 +599,39 @@ describe("FormulaIndexCapability trust boundary", () => {
     expect(listFormulas).toHaveBeenCalledTimes(1);
   });
 
+  it("isolates Formula Catalog cancellation when the later consumer aborts", async () => {
+    const catalogFormula = { ...formula, projectIds: [] };
+    let resolveCatalog!: (value: readonly ThemeFormula[]) => void;
+    let markStarted!: () => void;
+    let sourceSignal: AbortSignal | undefined;
+    const started = new Promise<void>((done) => { markStarted = done; });
+    const listFormulas = vi.fn((_signal?: AbortSignal) =>
+      new Promise<readonly ThemeFormula[]>((resolve) => {
+        sourceSignal = _signal;
+        resolveCatalog = resolve;
+        markStarted();
+      }),
+    );
+    const capability = createFormulaIndexCapability(createReader({
+      formulas: [catalogFormula],
+      listFormulas,
+      listProjects: async () => [],
+    }));
+    const secondController = new AbortController();
+
+    const first = capability.listFormulas(allFilter);
+    const second = capability.listFormulas(allFilter, secondController.signal);
+    await started;
+    expect(listFormulas).toHaveBeenCalledTimes(1);
+
+    secondController.abort();
+    await expect(second).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(sourceSignal?.aborted).toBe(false);
+    resolveCatalog([catalogFormula]);
+    await expect(first).resolves.toEqual([catalogFormula]);
+    expect(listFormulas).toHaveBeenCalledTimes(1);
+  });
+
   it("isolates same-key cancellation when the later Project consumer aborts", async () => {
     let resolveProjects!: (value: readonly ThemeChainProject[]) => void;
     let markStarted!: () => void;
@@ -656,6 +715,38 @@ describe("FormulaIndexCapability trust boundary", () => {
     expect(sourceSignal?.aborted).toBe(false);
     resolveRevision(revision);
     await expect(second).resolves.toEqual(revision);
+    await expect(capability.getPublishedRevision(project.id)).resolves.toEqual(revision);
+    expect(getPublishedRevision).toHaveBeenCalledTimes(1);
+  });
+
+  it("isolates same-key Revision cancellation when the later consumer aborts", async () => {
+    let resolveRevision!: (value: PublishedThemeChainRevision) => void;
+    let markStarted!: () => void;
+    let sourceSignal: AbortSignal | undefined;
+    const started = new Promise<void>((done) => { markStarted = done; });
+    const getPublishedRevision = vi.fn((
+      _projectId: string,
+      signal?: AbortSignal,
+    ) => new Promise<PublishedThemeChainRevision>((resolve) => {
+      sourceSignal = signal;
+      resolveRevision = resolve;
+      markStarted();
+    }));
+    const capability = createFormulaIndexCapability(createReader({
+      getPublishedRevision,
+    }));
+    const secondController = new AbortController();
+
+    const first = capability.getPublishedRevision(project.id);
+    const second = capability.getPublishedRevision(project.id, secondController.signal);
+    await started;
+    expect(getPublishedRevision).toHaveBeenCalledTimes(1);
+
+    secondController.abort();
+    await expect(second).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(sourceSignal?.aborted).toBe(false);
+    resolveRevision(revision);
+    await expect(first).resolves.toEqual(revision);
     await expect(capability.getPublishedRevision(project.id)).resolves.toEqual(revision);
     expect(getPublishedRevision).toHaveBeenCalledTimes(1);
   });
@@ -986,11 +1077,13 @@ describe("FormulaIndexCapability trust boundary", () => {
     const first = capability.getPublishedRevision(project.id, firstController.signal);
     const second = capability.getPublishedRevision(project.id, secondController.signal);
     await started;
+
     firstController.abort();
+    await expect(first).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
+    expect(sourceSignal?.aborted).toBe(false);
+
     secondController.abort();
-    await expect(Promise.all([first, second])).rejects.toBeInstanceOf(
-      FormulaIndexRequestAbortedError,
-    );
+    await expect(second).rejects.toBeInstanceOf(FormulaIndexRequestAbortedError);
     expect(sourceSignal?.aborted).toBe(true);
 
     resolveLateRevision(revision);
