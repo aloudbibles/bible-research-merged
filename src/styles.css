@@ -384,6 +384,210 @@ button {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.formula-index-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.formula-theme-chain-workspace {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(220px, 24fr) minmax(280px, 38fr) minmax(280px, 38fr);
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.formula-workspace-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #dbe1e8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.formula-workspace-column-header {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.formula-workspace-column-header h2,
+.formula-workspace-project-list h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.formula-workspace-filters {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.formula-workspace-filters label {
+  display: grid;
+  gap: 4px;
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+.formula-workspace-filters input,
+.formula-workspace-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.formula-workspace-list,
+.formula-workspace-project-list {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.formula-workspace-list {
+  flex: 1 1 50%;
+  min-height: 72px;
+  padding: 8px;
+}
+
+.formula-workspace-project-list {
+  flex: 1 1 50%;
+  min-height: 72px;
+  padding: 10px 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.formula-workspace-project-list h3 {
+  padding: 0 4px 8px;
+}
+
+.formula-workspace-item {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  margin: 0 0 6px;
+  padding: 9px;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #172033;
+  text-align: left;
+  cursor: pointer;
+}
+
+.formula-workspace-item[aria-current="true"] {
+  border-color: #475569;
+  background: #f1f5f9;
+}
+
+.formula-workspace-item span,
+.formula-workspace-empty,
+.formula-workspace-project-summary p,
+.formula-workspace-detail-placeholder {
+  color: #475569;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.formula-workspace-empty,
+.formula-workspace-error {
+  margin: 8px;
+}
+
+.formula-workspace-error {
+  color: #9f1239;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-structure {
+  overflow-y: auto;
+}
+
+.formula-workspace-project-summary {
+  padding: 12px 14px;
+}
+
+.formula-workspace-project-summary h3 {
+  margin: 0 0 8px;
+}
+
+.formula-workspace-project-summary p {
+  margin: 6px 0;
+}
+
+.formula-workspace-project-summary .formula-workspace-boundary {
+  margin-top: 14px;
+  padding: 9px;
+  border-left: 3px solid #64748b;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.formula-workspace-detail-placeholder {
+  margin: 0 12px 12px;
+  padding: 10px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+}
+
+.formula-workspace-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.formula-workspace-tabs button,
+.formula-workspace-mobile-steps button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+}
+
+.formula-workspace-tabs button[aria-selected="true"],
+.formula-workspace-mobile-steps button[aria-current="step"] {
+  border-color: #172033;
+  background: #172033;
+  color: #fff;
+}
+
+.formula-workspace-evidence-panel {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px;
+}
+
+.formula-workspace-mobile-steps {
+  display: none;
+}
+
+.formula-theme-chain-workspace button:focus-visible,
+.formula-workspace-filters input:focus-visible,
+.formula-workspace-filters select:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
 .comparison-layout,
 .theme-chain-layout {
   grid-template-rows: auto minmax(0, 1fr);
@@ -1404,6 +1608,16 @@ article pre {
     grid-template-rows: none;
   }
 
+  .layout.formula-index-layout {
+    height: calc(100dvh - 150px);
+    min-height: 440px;
+  }
+
+  .formula-theme-chain-workspace {
+    height: 100%;
+    min-height: 0;
+  }
+
   .layout.theme-chain-layout {
     grid-template-columns: 1fr;
     height: auto;
@@ -2374,6 +2588,34 @@ article pre {
   }
 }
 
+@media (max-width: 900px) {
+  .formula-theme-chain-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: min(70dvh, 680px);
+  }
+
+  .formula-workspace-mobile-steps {
+    display: flex;
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  .formula-workspace-mobile-steps button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .formula-workspace-column {
+    display: none;
+    grid-row: 2;
+  }
+
+  .formula-workspace-column.mobile-active {
+    display: flex;
+  }
+}
+
 @media (max-width: 520px) {
   .comparison-app {
     height: auto;
@@ -2388,6 +2630,18 @@ article pre {
   .workspace-switch button {
     flex: 1;
   }
+
+  .layout.formula-index-layout {
+    height: auto;
+    min-height: 0;
+  }
+
+  .formula-theme-chain-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: min(70dvh, 680px);
+  }
+
   .search-form {
     grid-template-columns: 1fr;
   }

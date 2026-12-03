@@ -10,6 +10,12 @@ import {
 } from "react";
 import { ArrowLeftRight } from "lucide-react";
 import type { BibleRepository } from "./core/repository/BibleRepository.js";
+import type { FormulaIndexCapability } from "./application/formulaThemeChain/FormulaIndexCapability.js";
+import {
+  createFormulaWorkspaceSession,
+  type FormulaWorkspaceSession,
+} from "./application/formulaThemeChain/FormulaWorkspaceSession.js";
+import { FormulaThemeChainWorkspace } from "./features/formulaThemeChain/FormulaThemeChainWorkspace.js";
 import type { ResearchHistoryReadCapability } from "./application/research/ResearchHistoryReadService.js";
 import type { ResearchService } from "./application/research/ResearchService.js";
 import {
@@ -1612,6 +1618,7 @@ export default function App({
   l2l3StepAnalysis,
   approvedAnalysisRegistry,
   approvedAnalysisRuntimeStatus,
+  formulaIndexCapability,
   researchService: _researchService,
   historyRead: _historyRead,
   evidenceCapability: _evidenceCapability,
@@ -1633,6 +1640,7 @@ export default function App({
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
+  readonly formulaIndexCapability?: FormulaIndexCapability;
 }) {
   const [approvedAnalysisLiveStatus, setApprovedAnalysisLiveStatus] =
     useState<ApprovedAnalysisRuntimeStatus>(
@@ -1754,7 +1762,9 @@ export default function App({
   const [startupError, setStartupError] = useState<string | null>(null);
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
   const [workspaceView, setWorkspaceView] =
-    useState<"comparison" | "search">("comparison");
+    useState<"comparison" | "search" | "formula-index">("comparison");
+  const [formulaWorkspaceSession, setFormulaWorkspaceSession] =
+    useState<FormulaWorkspaceSession>(createFormulaWorkspaceSession);
   const [searchSession, setSearchSession] =
     useState<ScriptureSearchSession | null>(null);
   const [historyHydration, setHistoryHydration] =
@@ -3569,6 +3579,14 @@ export default function App({
             >
               全书搜索
             </button>
+            <button
+              type="button"
+              aria-current={workspaceView === "formula-index" ? "page" : undefined}
+              className={workspaceView === "formula-index" ? "active" : undefined}
+              onClick={() => setWorkspaceView("formula-index")}
+            >
+              公式索引
+            </button>
           </nav>
           {workspaceView === "comparison" && (
             <>
@@ -3591,7 +3609,8 @@ export default function App({
               </section>
             </>
           )}
-          {themeChainOpen && themeChainStatus && (
+          {workspaceView === "formula-index" && <h1>公式索引</h1>}
+          {workspaceView === "comparison" && themeChainOpen && themeChainStatus && (
             <div
               className="theme-chain-status-line"
               aria-label="Theme Chain status"
@@ -3607,7 +3626,7 @@ export default function App({
         <div
           className="comparison-toolbar"
           aria-label="Comparison controls"
-          style={workspaceView === "search" ? { display: "none" } : undefined}
+          style={workspaceView !== "comparison" ? { display: "none" } : undefined}
         >
           <fieldset className="toolbar-group toolbar-version-layout">
             <legend>版本与布局</legend>
@@ -3688,14 +3707,22 @@ export default function App({
       )}
       <div
         className={
-          themeChainOpen
+          workspaceView === "formula-index"
+            ? "layout formula-index-layout"
+            : themeChainOpen
             ? "layout theme-chain-layout"
             : workspaceView === "search"
               ? "layout comparison-layout search-layout"
               : "layout comparison-layout"
         }
       >
-        {workspaceView === "search" &&
+        {workspaceView === "formula-index" ? (
+          <FormulaThemeChainWorkspace
+            capability={formulaIndexCapability}
+            session={formulaWorkspaceSession}
+            onSessionChange={setFormulaWorkspaceSession}
+          />
+        ) : workspaceView === "search" &&
         scriptureSearchCapability &&
         scriptureSearchHistoryStore ? (
           <ScriptureSearchWorkspace

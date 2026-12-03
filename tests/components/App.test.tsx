@@ -2822,6 +2822,24 @@ describe("Repository-backed dual-pane UI", () => {
   });
 });
 
+describe("Formula Index workspace navigation", () => {
+  it("opens the Formula Index shell and restores the comparison workspace", async () => {
+    renderApp();
+    await waitForInitialVerses();
+
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    expect(await screen.findByRole("heading", { name: "公式索引" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "公式索引" }))
+      .toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("region", { name: "公式索引工作区" })).toBeInTheDocument();
+    expect(screen.getByText("公式目录读取能力尚未配置。")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+  });
+});
+
 describe("Scripture Search workspace round trip", () => {
   it("preserves the search preview across Comparison and does not re-run the query", async () => {
     const repository = new SyntheticBibleRepository();
