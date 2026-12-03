@@ -25,7 +25,6 @@ import type {
   ThemeChainProject,
   ThemeFormula,
 } from "../../core/formulaThemeChain/index.js";
-import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 
 type CatalogState<T> =
   | { readonly requestKey: string | null; readonly status: "loading"; readonly items: readonly T[] }
@@ -101,9 +100,6 @@ function safeErrorMessage(error: unknown): string {
   if (error instanceof FormulaIndexMissingRevisionError) {
     return "项目声明的已发布 Revision 不存在。";
   }
-  if (error instanceof FormulaIndexRequestAbortedError) {
-    return "读取已取消，请重试。";
-  }
   return "读取失败，请重试。";
 }
 
@@ -114,22 +110,23 @@ function initialProject(projects: readonly ThemeChainProject[]): ThemeChainProje
 }
 
 function formulaBookSummary(formula: ThemeFormula): string {
-  const books = new Map<string, { readonly bookNumber: number; readonly label: string }>();
+  const books = new Map<string, { readonly workCode: string; readonly bookNumber: number }>();
   for (const scope of [...formula.sourceScopes, ...formula.targetScopes]) {
     for (const bookNumber of scope.bookNumbers) {
-      const book = CANONICAL_BOOKS[bookNumber - 1];
-      if (book) {
-        books.set(`${scope.workCode}:${bookNumber}`, {
-          bookNumber,
-          label: `${scope.workCode} ${book.title}`,
-        });
-      }
+      books.set(`${scope.workCode}:${bookNumber}`, {
+        workCode: scope.workCode,
+        bookNumber,
+      });
     }
   }
   return books.size > 0
     ? `涉及书卷：${[...books.values()]
-      .sort((left, right) => left.bookNumber - right.bookNumber || left.label.localeCompare(right.label))
-      .map((book) => book.label)
+      .sort((left, right) =>
+        left.workCode < right.workCode ? -1
+          : left.workCode > right.workCode ? 1
+          : left.bookNumber - right.bookNumber,
+      )
+      .map(({ workCode, bookNumber }) => `${workCode} 书卷 ${bookNumber}`)
       .join("、")}`
     : "未指定书卷范围";
 }
@@ -197,6 +194,7 @@ export function FormulaThemeChainWorkspace({
       },
       (error: unknown) => {
         if (isCurrent()) {
+          if (error instanceof FormulaIndexRequestAbortedError) return;
           setFormulas({
             requestKey: formulaRequestKey,
             status: "error",
@@ -254,6 +252,7 @@ export function FormulaThemeChainWorkspace({
       },
       (error: unknown) => {
         if (isCurrent()) {
+          if (error instanceof FormulaIndexRequestAbortedError) return;
           setProjects({
             requestKey,
             status: "error",
@@ -310,12 +309,22 @@ export function FormulaThemeChainWorkspace({
     void capability.getPublishedRevision(projectId, controller.signal).then(
       (loadedRevision) => {
         if (!isCurrent()) return;
+        if (loadedRevision && loadedRevision.projectId !== projectId) {
+          setRevision({
+            projectId,
+            requestKey,
+            status: "error",
+            message: "目录数据无效，无法显示。",
+          });
+          return;
+        }
         setRevision(loadedRevision
           ? { projectId, requestKey, status: "success", revision: loadedRevision }
           : { projectId, requestKey, status: "unpublished" });
       },
       (error: unknown) => {
         if (isCurrent()) {
+          if (error instanceof FormulaIndexRequestAbortedError) return;
           setRevision({ projectId, requestKey, status: "error", message: safeErrorMessage(error) });
         }
       },
@@ -607,13 +616,6 @@ export function FormulaThemeChainWorkspace({
             <p className="formula-workspace-boundary">
               未覆盖或空白范围表示尚未研究/尚未发布，不表示没有关系。
             </p>
-            <section
-              className="formula-workspace-revision-state"
-              aria-label="已发布 Revision 状态"
-              aria-busy={currentRevision.status === "loading"}
-            >
-              {revisionContent()}
-            </section>
           </div>
         ) : (
           <p className="formula-workspace-empty">
@@ -629,6 +631,13 @@ export function FormulaThemeChainWorkspace({
         className={`formula-workspace-column formula-workspace-evidence${mobileStep === "evidence" ? " mobile-active" : ""}`}
         aria-label="经文与比较"
       >
+        <section
+          className="formula-workspace-revision-state"
+          aria-label="已发布 Revision 状态"
+          aria-busy={currentRevision.status === "loading"}
+        >
+          {revisionContent()}
+        </section>
         <div
           className="formula-workspace-tabs"
           role="tablist"

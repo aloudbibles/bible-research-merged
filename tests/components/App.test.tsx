@@ -2899,6 +2899,150 @@ describe("Formula Index workspace navigation", () => {
     expect(screen.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
     expect(formulaIndexCapability.getPublishedRevision).toHaveBeenCalledTimes(2);
   });
+
+  it("restores the directory query and reapplies it after workspace switching", async () => {
+    const formula: ThemeFormula = {
+      id: "formula-query",
+      expression: "N+644",
+      title: "Query formula",
+      summary: "Query summary.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: [],
+    };
+    const listFormulas = vi.fn(async () => [formula]);
+    const capability: FormulaIndexCapability = {
+      listFormulas,
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    renderFormulaIndexApp(capability);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    await screen.findByRole("button", { name: /Query formula/ });
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "query restored" },
+    });
+    await waitFor(() =>
+      expect(listFormulas).toHaveBeenLastCalledWith({
+        query: "query restored",
+        publicationStatus: "all",
+        completeness: "all",
+      }, expect.any(AbortSignal)),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+
+    expect(await screen.findByRole("searchbox")).toHaveValue("query restored");
+    await waitFor(() =>
+      expect(listFormulas).toHaveBeenLastCalledWith({
+        query: "query restored",
+        publicationStatus: "all",
+        completeness: "all",
+      }, expect.any(AbortSignal)),
+    );
+  });
+
+  it("restores publication and completeness filters after workspace switching", async () => {
+    const listFormulas = vi.fn(async () => []);
+    const capability: FormulaIndexCapability = {
+      listFormulas,
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    renderFormulaIndexApp(capability);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    await screen.findByText("没有符合条件的公式。");
+    fireEvent.change(screen.getByLabelText("发布状态"), {
+      target: { value: "published-partial" },
+    });
+    fireEvent.change(screen.getByLabelText("覆盖完成度"), {
+      target: { value: "partial" },
+    });
+    await waitFor(() =>
+      expect(listFormulas).toHaveBeenLastCalledWith({
+        query: "",
+        publicationStatus: "published-partial",
+        completeness: "partial",
+      }, expect.any(AbortSignal)),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+
+    expect(screen.getByLabelText("发布状态")).toHaveValue("published-partial");
+    expect(screen.getByLabelText("覆盖完成度")).toHaveValue("partial");
+    await waitFor(() =>
+      expect(listFormulas).toHaveBeenLastCalledWith({
+        query: "",
+        publicationStatus: "published-partial",
+        completeness: "partial",
+      }, expect.any(AbortSignal)),
+    );
+  });
+
+  it("restores a nondefault Formula and Project after workspace switching", async () => {
+    const firstFormula: ThemeFormula = {
+      id: "formula-first",
+      expression: "N+644",
+      title: "First formula",
+      summary: "First summary.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-first"],
+    };
+    const secondFormula: ThemeFormula = {
+      ...firstFormula,
+      id: "formula-second",
+      expression: "N+737",
+      title: "Second formula",
+      projectIds: ["project-second"],
+    };
+    const firstProject: ThemeChainProject = {
+      id: "project-first",
+      formulaId: firstFormula.id,
+      title: "First project",
+      summary: "First project summary.",
+      declaredScopes: [],
+      coverage: { completeness: "partial", claims: [], coverageNote: "" },
+      publicationStatus: "published-partial",
+      currentRevisionId: null,
+    };
+    const secondProject: ThemeChainProject = {
+      ...firstProject,
+      id: "project-second",
+      formulaId: secondFormula.id,
+      title: "Second project",
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [firstFormula, secondFormula]),
+      listProjects: vi.fn(async (formulaId) =>
+        formulaId === secondFormula.id ? [secondProject] : [firstProject],
+      ),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    renderFormulaIndexApp(capability);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Second formula/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Second project/ }));
+    await screen.findByText("此项目尚无已发布 Revision。");
+
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+
+    expect(await screen.findByRole("button", { name: /Second formula/ }))
+      .toHaveAttribute("aria-current", "true");
+    expect(await screen.findByRole("button", { name: /Second project/ }))
+      .toHaveAttribute("aria-current", "true");
+  });
 });
 
 describe("Scripture Search workspace round trip", () => {

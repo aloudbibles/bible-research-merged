@@ -11,6 +11,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FormulaIndexReadError,
+  FormulaIndexRequestAbortedError,
   type FormulaIndexCapability,
 } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import {
@@ -106,10 +107,14 @@ describe("Formula Theme Chain workspace shell", () => {
   it("shows a clear unavailable state and all three empty workspace columns", () => {
     render(<Workspace />);
 
-    expect(screen.getByRole("region", { name: "公式索引工作区" })).toBeInTheDocument();
+    const workspace = screen.getByRole("region", { name: "公式索引工作区" });
+    expect(workspace).toBeInTheDocument();
+    expect(workspace.querySelectorAll(".formula-workspace-column")).toHaveLength(3);
     expect(screen.getByRole("region", { name: "公式与项目目录" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "项目与研究结构" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "经文与比较" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "公式索引步骤" }))
+      .toContainElement(screen.getByRole("button", { name: "证据" }));
     expect(screen.getByText("公式目录读取能力尚未配置。")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "经文" })).toHaveAttribute("aria-selected", "true");
   });
@@ -148,11 +153,14 @@ describe("Formula Theme Chain workspace shell", () => {
       expect(screen.getByRole("button", { name: /Genesis theme chain/ }))
         .toHaveAttribute("aria-current", "true"),
     );
-    expect(screen.getByText("涉及书卷：CUVS Genesis")).toBeInTheDocument();
+    expect(screen.getByText("涉及书卷：CUVS 书卷 1")).toBeInTheDocument();
+    expect(screen.queryByText("涉及书卷：CUVS Genesis")).not.toBeInTheDocument();
     expect(screen.getByText("A formula summary")).toBeInTheDocument();
     expect(screen.getAllByText("部分覆盖").length).toBeGreaterThan(0);
     expect(screen.getAllByText("A partial theme-chain project.")).toHaveLength(2);
     expect(await screen.findByText("此项目尚无已发布 Revision。")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "已发布 Revision 状态" }))
+      .toHaveAttribute("aria-busy", "false");
     expect(screen.getByText("未覆盖或空白范围表示尚未研究/尚未发布，不表示没有关系。"))
       .toBeInTheDocument();
     expect(capability.listProjects).toHaveBeenCalledWith(
@@ -183,6 +191,45 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByText("贡献者：Public Contributor")).toBeInTheDocument();
     expect(screen.queryByText("Published revision summary.")).not.toBeInTheDocument();
     expect(screen.queryByText("Start")).not.toBeInTheDocument();
+  });
+
+  it("rejects a published Revision that belongs to a different project", async () => {
+    const mismatchedRevision: PublishedThemeChainRevision = {
+      ...revision,
+      projectId: "another-project",
+      detail: { ...revision.detail, projectId: "another-project" },
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => mismatchedRevision),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    const statusStrip = screen.getByRole("region", { name: "已发布 Revision 状态" });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "已发布 Revision 读取失败：目录数据无效，无法显示。",
+    );
+    expect(statusStrip).toHaveAttribute("aria-busy", "false");
+    expect(screen.getByRole("region", { name: "经文与比较" })).toContainElement(statusStrip);
+    expect(screen.queryByText("已发布 Revision 1")).not.toBeInTheDocument();
+  });
+
+  it("does not surface request cancellation as a user-facing error", async () => {
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => {
+        throw new FormulaIndexRequestAbortedError();
+      }),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    await screen.findByText("正在读取已发布 Revision…");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("读取已取消，请重试。")).not.toBeInTheDocument();
   });
 
   it("uses safe fixed errors and retries Formula, Project, and Revision reads", async () => {
@@ -331,8 +378,9 @@ describe("Formula Theme Chain workspace shell", () => {
 
     render(<Workspace capability={capability} initialSession={initialSession} />);
     expect(await screen.findByText("正在读取已发布 Revision…")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "已发布 Revision 状态" }))
-      .toHaveAttribute("aria-busy", "true");
+    const statusStrip = screen.getByRole("region", { name: "已发布 Revision 状态" });
+    expect(statusStrip).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("region", { name: "经文与比较" })).toContainElement(statusStrip);
     await waitFor(() => expect(getPublishedRevision).toHaveBeenCalledTimes(1));
     fireEvent.click(await screen.findByRole("button", { name: /Second project/ }));
 
@@ -345,23 +393,35 @@ describe("Formula Theme Chain workspace shell", () => {
     });
   });
 
-  it("uses arrow keys to move focus and selection through the tabs", async () => {
+  it.each([
+    ["ArrowLeft", "scripture", "比较"],
+    ["ArrowRight", "comparison", "经文"],
+    ["Home", "comparison", "经文"],
+    ["End", "scripture", "比较"],
+  ] as const)("supports %s tab navigation", (key, initialTab, nextTabName) => {
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => []),
       listProjects: vi.fn(async () => []),
       getPublishedRevision: vi.fn(async () => null),
     };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      rightPaneTab: initialTab,
+    };
 
-    render(<Workspace capability={capability} />);
-    const scriptureTab = screen.getByRole("tab", { name: "经文" });
-    scriptureTab.focus();
-    fireEvent.keyDown(scriptureTab, { key: "ArrowRight" });
+    render(<Workspace capability={capability} initialSession={initialSession} />);
+    const activeTab = screen.getByRole("tab", {
+      name: initialTab === "scripture" ? "经文" : "比较",
+    });
+    activeTab.focus();
+    fireEvent.keyDown(activeTab, { key });
 
-    expect(screen.getByRole("tab", { name: "比较" })).toHaveFocus();
-    expect(screen.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
+    const nextTab = screen.getByRole("tab", { name: nextTabName });
+    expect(nextTab).toHaveFocus();
+    expect(nextTab).toHaveAttribute("aria-selected", "true");
   });
 
-  it("does not read or write workspace state through localStorage", async () => {
+  it("does not read or write workspace state through localStorage during interactions", async () => {
     const getItem = vi.spyOn(window.localStorage, "getItem");
     const setItem = vi.spyOn(window.localStorage, "setItem");
     const removeItem = vi.spyOn(window.localStorage, "removeItem");
@@ -373,6 +433,20 @@ describe("Formula Theme Chain workspace shell", () => {
 
     render(<Workspace capability={capability} />);
     await screen.findByText("此项目尚无已发布 Revision。");
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "local-only query" },
+    });
+    fireEvent.change(screen.getByLabelText("发布状态"), {
+      target: { value: "published-partial" },
+    });
+    fireEvent.change(screen.getByLabelText("覆盖完成度"), {
+      target: { value: "partial" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /N\+644/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Genesis theme chain/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    fireEvent.click(screen.getByRole("button", { name: "证据" }));
 
     expect(getItem).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
