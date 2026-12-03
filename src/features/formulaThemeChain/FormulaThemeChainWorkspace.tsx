@@ -1,19 +1,45 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type {
-  FormulaIndexCapability,
-  FormulaDirectoryFilter,
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import {
+  FormulaIndexFormulaNotFoundError,
+  FormulaIndexInvalidDataError,
+  FormulaIndexInvalidRequestError,
+  FormulaIndexMissingRevisionError,
+  FormulaIndexNoPublishedRevisionError,
+  FormulaIndexProjectNotFoundError,
+  FormulaIndexReadError,
+  FormulaIndexRequestAbortedError,
+  type FormulaIndexCapability,
+  type FormulaDirectoryFilter,
 } from "../../application/formulaThemeChain/FormulaIndexCapability.js";
-import type { FormulaWorkspaceSession } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 import type {
+  FormulaWorkspaceSession,
+} from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
+import type {
+  PublishedThemeChainRevision,
   ThemeChainProject,
   ThemeFormula,
 } from "../../core/formulaThemeChain/index.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 
 type CatalogState<T> =
-  | { readonly status: "loading"; readonly items: readonly T[] }
-  | { readonly status: "ready"; readonly items: readonly T[] }
-  | { readonly status: "error"; readonly items: readonly T[]; readonly message: string }
-  | { readonly status: "unavailable"; readonly items: readonly T[] };
+  | { readonly requestKey: string | null; readonly status: "loading"; readonly items: readonly T[] }
+  | { readonly requestKey: string | null; readonly status: "ready"; readonly items: readonly T[] }
+  | { readonly requestKey: string | null; readonly status: "error"; readonly items: readonly T[]; readonly message: string }
+  | { readonly requestKey: string | null; readonly status: "unavailable"; readonly items: readonly T[] };
+
+type RevisionState =
+  | { readonly projectId: null; readonly requestKey: null; readonly status: "idle" }
+  | { readonly projectId: string; readonly requestKey: string; readonly status: "loading" }
+  | { readonly projectId: string; readonly requestKey: string; readonly status: "unpublished" }
+  | { readonly projectId: string; readonly requestKey: string; readonly status: "success"; readonly revision: PublishedThemeChainRevision }
+  | { readonly projectId: string; readonly requestKey: string; readonly status: "error"; readonly message: string }
+  | { readonly projectId: string; readonly requestKey: string; readonly status: "unavailable" };
 
 type WorkspaceStep = "formula" | "project" | "evidence";
 
@@ -53,8 +79,32 @@ const completenessLabels = {
   complete: "完整覆盖",
 } as const;
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function safeErrorMessage(error: unknown): string {
+  if (error instanceof FormulaIndexInvalidRequestError) {
+    return "读取请求无效，请检查筛选条件后重试。";
+  }
+  if (error instanceof FormulaIndexInvalidDataError) {
+    return "目录数据无效，无法显示。";
+  }
+  if (error instanceof FormulaIndexReadError) {
+    return "读取失败，请重试。";
+  }
+  if (error instanceof FormulaIndexFormulaNotFoundError) {
+    return "所选公式已不可用，请重新加载目录。";
+  }
+  if (error instanceof FormulaIndexProjectNotFoundError) {
+    return "所选项目已不可用，请重新加载目录。";
+  }
+  if (error instanceof FormulaIndexNoPublishedRevisionError) {
+    return "此项目尚无已发布 Revision。";
+  }
+  if (error instanceof FormulaIndexMissingRevisionError) {
+    return "项目声明的已发布 Revision 不存在。";
+  }
+  if (error instanceof FormulaIndexRequestAbortedError) {
+    return "读取已取消，请重试。";
+  }
+  return "读取失败，请重试。";
 }
 
 function initialProject(projects: readonly ThemeChainProject[]): ThemeChainProject | null {
@@ -63,62 +113,107 @@ function initialProject(projects: readonly ThemeChainProject[]): ThemeChainProje
     null;
 }
 
+function formulaBookSummary(formula: ThemeFormula): string {
+  const books = new Map<string, { readonly bookNumber: number; readonly label: string }>();
+  for (const scope of [...formula.sourceScopes, ...formula.targetScopes]) {
+    for (const bookNumber of scope.bookNumbers) {
+      const book = CANONICAL_BOOKS[bookNumber - 1];
+      if (book) {
+        books.set(`${scope.workCode}:${bookNumber}`, {
+          bookNumber,
+          label: `${scope.workCode} ${book.title}`,
+        });
+      }
+    }
+  }
+  return books.size > 0
+    ? `涉及书卷：${[...books.values()]
+      .sort((left, right) => left.bookNumber - right.bookNumber || left.label.localeCompare(right.label))
+      .map((book) => book.label)
+      .join("、")}`
+    : "未指定书卷范围";
+}
+
 export function FormulaThemeChainWorkspace({
   capability,
   session,
   onSessionChange,
 }: FormulaThemeChainWorkspaceProps) {
+  const [formulaRetry, setFormulaRetry] = useState(0);
+  const [projectRetry, setProjectRetry] = useState(0);
+  const [revisionRetry, setRevisionRetry] = useState(0);
   const [formulas, setFormulas] = useState<CatalogState<ThemeFormula>>({
+    requestKey: null,
     status: capability ? "loading" : "unavailable",
     items: [],
   });
   const [projects, setProjects] = useState<CatalogState<ThemeChainProject>>({
+    requestKey: null,
     status: "ready",
     items: [],
+  });
+  const [revision, setRevision] = useState<RevisionState>({
+    projectId: null,
+    requestKey: null,
+    status: "idle",
   });
   const [mobileStep, setMobileStep] = useState<WorkspaceStep>("formula");
   const formulaDirectoryRef = useRef<HTMLElement | null>(null);
   const projectDirectoryRef = useRef<HTMLElement | null>(null);
+  const formulaRequestGeneration = useRef(0);
+  const projectRequestGeneration = useRef(0);
+  const revisionRequestGeneration = useRef(0);
+  const scriptureTabRef = useRef<HTMLButtonElement | null>(null);
+  const comparisonTabRef = useRef<HTMLButtonElement | null>(null);
+
+  const formulaFilter: FormulaDirectoryFilter = {
+    query: session.directoryQuery,
+    publicationStatus: session.publicationFilter,
+    completeness: session.completenessFilter,
+  };
+  const formulaRequestKey = JSON.stringify([formulaFilter, formulaRetry]);
+  const currentFormulas: CatalogState<ThemeFormula> =
+    formulas.requestKey === formulaRequestKey
+      ? formulas
+      : { requestKey: formulaRequestKey, status: capability ? "loading" : "unavailable", items: [] };
 
   useEffect(() => {
+    const requestGeneration = ++formulaRequestGeneration.current;
     if (!capability) {
-      setFormulas({ status: "unavailable", items: [] });
+      setFormulas({ requestKey: formulaRequestKey, status: "unavailable", items: [] });
       return;
     }
 
     const controller = new AbortController();
-    const filter: FormulaDirectoryFilter = {
-      query: session.directoryQuery,
-      publicationStatus: session.publicationFilter,
-      completeness: session.completenessFilter,
-    };
-    setFormulas({ status: "loading", items: [] });
-    void capability.listFormulas(filter, controller.signal).then(
-      (items) => setFormulas({ status: "ready", items }),
+    const isCurrent = () =>
+      !controller.signal.aborted &&
+      requestGeneration === formulaRequestGeneration.current;
+    setFormulas({ requestKey: formulaRequestKey, status: "loading", items: [] });
+    void capability.listFormulas(formulaFilter, controller.signal).then(
+      (items) => {
+        if (isCurrent()) {
+          setFormulas({ requestKey: formulaRequestKey, status: "ready", items });
+        }
+      },
       (error: unknown) => {
-        if (!controller.signal.aborted) {
+        if (isCurrent()) {
           setFormulas({
+            requestKey: formulaRequestKey,
             status: "error",
             items: [],
-            message: errorMessage(error),
+            message: safeErrorMessage(error),
           });
         }
       },
     );
     return () => controller.abort();
-  }, [
-    capability,
-    session.completenessFilter,
-    session.directoryQuery,
-    session.publicationFilter,
-  ]);
+  }, [capability, formulaFilter.completeness, formulaFilter.publicationStatus, formulaFilter.query, formulaRequestKey]);
 
   const selectedFormula =
-    formulas.items.find((formula) => formula.id === session.selectedFormulaId) ?? null;
-
+    currentFormulas.items.find((formula) => formula.id === session.selectedFormulaId) ?? null;
   useEffect(() => {
-    if (formulas.status !== "ready") return;
-    const nextFormulaId = selectedFormula?.id ?? formulas.items[0]?.id ?? null;
+    if (currentFormulas.status !== "ready") return;
+    const nextFormulaId = selectedFormula?.id ?? currentFormulas.items[0]?.id ?? null;
     if (nextFormulaId !== session.selectedFormulaId) {
       onSessionChange({
         ...session,
@@ -127,42 +222,58 @@ export function FormulaThemeChainWorkspace({
         selectedSubject: null,
       });
     }
-  }, [formulas, onSessionChange, selectedFormula, session]);
+  }, [currentFormulas, onSessionChange, selectedFormula, session]);
 
+  const projectRequestKey = selectedFormula
+    ? JSON.stringify([selectedFormula.id, projectRetry])
+    : null;
+  const currentProjects: CatalogState<ThemeChainProject> =
+    projects.requestKey === projectRequestKey
+      ? projects
+      : {
+        requestKey: projectRequestKey,
+        status: selectedFormula ? "loading" : "ready",
+        items: [],
+      };
   useEffect(() => {
+    const requestGeneration = ++projectRequestGeneration.current;
     if (!capability || !selectedFormula) {
-      setProjects({ status: "ready", items: [] });
+      setProjects({ requestKey: null, status: "ready", items: [] });
       return;
     }
 
-    let active = true;
-    setProjects({ status: "loading", items: [] });
-    void capability.listProjects(selectedFormula.id).then(
+    const controller = new AbortController();
+    const requestKey = JSON.stringify([selectedFormula.id, projectRetry]);
+    const isCurrent = () =>
+      !controller.signal.aborted &&
+      requestGeneration === projectRequestGeneration.current;
+    setProjects({ requestKey, status: "loading", items: [] });
+    void capability.listProjects(selectedFormula.id, controller.signal).then(
       (items) => {
-        if (active) setProjects({ status: "ready", items });
+        if (isCurrent()) setProjects({ requestKey, status: "ready", items });
       },
       (error: unknown) => {
-        if (active) {
+        if (isCurrent()) {
           setProjects({
+            requestKey,
             status: "error",
             items: [],
-            message: errorMessage(error),
+            message: safeErrorMessage(error),
           });
         }
       },
     );
-    return () => {
-      active = false;
-    };
-  }, [capability, selectedFormula?.id]);
+    return () => controller.abort();
+  }, [capability, projectRetry, selectedFormula?.id]);
 
-  const selectedProject =
-    projects.items.find((project) => project.id === session.selectedProjectId) ?? null;
+  const selectedProject = currentProjects.items.find(
+    (project) => project.id === session.selectedProjectId,
+  ) ?? null;
 
   useEffect(() => {
-    if (projects.status !== "ready") return;
+    if (!selectedFormula || currentProjects.status !== "ready") return;
     const nextProjectId =
-      selectedProject?.id ?? initialProject(projects.items)?.id ?? null;
+      selectedProject?.id ?? initialProject(currentProjects.items)?.id ?? null;
     if (nextProjectId !== session.selectedProjectId) {
       onSessionChange({
         ...session,
@@ -170,7 +281,47 @@ export function FormulaThemeChainWorkspace({
         selectedSubject: null,
       });
     }
-  }, [onSessionChange, projects, selectedProject, session]);
+  }, [currentProjects, onSessionChange, selectedProject, session]);
+
+  const revisionRequestKey = selectedProject
+    ? JSON.stringify([selectedProject.id, revisionRetry])
+    : null;
+  const currentRevision: RevisionState = selectedProject
+    ? !capability
+      ? { projectId: selectedProject.id, requestKey: revisionRequestKey!, status: "unavailable" }
+      : revision.requestKey === revisionRequestKey
+        ? revision
+        : { projectId: selectedProject.id, requestKey: revisionRequestKey!, status: "loading" }
+    : { projectId: null, requestKey: null, status: "idle" };
+  useEffect(() => {
+    const requestGeneration = ++revisionRequestGeneration.current;
+    if (!capability || !selectedProject) {
+      setRevision({ projectId: null, requestKey: null, status: "idle" });
+      return;
+    }
+
+    const controller = new AbortController();
+    const projectId = selectedProject.id;
+    const requestKey = JSON.stringify([projectId, revisionRetry]);
+    const isCurrent = () =>
+      !controller.signal.aborted &&
+      requestGeneration === revisionRequestGeneration.current;
+    setRevision({ projectId, requestKey, status: "loading" });
+    void capability.getPublishedRevision(projectId, controller.signal).then(
+      (loadedRevision) => {
+        if (!isCurrent()) return;
+        setRevision(loadedRevision
+          ? { projectId, requestKey, status: "success", revision: loadedRevision }
+          : { projectId, requestKey, status: "unpublished" });
+      },
+      (error: unknown) => {
+        if (isCurrent()) {
+          setRevision({ projectId, requestKey, status: "error", message: safeErrorMessage(error) });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [capability, revisionRetry, selectedProject?.id]);
 
   useLayoutEffect(() => {
     if (formulaDirectoryRef.current) {
@@ -207,20 +358,50 @@ export function FormulaThemeChainWorkspace({
     });
   };
 
+  const selectTab = (tab: FormulaWorkspaceSession["rightPaneTab"]) => {
+    onSessionChange({ ...session, rightPaneTab: tab });
+    (tab === "scripture" ? scriptureTabRef : comparisonTabRef).current?.focus();
+  };
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const currentTab = event.currentTarget.dataset.tab;
+    let nextTab: FormulaWorkspaceSession["rightPaneTab"] | null = null;
+    if (event.key === "ArrowRight") {
+      nextTab = currentTab === "scripture" ? "comparison" : "scripture";
+    } else if (event.key === "ArrowLeft") {
+      nextTab = currentTab === "scripture" ? "comparison" : "scripture";
+    } else if (event.key === "Home") {
+      nextTab = "scripture";
+    } else if (event.key === "End") {
+      nextTab = "comparison";
+    }
+    if (nextTab) {
+      event.preventDefault();
+      selectTab(nextTab);
+    }
+  };
+
   const formulaContent = () => {
-    if (formulas.status === "loading") {
+    if (currentFormulas.status === "loading") {
       return <p role="status">正在读取公式目录…</p>;
     }
-    if (formulas.status === "error") {
-      return <p className="formula-workspace-error" role="alert">公式目录读取失败：{formulas.message}</p>;
+    if (currentFormulas.status === "error") {
+      return (
+        <div className="formula-workspace-error" role="alert">
+          <p>公式目录读取失败：{currentFormulas.message}</p>
+          <button type="button" onClick={() => setFormulaRetry((attempt) => attempt + 1)}>
+            重试公式目录
+          </button>
+        </div>
+      );
     }
-    if (formulas.status === "unavailable") {
+    if (currentFormulas.status === "unavailable") {
       return <p className="formula-workspace-empty" role="status">公式目录读取能力尚未配置。</p>;
     }
-    if (formulas.items.length === 0) {
+    if (currentFormulas.items.length === 0) {
       return <p className="formula-workspace-empty" role="status">没有符合条件的公式。</p>;
     }
-    return formulas.items.map((formula) => (
+    return currentFormulas.items.map((formula) => (
       <button
         key={formula.id}
         type="button"
@@ -235,6 +416,8 @@ export function FormulaThemeChainWorkspace({
       >
         <strong>{formula.expression}</strong>
         <span>{formula.title}</span>
+        <span>{formulaBookSummary(formula)}</span>
+        <span>{formula.summary}</span>
       </button>
     ));
   };
@@ -243,16 +426,23 @@ export function FormulaThemeChainWorkspace({
     if (!selectedFormula) {
       return <p className="formula-workspace-empty">选择公式以查看项目。</p>;
     }
-    if (projects.status === "loading") {
+    if (currentProjects.status === "loading") {
       return <p role="status">正在读取项目目录…</p>;
     }
-    if (projects.status === "error") {
-      return <p className="formula-workspace-error" role="alert">项目目录读取失败：{projects.message}</p>;
+    if (currentProjects.status === "error") {
+      return (
+        <div className="formula-workspace-error" role="alert">
+          <p>项目目录读取失败：{currentProjects.message}</p>
+          <button type="button" onClick={() => setProjectRetry((attempt) => attempt + 1)}>
+            重试项目目录
+          </button>
+        </div>
+      );
     }
-    if (projects.items.length === 0) {
+    if (currentProjects.items.length === 0) {
       return <p className="formula-workspace-empty" role="status">此公式下暂无主题链项目。</p>;
     }
-    return projects.items.map((project) => (
+    return currentProjects.items.map((project) => (
       <button
         key={project.id}
         type="button"
@@ -266,8 +456,45 @@ export function FormulaThemeChainWorkspace({
       >
         <strong>{project.title}</strong>
         <span>{publicationLabels[project.publicationStatus]}</span>
+        <span>{completenessLabels[project.coverage.completeness]}</span>
+        <span>{project.summary}</span>
       </button>
     ));
+  };
+
+  const revisionContent = () => {
+    if (!selectedProject) return null;
+    if (currentRevision.status === "loading") {
+      return <p role="status">正在读取已发布 Revision…</p>;
+    }
+    if (currentRevision.status === "unpublished") {
+      return <p className="formula-workspace-empty" role="status">此项目尚无已发布 Revision。</p>;
+    }
+    if (currentRevision.status === "error") {
+      return (
+        <div className="formula-workspace-error" role="alert">
+          <p>已发布 Revision 读取失败：{currentRevision.message}</p>
+          <button type="button" onClick={() => setRevisionRetry((attempt) => attempt + 1)}>
+            重试 Revision
+          </button>
+        </div>
+      );
+    }
+    if (currentRevision.status === "unavailable") {
+      return <p className="formula-workspace-empty" role="status">Revision 读取能力尚未配置。</p>;
+    }
+    if (currentRevision.status === "success") {
+      const contributors = [...new Set(
+        currentRevision.revision.attribution.map((credit) => credit.displayName),
+      )];
+      return (
+        <div className="formula-workspace-revision" role="status">
+          <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
+          <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
+        </div>
+      );
+    }
+    return null;
   };
 
   return (
@@ -338,6 +565,7 @@ export function FormulaThemeChainWorkspace({
           ref={formulaDirectoryRef}
           className="formula-workspace-list"
           aria-label="公式列表"
+          aria-busy={currentFormulas.status === "loading"}
           onScroll={(event) => updateScroll(
             "formulaDirectoryScrollTop",
             event.currentTarget.scrollTop,
@@ -349,6 +577,7 @@ export function FormulaThemeChainWorkspace({
           ref={projectDirectoryRef}
           className="formula-workspace-project-list"
           aria-label="主题链项目列表"
+          aria-busy={selectedFormula !== null && currentProjects.status === "loading"}
           onScroll={(event) => updateScroll(
             "projectDirectoryScrollTop",
             event.currentTarget.scrollTop,
@@ -378,6 +607,13 @@ export function FormulaThemeChainWorkspace({
             <p className="formula-workspace-boundary">
               未覆盖或空白范围表示尚未研究/尚未发布，不表示没有关系。
             </p>
+            <section
+              className="formula-workspace-revision-state"
+              aria-label="已发布 Revision 状态"
+              aria-busy={currentRevision.status === "loading"}
+            >
+              {revisionContent()}
+            </section>
           </div>
         ) : (
           <p className="formula-workspace-empty">
@@ -393,24 +629,37 @@ export function FormulaThemeChainWorkspace({
         className={`formula-workspace-column formula-workspace-evidence${mobileStep === "evidence" ? " mobile-active" : ""}`}
         aria-label="经文与比较"
       >
-        <div className="formula-workspace-tabs" role="tablist" aria-label="证据视图">
+        <div
+          className="formula-workspace-tabs"
+          role="tablist"
+          aria-label="证据视图"
+          aria-orientation="horizontal"
+        >
           <button
+            ref={scriptureTabRef}
             type="button"
             role="tab"
             id="formula-scripture-tab"
+            data-tab="scripture"
+            tabIndex={session.rightPaneTab === "scripture" ? 0 : -1}
             aria-selected={session.rightPaneTab === "scripture"}
             aria-controls="formula-evidence-panel"
             onClick={() => onSessionChange({ ...session, rightPaneTab: "scripture" })}
+            onKeyDown={handleTabKeyDown}
           >
             经文
           </button>
           <button
+            ref={comparisonTabRef}
             type="button"
             role="tab"
             id="formula-comparison-tab"
+            data-tab="comparison"
+            tabIndex={session.rightPaneTab === "comparison" ? 0 : -1}
             aria-selected={session.rightPaneTab === "comparison"}
             aria-controls="formula-evidence-panel"
             onClick={() => onSessionChange({ ...session, rightPaneTab: "comparison" })}
+            onKeyDown={handleTabKeyDown}
           >
             比较
           </button>
@@ -419,6 +668,7 @@ export function FormulaThemeChainWorkspace({
           id="formula-evidence-panel"
           className="formula-workspace-evidence-panel"
           role="tabpanel"
+          tabIndex={0}
           aria-labelledby={session.rightPaneTab === "scripture"
             ? "formula-scripture-tab"
             : "formula-comparison-tab"}

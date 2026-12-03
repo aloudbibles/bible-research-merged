@@ -14,6 +14,8 @@ import {
 } from "@testing-library/react";
 import App from "../../src/App.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type { FormulaIndexCapability } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
+import type { ThemeChainProject, ThemeFormula } from "../../src/core/formulaThemeChain/index.js";
 import { createApprovedAnalysisPackageRegistry } from "../../src/application/l2l3/approvedAnalysisPackage.js";
 import { createBrowserRuthL2L3PilotRuntime } from "../../src/platform/browser/createBrowserRuthL2L3Pilot.js";
 import type { BibleLibraryManagementCapability } from "../../src/application/bible-library/bibleLibraryManagement.js";
@@ -379,6 +381,17 @@ function renderApp(
       approvedAnalysisRegistry={approvedAnalysisRegistry}
       scriptureSearchCapability={scriptureSearchCapability}
       scriptureSearchHistoryStore={scriptureSearchHistoryStore}
+    />,
+  );
+}
+
+function renderFormulaIndexApp(formulaIndexCapability: FormulaIndexCapability) {
+  return render(
+    <App
+      repository={new SyntheticBibleRepository()}
+      historyPersistence={NO_HISTORY}
+      researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
+      formulaIndexCapability={formulaIndexCapability}
     />,
   );
 }
@@ -2837,6 +2850,54 @@ describe("Formula Index workspace navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
     expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+  });
+
+  it("restores Formula Index selections and tab from the App-owned session", async () => {
+    const formula: ThemeFormula = {
+      id: "formula-session",
+      expression: "N+644",
+      title: "Session formula",
+      summary: "Session summary.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-session"],
+    };
+    const project: ThemeChainProject = {
+      id: "project-session",
+      formulaId: formula.id,
+      title: "Session project",
+      summary: "Session project summary.",
+      declaredScopes: [],
+      coverage: { completeness: "partial", claims: [], coverageNote: "" },
+      publicationStatus: "published-partial",
+      currentRevisionId: null,
+    };
+    const formulaIndexCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    renderFormulaIndexApp(formulaIndexCapability);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    await screen.findByRole("button", { name: /Session formula/ });
+    await screen.findByText("此项目尚无已发布 Revision。");
+    fireEvent.click(screen.getByRole("button", { name: /Session project/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+
+    expect(await screen.findByRole("button", { name: /Session formula/ }))
+      .toHaveAttribute("aria-current", "true");
+    expect(await screen.findByRole("button", { name: /Session project/ }))
+      .toHaveAttribute("aria-current", "true");
+    await screen.findByText("此项目尚无已发布 Revision。");
+    expect(screen.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
+    expect(formulaIndexCapability.getPublishedRevision).toHaveBeenCalledTimes(2);
   });
 });
 
