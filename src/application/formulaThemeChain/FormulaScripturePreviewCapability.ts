@@ -22,12 +22,30 @@ export interface FormulaPreviewVerseRange {
   readonly verseEnd: number;
 }
 
+export interface FormulaPreviewWork {
+  readonly code: string;
+  readonly name: string;
+  readonly version: string;
+  readonly locale: string;
+}
+
+export interface FormulaPreviewBook {
+  readonly bookNumber: number;
+  readonly osisId: string;
+  readonly title: string;
+  readonly abbreviation: string;
+}
+
+export interface FormulaPreviewChapter {
+  readonly chapterNumber: number;
+  readonly absoluteChapterNumber: number;
+}
+
 export interface FormulaChapterPreview {
   readonly key: FormulaChapterKey;
-  readonly workName: string;
-  readonly bookTitle: string;
-  readonly bookAbbreviation: string;
-  readonly absoluteChapterNumber: number;
+  readonly work: FormulaPreviewWork;
+  readonly book: FormulaPreviewBook;
+  readonly chapter: FormulaPreviewChapter;
   readonly requestedVerseRange: FormulaPreviewVerseRange;
   readonly verses: readonly FormulaPreviewVerse[];
 }
@@ -104,25 +122,15 @@ export class FormulaScripturePreviewChapterNotFoundError extends Error {
   }
 }
 
-export class FormulaScripturePreviewVerseRangeUnavailableError extends Error {
-  readonly kind = "verse-range-unavailable" as const;
-  readonly requestedVerseRange: FormulaPreviewVerseRange;
-  readonly missingVerseNumbers: readonly number[];
-
-  constructor(
-    verseStart: number,
-    verseEnd: number,
-    missingVerseNumbers: readonly number[],
-  ) {
-    super("One or more requested Scripture range endpoints are unavailable.");
-    this.name = "FormulaScripturePreviewVerseRangeUnavailableError";
-    this.requestedVerseRange = Object.freeze({ verseStart, verseEnd });
-    this.missingVerseNumbers = Object.freeze([...missingVerseNumbers]);
-  }
-}
-
 export interface FormulaScripturePreviewConsistencyIssue {
   readonly code: string;
+  readonly entity:
+    | "work"
+    | "book"
+    | "chapter"
+    | "verse"
+    | "verses"
+    | "verse-range";
   readonly message: string;
   readonly path: string;
 }
@@ -158,16 +166,14 @@ export type FormulaScripturePreviewError =
   | FormulaScripturePreviewUnsupportedWorkError
   | FormulaScripturePreviewBookNotFoundError
   | FormulaScripturePreviewChapterNotFoundError
-  | FormulaScripturePreviewVerseRangeUnavailableError
   | FormulaScripturePreviewInvalidDataError
   | FormulaScripturePreviewReadError;
 
 interface ValidatedChapterPayload {
   readonly key: FormulaChapterKey;
-  readonly workName: string;
-  readonly bookTitle: string;
-  readonly bookAbbreviation: string;
-  readonly absoluteChapterNumber: number;
+  readonly work: FormulaPreviewWork;
+  readonly book: FormulaPreviewBook;
+  readonly chapter: FormulaPreviewChapter;
   readonly verses: readonly FormulaPreviewVerse[];
 }
 
@@ -264,20 +270,50 @@ function validateReference(reference: ScriptureReference): void {
 
 function consistencyIssue(
   code: string,
+  entity: FormulaScripturePreviewConsistencyIssue["entity"],
   path: string,
   message: string,
 ): FormulaScripturePreviewConsistencyIssue {
-  return Object.freeze({ code, path, message });
+  return Object.freeze({ code, entity, path, message });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function addReferenceConsistencyIssues(
+  issues: FormulaScripturePreviewConsistencyIssue[],
+  value: unknown,
+  entity: "chapter" | "verse",
+  path: string,
+  expectedFields: readonly (readonly [string, unknown])[],
+): void {
+  const code = `preview.${entity}.referenceMismatch`;
+  if (!isRecord(value)) {
+    issues.push(consistencyIssue(
+      code,
+      entity,
+      path,
+      "Repository Scripture reference is malformed.",
+    ));
+    return;
+  }
+  for (const [field, expected] of expectedFields) {
+    if (value[field] !== expected) {
+      issues.push(consistencyIssue(
+        code,
+        entity,
+        `${path}.${field}`,
+        "Repository Scripture reference does not match its containing record.",
+      ));
+    }
+  }
 }
 
 function invalidData(
-  code: string,
-  path: string,
-  message: string,
+  issues: readonly FormulaScripturePreviewConsistencyIssue[],
 ): FormulaScripturePreviewInvalidDataError {
-  return new FormulaScripturePreviewInvalidDataError([
-    consistencyIssue(code, path, message),
-  ]);
+  return new FormulaScripturePreviewInvalidDataError(issues);
 }
 
 function chapterCacheKey(key: FormulaChapterKey): string {
@@ -291,10 +327,9 @@ function createPreview(
 ): FormulaChapterPreview {
   return Object.freeze({
     key: chapter.key,
-    workName: chapter.workName,
-    bookTitle: chapter.bookTitle,
-    bookAbbreviation: chapter.bookAbbreviation,
-    absoluteChapterNumber: chapter.absoluteChapterNumber,
+    work: chapter.work,
+    book: chapter.book,
+    chapter: chapter.chapter,
     requestedVerseRange: Object.freeze({ verseStart, verseEnd }),
     verses: chapter.verses,
   });
@@ -314,11 +349,24 @@ function validateRequestedRange(
       values.indexOf(verseNumber) === index,
   );
   if (missing.length > 0) {
-    throw new FormulaScripturePreviewVerseRangeUnavailableError(
-      verseStart,
-      verseEnd,
-      missing,
-    );
+    const issues: FormulaScripturePreviewConsistencyIssue[] = [];
+    if (missing.includes(verseStart)) {
+      issues.push(consistencyIssue(
+        "preview.range.startMissing",
+        "verse-range",
+        "reference.verseStart",
+        "Requested range start Verse is unavailable in the loaded Chapter.",
+      ));
+    }
+    if (missing.includes(verseEnd)) {
+      issues.push(consistencyIssue(
+        "preview.range.endMissing",
+        "verse-range",
+        "reference.verseEnd",
+        "Requested range end Verse is unavailable in the loaded Chapter.",
+      ));
+    }
+    throw invalidData(issues);
   }
 }
 
@@ -400,17 +448,40 @@ export function createFormulaScripturePreviewCapability(
     if (work === null) {
       throw new FormulaScripturePreviewWorkNotFoundError(key.workCode);
     }
-    if (
-      typeof work !== "object" ||
-      typeof work.name !== "string" ||
-      work.code !== key.workCode
-    ) {
-      throw invalidData(
-        "repository.work.identity.mismatch",
+    const workIssues: FormulaScripturePreviewConsistencyIssue[] = [];
+    if (!isRecord(work) || work.code !== key.workCode) {
+      workIssues.push(consistencyIssue(
+        "preview.work.codeMismatch",
+        "work",
         "work.code",
-        "Repository Work identity or name is inconsistent.",
-      );
+        "Repository Work code does not match the requested Work.",
+      ));
     }
+    if (!isRecord(work) || typeof work.name !== "string" || work.name.trim() === "") {
+      workIssues.push(consistencyIssue(
+        "preview.work.nameInvalid",
+        "work",
+        "work.name",
+        "Repository Work name must be a non-empty string.",
+      ));
+    }
+    if (!isRecord(work) || typeof work.version !== "string" || work.version.trim() === "") {
+      workIssues.push(consistencyIssue(
+        "preview.work.versionInvalid",
+        "work",
+        "work.version",
+        "Repository Work version must be a non-empty string.",
+      ));
+    }
+    if (!isRecord(work) || typeof work.locale !== "string" || work.locale.trim() === "") {
+      workIssues.push(consistencyIssue(
+        "preview.work.localeInvalid",
+        "work",
+        "work.locale",
+        "Repository Work locale must be a non-empty string.",
+      ));
+    }
+    if (workIssues.length > 0) throw invalidData(workIssues);
     if (work.compatibility !== "66/1189") {
       throw new FormulaScripturePreviewUnsupportedWorkError(key.workCode);
     }
@@ -429,31 +500,73 @@ export function createFormulaScripturePreviewCapability(
     const canonicalLocation = absoluteChapterToBookChapter(
       expectedAbsoluteChapterNumber,
     );
-    if (
-      typeof book !== "object" ||
-      book === null ||
-      typeof book.title !== "string" ||
-      typeof book.abbreviation !== "string" ||
-      !canonicalLocation.valid ||
-      book.workCode !== key.workCode ||
-      book.bookNumber !== key.bookNumber
-    ) {
-      throw invalidData(
-        "repository.book.identity.mismatch",
+    const bookIssues: FormulaScripturePreviewConsistencyIssue[] = [];
+    if (!isRecord(book) || book.workCode !== key.workCode) {
+      bookIssues.push(consistencyIssue(
+        "preview.book.workMismatch",
         "book",
-        "Repository Book identity or display metadata is inconsistent.",
-      );
+        "book.workCode",
+        "Repository Book Work does not match the requested Work.",
+      ));
     }
-    if (
-      book.chaptersOffset !== canonicalLocation.value.book.chaptersOffset ||
-      book.chapterCount !== canonicalLocation.value.book.chapterCount
-    ) {
-      throw invalidData(
-        "repository.book.structure.mismatch",
-        "book.chaptersOffset",
+    if (!isRecord(book) || book.bookNumber !== key.bookNumber) {
+      bookIssues.push(consistencyIssue(
+        "preview.book.numberMismatch",
+        "book",
+        "book.bookNumber",
+        "Repository Book number does not match the requested Book.",
+      ));
+    }
+    if (!isRecord(book) || typeof book.osisId !== "string" || book.osisId.trim() === "") {
+      bookIssues.push(consistencyIssue(
+        "preview.book.osisIdInvalid",
+        "book",
+        "book.osisId",
+        "Repository Book OSIS ID must be a non-empty string.",
+      ));
+    }
+    if (!isRecord(book) || typeof book.title !== "string" || book.title.trim() === "") {
+      bookIssues.push(consistencyIssue(
+        "preview.book.titleInvalid",
+        "book",
+        "book.title",
+        "Repository Book title must be a non-empty string.",
+      ));
+    }
+    if (!isRecord(book) || typeof book.abbreviation !== "string" || book.abbreviation.trim() === "") {
+      bookIssues.push(consistencyIssue(
+        "preview.book.abbreviationInvalid",
+        "book",
+        "book.abbreviation",
+        "Repository Book abbreviation must be a non-empty string.",
+      ));
+    }
+    if (!isRecord(book) || !canonicalLocation.valid) {
+      bookIssues.push(consistencyIssue(
+        "preview.book.structureMismatch",
+        "book",
+        "book",
         "Repository Book structure does not match canonical Scripture coordinates.",
-      );
+      ));
+    } else {
+      if (book.chaptersOffset !== canonicalLocation.value.book.chaptersOffset) {
+        bookIssues.push(consistencyIssue(
+          "preview.book.structureMismatch",
+          "book",
+          "book.chaptersOffset",
+          "Repository Book structure does not match canonical Scripture coordinates.",
+        ));
+      }
+      if (book.chapterCount !== canonicalLocation.value.book.chapterCount) {
+        bookIssues.push(consistencyIssue(
+          "preview.book.structureMismatch",
+          "book",
+          "book.chapterCount",
+          "Repository Book structure does not match canonical Scripture coordinates.",
+        ));
+      }
     }
+    if (bookIssues.length > 0) throw invalidData(bookIssues);
 
     const chapter = await readRepository(
       "chapter",
@@ -471,27 +584,68 @@ export function createFormulaScripturePreviewCapability(
         key.chapterNumber,
       );
     }
+    const chapterIssues: FormulaScripturePreviewConsistencyIssue[] = [];
+    if (!isRecord(chapter) || chapter.workCode !== key.workCode) {
+      chapterIssues.push(consistencyIssue(
+        "preview.chapter.workMismatch",
+        "chapter",
+        "chapter.workCode",
+        "Repository Chapter Work does not match the requested Work.",
+      ));
+    }
+    if (!isRecord(chapter) || chapter.bookNumber !== key.bookNumber) {
+      chapterIssues.push(consistencyIssue(
+        "preview.chapter.bookMismatch",
+        "chapter",
+        "chapter.bookNumber",
+        "Repository Chapter Book does not match the requested Book.",
+      ));
+    }
+    if (!isRecord(chapter) || chapter.chapterNumber !== key.chapterNumber) {
+      chapterIssues.push(consistencyIssue(
+        "preview.chapter.numberMismatch",
+        "chapter",
+        "chapter.chapterNumber",
+        "Repository Chapter number does not match the request.",
+      ));
+    }
     if (
-      typeof chapter !== "object" ||
-      chapter === null ||
-      chapter.workCode !== key.workCode ||
-      chapter.bookNumber !== key.bookNumber ||
-      chapter.chapterNumber !== key.chapterNumber ||
+      !isRecord(chapter) ||
       chapter.absoluteChapterNumber !== expectedAbsoluteChapterNumber
     ) {
-      throw invalidData(
-        "repository.chapter.identity.mismatch",
+      chapterIssues.push(consistencyIssue(
+        "preview.chapter.absoluteMismatch",
         "chapter",
-        "Repository Chapter identity does not match the requested canonical coordinates.",
-      );
+        "chapter.absoluteChapterNumber",
+        "Repository Chapter absolute number does not match canonical coordinates.",
+      ));
     }
-    if (!Number.isSafeInteger(chapter.verseCount) || chapter.verseCount < 0) {
-      throw invalidData(
-        "repository.chapter.verseCount.invalid",
+    if (
+      !isRecord(chapter) ||
+      typeof chapter.verseCount !== "number" ||
+      !Number.isSafeInteger(chapter.verseCount) ||
+      chapter.verseCount < 0
+    ) {
+      chapterIssues.push(consistencyIssue(
+        "preview.chapter.verseCountInvalid",
+        "chapter",
         "chapter.verseCount",
         "Repository Chapter verseCount must be a non-negative safe integer.",
-      );
+      ));
     }
+    addReferenceConsistencyIssues(
+      chapterIssues,
+      isRecord(chapter) ? chapter.reference : undefined,
+      "chapter",
+      "chapter.reference",
+      [
+        ["workCode", key.workCode],
+        ["bookNumber", key.bookNumber],
+        ["osisId", book.osisId],
+        ["chapterNumber", key.chapterNumber],
+      ],
+    );
+    if (chapterIssues.length > 0) throw invalidData(chapterIssues);
 
     const verses = await readRepository(
       "verses",
@@ -503,66 +657,137 @@ export function createFormulaScripturePreviewCapability(
       signal,
     );
     if (!Array.isArray(verses)) {
-      throw invalidData(
-        "repository.verses.collection.invalid",
+      throw invalidData([consistencyIssue(
+        "preview.verses.collectionInvalid",
+        "verses",
         "verses",
         "Repository Chapter Verses must be an array.",
-      );
+      )]);
     }
-    let previousVerseNumber = 0;
-    for (const verse of verses) {
-      if (typeof verse !== "object" || verse === null) {
-        throw invalidData(
-          "repository.verse.invalid",
-          "verses",
+    const verseIssues: FormulaScripturePreviewConsistencyIssue[] = [];
+    const seenVerseNumbers = new Set<number>();
+    let previousVerseNumber: number | undefined;
+    for (const [index, verse] of verses.entries()) {
+      const path = `verses[${index}]`;
+      if (!isRecord(verse)) {
+        verseIssues.push(consistencyIssue(
+          "preview.verse.invalid",
+          "verse",
+          path,
           "Repository returned a malformed Verse.",
-        );
+        ));
+        continue;
       }
-      if (
-        verse.workCode !== key.workCode ||
-        verse.bookNumber !== key.bookNumber ||
-        verse.chapterNumber !== key.chapterNumber
-      ) {
-        throw invalidData(
-          "repository.verse.identity.mismatch",
-          "verses.identity",
-          "Repository Verse identity does not match the requested Chapter.",
-        );
+      if (verse.workCode !== key.workCode) {
+        verseIssues.push(consistencyIssue(
+          "preview.verse.workMismatch",
+          "verse",
+          `${path}.workCode`,
+          "Repository Verse Work does not match the requested Work.",
+        ));
       }
+      if (verse.bookNumber !== key.bookNumber) {
+        verseIssues.push(consistencyIssue(
+          "preview.verse.bookMismatch",
+          "verse",
+          `${path}.bookNumber`,
+          "Repository Verse Book does not match the requested Book.",
+        ));
+      }
+      if (verse.chapterNumber !== key.chapterNumber) {
+        verseIssues.push(consistencyIssue(
+          "preview.verse.chapterMismatch",
+          "verse",
+          `${path}.chapterNumber`,
+          "Repository Verse Chapter does not match the requested Chapter.",
+        ));
+      }
+      const verseNumber = verse.verseNumber;
       if (
-        !Number.isSafeInteger(verse.verseNumber) ||
-        verse.verseNumber <= previousVerseNumber
+        typeof verseNumber !== "number" ||
+        !Number.isSafeInteger(verseNumber) ||
+        verseNumber < 1
       ) {
-        throw invalidData(
-          "repository.verse.order.invalid",
-          "verses.verseNumber",
-          "Repository Verses must have unique, increasing verse numbers.",
-        );
+        verseIssues.push(consistencyIssue(
+          "preview.verse.numberInvalid",
+          "verse",
+          `${path}.verseNumber`,
+          "Repository Verse number must be a positive safe integer.",
+        ));
+      } else {
+        const validVerseNumber = verseNumber;
+        if (seenVerseNumbers.has(validVerseNumber)) {
+          verseIssues.push(consistencyIssue(
+            "preview.verse.numberDuplicate",
+            "verse",
+            `${path}.verseNumber`,
+            "Repository Chapter contains a duplicate Verse number.",
+          ));
+        } else if (
+          previousVerseNumber !== undefined &&
+          validVerseNumber < previousVerseNumber
+        ) {
+          verseIssues.push(consistencyIssue(
+            "preview.verse.orderInvalid",
+            "verse",
+            `${path}.verseNumber`,
+            "Repository Verses must be ordered by increasing Verse number.",
+          ));
+        }
+        seenVerseNumbers.add(validVerseNumber);
+        previousVerseNumber = validVerseNumber;
       }
       if (typeof verse.text !== "string") {
-        throw invalidData(
-          "repository.verse.text.invalid",
-          "verses.text",
+        verseIssues.push(consistencyIssue(
+          "preview.verse.textInvalid",
+          "verse",
+          `${path}.text`,
           "Repository Verse text must be a string.",
-        );
+        ));
       }
-      previousVerseNumber = verse.verseNumber;
-    }
-    if (verses.length !== chapter.verseCount) {
-      throw invalidData(
-        "repository.verses.count.mismatch",
-        "chapter.verseCount",
-        "Repository returned an incomplete Chapter Verse array.",
+      addReferenceConsistencyIssues(
+        verseIssues,
+        verse.reference,
+        "verse",
+        `${path}.reference`,
+        [
+          ["workCode", key.workCode],
+          ["bookNumber", key.bookNumber],
+          ["osisId", book.osisId],
+          ["chapterNumber", key.chapterNumber],
+          ["verseNumber", verseNumber],
+        ],
       );
     }
+    if (verses.length !== chapter.verseCount) {
+      verseIssues.push(consistencyIssue(
+        "preview.verses.countMismatch",
+        "verses",
+        "chapter.verseCount",
+        "Repository returned an incomplete Chapter Verse array.",
+      ));
+    }
+    if (verseIssues.length > 0) throw invalidData(verseIssues);
     assertSignalActive(signal);
 
     return Object.freeze({
       key: Object.freeze({ ...key }),
-      workName: work.name,
-      bookTitle: book.title,
-      bookAbbreviation: book.abbreviation,
-      absoluteChapterNumber: chapter.absoluteChapterNumber,
+      work: Object.freeze({
+        code: work.code,
+        name: work.name,
+        version: work.version,
+        locale: work.locale,
+      }),
+      book: Object.freeze({
+        bookNumber: book.bookNumber,
+        osisId: book.osisId,
+        title: book.title,
+        abbreviation: book.abbreviation,
+      }),
+      chapter: Object.freeze({
+        chapterNumber: chapter.chapterNumber,
+        absoluteChapterNumber: chapter.absoluteChapterNumber,
+      }),
       verses: Object.freeze(
         verses.map((verse) =>
           Object.freeze({

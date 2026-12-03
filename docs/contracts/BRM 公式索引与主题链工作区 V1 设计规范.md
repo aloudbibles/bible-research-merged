@@ -476,18 +476,12 @@ export interface FormulaPreviewVerse {
   readonly text: string;
 }
 
-export interface FormulaPreviewVerseRange {
-  readonly verseStart: number;
-  readonly verseEnd: number;
-}
-
 export interface FormulaChapterPreview {
   readonly key: FormulaChapterKey;
   readonly workName: string;
   readonly bookTitle: string;
   readonly bookAbbreviation: string;
   readonly absoluteChapterNumber: number;
-  readonly requestedVerseRange: FormulaPreviewVerseRange;
   readonly verses: readonly FormulaPreviewVerse[];
 }
 
@@ -500,8 +494,6 @@ export interface FormulaScripturePreviewCapability {
 ```
 
 实现内部可以调用现有 Repository 的 Work、Book 与 Verse 读取。UI 不得直接访问 SQLite、TXT bytes、wholeText 或 Reader Session。
-
-Capability 使用 Core 的 ScriptureReference validator，并在完整章节载入后验证请求范围的起始和结束 Verse 均存在。Capability 按 Work、Book、Chapter 缓存验证后的完整章节内容；同章不同范围共享一次读取，但每个返回预览保留自己的 `requestedVerseRange`。同章并发读取共享 in-flight 操作；消费者取消彼此隔离，最后一个消费者退出时取消或失效该操作。读取失败、无效 Repository 数据和已取消操作不得进入缓存，Repository 输入对象不得被修改或冻结。
 
 ## 5.3 未来贡献接口边界（V1 不实现）
 
