@@ -538,11 +538,44 @@ button {
   color: #334155;
 }
 
+.formula-workspace-revision {
+  margin: 0 14px 12px;
+  padding: 8px 10px;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.formula-workspace-revision p {
+  margin: 3px 0;
+  color: #475569;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
 .formula-workspace-detail-placeholder {
   margin: 0 12px 12px;
   padding: 10px;
   border: 1px dashed #cbd5e1;
   border-radius: 8px;
+}
+
+.formula-workspace-revision-status {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 8px;
+  padding: 7px 10px;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  background: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-revision-status p {
+  margin: 0;
+  color: #334155;
+  font-size: 0.84rem;
+  line-height: 1.4;
 }
 
 .formula-workspace-tabs {

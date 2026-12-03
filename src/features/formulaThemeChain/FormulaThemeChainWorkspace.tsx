@@ -110,24 +110,24 @@ function initialProject(projects: readonly ThemeChainProject[]): ThemeChainProje
 }
 
 function formulaBookSummary(formula: ThemeFormula): string {
-  const books = new Map<string, { readonly workCode: string; readonly bookNumber: number }>();
+  const booksByWork = new Map<string, Set<number>>();
   for (const scope of [...formula.sourceScopes, ...formula.targetScopes]) {
+    let books = booksByWork.get(scope.workCode);
+    if (!books) {
+      books = new Set<number>();
+      booksByWork.set(scope.workCode, books);
+    }
     for (const bookNumber of scope.bookNumbers) {
-      books.set(`${scope.workCode}:${bookNumber}`, {
-        workCode: scope.workCode,
-        bookNumber,
-      });
+      books.add(bookNumber);
     }
   }
-  return books.size > 0
-    ? `涉及书卷：${[...books.values()]
-      .sort((left, right) =>
-        left.workCode < right.workCode ? -1
-          : left.workCode > right.workCode ? 1
-          : left.bookNumber - right.bookNumber,
+  return booksByWork.size > 0
+    ? `涉及书卷：${[...booksByWork]
+      .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+      .map(([workCode, bookNumbers]) =>
+        `${workCode} 书卷 ${[...bookNumbers].sort((left, right) => left - right).join("、")}`,
       )
-      .map(({ workCode, bookNumber }) => `${workCode} 书卷 ${bookNumber}`)
-      .join("、")}`
+      .join("；")}`
     : "未指定书卷范围";
 }
 
@@ -471,8 +471,10 @@ export function FormulaThemeChainWorkspace({
     ));
   };
 
-  const revisionContent = () => {
-    if (!selectedProject) return null;
+  const revisionStatus = () => {
+    if (!selectedProject) {
+      return <p role="status">当前状态：未选择项目</p>;
+    }
     if (currentRevision.status === "loading") {
       return <p role="status">正在读取已发布 Revision…</p>;
     }
@@ -493,17 +495,22 @@ export function FormulaThemeChainWorkspace({
       return <p className="formula-workspace-empty" role="status">Revision 读取能力尚未配置。</p>;
     }
     if (currentRevision.status === "success") {
-      const contributors = [...new Set(
-        currentRevision.revision.attribution.map((credit) => credit.displayName),
-      )];
-      return (
-        <div className="formula-workspace-revision" role="status">
-          <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
-          <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
-        </div>
-      );
+      return <p role="status">当前状态：已发布</p>;
     }
     return null;
+  };
+
+  const revisionContent = () => {
+    if (currentRevision.status !== "success") return null;
+    const contributors = [...new Set(
+      currentRevision.revision.attribution.map((credit) => credit.displayName),
+    )];
+    return (
+      <section className="formula-workspace-revision" aria-label="已发布 Revision 内容">
+        <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
+        <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
+      </section>
+    );
   };
 
   return (
@@ -622,6 +629,7 @@ export function FormulaThemeChainWorkspace({
             {selectedFormula ? "选择主题链项目以查看研究结构。" : "选择公式以查看项目与研究结构。"}
           </p>
         )}
+        {revisionContent()}
         <div className="formula-workspace-detail-placeholder" role="status">
           主节点和枝子详情将在后续工作区切片中显示。
         </div>
@@ -632,11 +640,11 @@ export function FormulaThemeChainWorkspace({
         aria-label="经文与比较"
       >
         <section
-          className="formula-workspace-revision-state"
+          className="formula-workspace-revision-status"
           aria-label="已发布 Revision 状态"
           aria-busy={currentRevision.status === "loading"}
         >
-          {revisionContent()}
+          {revisionStatus()}
         </section>
         <div
           className="formula-workspace-tabs"

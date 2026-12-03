@@ -116,6 +116,8 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByRole("navigation", { name: "公式索引步骤" }))
       .toContainElement(screen.getByRole("button", { name: "证据" }));
     expect(screen.getByText("公式目录读取能力尚未配置。")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "已发布 Revision 状态" }))
+      .toHaveTextContent("当前状态：未选择项目");
     expect(screen.getByRole("tab", { name: "经文" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -178,7 +180,32 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByRole("tabpanel")).toHaveAccessibleName("比较");
   });
 
-  it("shows a loaded published Revision without exposing its node or comparison content", async () => {
+  it("groups deduplicated Formula Book scopes by deterministically ordered Work", async () => {
+    const scopedFormula: ThemeFormula = {
+      ...formula,
+      sourceScopes: [
+        { workCode: "KJV", bookNumbers: [3, 1, 3] },
+        { workCode: "CUVS", bookNumbers: [2, 1] },
+      ],
+      targetScopes: [
+        { workCode: "CUVS", bookNumbers: [2, 4] },
+        { workCode: "KJV", bookNumbers: [1, 5] },
+      ],
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [scopedFormula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    expect(await screen.findByText(
+      "涉及书卷：CUVS 书卷 1、2、4；KJV 书卷 1、3、5",
+    )).toBeInTheDocument();
+  });
+
+  it("keeps the complete Revision summary in the middle and a status-only strip on the right", async () => {
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula]),
       listProjects: vi.fn(async () => [project]),
@@ -187,10 +214,20 @@ describe("Formula Theme Chain workspace shell", () => {
 
     render(<Workspace capability={capability} />);
 
-    expect(await screen.findByText("已发布 Revision 1")).toBeInTheDocument();
-    expect(screen.getByText("贡献者：Public Contributor")).toBeInTheDocument();
-    expect(screen.queryByText("Published revision summary.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Start")).not.toBeInTheDocument();
+    const content = await screen.findByRole("region", { name: "已发布 Revision 内容" });
+    const middleColumn = screen.getByRole("region", { name: "项目与研究结构" });
+    const statusStrip = screen.getByRole("region", { name: "已发布 Revision 状态" });
+    const rightColumn = screen.getByRole("region", { name: "经文与比较" });
+    expect(middleColumn).toContainElement(content);
+    expect(content).toHaveTextContent("已发布 Revision 1");
+    expect(content).toHaveTextContent("贡献者：Public Contributor");
+    expect(screen.getByText("主节点和枝子详情将在后续工作区切片中显示。"))
+      .toBeInTheDocument();
+    expect(statusStrip).toHaveTextContent("当前状态：已发布");
+    expect(statusStrip).not.toHaveTextContent("Public Contributor");
+    expect(statusStrip).not.toHaveTextContent("已发布 Revision 1");
+    expect(rightColumn).toContainElement(statusStrip);
+    expect(rightColumn).not.toContainElement(content);
   });
 
   it("rejects a published Revision that belongs to a different project", async () => {
@@ -267,6 +304,85 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(listFormulas).toHaveBeenCalledTimes(2);
     expect(listProjects).toHaveBeenCalledTimes(2);
     expect(getPublishedRevision).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores a directly rejected Formula request after its signal is aborted", async () => {
+    let cancelledSignal: AbortSignal | undefined;
+    const listFormulas = vi.fn<FormulaIndexCapability["listFormulas"]>()
+      .mockImplementation((filter, signal) => {
+        if (filter.query === "new") return Promise.resolve([formula]);
+        cancelledSignal = signal;
+        return new Promise((_, reject) => {
+          signal?.addEventListener(
+            "abort",
+            () => reject(new FormulaIndexRequestAbortedError()),
+            { once: true },
+          );
+        });
+      });
+    const capability: FormulaIndexCapability = {
+      listFormulas,
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(<Workspace capability={capability} />);
+    await waitFor(() => expect(listFormulas).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "new" },
+    });
+
+    expect(await screen.findByRole("button", { name: /N\+644/ })).toBeInTheDocument();
+    expect(cancelledSignal?.aborted).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("读取已取消，请重试。")).not.toBeInTheDocument();
+  });
+
+  it("ignores a directly rejected Project request after its signal is aborted", async () => {
+    const secondFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-two",
+      expression: "N+737",
+      title: "N plus 737",
+      projectIds: ["project-two"],
+    };
+    const secondProject: ThemeChainProject = {
+      ...project,
+      id: "project-two",
+      formulaId: secondFormula.id,
+      title: "Second project",
+    };
+    let cancelledSignal: AbortSignal | undefined;
+    const listProjects = vi.fn<FormulaIndexCapability["listProjects"]>()
+      .mockImplementation((formulaId, signal) => {
+        if (formulaId === secondFormula.id) return Promise.resolve([secondProject]);
+        cancelledSignal = signal;
+        return new Promise((_, reject) => {
+          signal?.addEventListener(
+            "abort",
+            () => reject(new FormulaIndexRequestAbortedError()),
+            { once: true },
+          );
+        });
+      });
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula, secondFormula]),
+      listProjects,
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedFormulaId: formula.id,
+    };
+
+    render(<Workspace capability={capability} initialSession={initialSession} />);
+    await waitFor(() => expect(listProjects).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole("button", { name: /N\+737/ }));
+
+    expect(await screen.findByRole("button", { name: /Second project/ })).toBeInTheDocument();
+    expect(cancelledSignal?.aborted).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("读取已取消，请重试。")).not.toBeInTheDocument();
   });
 
   it("aborts and ignores stale Formula results", async () => {
