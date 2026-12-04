@@ -225,6 +225,77 @@ function expectEvidenceStatus(text: string) {
 }
 
 describe("Formula Theme Chain workspace shell", () => {
+  it.each([
+    "effective",
+    "partial",
+    "no-link-observed",
+    "unexamined",
+    "contested",
+  ] as const)("qualifies legacy product decision %s in technical details", async (evaluationStatus) => {
+    const pair: FormulaChapterPairEvaluation = {
+      id: `legacy-${evaluationStatus}`,
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus,
+      sourceThemeChainRevisionId: "revision:legacy-status",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic data",
+      sharedThemeCount: 1,
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: evaluationStatus === "effective" ? 1 : 0,
+        partialPairs: evaluationStatus === "partial" ? 1 : 0,
+        noLinkObservedPairs: evaluationStatus === "no-link-observed" ? 1 : 0,
+        unexaminedPairs: evaluationStatus === "unexamined" ? 1 : 0,
+        contestedPairs: evaluationStatus === "contested" ? 1 : 0,
+      })),
+      getPairDetail: vi.fn(async () => null),
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={chapterPairCapability}
+        onOpenChapterPair={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findAllByText("列王记下 1 ↔ 马可福音 1")).not.toHaveLength(0);
+    expect(screen.getByText(`旧产品决定 ${evaluationStatus}：1`)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("技术详情"));
+
+    const detail = screen.getByText("技术详情").closest(".formula-workspace-chapter-pair-detail");
+    expect(detail).not.toBeNull();
+    const technicalDetails = within(detail!);
+    expect(technicalDetails.getByText(`旧产品决定：${evaluationStatus}`)).toBeInTheDocument();
+    expect(technicalDetails.getByText("原始来源状态：STRONG_CANDIDATE")).toBeInTheDocument();
+    expect(technicalDetails.getByText(/不代表当前研究结论/)).toBeInTheDocument();
+    for (const conclusionText of ["有效", "部分", "未观察到关联", "未评估", "存在争议"]) {
+      expect(technicalDetails.queryByText(conclusionText)).not.toBeInTheDocument();
+    }
+
+    const researchStatus = detail!.querySelector(".formula-workspace-research-status");
+    expect(researchStatus).not.toBeNull();
+    const primaryResearch = within(researchStatus as HTMLElement);
+    expect(primaryResearch.getByText("候选性质")).toBeInTheDocument();
+    expect(primaryResearch.getByText("研究进度")).toBeInTheDocument();
+    expect(primaryResearch.getByText("证据判断")).toBeInTheDocument();
+    expect(primaryResearch.getByText("系统候选")).toBeInTheDocument();
+    expect(primaryResearch.getByText("已记录初步主题观察")).toBeInTheDocument();
+    expect(primaryResearch.getByText("证据不足以确认互文或正典结构")).toBeInTheDocument();
+    expect(primaryResearch.queryByText(evaluationStatus)).not.toBeInTheDocument();
+    expect(primaryResearch.queryByText("STRONG_CANDIDATE")).not.toBeInTheDocument();
+  });
   it("shows a clear unavailable state and all three empty workspace columns", () => {
     render(<Workspace />);
 

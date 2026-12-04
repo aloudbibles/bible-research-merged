@@ -143,18 +143,24 @@ function formatChapterPairBook(identity: FormulaChapterPairEvaluation["left"]): 
   return `${localizedName ?? canonicalName ?? `书卷 ${identity.bookNumber}`} ${identity.chapterNumber}`;
 }
 
-function formatEvaluationStatus(status: FormulaChapterPairEvaluation["evaluationStatus"]): string {
+function formatLegacyProductDecision(status: unknown): string {
   switch (status) {
     case "effective":
       return "旧产品决定：effective";
     case "partial":
-      return "部分";
+      return "旧产品决定：partial";
     case "no-link-observed":
-      return "未观察到关联";
+      return "旧产品决定：no-link-observed";
     case "unexamined":
-      return "未评估";
+      return "旧产品决定：unexamined";
     case "contested":
-      return "存在争议";
+      return "旧产品决定：contested";
+    case null:
+    case undefined:
+    case "":
+      return "旧产品决定：未提供";
+    default:
+      return `旧产品决定：${String(status)}`;
   }
 }
 
@@ -1214,10 +1220,11 @@ export function FormulaThemeChainWorkspace({
             <span>已登记记录：{summary.registeredPairs}</span>
             <span>已有评估数据：{summary.evaluatedPairs}</span>
             <span>含旧产品决定记录：{summary.effectivePairs}</span>
-            <span>部分：{summary.partialPairs}</span>
-            <span>未观察到关联：{summary.noLinkObservedPairs}</span>
-            <span>未评估：{summary.unexaminedPairs}</span>
-            <span>存在争议：{summary.contestedPairs}</span>
+            <span>旧产品决定 effective：{summary.effectivePairs}</span>
+            <span>旧产品决定 partial：{summary.partialPairs}</span>
+            <span>旧产品决定 no-link-observed：{summary.noLinkObservedPairs}</span>
+            <span>旧产品决定 unexamined：{summary.unexaminedPairs}</span>
+            <span>旧产品决定 contested：{summary.contestedPairs}</span>
           </div>
           {chapterPairs.items.map((pair) => (
             <button
@@ -1892,9 +1899,9 @@ export function FormulaThemeChainWorkspace({
               <summary>技术详情</summary>
               <p>绝对章  {selectedChapterPair.left.absoluteChapterNumber} ↔ {selectedChapterPair.right.absoluteChapterNumber}</p>
               <p>章节地址规则：{selectedFormula?.expression ?? "未显示"}</p>
-              <p>{formatEvaluationStatus(selectedChapterPair.evaluationStatus)}</p>
+              <p>{formatLegacyProductDecision(selectedChapterPair.evaluationStatus)}</p>
               <p>原始来源状态：{selectedChapterPair.sourceThemeChainStatus}</p>
-              <p>此状态来自原始数据源，不代表当前研究结论。</p>
+              <p>说明：旧产品决定来自现有章节对登记数据，仅用于说明历史产品分类，不代表当前研究结论、证据强度或人工复核结果。</p>
             </details>
             {chapterPairDetail.status === "loading" && <p role="status">正在读取待检查主题主张…</p>}
             {chapterPairDetail.status === "error" && (
