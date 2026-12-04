@@ -27,6 +27,7 @@ export interface FormulaWorkspaceSession {
   readonly completenessFilter: ThemeChainCompleteness | "all";
   readonly selectedFormulaId: ThemeFormulaId | null;
   readonly selectedProjectId: ThemeChainProjectId | null;
+  readonly selectedChapterPairId: string | null;
   readonly selectedSubject: SelectedResearchSubject | null;
   readonly expandedNodeIds: readonly ThemeChainNodeId[];
   readonly rightPaneTab: "scripture" | "comparison";
@@ -42,6 +43,7 @@ export function createFormulaWorkspaceSession(): FormulaWorkspaceSession {
     completenessFilter: "all",
     selectedFormulaId: null,
     selectedProjectId: null,
+    selectedChapterPairId: null,
     selectedSubject: null,
     expandedNodeIds: [],
     rightPaneTab: "scripture",

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "assetId": "brm-n644-first-effective-chapter-pair-v1",
+  "pairs": [
+    {
+      "id": "n644-2-kings-1-mark-1",
+      "formulaId": "formula-translation-n-plus-644",
+      "left": {
+        "workCode": "CUVS",
+        "bookNumber": 12,
+        "chapterNumber": 1,
+        "absoluteChapterNumber": 314
+      },
+      "right": {
+        "workCode": "KJV",
+        "bookNumber": 41,
+        "chapterNumber": 1,
+        "absoluteChapterNumber": 958
+      },
+      "evaluationStatus": "effective",
+      "sourceThemeChainRevisionId": "revision:mark-2kings-1-16:3",
+      "sourceThemeChainStatus": "STRONG_CANDIDATE",
+      "reviewProvenance": "Project-owner authorization for 2 Kings 1 to Mark 1 as effective."
+    }
+  ]
+}

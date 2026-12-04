@@ -34,6 +34,7 @@ import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureCl
 import { createBrowserScriptureSearchCapability } from "./platform/browser/BrowserScriptureSearchCapability.js";
 import { createFormulaScripturePreviewCapability } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import { createBrowserFormulaIndexRuntime } from "./platform/browser/createBrowserFormulaIndexRuntime.js";
+import { formulaThemeChainAsset } from "./platform/browser/formulaThemeChainAssets.js";
 import {
   LocalStorageScriptureSearchHistoryStore,
   MemoryScriptureSearchHistoryStore,
@@ -41,13 +42,16 @@ import {
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
-const formulaIndexRuntime = createBrowserFormulaIndexRuntime();
+const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
+const formulaIndexRuntime = createBrowserFormulaIndexRuntime(
+  formulaThemeChainAsset,
+  reviewedThemeChainRuntime.reader,
+);
 void formulaIndexRuntime.capability.listFormulas({
   query: "",
   publicationStatus: "all",
   completeness: "all",
 }).catch(() => undefined);
-const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
 const ruthL2L3PilotRuntime = createBrowserRuthL2L3PilotRuntime();
 const approvedAnalysisRuntime = createProductionApprovedAnalysisRuntime();
 void approvedAnalysisRuntime.load();
@@ -269,6 +273,7 @@ function BrowserApplication() {
         approvedAnalysisRegistry={approvedAnalysisRuntime.getRegistry()}
         formulaPreviewCapability={formulaPreviewCapability}
         formulaIndexCapability={formulaIndexRuntime.capability}
+        formulaChapterPairCapability={formulaIndexRuntime.chapterPairCapability}
       />
       </>
     );

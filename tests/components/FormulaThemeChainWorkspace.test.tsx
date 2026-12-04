@@ -35,6 +35,11 @@ import {
   type FormulaChapterPreview,
   type FormulaScripturePreviewCapability,
 } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
+import type {
+  FormulaChapterPairCapability,
+  FormulaChapterPairDetail,
+  FormulaChapterPairEvaluation,
+} from "../../src/application/formulaThemeChain/FormulaChapterPairCapability.js";
 import { createFormulaScripturePreviewCapability } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 
 const formula: ThemeFormula = {
@@ -173,16 +178,23 @@ function makePreview(node: ThemeChainNode): FormulaChapterPreview {
 
 function Workspace({
   capability,
+  chapterPairCapability,
   initialSession,
   previewCapability,
   onOpenScriptureReference,
+  onOpenChapterPair,
 }: {
   readonly capability?: FormulaIndexCapability;
+  readonly chapterPairCapability?: FormulaChapterPairCapability;
   readonly initialSession?: FormulaWorkspaceSession;
   readonly previewCapability?: FormulaScripturePreviewCapability;
   readonly onOpenScriptureReference?: (
     side: "left" | "right",
     reference: import("../../src/core/formulaThemeChain/index.js").ScriptureReference,
+  ) => void;
+  readonly onOpenChapterPair?: (
+    left: FormulaChapterPairEvaluation["left"],
+    right: FormulaChapterPairEvaluation["right"],
   ) => void;
 }) {
   const [session, setSession] =
@@ -192,10 +204,12 @@ function Workspace({
   return (
     <FormulaThemeChainWorkspace
       capability={capability}
+      chapterPairCapability={chapterPairCapability}
       previewCapability={previewCapability}
       session={session}
       onSessionChange={setSession}
       onOpenScriptureReference={onOpenScriptureReference}
+      onOpenChapterPair={onOpenChapterPair}
     />
   );
 }
@@ -262,6 +276,116 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.queryByText("项目目录读取失败")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "已发布 Revision 内容" }))
       .not.toBeInTheDocument();
+  });
+
+  it("renders the authorized n+644 pair, seven source-backed steps, and exact open identities", async () => {
+    const n644Formula: ThemeFormula = {
+      ...formula,
+      id: "formula-translation-n-plus-644",
+      expression: "n+644",
+      title: "2 Kings–Mark +644 translation Formula",
+    };
+    const pair: FormulaChapterPairEvaluation = {
+      id: "n644-2-kings-1-mark-1",
+      formulaId: n644Formula.id,
+      left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+      right: { workCode: "KJV", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision:mark-2kings-1-16:3",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Project-owner authorization",
+      sharedThemeCount: 7,
+    };
+    const pairDetail: FormulaChapterPairDetail = {
+      evaluation: pair,
+      chapterDetail: {
+        chapterThemeId: "chapter-one",
+        sequenceNo: 1,
+        themeName: "神的主权",
+        themeShortLabel: "神的主权",
+        commonQuestion: "最终谁说了算？",
+        compactQuestion: "最终谁说了算？",
+        boundaryCounterevidence: null,
+        researchStatus: "STRONG_CANDIDATE",
+        memberContent: [],
+        displayOrder: 1,
+        sourceSheet: "01_第1章",
+        sourceRow: 2,
+        steps: Array.from({ length: 7 }, (_, index) => ({
+          themeStepId: `step-${index + 1}`,
+          rowType: "STEP",
+          sourceRowType: "Step",
+          stepNo: index + 1,
+          focus: `共同主题 ${index + 1}`,
+          correspondence: `共同对应 ${index + 1}`,
+          strengthCode: "STRONG",
+          strengthLabel: "强",
+          anomaly: null,
+          interpretation: index === 0 ? "权柄来源决定道路与结果。" : null,
+          displayOrder: index + 1,
+          memberContent: [
+            {
+              stepMemberId: `step-${index + 1}-2kings`,
+              memberId: `member:mark-2kings-1-16:2kings`,
+              sourceReference: "王下1全章",
+              observation: `列王记下观察 ${index + 1}`,
+              referenceKind: "WHOLE_CHAPTER",
+              anchors: [],
+            },
+            {
+              stepMemberId: `step-${index + 1}-mark`,
+              memberId: `member:mark-2kings-1-16:mark`,
+              sourceReference: "可1全章",
+              observation: `马可福音观察 ${index + 1}`,
+              referenceKind: "WHOLE_CHAPTER",
+              anchors: [],
+            },
+          ],
+        })),
+        notes: [],
+        incomingTransitions: [],
+        outgoingTransitions: [],
+      },
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: 1,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => pairDetail),
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [n644Formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const onOpenChapterPair = vi.fn();
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={chapterPairCapability}
+        onOpenChapterPair={onOpenChapterPair}
+      />,
+    );
+
+    expect(await screen.findByText("已登记章节对：1")).toBeInTheDocument();
+    expect(screen.getByText("已评估：1")).toBeInTheDocument();
+    expect(screen.getByText("有效：1")).toBeInTheDocument();
+    expect(screen.getAllByText("列王记下 1 ↔ 马可福音 1").length).toBeGreaterThan(0);
+    expect(await screen.findByText("列王记下观察 1")).toBeInTheDocument();
+    expect(screen.getByText("马可福音观察 1")).toBeInTheDocument();
+    expect(screen.getByText("经文引用：王下1全章")).toBeInTheDocument();
+    expect(screen.getByText("经文引用：可1全章")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
+    expect(onOpenChapterPair).toHaveBeenCalledWith(pair.left, pair.right);
   });
 
   it("selects the first formula and project, and retains the right-pane tab in the session", async () => {

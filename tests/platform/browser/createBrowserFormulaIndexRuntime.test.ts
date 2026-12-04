@@ -6,9 +6,12 @@ import {
   FormulaIndexReadError,
 } from "../../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import { createBrowserFormulaIndexRuntime } from "../../../src/platform/browser/createBrowserFormulaIndexRuntime.js";
+import type { ReviewedThemeChainReader } from "../../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 
 const manifestUrl = "test://formula-manifest";
 const payloadUrl = "test://formula-payload";
+const chapterPairManifestUrl = "test://chapter-pair-manifest";
+const chapterPairPayloadUrl = "test://chapter-pair-payload";
 const allFilter = {
   query: "",
   publicationStatus: "all" as const,
@@ -19,6 +22,8 @@ function exactAssets() {
   return {
     manifestUrl,
     payloadUrl,
+    chapterPairManifestUrl,
+    chapterPairPayloadUrl,
   };
 }
 
@@ -38,6 +43,17 @@ function mockAssetResponses(
     }
     if (url === payloadUrl) {
       return new Response(bodyBytes(payloadText), { status: 200 });
+    }
+    if (url === chapterPairManifestUrl) {
+      return new Response(readFileSync(
+        "assets/formula-theme-chain/v1/brm-n644-chapter-pair-evaluation-v1.manifest.json",
+        "utf8",
+      ), { status: 200 });
+    }
+    if (url === chapterPairPayloadUrl) {
+      return new Response(readFileSync(
+        "assets/formula-theme-chain/v1/brm-n644-chapter-pair-evaluation-v1.json",
+      ), { status: 200 });
     }
     return new Response(null, { status: 404 });
   }));
@@ -180,6 +196,104 @@ describe("browser Formula Index runtime", () => {
     await expect(createBrowserFormulaIndexRuntime(exactAssets()).capability.listFormulas(allFilter))
       .rejects.toBeInstanceOf(FormulaIndexInvalidDataError);
     expect(validManifestObject.assetId).toBe("brm-formula-discovery-register-v1");
+  });
+
+  it("loads the authorized n+644 pair and derives its bounded summary from the reviewed source", async () => {
+    const manifest = readFileSync("assets/formula-theme-chain/v1/brm-formula-index-v1.manifest.json", "utf8");
+    const payload = readFileSync("assets/formula-theme-chain/v1/brm-formula-index-v1.json");
+    mockAssetResponses(manifest, payload);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => []),
+      loadOverview: vi.fn(async () => ({
+        dataset: {
+          datasetId: "dataset:mark-2kings-1-16",
+          datasetCode: "MARK_2KINGS_01_16",
+          title: "Mark 2 Kings",
+          currentRevision: {
+            revisionId: "revision:mark-2kings-1-16:3",
+            revisionNumber: 3,
+            publicationStatus: "PUBLISHED",
+            sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+            sourceFileName: "source.xlsx",
+            sourceFileHash: "a".repeat(64),
+            sourceProvider: "AloudBibles",
+            importerVersion: "3",
+            contentHash: "b".repeat(64),
+            parentRevisionId: "revision:mark-2kings-1-16:2",
+            supersedesRevisionId: "revision:mark-2kings-1-16:2",
+          },
+        },
+        members: [],
+        chapters: [{
+          chapterThemeId: "chapter-one",
+          sequenceNo: 1,
+          themeName: "神的主权",
+          themeShortLabel: "神的主权",
+          commonQuestion: "最终谁说了算？",
+          compactQuestion: null,
+          boundaryCounterevidence: null,
+          researchStatus: "STRONG_CANDIDATE",
+          memberContent: [],
+        }],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => ({
+        chapterThemeId: "chapter-one",
+        sequenceNo: 1,
+        themeName: "神的主权",
+        themeShortLabel: "神的主权",
+        commonQuestion: "最终谁说了算？",
+        compactQuestion: null,
+        boundaryCounterevidence: null,
+        researchStatus: "STRONG_CANDIDATE",
+        memberContent: [],
+        displayOrder: 1,
+        sourceSheet: "01_第1章",
+        sourceRow: 2,
+        steps: Array.from({ length: 7 }, (_, index) => ({
+          themeStepId: `step-${index + 1}`,
+          rowType: "STEP",
+          sourceRowType: "Step",
+          stepNo: index + 1,
+          focus: `共同主题 ${index + 1}`,
+          correspondence: "Source correspondence",
+          strengthCode: "STRONG",
+          strengthLabel: "强",
+          anomaly: null,
+          interpretation: null,
+          displayOrder: index + 1,
+          memberContent: [],
+        })),
+        notes: [],
+        incomingTransitions: [],
+        outgoingTransitions: [],
+      })),
+      listNotes: vi.fn(async () => []),
+    };
+
+    const runtime = createBrowserFormulaIndexRuntime(exactAssets(), reader);
+    const pairs = await runtime.chapterPairCapability.listEvaluations(
+      "formula-translation-n-plus-644",
+    );
+    expect(pairs).toHaveLength(1);
+    expect(pairs[0]).toMatchObject({
+      id: "n644-2-kings-1-mark-1",
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision:mark-2kings-1-16:3",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      sharedThemeCount: 7,
+    });
+    await expect(runtime.chapterPairCapability.getCoverageSummary(
+      "formula-translation-n-plus-644",
+    )).resolves.toEqual({
+      registeredPairs: 1,
+      evaluatedPairs: 1,
+      effectivePairs: 1,
+      partialPairs: 0,
+      noLinkObservedPairs: 0,
+      unexaminedPairs: 0,
+      contestedPairs: 0,
+    });
   });
 
   it("fails closed with explicit read failure for unavailable assets", async () => {

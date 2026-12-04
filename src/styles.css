@@ -543,6 +543,105 @@ button {
   color: #334155;
 }
 
+.formula-workspace-chapter-pair-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 4px 8px;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.formula-workspace-chapter-pair-detail {
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.formula-workspace-chapter-pair-detail h3 {
+  margin: 0 0 6px;
+}
+
+.formula-workspace-chapter-pair-detail p {
+  margin: 5px 0;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.formula-workspace-theme-steps {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.formula-workspace-theme-steps li {
+  margin: 0 0 6px;
+}
+
+.formula-workspace-theme-steps button {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid #dbe1e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  text-align: left;
+  cursor: pointer;
+}
+
+.formula-workspace-theme-steps button[aria-current="true"] {
+  border-color: #475569;
+  background: #f1f5f9;
+}
+
+.formula-workspace-theme-steps button span {
+  color: #64748b;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.formula-workspace-chapter-pair-evidence {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 12px;
+}
+
+.formula-workspace-chapter-pair-evidence article {
+  display: grid;
+  gap: 10px;
+}
+
+.formula-workspace-chapter-pair-evidence article h3,
+.formula-workspace-chapter-pair-evidence article h4,
+.formula-workspace-chapter-pair-evidence article p {
+  margin: 0;
+}
+
+.formula-workspace-chapter-pair-evidence section {
+  padding: 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.formula-workspace-chapter-pair-evidence section p {
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.formula-workspace-open-scripture {
+  margin-top: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #475569;
+  border-radius: 7px;
+  background: #172033;
+  color: #fff;
+  cursor: pointer;
+}
+
 .formula-workspace-detail-placeholder {
   margin: 0 12px 12px;
   padding: 10px;
@@ -2901,6 +3000,9 @@ article pre {
 }
 
 @media (max-width: 520px) {
+  .formula-workspace-chapter-pair-summary {
+    grid-template-columns: 1fr;
+  }
   .formula-workspace-comparison-fixed > div,
   .formula-workspace-comparison-observations dl > div {
     grid-template-columns: minmax(0, 1fr);

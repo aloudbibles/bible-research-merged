@@ -22,7 +22,8 @@ describe("Formula Index browser dependency direction", () => {
     const main = source("src/main.tsx");
     expect(main).toContain("createBrowserFormulaIndexRuntime");
     expect(main).toContain("formulaIndexCapability={formulaIndexRuntime.capability}");
-    expect(main).toContain("const formulaIndexRuntime = createBrowserFormulaIndexRuntime();");
+    expect(main).toContain("formulaChapterPairCapability={formulaIndexRuntime.chapterPairCapability}");
+    expect(main).toContain("reviewedThemeChainRuntime.reader");
   });
 
   it("keeps UI and Core free of browser filesystem or script dependencies", () => {

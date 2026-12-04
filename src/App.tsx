@@ -16,6 +16,7 @@ import type { FormulaIndexCapability } from "./application/formulaThemeChain/For
 import type {
   FormulaScripturePreviewCapability,
 } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
+import type { FormulaChapterPairCapability } from "./application/formulaThemeChain/FormulaChapterPairCapability.js";
 import {
   createFormulaWorkspaceSession,
   type FormulaWorkspaceSession,
@@ -1652,6 +1653,7 @@ export default function App({
   approvedAnalysisRegistry,
   approvedAnalysisRuntimeStatus,
   formulaIndexCapability,
+  formulaChapterPairCapability,
   formulaPreviewCapability,
   ref,
   researchService: _researchService,
@@ -1676,6 +1678,7 @@ export default function App({
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
   readonly approvedAnalysisRuntimeStatus?: ApprovedAnalysisRuntimeStatus;
   readonly formulaIndexCapability?: FormulaIndexCapability;
+  readonly formulaChapterPairCapability?: FormulaChapterPairCapability;
   readonly formulaPreviewCapability?: FormulaScripturePreviewCapability;
   readonly ref?: Ref<ScripturePaneNavigation>;
 }) {
@@ -3761,9 +3764,22 @@ export default function App({
         {workspaceView === "formula-index" ? (
           <FormulaThemeChainWorkspace
             capability={formulaIndexCapability}
+            chapterPairCapability={formulaChapterPairCapability}
             previewCapability={formulaPreviewCapability}
             session={formulaWorkspaceSession}
             onSessionChange={setFormulaWorkspaceSession}
+            onOpenChapterPair={(left, right) => {
+              navigateScripturePane("left", {
+                workCode: left.workCode,
+                absoluteChapterNumber: left.absoluteChapterNumber,
+                requestedVerseRange: null,
+              });
+              navigateScripturePane("right", {
+                workCode: right.workCode,
+                absoluteChapterNumber: right.absoluteChapterNumber,
+                requestedVerseRange: null,
+              });
+            }}
             onOpenScriptureReference={(side, reference) => {
               navigateScripturePane(side, {
                 workCode: reference.workCode,

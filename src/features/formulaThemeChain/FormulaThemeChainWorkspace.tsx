@@ -34,6 +34,12 @@ import {
   type FormulaScripturePreviewCapability,
 } from "../../application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import type {
+  FormulaChapterPairCapability,
+  FormulaChapterPairCoverageSummary,
+  FormulaChapterPairDetail,
+  FormulaChapterPairEvaluation,
+} from "../../application/formulaThemeChain/FormulaChapterPairCapability.js";
+import type {
   PublishedThemeChainRevision,
   ThemeChainProject,
   ThemeFormula,
@@ -73,11 +79,29 @@ type PreviewState =
   | { readonly status: "error"; readonly requestKey: string; readonly message: string }
   | { readonly status: "unavailable"; readonly requestKey: string };
 
+type ChapterPairCatalogState =
+  | { readonly status: "loading"; readonly items: readonly FormulaChapterPairEvaluation[] }
+  | { readonly status: "ready"; readonly items: readonly FormulaChapterPairEvaluation[] }
+  | { readonly status: "error"; readonly items: readonly FormulaChapterPairEvaluation[]; readonly message: string }
+  | { readonly status: "unavailable"; readonly items: readonly FormulaChapterPairEvaluation[] };
+
+type ChapterPairDetailState =
+  | { readonly status: "idle"; readonly pairId: null }
+  | { readonly status: "loading"; readonly pairId: string }
+  | { readonly status: "ready"; readonly pairId: string; readonly detail: FormulaChapterPairDetail }
+  | { readonly status: "error"; readonly pairId: string; readonly message: string }
+  | { readonly status: "unavailable"; readonly pairId: string };
+
 interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
+  readonly chapterPairCapability?: FormulaChapterPairCapability;
   readonly previewCapability?: FormulaScripturePreviewCapability;
   readonly session: FormulaWorkspaceSession;
   readonly onSessionChange: (session: FormulaWorkspaceSession) => void;
+  readonly onOpenChapterPair?: (
+    left: FormulaChapterPairEvaluation["left"],
+    right: FormulaChapterPairEvaluation["right"],
+  ) => void;
   readonly onOpenScriptureReference?: (
     side: "left" | "right",
     reference: ScriptureReference,
@@ -439,9 +463,11 @@ function revisionEvidenceStatusText(
 
 export function FormulaThemeChainWorkspace({
   capability,
+  chapterPairCapability,
   previewCapability,
   session,
   onSessionChange,
+  onOpenChapterPair,
   onOpenScriptureReference,
 }: FormulaThemeChainWorkspaceProps) {
   const [formulaRetry, setFormulaRetry] = useState(0);
@@ -466,6 +492,15 @@ export function FormulaThemeChainWorkspace({
     status: "idle",
     requestKey: null,
   });
+  const [chapterPairs, setChapterPairs] = useState<ChapterPairCatalogState>({
+    status: chapterPairCapability ? "loading" : "unavailable",
+    items: [],
+  });
+  const [chapterPairDetail, setChapterPairDetail] = useState<ChapterPairDetailState>({
+    status: "idle",
+    pairId: null,
+  });
+  const [selectedPairStepId, setSelectedPairStepId] = useState<string | null>(null);
   const [previewRetry, setPreviewRetry] = useState(0);
   const [branchPreviewOverride, setBranchPreviewOverride] = useState<{
     readonly branchId: string;
@@ -482,6 +517,8 @@ export function FormulaThemeChainWorkspace({
   const formulaRequestGeneration = useRef(0);
   const projectRequestGeneration = useRef(0);
   const revisionRequestGeneration = useRef(0);
+  const chapterPairRequestGeneration = useRef(0);
+  const chapterPairDetailRequestGeneration = useRef(0);
   const scriptureTabRef = useRef<HTMLButtonElement | null>(null);
   const comparisonTabRef = useRef<HTMLButtonElement | null>(null);
   const previousSuccessfulBranchParentsRef = useRef<Map<string, string> | null>(null);
@@ -557,6 +594,7 @@ export function FormulaThemeChainWorkspace({
         ...session,
         selectedFormulaId: nextFormulaId,
         selectedProjectId: null,
+        selectedChapterPairId: null,
         selectedSubject: null,
       });
     }
@@ -604,6 +642,90 @@ export function FormulaThemeChainWorkspace({
     );
     return () => controller.abort();
   }, [capability, projectRetry, selectedFormula?.id]);
+
+  useEffect(() => {
+    const requestGeneration = ++chapterPairRequestGeneration.current;
+    if (!chapterPairCapability || !selectedFormula) {
+      setChapterPairs({
+        status: chapterPairCapability ? "ready" : "unavailable",
+        items: [],
+      });
+      return;
+    }
+    const controller = new AbortController();
+    setChapterPairs({ status: "loading", items: [] });
+    void chapterPairCapability.listEvaluations(selectedFormula.id, controller.signal).then(
+      (items) => {
+        if (!controller.signal.aborted && requestGeneration === chapterPairRequestGeneration.current) {
+          setChapterPairs({ status: "ready", items });
+        }
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted && requestGeneration === chapterPairRequestGeneration.current) {
+          setChapterPairs({
+            status: "error",
+            items: [],
+            message: error instanceof Error ? error.message : "章节对目录读取失败。",
+          });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [chapterPairCapability, selectedFormula?.id]);
+
+  const selectedChapterPair =
+    chapterPairs.status === "ready"
+      ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ??
+        chapterPairs.items[0] ??
+        null
+      : null;
+
+  useEffect(() => {
+    if (chapterPairs.status !== "ready") return;
+    const nextPairId = selectedChapterPair?.id ?? null;
+    if (nextPairId !== session.selectedChapterPairId) {
+      onSessionChange({
+        ...session,
+        selectedChapterPairId: nextPairId,
+        selectedSubject: null,
+      });
+    }
+  }, [chapterPairs.status, onSessionChange, selectedChapterPair?.id, session]);
+  useEffect(() => {
+    setSelectedPairStepId(null);
+  }, [selectedChapterPair?.id]);
+
+  useEffect(() => {
+    const requestGeneration = ++chapterPairDetailRequestGeneration.current;
+    if (!chapterPairCapability || !selectedChapterPair) {
+      setChapterPairDetail({
+        status: selectedChapterPair ? "unavailable" : "idle",
+        pairId: selectedChapterPair?.id ?? null,
+      } as ChapterPairDetailState);
+      return;
+    }
+    const controller = new AbortController();
+    setChapterPairDetail({ status: "loading", pairId: selectedChapterPair.id });
+    void chapterPairCapability.getPairDetail(selectedChapterPair.id, controller.signal).then(
+      (detail) => {
+        if (!controller.signal.aborted && requestGeneration === chapterPairDetailRequestGeneration.current) {
+          setChapterPairDetail(detail
+            ? { status: "ready", pairId: selectedChapterPair.id, detail }
+            : { status: "idle", pairId: null });
+        }
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted && requestGeneration === chapterPairDetailRequestGeneration.current) {
+          setChapterPairDetail({
+            status: "error",
+            pairId: selectedChapterPair.id,
+            message: error instanceof Error ? error.message : "章节对证据读取失败。",
+          });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [chapterPairCapability, selectedChapterPair?.id]);
 
   const selectedProject = currentProjects.items.find(
     (project) => project.id === session.selectedProjectId,
@@ -877,6 +999,7 @@ export function FormulaThemeChainWorkspace({
     ...update,
     selectedFormulaId: null,
     selectedProjectId: null,
+    selectedChapterPairId: null,
     selectedSubject: null,
   });
 
@@ -972,6 +1095,7 @@ export function FormulaThemeChainWorkspace({
           ...session,
           selectedFormulaId: formula.id,
           selectedProjectId: null,
+          selectedChapterPairId: null,
           selectedSubject: null,
         })}
       >
@@ -986,6 +1110,49 @@ export function FormulaThemeChainWorkspace({
   const projectContent = () => {
     if (!selectedFormula) {
       return <p className="formula-workspace-empty">选择公式以查看项目。</p>;
+    }
+    if (chapterPairs.status === "loading") {
+      return <p role="status">正在读取章节对目录…</p>;
+    }
+    if (chapterPairs.status === "error") {
+      return (
+        <div className="formula-workspace-error" role="alert">
+          <p>章节对目录读取失败：{chapterPairs.message}</p>
+        </div>
+      );
+    }
+    if (chapterPairs.status === "ready" && chapterPairs.items.length > 0) {
+      const registered = chapterPairs.items.length;
+      const evaluated = chapterPairs.items.filter((pair) => pair.evaluationStatus !== "unexamined").length;
+      const effective = chapterPairs.items.filter((pair) => pair.evaluationStatus === "effective").length;
+      return (
+        <>
+          <div className="formula-workspace-chapter-pair-summary" role="region" aria-label="章节对评估统计">
+            <span>已登记章节对：{registered}</span>
+            <span>已评估：{evaluated}</span>
+            <span>有效：{effective}</span>
+          </div>
+          {chapterPairs.items.map((pair) => (
+            <button
+              key={pair.id}
+              type="button"
+              className="formula-workspace-item formula-workspace-chapter-pair"
+              aria-current={pair.id === selectedChapterPair?.id ? "true" : undefined}
+              onClick={() => onSessionChange({
+                ...session,
+                selectedChapterPairId: pair.id,
+                selectedSubject: null,
+              })}
+            >
+              <strong>列王记下 1 ↔ 马可福音 1</strong>
+              <span>314 ↔ 958</span>
+              <span>状态：有效</span>
+              <span>共同主题：{pair.sharedThemeCount || "加载中"}</span>
+              <span>来源状态：{pair.sourceThemeChainStatus}</span>
+            </button>
+          ))}
+        </>
+      );
     }
     if (currentProjects.status === "loading") {
       return <p role="status">正在读取项目目录…</p>;
@@ -1581,7 +1748,9 @@ export function FormulaThemeChainWorkspace({
             event.currentTarget.scrollTop,
           )}
         >
-          <h3>主题链项目</h3>
+          <h3>{chapterPairs.status === "ready" && chapterPairs.items.length > 0
+            ? "章节对评估"
+            : "主题链项目"}</h3>
           {projectContent()}
         </section>
       </section>
@@ -1601,14 +1770,42 @@ export function FormulaThemeChainWorkspace({
             </button>
             <button
               type="button"
-              disabled={!selectedProject}
+              disabled={!selectedProject && !selectedChapterPair}
               onClick={() => selectMobileStep("evidence", true)}
             >
               前往证据
             </button>
           </div>
         )}
-        {selectedProject ? (
+        {selectedChapterPair ? (
+          <div className="formula-workspace-chapter-pair-detail">
+            <h3>列王记下 1 ↔ 马可福音 1</h3>
+            <p>314 ↔ 958 · 状态：有效</p>
+            <p>来源状态：{selectedChapterPair.sourceThemeChainStatus}</p>
+            {chapterPairDetail.status === "loading" && <p role="status">正在读取共同主题步骤…</p>}
+            {chapterPairDetail.status === "error" && (
+              <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
+            )}
+            {chapterPairDetail.status === "ready" && (
+              <ol className="formula-workspace-theme-steps" aria-label="共同主题步骤">
+                {[...chapterPairDetail.detail.chapterDetail.steps]
+                  .sort((left, right) => left.displayOrder - right.displayOrder)
+                  .map((step) => (
+                    <li key={step.themeStepId}>
+                      <button
+                        type="button"
+                        aria-current={selectedPairStepId === step.themeStepId ? "true" : undefined}
+                        onClick={() => setSelectedPairStepId(step.themeStepId)}
+                      >
+                        <strong>{step.focus}</strong>
+                        {step.correspondence && <span>{step.correspondence}</span>}
+                      </button>
+                    </li>
+                  ))}
+              </ol>
+            )}
+          </div>
+        ) : selectedProject ? (
           <div className="formula-workspace-project-summary">
             <h3>{selectedProject.title}</h3>
             <p>{selectedFormula?.expression} · {publicationLabels[selectedProject.publicationStatus]}</p>
@@ -1654,6 +1851,67 @@ export function FormulaThemeChainWorkspace({
             </button>
           </header>
         )}
+        {selectedChapterPair ? (
+          <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
+            {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
+            {chapterPairDetail.status === "error" && (
+              <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
+            )}
+            {chapterPairDetail.status === "ready" && (
+              <>
+                {(() => {
+                  const detail = chapterPairDetail.detail.chapterDetail;
+                  const step = detail.steps.find((item) => item.themeStepId === selectedPairStepId) ??
+                    detail.steps.find((item) => item.displayOrder === 1) ??
+                    null;
+                  if (!step) return <p className="formula-workspace-empty">此章节对暂无主题步骤。</p>;
+                  const leftMember = step.memberContent.find((member) =>
+                    member.memberId.endsWith(":2kings") ||
+                    member.memberId.includes(":2kings:")
+                  ) ?? null;
+                  const rightMember = step.memberContent.find((member) =>
+                    member.memberId.endsWith(":mark") ||
+                    member.memberId.includes(":mark:")
+                  ) ?? null;
+                  return (
+                    <article aria-label="选中主题证据">
+                      <h3>{step.focus}</h3>
+                      {step.correspondence && <p>{step.correspondence}</p>}
+                      <section aria-label="列王记下侧观察">
+                        <h4>列王记下侧观察</h4>
+                        <p>{leftMember?.observation ?? "未提供"}</p>
+                        {leftMember?.sourceReference && <p>经文引用：{leftMember.sourceReference}</p>}
+                      </section>
+                      <section aria-label="马可福音侧观察">
+                        <h4>马可福音侧观察</h4>
+                        <p>{rightMember?.observation ?? "未提供"}</p>
+                        {rightMember?.sourceReference && <p>经文引用：{rightMember.sourceReference}</p>}
+                      </section>
+                      {step.interpretation && (
+                        <p><strong>关系或结论：</strong>{step.interpretation}</p>
+                      )}
+                      {step.anomaly && <p><strong>限制或反证：</strong>{step.anomaly}</p>}
+                      {step.strengthLabel && (
+                        <p><strong>来源证据状态：</strong>{step.sourceRowType} · {step.strengthLabel}</p>
+                      )}
+                    </article>
+                  );
+                })()}
+                <button
+                  type="button"
+                  className="formula-workspace-open-scripture"
+                  onClick={() => onOpenChapterPair?.(
+                    selectedChapterPair.left,
+                    selectedChapterPair.right,
+                  )}
+                >
+                  在阅读与比较中打开
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
         {revisionEvidenceStatus()}
         <div
           className="formula-workspace-tabs"
@@ -1788,6 +2046,8 @@ export function FormulaThemeChainWorkspace({
             </div>
           )}
         </div>
+          </>
+        )}
       </section>
     </section>
   );
