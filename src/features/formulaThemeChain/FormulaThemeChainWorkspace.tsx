@@ -41,6 +41,9 @@ import type {
   ThemeChainBranchKind,
   ThemeChainBranchStatus,
   ThemeChainEvidenceStatus,
+  ThemeChainParallelComparison,
+  ParallelAssessment,
+  ParallelRelationship,
   ScriptureReference,
 } from "../../core/formulaThemeChain/index.js";
 import {
@@ -170,6 +173,135 @@ function neutralReferenceLabel(reference: ScriptureReference): string {
   return `${reference.workCode} · 书卷 ${reference.bookNumber} · ${reference.chapterNumber}:${reference.verseStart}–${reference.verseEnd}`;
 }
 
+type ComparisonResolution =
+  | { readonly status: "no-subject" }
+  | { readonly status: "no-comparison"; readonly subjectLabel: string }
+  | { readonly status: "error" }
+  | { readonly status: "success"; readonly comparison: ThemeChainParallelComparison };
+
+function isPublishedComparisonValid(comparison: ThemeChainParallelComparison): boolean {
+  const relationships: readonly ParallelRelationship[] = [
+    "same-direction", "opposite-direction", "partial", "bridge",
+    "counterexample", "unresolved",
+  ];
+  const assessments: readonly ParallelAssessment[] = [
+    "supported", "partially-supported", "insufficient-evidence",
+    "counterevidence", "unresolved",
+  ];
+  const evidenceStatuses: readonly ThemeChainEvidenceStatus[] = [
+    "observation", "supported", "contested", "unresolved",
+  ];
+  const detail = comparison.detail;
+  return (
+    comparison.left.label.trim().length > 0 &&
+    comparison.right.label.trim().length > 0 &&
+    comparison.left.references.length > 0 &&
+    comparison.right.references.length > 0 &&
+    detail.sharedQuestion.trim().length > 0 &&
+    detail.leftSubject.trim().length > 0 &&
+    detail.rightSubject.trim().length > 0 &&
+    detail.leftAction.trim().length > 0 &&
+    detail.rightAction.trim().length > 0 &&
+    detail.leftObject.trim().length > 0 &&
+    detail.rightObject.trim().length > 0 &&
+    detail.leftStateChange.trim().length > 0 &&
+    detail.rightStateChange.trim().length > 0 &&
+    detail.conclusion.trim().length > 0 &&
+    relationships.includes(detail.relationship) &&
+    assessments.includes(comparison.assessment) &&
+    evidenceStatuses.includes(comparison.evidenceStatus)
+  );
+}
+
+function resolveSelectedComparison(
+  revision: PublishedThemeChainRevision | null,
+  selectedNode: ThemeChainNode | null,
+  selectedBranch: ThemeChainBranch | null,
+): ComparisonResolution {
+  if (!revision) return { status: "no-subject" };
+  if (!selectedNode && !selectedBranch) return { status: "no-subject" };
+
+  if (selectedNode) {
+    const matches = revision.detail.comparisons.filter((comparison) =>
+      comparison.subject.kind === "node" &&
+      comparison.subject.nodeId === selectedNode.id
+    );
+    if (matches.length === 0) {
+      return { status: "no-comparison", subjectLabel: "当前主节点没有已发布比较。" };
+    }
+    if (matches.length !== 1) return { status: "error" };
+    return isPublishedComparisonValid(matches[0]!)
+      ? { status: "success", comparison: matches[0]! }
+      : { status: "error" };
+  }
+
+  if (!selectedBranch) return { status: "no-subject" };
+  if (selectedBranch.comparisonId === null) {
+    return { status: "no-comparison", subjectLabel: "当前枝子没有已发布比较。" };
+  }
+  const matches = revision.detail.comparisons.filter((comparison) =>
+    comparison.id === selectedBranch.comparisonId
+  );
+  if (matches.length !== 1) return { status: "error" };
+  const comparison = matches[0]!;
+  if (
+    comparison.subject.kind !== "branch" ||
+    comparison.subject.branchId !== selectedBranch.id
+  ) {
+    return { status: "error" };
+  }
+  return isPublishedComparisonValid(comparison)
+    ? { status: "success", comparison }
+    : { status: "error" };
+}
+
+function comparisonReferenceLabels(
+  passage: { readonly label: string; readonly references: readonly ScriptureReference[] },
+  preview: PreviewState,
+): string[] {
+  return passage.references.length > 0
+    ? passage.references.map((reference) => {
+      if (preview.status === "success") {
+        const loaded = preview.preview;
+        if (
+          loaded.key.workCode === reference.workCode &&
+          loaded.key.bookNumber === reference.bookNumber &&
+          loaded.key.chapterNumber === reference.chapterNumber &&
+          loaded.requestedVerseRange.verseStart === reference.verseStart &&
+          loaded.requestedVerseRange.verseEnd === reference.verseEnd
+        ) {
+          return `${loaded.work.name} · ${loaded.book.title} · ${loaded.chapter.chapterNumber}:${reference.verseStart}–${reference.verseEnd}`;
+        }
+      }
+      return neutralReferenceLabel(reference);
+    })
+    : [passage.label];
+}
+
+function unattachedComparisonReason(
+  branch: ThemeChainBranch,
+  comparison: ThemeChainParallelComparison,
+): string {
+  if (
+    branch.status === "detached" ||
+    branch.status === "partially-attached" ||
+    branch.status === "deferred" ||
+    branch.status === "contested"
+  ) {
+    const conclusion = comparison.detail.conclusion.trim();
+    if (conclusion) return conclusion;
+    if (branch.attachmentNote?.trim()) return branch.attachmentNote;
+  }
+  const fallback: Record<ThemeChainBranchStatus, string | null> = {
+    attached: null,
+    "partially-attached": "此枝子目前仅部分接入；尚未发布进一步说明。",
+    detached: "此枝子已经研究，当前未接入主链；尚未发布进一步原因。",
+    deferred: "此枝子已暂缓处理；尚未发布进一步说明。",
+    contested: "此枝子目前存在争议；尚未发布进一步说明。",
+  };
+  return fallback[branch.status] ?? comparison.detail.conclusion;
+}
+
 const branchKindLabels: Record<ThemeChainBranchKind, string> = {
   branch: "枝子",
   bridge: "桥接",
@@ -188,6 +320,30 @@ const branchStatusLabels: Record<ThemeChainBranchStatus, string> = {
 };
 
 const branchEvidenceLabels: Record<ThemeChainEvidenceStatus, string> = {
+  observation: "观察",
+  supported: "已支持",
+  contested: "有争议",
+  unresolved: "未解决",
+};
+
+const relationshipLabels: Record<ParallelRelationship, string> = {
+  "same-direction": "同向",
+  "opposite-direction": "反向",
+  partial: "部分对应",
+  bridge: "桥接",
+  counterexample: "反例",
+  unresolved: "未解决",
+};
+
+const assessmentLabels: Record<ParallelAssessment, string> = {
+  supported: "已支持",
+  "partially-supported": "部分支持",
+  "insufficient-evidence": "证据不足",
+  counterevidence: "反证",
+  unresolved: "未解决",
+};
+
+const evidenceStatusLabels: Record<ThemeChainEvidenceStatus, string> = {
   observation: "观察",
   supported: "已支持",
   contested: "有争议",
@@ -263,11 +419,13 @@ function revisionEvidenceStatusText(
         if (preview.status === "unavailable") return `当前：${subject} · 经文预览能力尚未配置`;
         return `当前：${subject}`;
       }
-      if (preview.status === "loading") return "当前：主节点 · 正在读取经文";
-      if (preview.status === "success") return "当前：主节点 · 经文已加载";
-      if (preview.status === "error") return "当前：主节点 · 经文读取失败";
-      if (preview.status === "unavailable") return "当前：主节点 · 经文预览能力尚未配置";
-      return "当前：主节点";
+      if (!selectedNode) return "当前：主节点";
+      const nodeLabel = `主节点 · ${selectedNode.title} · ${branchEvidenceLabels[selectedNode.evidenceStatus]}`;
+      if (preview.status === "loading") return `当前：${nodeLabel} · 正在读取经文`;
+      if (preview.status === "success") return `当前：${nodeLabel} · 经文已加载`;
+      if (preview.status === "error") return `当前：${nodeLabel} · 经文读取失败`;
+      if (preview.status === "unavailable") return `当前：${nodeLabel} · 经文预览能力尚未配置`;
+      return `当前：${nodeLabel}`;
     }
   }
 }
@@ -500,6 +658,11 @@ export function FormulaThemeChainWorkspace({
     session.selectedSubject?.kind === "branch"
       ? branches.find((branch) => branch.id === session.selectedSubject?.id) ?? null
       : null;
+  const comparisonResolution = resolveSelectedComparison(
+    selectedRevision,
+    selectedNode,
+    selectedBranch,
+  );
 
   useEffect(() => {
     if (currentRevision.status === "idle" ||
@@ -964,7 +1127,6 @@ export function FormulaThemeChainWorkspace({
                                           ...session,
                                           selectedSubject: { kind: "branch", id: branch.id },
                                           previewKey: null,
-                                          rightPaneTab: "scripture",
                                         });
                                       }}
                                     >
@@ -1068,6 +1230,168 @@ export function FormulaThemeChainWorkspace({
           preview,
         )}
       </div>
+    );
+  };
+
+  const comparisonContent = () => {
+    if (comparisonResolution.status === "no-subject") {
+      return (
+        <p className="formula-workspace-empty">
+          选择主节点或枝子后，将在此显示结构化比较。
+        </p>
+      );
+    }
+    if (comparisonResolution.status === "no-comparison") {
+      return (
+        <p className="formula-workspace-empty" role="status">
+          {comparisonResolution.subjectLabel}
+        </p>
+      );
+    }
+    if (comparisonResolution.status === "error") {
+      return (
+        <p className="formula-workspace-comparison-error" role="alert">
+          当前比较数据无法通过验证。
+        </p>
+      );
+    }
+
+    const comparison = comparisonResolution.comparison;
+    const detail = comparison.detail;
+    const leftReferences = comparisonReferenceLabels(comparison.left, preview);
+    const rightReferences = comparisonReferenceLabels(comparison.right, preview);
+    const unattachedBranch =
+      selectedBranch &&
+      (selectedBranch.status === "detached" ||
+        selectedBranch.status === "partially-attached" ||
+        selectedBranch.status === "deferred" ||
+        selectedBranch.status === "contested");
+    const finalReason = unattachedBranch
+      ? unattachedComparisonReason(selectedBranch, comparison)
+      : detail.conclusion.trim() || "未发布";
+
+    return (
+      <article
+        className="formula-workspace-comparison"
+        aria-label={selectedBranch ? "枝子结构化比较" : "主节点结构化比较"}
+      >
+        {selectedBranch && (
+          <div
+            className="formula-workspace-comparison-object"
+            role="status"
+            aria-label="当前枝子状态"
+          >
+            <span>{branchKindLabels[selectedBranch.kind]}</span>
+            <span>{branchStatusLabels[selectedBranch.status]}</span>
+            <span>{branchEvidenceLabels[selectedBranch.evidenceStatus]}</span>
+          </div>
+        )}
+        {selectedNode && (
+          <p
+            className="formula-workspace-comparison-object"
+            role="status"
+            aria-label="当前主节点状态"
+          >
+            主节点 · {selectedNode.title} · {branchEvidenceLabels[selectedNode.evidenceStatus]}
+          </p>
+        )}
+
+        <dl className="formula-workspace-comparison-fixed">
+          <div>
+            <dt>共同问题</dt>
+            <dd>{detail.sharedQuestion}</dd>
+          </div>
+          <div>
+            <dt>左侧经文范围</dt>
+            <dd>
+              <p className="formula-workspace-comparison-passage-label">{comparison.left.label}</p>
+              <ul>
+                {leftReferences.map((label, index) => (
+                  <li key={`left-${index}`}>{label}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+
+        <section
+          className="formula-workspace-comparison-observations formula-workspace-comparison-left"
+          aria-label="左侧结构化观察"
+        >
+          <h4>左侧主体、行动与对象</h4>
+          <dl>
+            <div><dt>主体 / 行动者</dt><dd>{detail.leftSubject || "未发布"}</dd></div>
+            <div><dt>行动</dt><dd>{detail.leftAction || "未发布"}</dd></div>
+            <div><dt>对象 / 目标</dt><dd>{detail.leftObject || "未发布"}</dd></div>
+          </dl>
+        </section>
+
+        <dl className="formula-workspace-comparison-fixed">
+          <div>
+            <dt>右侧经文范围</dt>
+            <dd>
+              <p className="formula-workspace-comparison-passage-label">{comparison.right.label}</p>
+              <ul>
+                {rightReferences.map((label, index) => (
+                  <li key={`right-${index}`}>{label}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+
+        <section
+          className="formula-workspace-comparison-observations formula-workspace-comparison-right"
+          aria-label="右侧结构化观察"
+        >
+          <h4>右侧主体、行动与对象</h4>
+          <dl>
+            <div><dt>主体 / 行动者</dt><dd>{detail.rightSubject || "未发布"}</dd></div>
+            <div><dt>行动</dt><dd>{detail.rightAction || "未发布"}</dd></div>
+            <div><dt>对象 / 目标</dt><dd>{detail.rightObject || "未发布"}</dd></div>
+          </dl>
+        </section>
+
+        <dl className="formula-workspace-comparison-fixed">
+          <div>
+            <dt>两侧状态变化</dt>
+            <dd>
+              <p><strong>左侧：</strong>{detail.leftStateChange}</p>
+              <p><strong>右侧：</strong>{detail.rightStateChange}</p>
+            </dd>
+          </div>
+          {(detail.leftGodRelationshipChange !== null ||
+            detail.rightGodRelationshipChange !== null) && (
+            <div>
+              <dt>与神关系变化</dt>
+              <dd>
+                {detail.leftGodRelationshipChange !== null && (
+                  <p><strong>左侧：</strong>{detail.leftGodRelationshipChange}</p>
+                )}
+                {detail.rightGodRelationshipChange !== null && (
+                  <p><strong>右侧：</strong>{detail.rightGodRelationshipChange}</p>
+                )}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>关系</dt>
+            <dd><span className="formula-workspace-comparison-badge">{relationshipLabels[detail.relationship]}</span></dd>
+          </div>
+          <div>
+            <dt>评估</dt>
+            <dd><span className="formula-workspace-comparison-badge">{assessmentLabels[comparison.assessment]}</span></dd>
+          </div>
+          <div>
+            <dt>证据状态</dt>
+            <dd><span className="formula-workspace-comparison-badge">{evidenceStatusLabels[comparison.evidenceStatus]}</span></dd>
+          </div>
+          <div>
+            <dt>{unattachedBranch ? "未接入原因或说明" : "作者结论"}</dt>
+            <dd>{finalReason}</dd>
+          </div>
+        </dl>
+      </article>
     );
   };
 
@@ -1218,7 +1542,7 @@ export function FormulaThemeChainWorkspace({
             tabIndex={session.rightPaneTab === "scripture" ? 0 : -1}
             aria-selected={session.rightPaneTab === "scripture"}
             aria-controls="formula-evidence-panel"
-            onClick={() => onSessionChange({ ...session, rightPaneTab: "scripture" })}
+            onClick={() => selectTab("scripture")}
             onKeyDown={handleTabKeyDown}
           >
             经文
@@ -1232,7 +1556,7 @@ export function FormulaThemeChainWorkspace({
             tabIndex={session.rightPaneTab === "comparison" ? 0 : -1}
             aria-selected={session.rightPaneTab === "comparison"}
             aria-controls="formula-evidence-panel"
-            onClick={() => onSessionChange({ ...session, rightPaneTab: "comparison" })}
+            onClick={() => selectTab("comparison")}
             onKeyDown={handleTabKeyDown}
           >
             比较
@@ -1331,11 +1655,9 @@ export function FormulaThemeChainWorkspace({
               )}
             </div>
           ) : (
-            <p className="formula-workspace-empty">
-              {selectedBranch
-                ? "当前枝子的结构化比较将在后续切片接入。"
-                : "当前主节点的结构化比较将在后续切片接入。"}
-            </p>
+            <div className="formula-workspace-comparison-panel">
+              {comparisonContent()}
+            </div>
           )}
         </div>
       </section>

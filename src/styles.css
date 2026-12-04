@@ -764,6 +764,116 @@ button {
   color: #1e3a8a;
 }
 
+.formula-workspace-comparison-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-comparison {
+  min-width: 0;
+  padding: 4px;
+}
+
+.formula-workspace-comparison-object {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 4px 0 10px;
+  color: #334155;
+  font-weight: 700;
+}
+
+.formula-workspace-comparison-object span {
+  padding: 2px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  font-size: 0.78rem;
+}
+
+.formula-workspace-comparison-fixed,
+.formula-workspace-comparison-observations dl {
+  margin: 0;
+}
+
+.formula-workspace-comparison-fixed > div,
+.formula-workspace-comparison-observations dl > div {
+  display: grid;
+  grid-template-columns: minmax(92px, 0.34fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.formula-workspace-comparison-fixed dt,
+.formula-workspace-comparison-observations dt {
+  color: #475569;
+  font-weight: 800;
+}
+
+.formula-workspace-comparison-fixed dd,
+.formula-workspace-comparison-observations dd {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-comparison-fixed dd p,
+.formula-workspace-comparison-fixed dd ul {
+  margin: 2px 0;
+}
+
+.formula-workspace-comparison-fixed dd ul {
+  padding-left: 18px;
+}
+
+.formula-workspace-comparison-passage-label {
+  font-weight: 700;
+}
+
+.formula-workspace-comparison-observations {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.formula-workspace-comparison-left {
+  border-left: 3px solid #475569;
+}
+
+.formula-workspace-comparison-right {
+  border-left: 3px solid #2563eb;
+}
+
+.formula-workspace-comparison-observations h4 {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+}
+
+.formula-workspace-comparison-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid #94a3b8;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #1e293b;
+  font-weight: 800;
+}
+
+.formula-workspace-comparison-error {
+  margin: 8px;
+  padding: 10px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  background: #fff7f7;
+  color: #7f1d1d;
+  font-weight: 700;
+}
+
 .formula-workspace-mobile-steps {
   display: none;
 }
@@ -2782,6 +2892,13 @@ article pre {
   .theme-chain-step-members,
   .theme-chain-transitions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .formula-workspace-comparison-fixed > div,
+  .formula-workspace-comparison-observations dl > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

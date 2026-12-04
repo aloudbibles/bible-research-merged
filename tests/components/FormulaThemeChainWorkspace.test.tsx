@@ -26,6 +26,7 @@ import type {
   ThemeFormula,
   ThemeChainNode,
   ThemeChainBranch,
+  ThemeChainParallelComparison,
 } from "../../src/core/formulaThemeChain/index.js";
 import type {
 } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
@@ -1199,5 +1200,172 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(getItem).not.toHaveBeenCalled();
     expect(setItem).not.toHaveBeenCalled();
     expect(removeItem).not.toHaveBeenCalled();
+  });
+
+  it("renders a Node Comparison in contract field order without rewriting or reloading Scripture Preview", async () => {
+    const node: ThemeChainNode = {
+      ...firstNode,
+      references: [{
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 1,
+        verseStart: 1,
+        verseEnd: 3,
+      }],
+    };
+    const comparison: ThemeChainParallelComparison = {
+      id: "comparison-node",
+      subject: { kind: "node", nodeId: node.id },
+      left: {
+        label: "左侧段落",
+        references: [node.references[0]!],
+      },
+      right: {
+        label: "右侧段落",
+        references: [{
+          workCode: "CUVS",
+          bookNumber: 1,
+          chapterNumber: 2,
+          absoluteChapterNumber: 2,
+          verseStart: 2,
+          verseEnd: 4,
+        }],
+      },
+      detail: {
+        sharedQuestion: "共同问题文本",
+        leftSubject: "左侧行动者",
+        rightSubject: "右侧行动者",
+        leftAction: "左侧行动",
+        rightAction: "右侧行动",
+        leftObject: "左侧对象",
+        rightObject: "右侧对象",
+        leftStateChange: "左侧状态变化",
+        rightStateChange: "右侧状态变化",
+        leftGodRelationshipChange: "左侧与神关系变化",
+        rightGodRelationshipChange: null,
+        relationship: "same-direction",
+        conclusion: "作者结论文本",
+      },
+      assessment: "partially-supported",
+      evidenceStatus: "supported",
+    };
+    const nodeRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [node],
+        comparisons: [comparison],
+      },
+    };
+    const loadChapter = vi.fn(async () => makePreview(node));
+    const previewCapability: FormulaScripturePreviewCapability = { loadChapter };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => nodeRevision),
+    };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedSubject: { kind: "node" as const, id: node.id },
+      rightPaneTab: "comparison" as const,
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        previewCapability={previewCapability}
+        initialSession={initialSession}
+      />,
+    );
+
+    expect(await screen.findByText("共同问题文本")).toBeInTheDocument();
+    expect(screen.getByText("左侧行动者")).toBeInTheDocument();
+    expect(screen.getByText("右侧行动者")).toBeInTheDocument();
+    expect(screen.getByText("同向")).toBeInTheDocument();
+    expect(screen.getByText("部分支持")).toBeInTheDocument();
+    expect(screen.getByText("已支持")).toBeInTheDocument();
+    expect(screen.getByText("作者结论文本")).toBeInTheDocument();
+    expect(screen.queryByText("same-direction")).not.toBeInTheDocument();
+
+    const panelText = screen.getByRole("tabpanel").textContent ?? "";
+    expect(panelText.indexOf("共同问题")).toBeLessThan(panelText.indexOf("左侧经文范围"));
+    expect(panelText.indexOf("左侧经文范围")).toBeLessThan(panelText.indexOf("左侧主体"));
+    expect(panelText.indexOf("左侧主体")).toBeLessThan(panelText.indexOf("右侧经文范围"));
+    expect(panelText.indexOf("右侧经文范围")).toBeLessThan(panelText.indexOf("右侧主体"));
+    expect(panelText.indexOf("右侧主体")).toBeLessThan(panelText.indexOf("两侧状态变化"));
+    expect(panelText.indexOf("两侧状态变化")).toBeLessThan(panelText.indexOf("与神关系变化"));
+
+    fireEvent.click(screen.getByRole("tab", { name: "经文" }));
+    await waitFor(() => expect(loadChapter).toHaveBeenCalledTimes(1));
+  });
+
+  it("renders Branch comparison only through its comparisonId and verifies the subject", async () => {
+    const branch: ThemeChainBranch = {
+      id: "branch-one",
+      parentNodeId: firstNode.id,
+      title: "Detached branch",
+      references: [secondNode.references[0]!],
+      kind: "branch",
+      status: "detached",
+      observation: "Branch observation.",
+      attachmentNote: "Authored attachment note.",
+      targetNodeId: null,
+      evidenceStatus: "contested",
+      comparisonId: "comparison-branch",
+    };
+    const comparison: ThemeChainParallelComparison = {
+      id: "comparison-branch",
+      subject: { kind: "branch", branchId: branch.id },
+      left: { label: "Left", references: [firstNode.references[0]!] },
+      right: { label: "Right", references: [secondNode.references[0]!] },
+      detail: {
+        sharedQuestion: "Branch question",
+        leftSubject: "L subject",
+        rightSubject: "R subject",
+        leftAction: "L action",
+        rightAction: "R action",
+        leftObject: "L object",
+        rightObject: "R object",
+        leftStateChange: "L state",
+        rightStateChange: "R state",
+        leftGodRelationshipChange: null,
+        rightGodRelationshipChange: null,
+        relationship: "partial",
+        conclusion: "Branch authored conclusion",
+      },
+      assessment: "unresolved",
+      evidenceStatus: "contested",
+    };
+    const branchRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode],
+        branches: [branch],
+        comparisons: [comparison],
+      },
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => branchRevision),
+    };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      rightPaneTab: "comparison" as const,
+    };
+
+    render(<Workspace capability={capability} initialSession={initialSession} />);
+
+    const middle = await screen.findByRole("region", { name: "项目与研究结构" });
+    fireEvent.click(await within(middle).findByRole("button", { name: "研究细节：1 未接" }));
+    fireEvent.click(await within(middle).findByRole("button", { name: "Detached branch" }));
+
+    expect(await screen.findByText("Branch question")).toBeInTheDocument();
+    expect(screen.getByText("Branch authored conclusion")).toBeInTheDocument();
+    expect(screen.getAllByText("当前未接入").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("有争议").length).toBeGreaterThan(0);
+    expect(screen.queryByText("counterevidence")).not.toBeInTheDocument();
   });
 });
