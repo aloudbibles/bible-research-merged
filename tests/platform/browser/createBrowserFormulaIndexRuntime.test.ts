@@ -278,6 +278,8 @@ describe("browser Formula Index runtime", () => {
     expect(pairs).toHaveLength(1);
     expect(pairs[0]).toMatchObject({
       id: "n644-2-kings-1-mark-1",
+      left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
       evaluationStatus: "effective",
       sourceThemeChainRevisionId: "revision:mark-2kings-1-16:3",
       sourceThemeChainStatus: "STRONG_CANDIDATE",

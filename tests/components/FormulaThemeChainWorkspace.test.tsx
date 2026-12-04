@@ -289,7 +289,7 @@ describe("Formula Theme Chain workspace shell", () => {
       id: "n644-2-kings-1-mark-1",
       formulaId: n644Formula.id,
       left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
-      right: { workCode: "KJV", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
       evaluationStatus: "effective",
       sourceThemeChainRevisionId: "revision:mark-2kings-1-16:3",
       sourceThemeChainStatus: "STRONG_CANDIDATE",
@@ -386,6 +386,59 @@ describe("Formula Theme Chain workspace shell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
     expect(onOpenChapterPair).toHaveBeenCalledWith(pair.left, pair.right);
+  });
+
+  it("uses capability coverage counts and derives Chapter-pair labels from data", async () => {
+    const dataFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-derived-pair",
+      expression: "synthetic",
+    };
+    const pair: FormulaChapterPairEvaluation = {
+      id: "synthetic-derived-pair",
+      formulaId: dataFormula.id,
+      left: { workCode: "CUVS", bookNumber: 40, chapterNumber: 3, absoluteChapterNumber: 932 },
+      right: { workCode: "CUVS", bookNumber: 43, chapterNumber: 2, absoluteChapterNumber: 999 },
+      evaluationStatus: "partial",
+      sourceThemeChainRevisionId: "revision:synthetic",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic data",
+      sharedThemeCount: 3,
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 9,
+        evaluatedPairs: 8,
+        effectivePairs: 4,
+        partialPairs: 3,
+        noLinkObservedPairs: 1,
+        unexaminedPairs: 1,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => null),
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [dataFormula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={chapterPairCapability}
+        onOpenChapterPair={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText("已登记章节对：9")).toBeInTheDocument();
+    expect(screen.getByText("已评估：8")).toBeInTheDocument();
+    expect(screen.getByText("有效：4")).toBeInTheDocument();
+    expect(screen.getAllByText("Matthew 3 ↔ John 2").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("932 ↔ 999").length).toBeGreaterThan(0);
+    expect(screen.getByText("状态：部分")).toBeInTheDocument();
+    expect(screen.getAllByText("共同主题：3").length).toBeGreaterThan(0);
   });
 
   it("selects the first formula and project, and retains the right-pane tab in the session", async () => {

@@ -39,6 +39,7 @@ import type {
   FormulaChapterPairDetail,
   FormulaChapterPairEvaluation,
 } from "../../application/formulaThemeChain/FormulaChapterPairCapability.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 import type {
   PublishedThemeChainRevision,
   ThemeChainProject,
@@ -92,6 +93,13 @@ type ChapterPairDetailState =
   | { readonly status: "error"; readonly pairId: string; readonly message: string }
   | { readonly status: "unavailable"; readonly pairId: string };
 
+type ChapterPairSummaryState =
+  | { readonly status: "idle" }
+  | { readonly status: "loading" }
+  | { readonly status: "ready"; readonly summary: FormulaChapterPairCoverageSummary }
+  | { readonly status: "error"; readonly message: string }
+  | { readonly status: "unavailable" };
+
 interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
   readonly chapterPairCapability?: FormulaChapterPairCapability;
@@ -123,6 +131,32 @@ const completenessOptions = [
   ["substantially-covered", "基本覆盖"],
   ["complete", "完整覆盖"],
 ] as const;
+
+const chineseBookNames: Readonly<Record<number, string>> = Object.freeze({
+  12: "列王记下",
+  41: "马可福音",
+});
+
+function formatChapterPairBook(identity: FormulaChapterPairEvaluation["left"]): string {
+  const localizedName = chineseBookNames[identity.bookNumber];
+  const canonicalName = CANONICAL_BOOKS.find((book) => book.bookNumber === identity.bookNumber)?.title;
+  return `${localizedName ?? canonicalName ?? `书卷 ${identity.bookNumber}`} ${identity.chapterNumber}`;
+}
+
+function formatEvaluationStatus(status: FormulaChapterPairEvaluation["evaluationStatus"]): string {
+  switch (status) {
+    case "effective":
+      return "有效";
+    case "partial":
+      return "部分";
+    case "no-link-observed":
+      return "未观察到关联";
+    case "unexamined":
+      return "未评估";
+    case "contested":
+      return "存在争议";
+  }
+}
 
 const publicationLabels = {
   exploratory: "探索中",
@@ -496,6 +530,9 @@ export function FormulaThemeChainWorkspace({
     status: chapterPairCapability ? "loading" : "unavailable",
     items: [],
   });
+  const [chapterPairSummary, setChapterPairSummary] = useState<ChapterPairSummaryState>({
+    status: chapterPairCapability ? "loading" : "unavailable",
+  });
   const [chapterPairDetail, setChapterPairDetail] = useState<ChapterPairDetailState>({
     status: "idle",
     pairId: null,
@@ -666,6 +703,33 @@ export function FormulaThemeChainWorkspace({
             status: "error",
             items: [],
             message: error instanceof Error ? error.message : "章节对目录读取失败。",
+          });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [chapterPairCapability, selectedFormula?.id]);
+
+  useEffect(() => {
+    if (!chapterPairCapability || !selectedFormula) {
+      setChapterPairSummary({
+        status: chapterPairCapability ? "idle" : "unavailable",
+      });
+      return;
+    }
+    const controller = new AbortController();
+    setChapterPairSummary({ status: "loading" });
+    void chapterPairCapability.getCoverageSummary(selectedFormula.id, controller.signal).then(
+      (summary) => {
+        if (!controller.signal.aborted) {
+          setChapterPairSummary({ status: "ready", summary });
+        }
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) {
+          setChapterPairSummary({
+            status: "error",
+            message: error instanceof Error ? error.message : "章节对评估统计读取失败。",
           });
         }
       },
@@ -1122,15 +1186,31 @@ export function FormulaThemeChainWorkspace({
       );
     }
     if (chapterPairs.status === "ready" && chapterPairs.items.length > 0) {
-      const registered = chapterPairs.items.length;
-      const evaluated = chapterPairs.items.filter((pair) => pair.evaluationStatus !== "unexamined").length;
-      const effective = chapterPairs.items.filter((pair) => pair.evaluationStatus === "effective").length;
+      if (chapterPairSummary.status === "loading") {
+        return <p role="status">正在读取章节对评估统计…</p>;
+      }
+      if (chapterPairSummary.status === "error") {
+        return (
+          <p className="formula-workspace-error" role="alert">
+            章节对评估统计读取失败：{chapterPairSummary.message}
+          </p>
+        );
+      }
+      if (chapterPairSummary.status !== "ready") {
+        return <p role="status">章节对评估统计尚未加载。</p>;
+      }
+      const { summary } = chapterPairSummary;
       return (
         <>
           <div className="formula-workspace-chapter-pair-summary" role="region" aria-label="章节对评估统计">
-            <span>已登记章节对：{registered}</span>
-            <span>已评估：{evaluated}</span>
-            <span>有效：{effective}</span>
+            <span>已登记章节对：{summary.registeredPairs}</span>
+            <span>已评估：{summary.evaluatedPairs}</span>
+            <span>有效：{summary.effectivePairs}</span>
+            <span>部分：{summary.partialPairs}</span>
+            <span>未观察到关联：{summary.noLinkObservedPairs}</span>
+            <span>未评估：{summary.unexaminedPairs}</span>
+            <span>存在争议：{summary.contestedPairs}</span>
+            <small>有界已登记章节对统计，不表示完整圣经覆盖。</small>
           </div>
           {chapterPairs.items.map((pair) => (
             <button
@@ -1144,9 +1224,9 @@ export function FormulaThemeChainWorkspace({
                 selectedSubject: null,
               })}
             >
-              <strong>列王记下 1 ↔ 马可福音 1</strong>
-              <span>314 ↔ 958</span>
-              <span>状态：有效</span>
+              <strong>{formatChapterPairBook(pair.left)} ↔ {formatChapterPairBook(pair.right)}</strong>
+              <span>{pair.left.absoluteChapterNumber} ↔ {pair.right.absoluteChapterNumber}</span>
+              <span>状态：{formatEvaluationStatus(pair.evaluationStatus)}</span>
               <span>共同主题：{pair.sharedThemeCount || "加载中"}</span>
               <span>来源状态：{pair.sourceThemeChainStatus}</span>
             </button>
@@ -1779,8 +1859,9 @@ export function FormulaThemeChainWorkspace({
         )}
         {selectedChapterPair ? (
           <div className="formula-workspace-chapter-pair-detail">
-            <h3>列王记下 1 ↔ 马可福音 1</h3>
-            <p>314 ↔ 958 · 状态：有效</p>
+            <h3>{formatChapterPairBook(selectedChapterPair.left)} ↔ {formatChapterPairBook(selectedChapterPair.right)}</h3>
+            <p>{selectedChapterPair.left.absoluteChapterNumber} ↔ {selectedChapterPair.right.absoluteChapterNumber} · 状态：{formatEvaluationStatus(selectedChapterPair.evaluationStatus)}</p>
+            <p>共同主题：{selectedChapterPair.sharedThemeCount}</p>
             <p>来源状态：{selectedChapterPair.sourceThemeChainStatus}</p>
             {chapterPairDetail.status === "loading" && <p role="status">正在读取共同主题步骤…</p>}
             {chapterPairDetail.status === "error" && (
@@ -1877,13 +1958,13 @@ export function FormulaThemeChainWorkspace({
                     <article aria-label="选中主题证据">
                       <h3>{step.focus}</h3>
                       {step.correspondence && <p>{step.correspondence}</p>}
-                      <section aria-label="列王记下侧观察">
-                        <h4>列王记下侧观察</h4>
+                      <section aria-label={`${formatChapterPairBook(selectedChapterPair.left)}侧观察`}>
+                        <h4>{formatChapterPairBook(selectedChapterPair.left)}侧观察</h4>
                         <p>{leftMember?.observation ?? "未提供"}</p>
                         {leftMember?.sourceReference && <p>经文引用：{leftMember.sourceReference}</p>}
                       </section>
-                      <section aria-label="马可福音侧观察">
-                        <h4>马可福音侧观察</h4>
+                      <section aria-label={`${formatChapterPairBook(selectedChapterPair.right)}侧观察`}>
+                        <h4>{formatChapterPairBook(selectedChapterPair.right)}侧观察</h4>
                         <p>{rightMember?.observation ?? "未提供"}</p>
                         {rightMember?.sourceReference && <p>经文引用：{rightMember.sourceReference}</p>}
                       </section>

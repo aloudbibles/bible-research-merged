@@ -16,6 +16,11 @@ import App, { type ScripturePaneNavigation } from "../../src/App.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { FormulaIndexCapability } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
+  FormulaChapterPairCapability,
+  FormulaChapterPairDetail,
+  FormulaChapterPairEvaluation,
+} from "../../src/application/formulaThemeChain/FormulaChapterPairCapability.js";
+import type {
   PublishedThemeChainRevision,
   ThemeChainBranch,
   ThemeChainNode,
@@ -2926,6 +2931,93 @@ describe("Formula Index workspace navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
     expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
+  });
+
+  it("opens n+644 CUVS/CUVS as Reading and Comparison from the Formula workspace", async () => {
+    const formula: ThemeFormula = {
+      id: "formula-translation-n-plus-755",
+      expression: "n+755",
+      title: "n+755 Chapter Pair",
+      summary: "Synthetic app integration formula.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: [],
+    };
+    const pair: FormulaChapterPairEvaluation = {
+      id: "n755-2-kings-1-mark-1",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision:mark-2kings-1-16:3",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic app integration",
+      sharedThemeCount: 7,
+    };
+    const detail: FormulaChapterPairDetail = {
+      evaluation: pair,
+      chapterDetail: {
+        chapterThemeId: "chapter-one",
+        sequenceNo: 1,
+        themeName: "Synthetic theme",
+        themeShortLabel: "Synthetic",
+        commonQuestion: "Question",
+        compactQuestion: "Question",
+        boundaryCounterevidence: null,
+        researchStatus: "STRONG_CANDIDATE",
+        memberContent: [],
+        displayOrder: 1,
+        sourceSheet: "01",
+        sourceRow: 2,
+        steps: [],
+        notes: [],
+        incomingTransitions: [],
+        outgoingTransitions: [],
+      },
+    };
+    const formulaIndexCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: 1,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => detail),
+    };
+    const cuvsWork: BibleWork = { ...WORKS[0]!, code: "CUVS", name: "CUVS" };
+    const repository = new SyntheticBibleRepository({ works: [cuvsWork] });
+
+    render(
+      <App
+        repository={repository}
+        historyPersistence={NO_HISTORY}
+        researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
+        formulaIndexCapability={formulaIndexCapability}
+        formulaChapterPairCapability={chapterPairCapability}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    fireEvent.click(await screen.findByRole("button", { name: /n\+755 Chapter Pair/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /列王记下 1/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "在阅读与比较中打开" }));
+
+    expect(await screen.findByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue("CUVS"));
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("314");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("958");
   });
 
   it("restores Formula Index selections and tab from the App-owned session", async () => {

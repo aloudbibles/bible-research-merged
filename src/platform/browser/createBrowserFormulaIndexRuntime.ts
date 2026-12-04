@@ -84,7 +84,7 @@ function validateManifest(value: unknown): asserts value is Record<string, unkno
 
 const PAIR_ASSET_ID = "brm-n644-first-effective-chapter-pair-v1";
 const PAIR_PAYLOAD_PATH = "brm-n644-chapter-pair-evaluation-v1.json";
-const PAIR_PAYLOAD_SHA256 = "bc41b47de25c682d15f70f1d75f019ea6b0954dbe48b03296628e03e08b9c949";
+const PAIR_PAYLOAD_SHA256 = "2ebafd495d562b064b98bd3cb3913bf9e98254ca9e2184928a985032c3d6155b";
 const PAIR_REVISION_ID = "revision:mark-2kings-1-16:3";
 const PAIR_DATASET_ID = "dataset:mark-2kings-1-16";
 
@@ -142,7 +142,7 @@ function validatePairPayload(value: unknown, manifest: Record<string, unknown>):
     pair.left.bookNumber !== 12 ||
     pair.left.chapterNumber !== 1 ||
     pair.left.absoluteChapterNumber !== 314 ||
-    pair.right.workCode !== "KJV" ||
+    pair.right.workCode !== "CUVS" ||
     pair.right.bookNumber !== 41 ||
     pair.right.chapterNumber !== 1 ||
     pair.right.absoluteChapterNumber !== 958
@@ -156,7 +156,7 @@ function validatePairPayload(value: unknown, manifest: Record<string, unknown>):
     absoluteChapterNumber: 314,
   });
   const right = Object.freeze({
-    workCode: "KJV",
+    workCode: "CUVS",
     bookNumber: 41,
     chapterNumber: 1,
     absoluteChapterNumber: 958,
