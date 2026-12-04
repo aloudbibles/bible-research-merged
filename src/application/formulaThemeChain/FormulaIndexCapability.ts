@@ -22,6 +22,7 @@ export interface FormulaDirectoryFilter {
 }
 
 export interface FormulaIndexReader {
+  readonly preserveAuthoredFormulaOrder?: boolean;
   listFormulas(signal?: AbortSignal): Promise<readonly ThemeFormula[]>;
   listProjects(
     formulaId: ThemeFormulaId,
@@ -286,9 +287,19 @@ async function readSource<T>(
   assertSignalActive(signal);
   try {
     return await awaitWithAbort(Promise.resolve(read(signal)), signal);
-  } catch {
+  } catch (error: unknown) {
     if (signal?.aborted) {
       throw new FormulaIndexRequestAbortedError();
+    }
+    if (
+      error instanceof FormulaIndexInvalidDataError ||
+      error instanceof FormulaIndexInvalidRequestError ||
+      error instanceof FormulaIndexFormulaNotFoundError ||
+      error instanceof FormulaIndexProjectNotFoundError ||
+      error instanceof FormulaIndexNoPublishedRevisionError ||
+      error instanceof FormulaIndexMissingRevisionError
+    ) {
+      throw error;
     }
     throw new FormulaIndexReadError();
   }
@@ -450,7 +461,9 @@ export function createFormulaIndexCapability(
           const frozen = createFrozenFormula(formula);
           normalized.push(frozen);
         }
-        normalized.sort(compareFormulas);
+        if (!reader.preserveAuthoredFormulaOrder) {
+          normalized.sort(compareFormulas);
+        }
         const result = freezeArray(normalized);
         assertSignalActive(sharedSignal);
         for (const formula of result) {
@@ -649,7 +662,9 @@ export function createFormulaIndexCapability(
               selected.push(formula);
             }
           }
-          selected.sort(compareFormulas);
+          if (!reader.preserveAuthoredFormulaOrder) {
+            selected.sort(compareFormulas);
+          }
           const result = freezeArray(selected);
           assertSignalActive(sharedSignal);
           formulaListCache.set(key, result);

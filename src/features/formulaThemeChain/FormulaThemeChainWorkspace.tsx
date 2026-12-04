@@ -386,8 +386,20 @@ function revisionEvidenceStatusText(
   selectedNode: ThemeChainNode | null,
   selectedBranch: ThemeChainBranch | null,
   preview: PreviewState,
+  selectedFormula: ThemeFormula | null,
+  projectStatus: "loading" | "ready" | "error" | "unavailable",
+  projectCount: number,
 ): string {
-  if (!selectedProject) return "当前：尚未选择主题链项目";
+  if (!selectedProject) {
+    if (
+      selectedFormula &&
+      projectStatus === "ready" &&
+      projectCount === 0
+    ) {
+      return "当前：此公式尚无已发布的结构化研究项目";
+    }
+    return "当前：尚未选择主题链项目";
+  }
   switch (revision.status) {
     case "idle":
       return "当前：等待读取项目研究结构";
@@ -989,7 +1001,7 @@ export function FormulaThemeChainWorkspace({
       );
     }
     if (currentProjects.items.length === 0) {
-      return <p className="formula-workspace-empty" role="status">此公式下暂无主题链项目。</p>;
+      return <p className="formula-workspace-empty" role="status">此公式尚无已发布的结构化研究项目。</p>;
     }
     return currentProjects.items.map((project) => (
       <button
@@ -1269,6 +1281,9 @@ export function FormulaThemeChainWorkspace({
           selectedNode,
           selectedBranch,
           preview,
+          selectedFormula,
+          currentProjects.status,
+          currentProjects.items.length,
         )}
       </div>
     );
@@ -1608,7 +1623,11 @@ export function FormulaThemeChainWorkspace({
           </div>
         ) : (
           <p className="formula-workspace-empty">
-            {selectedFormula ? "选择主题链项目以查看研究结构。" : "选择公式以查看项目与研究结构。"}
+            {selectedFormula
+              ? currentProjects.status === "ready" && currentProjects.items.length === 0
+                ? "此公式尚无已发布的结构化研究项目。"
+                : "选择主题链项目以查看研究结构。"
+              : "选择公式以查看项目与研究结构。"}
           </p>
         )}
         {selectedProject && (

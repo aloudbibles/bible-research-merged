@@ -33,6 +33,7 @@ import type { CustomCandidateRouteStore } from "./application/custom-candidate-r
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
 import { createBrowserScriptureSearchCapability } from "./platform/browser/BrowserScriptureSearchCapability.js";
 import { createFormulaScripturePreviewCapability } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
+import { createBrowserFormulaIndexRuntime } from "./platform/browser/createBrowserFormulaIndexRuntime.js";
 import {
   LocalStorageScriptureSearchHistoryStore,
   MemoryScriptureSearchHistoryStore,
@@ -40,6 +41,12 @@ import {
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
+const formulaIndexRuntime = createBrowserFormulaIndexRuntime();
+void formulaIndexRuntime.capability.listFormulas({
+  query: "",
+  publicationStatus: "all",
+  completeness: "all",
+}).catch(() => undefined);
 const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
 const ruthL2L3PilotRuntime = createBrowserRuthL2L3PilotRuntime();
 const approvedAnalysisRuntime = createProductionApprovedAnalysisRuntime();
@@ -261,6 +268,7 @@ function BrowserApplication() {
         l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
         approvedAnalysisRegistry={approvedAnalysisRuntime.getRegistry()}
         formulaPreviewCapability={formulaPreviewCapability}
+        formulaIndexCapability={formulaIndexRuntime.capability}
       />
       </>
     );
@@ -308,6 +316,12 @@ function disposeReviewedThemeChainRuntime() {
   });
 }
 window.addEventListener("pagehide", disposeReviewedThemeChainRuntime);
+function disposeFormulaIndexRuntime() {
+  void formulaIndexRuntime.dispose().catch((error: unknown) => {
+    console.error("Could not dispose the browser Formula Index capability.", error);
+  });
+}
+window.addEventListener("pagehide", disposeFormulaIndexRuntime);
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 root.render(
@@ -323,6 +337,8 @@ if (import.meta.hot) {
     disposeActiveRuntime();
     window.removeEventListener("pagehide", disposeFingerprintRuntime);
     disposeFingerprintRuntime();
+    window.removeEventListener("pagehide", disposeFormulaIndexRuntime);
+    disposeFormulaIndexRuntime();
   });
 }
 

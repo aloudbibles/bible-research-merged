@@ -247,6 +247,23 @@ describe("Formula Theme Chain workspace shell", () => {
     }, expect.any(AbortSignal));
   });
 
+  it("shows a valid empty Project state for a Formula without published Projects", async () => {
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    expect(await screen.findAllByText("此公式尚无已发布的结构化研究项目。"))
+      .not.toHaveLength(0);
+    expect(screen.queryByText("公式目录读取能力尚未配置。")).not.toBeInTheDocument();
+    expect(screen.queryByText("项目目录读取失败")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "已发布 Revision 内容" }))
+      .not.toBeInTheDocument();
+  });
+
   it("selects the first formula and project, and retains the right-pane tab in the session", async () => {
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula]),
