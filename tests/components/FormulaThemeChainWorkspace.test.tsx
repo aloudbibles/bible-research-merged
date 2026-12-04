@@ -93,7 +93,16 @@ const revision: PublishedThemeChainRevision = {
   contentHash: "sha256:fixture",
 };
 
-afterEach(cleanup);
+const originalMatchMediaDescriptor = Object.getOwnPropertyDescriptor(window, "matchMedia");
+
+afterEach(() => {
+  cleanup();
+  if (originalMatchMediaDescriptor) {
+    Object.defineProperty(window, "matchMedia", originalMatchMediaDescriptor);
+  } else {
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia;
+  }
+});
 
 const firstNode: ThemeChainNode = {
   id: "node-one",
@@ -1675,6 +1684,102 @@ describe("Formula Theme Chain workspace shell", () => {
     );
     expect(await screen.findByText("反证")).toBeInTheDocument();
     expect(screen.getByText("反证分支尚未发布结构化比较；未发布进一步说明。")).toBeInTheDocument();
+  });
+
+  it("keeps one narrow step visible and retains the active step and evidence tab across viewport mode", async () => {
+    let narrow = true;
+    let narrowListener: ((event: MediaQueryListEvent) => void) | null = null;
+    const matchMedia = vi.fn().mockImplementation(() => ({
+      get matches() {
+        return narrow;
+      },
+      media: "(max-width: 900px)",
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn((_type: "change", listener: (event: MediaQueryListEvent) => void) => {
+        narrowListener = listener;
+      }),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: matchMedia,
+    });
+
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => ({
+        ...revision,
+        detail: {
+          ...revision.detail,
+          nodes: [firstNode],
+        },
+      })),
+    };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedFormulaId: formula.id,
+      selectedProjectId: project.id,
+      selectedSubject: { kind: "node" as const, id: firstNode.id },
+      rightPaneTab: "comparison" as const,
+      narrowActiveStep: "formula" as const,
+    };
+
+    render(<Workspace capability={capability} initialSession={initialSession} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: "公式与项目目录" }))
+        .not.toHaveAttribute("hidden");
+    });
+    expect(document.querySelector('[aria-label="项目与研究结构"]'))
+      .toHaveAttribute("hidden");
+    expect(document.querySelector('[aria-label="经文与比较"]'))
+      .toHaveAttribute("hidden");
+
+    fireEvent.click(screen.getByRole("button", { name: "主题链" }));
+    expect(document.querySelector('[aria-label="公式与项目目录"]'))
+      .toHaveAttribute("hidden");
+    await waitFor(() => {
+      expect(document.querySelector('[aria-label="项目与研究结构"]'))
+        .not.toHaveAttribute("hidden");
+      expect(screen.getByRole("button", { name: "主题链" }))
+        .toHaveAttribute("aria-current", "step");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "前往证据" }));
+    await waitFor(() => {
+      expect(document.querySelector('[aria-label="项目与研究结构"]'))
+        .toHaveAttribute("hidden");
+      expect(document.querySelector('[aria-label="经文与比较"]'))
+        .not.toHaveAttribute("hidden");
+    });
+    expect(screen.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
+
+    narrow = false;
+    narrowListener?.({ matches: false } as MediaQueryListEvent);
+    await waitFor(() => {
+      expect(document.querySelector('[aria-label="公式与项目目录"]'))
+        .not.toHaveAttribute("hidden");
+      expect(document.querySelector('[aria-label="项目与研究结构"]'))
+        .not.toHaveAttribute("hidden");
+      expect(document.querySelector('[aria-label="经文与比较"]'))
+        .not.toHaveAttribute("hidden");
+    });
+
+    narrow = true;
+    narrowListener?.({ matches: true } as MediaQueryListEvent);
+    await waitFor(() =>
+      expect(screen.getByRole("region", { name: "经文与比较" }))
+        .not.toHaveAttribute("hidden"),
+    );
+    expect(document.querySelector('[aria-label="公式与项目目录"]'))
+      .toHaveAttribute("hidden");
+    expect(document.querySelector('[aria-label="项目与研究结构"]'))
+      .toHaveAttribute("hidden");
+    expect(screen.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("isolates Comparison errors from a successful Scripture Preview", async () => {

@@ -19,6 +19,7 @@ import {
 } from "../../application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
   FormulaWorkspaceSession,
+  FormulaWorkspaceNarrowStep,
 } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 import {
   FormulaScripturePreviewBookNotFoundError,
@@ -64,8 +65,6 @@ type RevisionState =
   | { readonly projectId: string; readonly requestKey: string; readonly status: "success"; readonly revision: PublishedThemeChainRevision }
   | { readonly projectId: string; readonly requestKey: string; readonly status: "error"; readonly message: string }
   | { readonly projectId: string; readonly requestKey: string; readonly status: "unavailable" };
-
-type WorkspaceStep = "formula" | "project" | "evidence";
 
 type PreviewState =
   | { readonly status: "idle"; readonly requestKey: null }
@@ -460,9 +459,14 @@ export function FormulaThemeChainWorkspace({
     readonly branchId: string;
     readonly reference: ScriptureReference;
   } | null>(null);
-  const [mobileStep, setMobileStep] = useState<WorkspaceStep>("formula");
+  const [isNarrow, setIsNarrow] = useState(false);
+  const mobileStep: FormulaWorkspaceNarrowStep =
+    session.narrowActiveStep ?? "formula";
   const formulaDirectoryRef = useRef<HTMLElement | null>(null);
   const projectDirectoryRef = useRef<HTMLElement | null>(null);
+  const formulaStepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const projectStepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const evidenceStepHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const formulaRequestGeneration = useRef(0);
   const projectRequestGeneration = useRef(0);
   const revisionRequestGeneration = useRef(0);
@@ -473,6 +477,19 @@ export function FormulaThemeChainWorkspace({
   const reconciledRevisionKeyRef = useRef<string | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(max-width: 900px)");
+    const update = () => setIsNarrow(media.matches);
+    update();
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", update);
+      return () => media.removeEventListener("change", update);
+    }
+    media.addListener(update);
+    return () => media.removeListener(update);
+  }, []);
 
   const formulaFilter: FormulaDirectoryFilter = {
     query: session.directoryQuery,
@@ -867,6 +884,34 @@ export function FormulaThemeChainWorkspace({
     (tab === "scripture" ? scriptureTabRef : comparisonTabRef).current?.focus();
   };
 
+  const selectMobileStep = (
+    step: FormulaWorkspaceNarrowStep,
+    moveHeadingFocus = false,
+  ) => {
+    if (session.narrowActiveStep === step) {
+      if (moveHeadingFocus) {
+        const heading = step === "formula"
+          ? formulaStepHeadingRef
+          : step === "project"
+            ? projectStepHeadingRef
+            : evidenceStepHeadingRef;
+        heading.current?.focus();
+      }
+      return;
+    }
+    onSessionChange({ ...session, narrowActiveStep: step });
+    if (moveHeadingFocus) {
+      window.requestAnimationFrame(() => {
+        const heading = step === "formula"
+          ? formulaStepHeadingRef
+          : step === "project"
+            ? projectStepHeadingRef
+            : evidenceStepHeadingRef;
+        heading.current?.focus();
+      });
+    }
+  };
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const currentTab = event.currentTarget.dataset.tab;
     let nextTab: FormulaWorkspaceSession["rightPaneTab"] | null = null;
@@ -1075,7 +1120,7 @@ export function FormulaThemeChainWorkspace({
                             previewKey: null,
                             rightPaneTab: "scripture",
                           });
-                          setMobileStep("evidence");
+                          selectMobileStep("evidence");
                         }}
                       >
                         预览
@@ -1164,7 +1209,7 @@ export function FormulaThemeChainWorkspace({
                                                 previewKey: null,
                                                 rightPaneTab: "scripture",
                                               });
-                                              setMobileStep("evidence");
+                                              selectMobileStep("evidence");
                                             }}
                                           >
                                             预览
@@ -1438,7 +1483,7 @@ export function FormulaThemeChainWorkspace({
             key={step}
             type="button"
             aria-current={mobileStep === step ? "step" : undefined}
-            onClick={() => setMobileStep(step)}
+            onClick={() => selectMobileStep(step)}
           >
             {label}
           </button>
@@ -1448,10 +1493,19 @@ export function FormulaThemeChainWorkspace({
       <section
         className={`formula-workspace-column formula-workspace-directory${mobileStep === "formula" ? " mobile-active" : ""}`}
         aria-label="公式与项目目录"
+        hidden={isNarrow && mobileStep !== "formula"}
       >
         <header className="formula-workspace-column-header">
-          <h2>公式与项目目录</h2>
+          <h2 ref={formulaStepHeadingRef} tabIndex={-1}>公式与项目目录</h2>
         </header>
+        {isNarrow && (
+          <div className="formula-workspace-step-actions" aria-label="公式步骤操作">
+            <span>公式目录</span>
+            <button type="button" onClick={() => selectMobileStep("project", true)}>
+              继续到主题链
+            </button>
+          </div>
+        )}
         <div className="formula-workspace-filters">
           <label>
             搜索公式、书卷或项目
@@ -1520,10 +1574,25 @@ export function FormulaThemeChainWorkspace({
       <section
         className={`formula-workspace-column formula-workspace-structure${mobileStep === "project" ? " mobile-active" : ""}`}
         aria-label="项目与研究结构"
+        hidden={isNarrow && mobileStep !== "project"}
       >
         <header className="formula-workspace-column-header">
-          <h2>项目与研究结构</h2>
+          <h2 ref={projectStepHeadingRef} tabIndex={-1}>项目与研究结构</h2>
         </header>
+        {isNarrow && (
+          <div className="formula-workspace-step-actions" aria-label="主题链步骤操作">
+            <button type="button" onClick={() => selectMobileStep("formula", true)}>
+              返回公式
+            </button>
+            <button
+              type="button"
+              disabled={!selectedProject}
+              onClick={() => selectMobileStep("evidence", true)}
+            >
+              前往证据
+            </button>
+          </div>
+        )}
         {selectedProject ? (
           <div className="formula-workspace-project-summary">
             <h3>{selectedProject.title}</h3>
@@ -1556,7 +1625,16 @@ export function FormulaThemeChainWorkspace({
       <section
         className={`formula-workspace-column formula-workspace-evidence${mobileStep === "evidence" ? " mobile-active" : ""}`}
         aria-label="经文与比较"
+        hidden={isNarrow && mobileStep !== "evidence"}
       >
+        {isNarrow && (
+          <header className="formula-workspace-column-header formula-workspace-evidence-heading">
+            <h2 ref={evidenceStepHeadingRef} tabIndex={-1}>经文与比较</h2>
+            <button type="button" onClick={() => selectMobileStep("project", true)}>
+              返回主题链
+            </button>
+          </header>
+        )}
         {revisionEvidenceStatus()}
         <div
           className="formula-workspace-tabs"

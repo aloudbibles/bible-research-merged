@@ -424,6 +424,11 @@ button {
   font-size: 1rem;
 }
 
+.formula-workspace-step-actions,
+.formula-workspace-evidence-heading {
+  display: none;
+}
+
 .formula-workspace-filters {
   display: grid;
   flex: 0 0 auto;
@@ -2913,6 +2918,31 @@ article pre {
     display: flex;
     grid-row: 1;
     gap: 6px;
+  }
+
+  .formula-workspace-step-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .formula-workspace-step-actions button {
+    min-height: 36px;
+  }
+
+  .formula-workspace-evidence-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .formula-workspace-evidence-heading button {
+    min-height: 36px;
   }
 
   .formula-workspace-mobile-steps button {
