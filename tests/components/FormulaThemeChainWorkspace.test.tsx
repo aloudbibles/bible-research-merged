@@ -34,6 +34,7 @@ import {
   type FormulaChapterPreview,
   type FormulaScripturePreviewCapability,
 } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
+import { createFormulaScripturePreviewCapability } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 
 const formula: ThemeFormula = {
   id: "formula-one",
@@ -839,6 +840,333 @@ describe("Formula Theme Chain workspace shell", () => {
         .toBeInTheDocument();
     });
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps a retained Branch across Revision replacement and ignores stale parent data", async () => {
+    const branch: ThemeChainBranch = {
+      id: "branch-retained",
+      parentNodeId: firstNode.id,
+      title: "Retained branch",
+      references: [{
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 1,
+        verseStart: 1,
+        verseEnd: 2,
+      }],
+      kind: "branch",
+      status: "attached",
+      observation: "Retained observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const firstRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-retained-one",
+      revisionNumber: 1,
+      contentHash: "sha256:retained-one",
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [branch],
+      },
+    };
+    const movedBranch = { ...branch, parentNodeId: secondNode.id };
+    const secondRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-retained-two",
+      revisionNumber: 2,
+      contentHash: "sha256:retained-two",
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [movedBranch],
+      },
+    };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedFormulaId: formula.id,
+      selectedProjectId: project.id,
+      selectedSubject: { kind: "branch" as const, id: branch.id },
+      expandedNodeIds: [firstNode.id, secondNode.id],
+    };
+    const firstCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => firstRevision),
+    };
+    const secondCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => secondRevision),
+    };
+    const previewCapability: FormulaScripturePreviewCapability = {
+      loadChapter: vi.fn(async (reference) => makePreview({
+        ...firstNode,
+        references: [reference],
+      })),
+    };
+
+    const rendered = render(
+      <Workspace
+        capability={firstCapability}
+        previewCapability={previewCapability}
+        initialSession={initialSession}
+      />,
+    );
+    await screen.findByRole("button", { name: "Retained branch" });
+
+    rendered.rerender(
+      <Workspace
+        capability={secondCapability}
+        previewCapability={previewCapability}
+        initialSession={initialSession}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Retained branch" }))
+        .toHaveAttribute("aria-current", "true"),
+    );
+    expect(screen.getByRole("button", { name: "1 · First node" }))
+      .not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: "2 · Second node" }))
+      .not.toHaveAttribute("aria-current");
+  });
+
+  it("falls back a removed Branch to the previous Revision parent, then the first Node", async () => {
+    const branch: ThemeChainBranch = {
+      id: "branch-removed",
+      parentNodeId: firstNode.id,
+      title: "Removed branch",
+      references: [],
+      kind: "branch",
+      status: "attached",
+      observation: "Removed observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const firstRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-removed-one",
+      revisionNumber: 1,
+      contentHash: "sha256:removed-one",
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [branch],
+      },
+    };
+    const parentFallbackRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-removed-two",
+      revisionNumber: 2,
+      contentHash: "sha256:removed-two",
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [],
+      },
+    };
+    const firstNodeFallbackRevision: PublishedThemeChainRevision = {
+      ...revision,
+      id: "revision-removed-three",
+      revisionNumber: 3,
+      contentHash: "sha256:removed-three",
+      detail: {
+        ...revision.detail,
+        nodes: [secondNode],
+        branches: [],
+      },
+    };
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedFormulaId: formula.id,
+      selectedProjectId: project.id,
+      selectedSubject: { kind: "branch" as const, id: branch.id },
+      expandedNodeIds: [firstNode.id, secondNode.id],
+    };
+    const makeCapability = (loadedRevision: PublishedThemeChainRevision): FormulaIndexCapability => ({
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => loadedRevision),
+    });
+
+    const rendered = render(
+      <Workspace capability={makeCapability(firstRevision)} initialSession={initialSession} />,
+    );
+    await screen.findByRole("button", { name: "Removed branch" });
+
+    rendered.rerender(
+      <Workspace
+        capability={makeCapability(parentFallbackRevision)}
+        initialSession={initialSession}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "1 · First node" }))
+        .toHaveAttribute("aria-current", "true"),
+    );
+
+    rendered.rerender(
+      <Workspace
+        capability={makeCapability(firstNodeFallbackRevision)}
+        initialSession={initialSession}
+      />,
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "2 · Second node" }))
+        .toHaveAttribute("aria-current", "true"),
+    );
+  });
+
+  it("reuses one complete-Chapter cache for same-Chapter Node-to-Branch Preview", async () => {
+    const nodeReference = {
+      workCode: "CUVS",
+      bookNumber: 1,
+      chapterNumber: 1,
+      absoluteChapterNumber: 1,
+      verseStart: 1,
+      verseEnd: 2,
+    };
+    const branchReference = {
+      workCode: "CUVS",
+      bookNumber: 1,
+      chapterNumber: 1,
+      absoluteChapterNumber: 1,
+      verseStart: 4,
+      verseEnd: 6,
+    };
+    const node = { ...firstNode, references: [nodeReference] };
+    const branch: ThemeChainBranch = {
+      id: "branch-same-chapter",
+      parentNodeId: node.id,
+      title: "Same chapter branch",
+      references: [branchReference],
+      kind: "branch",
+      status: "attached",
+      observation: "Same-chapter observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const loadedRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [node],
+        branches: [branch],
+      },
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => loadedRevision),
+    };
+    const getWork = vi.fn(async () => ({
+      code: "CUVS",
+      name: "和合本",
+      version: "1",
+      locale: "zh-CN",
+      charset: "utf-8",
+      bookCount: 66,
+      chapterCount: 1189,
+      sectionCount: 0,
+      verseCount: 31100,
+      compatibility: "66/1189" as const,
+    }));
+    const getBook = vi.fn(async () => ({
+      workCode: "CUVS",
+      bookNumber: 1,
+      osisId: "Gen",
+      title: "创世记",
+      abbreviation: "创",
+      chaptersOffset: 0,
+      chapterCount: 50,
+      sectionCount: 0,
+      verseCount: 0,
+    }));
+    const getChapter = vi.fn(async () => ({
+      workCode: "CUVS",
+      bookNumber: 1,
+      chapterNumber: 1,
+      absoluteChapterNumber: 1,
+      reference: { workCode: "CUVS", bookNumber: 1, osisId: "Gen", chapterNumber: 1 },
+      sectionCount: 0,
+      verseCount: 6,
+    }));
+    const getVerses = vi.fn(async () =>
+      Array.from({ length: 6 }, (_, index) => ({
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterNumber: 1,
+        verseNumber: index + 1,
+        reference: {
+          workCode: "CUVS",
+          bookNumber: 1,
+          osisId: "Gen",
+          chapterNumber: 1,
+          verseNumber: index + 1,
+        },
+        text: `Verse ${index + 1} text.`,
+      })),
+    );
+    const repository = {
+      getWork,
+      getBook,
+      getChapter,
+      getVerses,
+    } as unknown as import("../../src/core/repository/BibleRepository.js").BibleRepository;
+    const previewCapability = createFormulaScripturePreviewCapability(repository);
+    const scrollIntoView = vi.fn();
+    const originalDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "scrollIntoView",
+    );
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
+    try {
+      render(<Workspace capability={capability} previewCapability={previewCapability} />);
+      await screen.findByRole("button", { name: "1 · First node" });
+      fireEvent.click(screen.getByRole("button", { name: "研究细节：1 已接" }));
+      fireEvent.click(screen.getByRole("button", { name: "Same chapter branch" }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("heading", { name: /和合本.*创世记.*1/ }))
+          .toBeInTheDocument(),
+      );
+      expect(screen.getByRole("button", { name: "Same chapter branch" }))
+        .toHaveAttribute("aria-current", "true");
+      const previewRegion = within(screen.getByRole("region", { name: "经文与比较" }));
+      expect(previewRegion.getAllByText("当前引用")).toHaveLength(3);
+      expect(previewRegion.getByText("Verse 4 text.").closest("[data-preview-verse]"))
+        .toHaveAttribute("data-preview-verse", "4");
+      expect(getChapter).toHaveBeenCalledTimes(1);
+      expect(getVerses).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView).toHaveBeenCalledWith({
+        block: "start",
+        behavior: "smooth",
+      });
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "scrollIntoView",
+          originalDescriptor,
+        );
+      } else {
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView;
+      }
+    }
   });
 
   it("does not read or write workspace state through localStorage during interactions", async () => {

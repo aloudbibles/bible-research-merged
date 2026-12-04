@@ -17,6 +17,7 @@ import type { ReviewedThemeChainReader } from "../../src/application/reviewedThe
 import type { FormulaIndexCapability } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
   PublishedThemeChainRevision,
+  ThemeChainBranch,
   ThemeChainNode,
   ThemeChainProject,
   ThemeFormula,
@@ -3085,6 +3086,238 @@ describe("Formula Index workspace navigation", () => {
     );
     expect(screen.getByRole("button", { name: "1 · Round node one" }))
       .not.toHaveAttribute("aria-current");
+  });
+
+  it("restores a selected Branch across an App workspace round trip", async () => {
+    const formula: ThemeFormula = {
+      id: "formula-branch-round-trip",
+      expression: "N+644",
+      title: "Branch round-trip formula",
+      summary: "Branch round-trip summary.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-branch-round-trip"],
+    };
+    const project: ThemeChainProject = {
+      id: "project-branch-round-trip",
+      formulaId: formula.id,
+      title: "Branch round-trip project",
+      summary: "Branch round-trip project summary.",
+      declaredScopes: [],
+      coverage: { completeness: "partial", claims: [], coverageNote: "" },
+      publicationStatus: "published-partial",
+      currentRevisionId: "revision-branch-round-trip",
+    };
+    const node: ThemeChainNode = {
+      id: "node-branch-round-trip",
+      order: 1,
+      title: "Branch round-trip node",
+      explanation: "Branch round-trip explanation.",
+      references: [{
+        workCode: "TWO",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 998,
+        verseStart: 1,
+        verseEnd: 3,
+      }],
+      relationToPrevious: "origin",
+      evidenceStatus: "supported",
+    };
+    const branch: ThemeChainBranch = {
+      id: "branch-round-trip",
+      parentNodeId: node.id,
+      title: "Selected branch",
+      references: [{
+        workCode: "TWO",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 998,
+        verseStart: 4,
+        verseEnd: 6,
+      }],
+      kind: "branch",
+      status: "attached",
+      observation: "Selected branch observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const revision: PublishedThemeChainRevision = {
+      id: "revision-branch-round-trip",
+      projectId: project.id,
+      revisionNumber: 1,
+      detail: {
+        projectId: project.id,
+        title: project.title,
+        summary: "Branch round-trip revision.",
+        nodes: [node],
+        branches: [branch],
+        comparisons: [],
+      },
+      coverage: project.coverage,
+      attribution: [],
+      review: {
+        structuralReviewPassed: true,
+        editorialReviewPassed: true,
+        decision: "accepted-as-partial",
+        note: "Accepted.",
+      },
+      contentHash: "sha256:branch-round-trip",
+    };
+    let revisionReadCount = 0;
+    let resolveRevalidation!: (value: PublishedThemeChainRevision) => void;
+    const revalidation = new Promise<PublishedThemeChainRevision>((resolve) => {
+      resolveRevalidation = resolve;
+    });
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(() => {
+        revisionReadCount += 1;
+        return revisionReadCount === 1
+          ? Promise.resolve(revision)
+          : revalidation;
+      }),
+    };
+
+    renderFormulaIndexApp(capability);
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    await screen.findByRole("button", { name: "研究细节：1 已接" });
+    fireEvent.click(screen.getByRole("button", { name: "研究细节：1 已接" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selected branch" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Selected branch" }))
+        .toHaveAttribute("aria-current", "true"),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    await screen.findByText("正在读取已发布 Revision…");
+    resolveRevalidation(revision);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Selected branch" }))
+        .toHaveAttribute("aria-current", "true"),
+    );
+    expect(screen.getByRole("button", { name: "1 · Branch round-trip node" }))
+      .not.toHaveAttribute("aria-current");
+  });
+
+  it("maps one App Branch open-right action to the complete untrimmed range", async () => {
+    const formula: ThemeFormula = {
+      id: "formula-branch-open",
+      expression: "N+644",
+      title: "Branch open formula",
+      summary: "Branch open summary.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: ["project-branch-open"],
+    };
+    const project: ThemeChainProject = {
+      id: "project-branch-open",
+      formulaId: formula.id,
+      title: "Branch open project",
+      summary: "Branch open project summary.",
+      declaredScopes: [],
+      coverage: { completeness: "partial", claims: [], coverageNote: "" },
+      publicationStatus: "published-partial",
+      currentRevisionId: "revision-branch-open",
+    };
+    const node: ThemeChainNode = {
+      id: "node-branch-open",
+      order: 1,
+      title: "Branch open node",
+      explanation: "Branch open explanation.",
+      references: [{
+        workCode: "TWO",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 998,
+        verseStart: 1,
+        verseEnd: 3,
+      }],
+      relationToPrevious: "origin",
+      evidenceStatus: "supported",
+    };
+    const branchReference = {
+      workCode: "TWO",
+      bookNumber: 1,
+      chapterNumber: 1,
+      absoluteChapterNumber: 998,
+      verseStart: 14,
+      verseEnd: 20,
+    };
+    const branch: ThemeChainBranch = {
+      id: "branch-open",
+      parentNodeId: node.id,
+      title: "Open branch",
+      references: [branchReference],
+      kind: "branch",
+      status: "attached",
+      observation: "Open branch observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const revision: PublishedThemeChainRevision = {
+      id: "revision-branch-open",
+      projectId: project.id,
+      revisionNumber: 1,
+      detail: {
+        projectId: project.id,
+        title: project.title,
+        summary: "Branch open revision.",
+        nodes: [node],
+        branches: [branch],
+        comparisons: [],
+      },
+      coverage: project.coverage,
+      attribution: [],
+      review: {
+        structuralReviewPassed: true,
+        editorialReviewPassed: true,
+        decision: "accepted-as-partial",
+        note: "Accepted.",
+      },
+      contentHash: "sha256:branch-open",
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => revision),
+    };
+    const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+
+    renderFormulaIndexApp(capability, history);
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.saved).toHaveLength(1));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    await screen.findByRole("button", { name: "研究细节：1 已接" });
+    fireEvent.click(screen.getByRole("button", { name: "研究细节：1 已接" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open branch" }));
+    fireEvent.click(screen.getByRole("button", {
+      name: /在右侧打开：TWO · 书卷 1 · 1:14–20/,
+    }));
+
+    await waitFor(() => expect(history.saved).toHaveLength(2));
+    expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
+    expect(history.saved.at(-1)?.current()).toMatchObject({
+      left: {
+        workCode: "ONE",
+        absoluteChapterNumber: 998,
+        requestedVerseRange: null,
+      },
+      right: {
+        workCode: "TWO",
+        absoluteChapterNumber: 998,
+        requestedVerseRange: { verseStart: 14, verseEnd: 20 },
+      },
+    });
   });
 
   it("maps App open-left/open-right actions to complete isolated pane ranges", async () => {

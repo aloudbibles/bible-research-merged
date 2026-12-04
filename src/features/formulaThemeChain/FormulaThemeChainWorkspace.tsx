@@ -314,7 +314,9 @@ export function FormulaThemeChainWorkspace({
   const revisionRequestGeneration = useRef(0);
   const scriptureTabRef = useRef<HTMLButtonElement | null>(null);
   const comparisonTabRef = useRef<HTMLButtonElement | null>(null);
-  const branchParentRef = useRef(new Map<string, string>());
+  const previousSuccessfulBranchParentsRef = useRef<Map<string, string> | null>(null);
+  const currentSuccessfulBranchParentsRef = useRef<Map<string, string> | null>(null);
+  const reconciledRevisionKeyRef = useRef<string | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
@@ -490,9 +492,6 @@ export function FormulaThemeChainWorkspace({
     currentRevision.status === "success" ? currentRevision.revision : null;
   const nodes = selectedRevision?.detail.nodes ?? [];
   const branches = selectedRevision?.detail.branches ?? [];
-  for (const branch of branches) {
-    branchParentRef.current.set(branch.id, branch.parentNodeId);
-  }
   const selectedNode =
     session.selectedSubject?.kind === "node"
       ? nodes.find((node) => node.id === session.selectedSubject?.id) ?? null
@@ -515,7 +514,25 @@ export function FormulaThemeChainWorkspace({
       }
       return;
     }
-    const revisionNodes = currentRevision.revision.detail.nodes;
+    const revision = currentRevision.revision;
+    const revisionNodes = revision.detail.nodes;
+    const revisionBranches = revision.detail.branches;
+    const revisionKey = JSON.stringify([
+      revision.id,
+      revision.revisionNumber,
+      revision.contentHash,
+      revisionBranches.map((branch) => [branch.id, branch.parentNodeId]),
+    ]);
+    if (reconciledRevisionKeyRef.current !== revisionKey) {
+      previousSuccessfulBranchParentsRef.current =
+        currentSuccessfulBranchParentsRef.current === null
+          ? null
+          : new Map(currentSuccessfulBranchParentsRef.current);
+      currentSuccessfulBranchParentsRef.current = new Map(
+        revisionBranches.map((branch) => [branch.id, branch.parentNodeId]),
+      );
+      reconciledRevisionKeyRef.current = revisionKey;
+    }
     if (revisionNodes.length === 0) {
       if (session.selectedSubject !== null || session.previewKey !== null) {
         onSessionChange({ ...session, selectedSubject: null, previewKey: null });
@@ -523,12 +540,12 @@ export function FormulaThemeChainWorkspace({
       return;
     }
     if (session.selectedSubject?.kind === "branch") {
-      const revisionBranches = currentRevision.revision.detail.branches;
       const retainedBranch = revisionBranches.find(
         (branch) => branch.id === session.selectedSubject?.id,
       );
       if (retainedBranch) return;
-      const parentNodeId = branchParentRef.current.get(session.selectedSubject.id);
+      const parentNodeId =
+        previousSuccessfulBranchParentsRef.current?.get(session.selectedSubject.id);
       const removedParent = parentNodeId
         ? revisionNodes.find((node) => node.id === parentNodeId)
         : null;
