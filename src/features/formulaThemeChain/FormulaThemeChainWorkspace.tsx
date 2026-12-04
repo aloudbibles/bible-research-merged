@@ -175,24 +175,14 @@ function neutralReferenceLabel(reference: ScriptureReference): string {
 
 type ComparisonResolution =
   | { readonly status: "no-subject" }
-  | { readonly status: "no-comparison"; readonly subjectLabel: string }
+  | { readonly status: "no-comparison"; readonly subjectLabel: string; readonly branch: ThemeChainBranch | null }
   | { readonly status: "error" }
   | { readonly status: "success"; readonly comparison: ThemeChainParallelComparison };
 
-function isPublishedComparisonValid(comparison: ThemeChainParallelComparison): boolean {
-  const relationships: readonly ParallelRelationship[] = [
-    "same-direction", "opposite-direction", "partial", "bridge",
-    "counterexample", "unresolved",
-  ];
-  const assessments: readonly ParallelAssessment[] = [
-    "supported", "partially-supported", "insufficient-evidence",
-    "counterevidence", "unresolved",
-  ];
-  const evidenceStatuses: readonly ThemeChainEvidenceStatus[] = [
-    "observation", "supported", "contested", "unresolved",
-  ];
+function isComparisonStructurallyUsable(comparison: ThemeChainParallelComparison): boolean {
   const detail = comparison.detail;
   return (
+    comparison.id.trim().length > 0 &&
     comparison.left.label.trim().length > 0 &&
     comparison.right.label.trim().length > 0 &&
     comparison.left.references.length > 0 &&
@@ -206,10 +196,7 @@ function isPublishedComparisonValid(comparison: ThemeChainParallelComparison): b
     detail.rightObject.trim().length > 0 &&
     detail.leftStateChange.trim().length > 0 &&
     detail.rightStateChange.trim().length > 0 &&
-    detail.conclusion.trim().length > 0 &&
-    relationships.includes(detail.relationship) &&
-    assessments.includes(comparison.assessment) &&
-    evidenceStatuses.includes(comparison.evidenceStatus)
+    detail.conclusion.trim().length > 0
   );
 }
 
@@ -227,17 +214,25 @@ function resolveSelectedComparison(
       comparison.subject.nodeId === selectedNode.id
     );
     if (matches.length === 0) {
-      return { status: "no-comparison", subjectLabel: "当前主节点没有已发布比较。" };
+      return {
+        status: "no-comparison",
+        subjectLabel: "当前主节点没有已发布比较。",
+        branch: null,
+      };
     }
     if (matches.length !== 1) return { status: "error" };
-    return isPublishedComparisonValid(matches[0]!)
+    return isComparisonStructurallyUsable(matches[0]!)
       ? { status: "success", comparison: matches[0]! }
       : { status: "error" };
   }
 
   if (!selectedBranch) return { status: "no-subject" };
   if (selectedBranch.comparisonId === null) {
-    return { status: "no-comparison", subjectLabel: "当前枝子没有已发布比较。" };
+    return {
+      status: "no-comparison",
+      subjectLabel: "当前枝子没有已发布比较。",
+      branch: selectedBranch,
+    };
   }
   const matches = revision.detail.comparisons.filter((comparison) =>
     comparison.id === selectedBranch.comparisonId
@@ -250,7 +245,7 @@ function resolveSelectedComparison(
   ) {
     return { status: "error" };
   }
-  return isPublishedComparisonValid(comparison)
+  return isComparisonStructurallyUsable(comparison)
     ? { status: "success", comparison }
     : { status: "error" };
 }
@@ -280,18 +275,17 @@ function comparisonReferenceLabels(
 
 function unattachedComparisonReason(
   branch: ThemeChainBranch,
-  comparison: ThemeChainParallelComparison,
+  comparison: ThemeChainParallelComparison | null,
 ): string {
-  if (
-    branch.status === "detached" ||
-    branch.status === "partially-attached" ||
-    branch.status === "deferred" ||
-    branch.status === "contested"
-  ) {
+  if (branch.kind === "counterevidence") {
+    return branch.attachmentNote?.trim() ||
+      "反证分支尚未发布结构化比较；未发布进一步说明。";
+  }
+  if (comparison !== null) {
     const conclusion = comparison.detail.conclusion.trim();
     if (conclusion) return conclusion;
-    if (branch.attachmentNote?.trim()) return branch.attachmentNote;
   }
+  if (branch.attachmentNote?.trim()) return branch.attachmentNote;
   const fallback: Record<ThemeChainBranchStatus, string | null> = {
     attached: null,
     "partially-attached": "此枝子目前仅部分接入；尚未发布进一步说明。",
@@ -299,7 +293,9 @@ function unattachedComparisonReason(
     deferred: "此枝子已暂缓处理；尚未发布进一步说明。",
     contested: "此枝子目前存在争议；尚未发布进一步说明。",
   };
-  return fallback[branch.status] ?? comparison.detail.conclusion;
+  return fallback[branch.status] ??
+    comparison?.detail.conclusion.trim() ??
+    "未发布";
 }
 
 const branchKindLabels: Record<ThemeChainBranchKind, string> = {
@@ -1242,6 +1238,41 @@ export function FormulaThemeChainWorkspace({
       );
     }
     if (comparisonResolution.status === "no-comparison") {
+      const branch = comparisonResolution.branch;
+      if (branch) {
+        if (branch.kind === "counterevidence") {
+          return (
+            <div>
+              <div className="formula-workspace-comparison-object" role="status" aria-label="当前枝子状态">
+                <span>{branchKindLabels[branch.kind]}</span>
+                <span>{branchStatusLabels[branch.status]}</span>
+                <span>{branchEvidenceLabels[branch.evidenceStatus]}</span>
+              </div>
+              <p className="formula-workspace-empty" role="status">
+                {comparisonResolution.subjectLabel}
+              </p>
+              <p className="formula-workspace-empty" role="status">
+                {unattachedComparisonReason(branch, null)}
+              </p>
+            </div>
+          );
+        }
+        return (
+          <div>
+            <div className="formula-workspace-comparison-object" role="status" aria-label="当前枝子状态">
+              <span>{branchKindLabels[branch.kind]}</span>
+              <span>{branchStatusLabels[branch.status]}</span>
+              <span>{branchEvidenceLabels[branch.evidenceStatus]}</span>
+            </div>
+            <p className="formula-workspace-empty" role="status">
+              {comparisonResolution.subjectLabel}
+            </p>
+            <p className="formula-workspace-empty" role="status">
+              {unattachedComparisonReason(branch, null)}
+            </p>
+          </div>
+        );
+      }
       return (
         <p className="formula-workspace-empty" role="status">
           {comparisonResolution.subjectLabel}

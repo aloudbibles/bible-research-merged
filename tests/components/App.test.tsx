@@ -19,6 +19,7 @@ import type {
   PublishedThemeChainRevision,
   ThemeChainBranch,
   ThemeChainNode,
+  ThemeChainParallelComparison,
   ThemeChainProject,
   ThemeFormula,
 } from "../../src/core/formulaThemeChain/index.js";
@@ -3038,7 +3039,29 @@ describe("Formula Index workspace navigation", () => {
         summary: "Round-trip revision.",
         nodes: [firstNode, secondNode],
         branches: [],
-        comparisons: [],
+        comparisons: [{
+          id: "comparison-round-trip",
+          subject: { kind: "node", nodeId: secondNode.id },
+          left: { label: "Round left", references: [firstNode.references[0]!] },
+          right: { label: "Round right", references: [secondNode.references[0]!] },
+          detail: {
+            sharedQuestion: "Round-trip comparison question",
+            leftSubject: "Round left subject",
+            rightSubject: "Round right subject",
+            leftAction: "Round left action",
+            rightAction: "Round right action",
+            leftObject: "Round left object",
+            rightObject: "Round right object",
+            leftStateChange: "Round left state",
+            rightStateChange: "Round right state",
+            leftGodRelationshipChange: null,
+            rightGodRelationshipChange: null,
+            relationship: "same-direction",
+            conclusion: "Round-trip authored conclusion",
+          },
+          assessment: "supported",
+          evidenceStatus: "supported",
+        }],
       },
       coverage: project.coverage,
       attribution: [],
@@ -3066,7 +3089,8 @@ describe("Formula Index workspace navigation", () => {
       }),
     };
 
-    renderFormulaIndexApp(capability);
+    const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+    renderFormulaIndexApp(capability, history);
     await waitForInitialVerses();
     fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
     await screen.findByRole("button", { name: "2 · Round node two" });
@@ -3075,6 +3099,9 @@ describe("Formula Index workspace navigation", () => {
       expect(screen.getByRole("button", { name: "2 · Round node two" }))
         .toHaveAttribute("aria-current", "true"),
     );
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    expect(await screen.findByText("Round-trip comparison question")).toBeInTheDocument();
+    const historyCountBeforeRoundTrip = history.saved.length;
 
     fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
     fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
@@ -3084,8 +3111,18 @@ describe("Formula Index workspace navigation", () => {
       expect(screen.getByRole("button", { name: "2 · Round node two" }))
         .toHaveAttribute("aria-current", "true"),
     );
+    expect(screen.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Round-trip comparison question")).toBeInTheDocument();
+    expect(history.saved.length).toBe(historyCountBeforeRoundTrip);
     expect(screen.getByRole("button", { name: "1 · Round node one" }))
       .not.toHaveAttribute("aria-current");
+    fireEvent.click(screen.getByRole("tab", { name: "经文" }));
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "经文" })).toHaveAttribute("aria-selected", "true"),
+    );
+    expect(screen.getByRole("button", { name: "2 · Round node two" }))
+      .toHaveAttribute("aria-current", "true");
+    expect(history.saved.length).toBe(historyCountBeforeRoundTrip);
   });
 
   it("restores a selected Branch across an App workspace round trip", async () => {

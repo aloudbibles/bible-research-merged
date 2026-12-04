@@ -1359,7 +1359,8 @@ describe("Formula Theme Chain workspace shell", () => {
     render(<Workspace capability={capability} initialSession={initialSession} />);
 
     const middle = await screen.findByRole("region", { name: "项目与研究结构" });
-    fireEvent.click(await within(middle).findByRole("button", { name: "研究细节：1 未接" }));
+    const researchToggle = await within(middle).findByRole("button", { name: "研究细节：1 未接" });
+    fireEvent.click(researchToggle);
     fireEvent.click(await within(middle).findByRole("button", { name: "Detached branch" }));
 
     expect(await screen.findByText("Branch question")).toBeInTheDocument();
@@ -1367,5 +1368,367 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getAllByText("当前未接入").length).toBeGreaterThan(0);
     expect(screen.getAllByText("有争议").length).toBeGreaterThan(0);
     expect(screen.queryByText("counterevidence")).not.toBeInTheDocument();
+  });
+
+  it("shows direct missing Node and Branch Comparison states", async () => {
+    const nodeRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode],
+        branches: [],
+        comparisons: [],
+      },
+    };
+    const nodeCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => nodeRevision),
+    };
+    const nodeRendered = render(
+      <Workspace
+        capability={nodeCapability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedSubject: { kind: "node", id: firstNode.id },
+          rightPaneTab: "comparison",
+        }}
+      />,
+    );
+    expect(await screen.findByText("当前主节点没有已发布比较。")).toBeInTheDocument();
+
+    nodeRendered.unmount();
+    const branch: ThemeChainBranch = {
+      id: "branch-missing",
+      parentNodeId: firstNode.id,
+      title: "Missing branch",
+      references: [firstNode.references[0]!],
+      kind: "branch",
+      status: "detached",
+      observation: "Detached.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "observation",
+      comparisonId: null,
+    };
+    const branchRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode],
+        branches: [branch],
+        comparisons: [],
+      },
+    };
+    const branchCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => branchRevision),
+    };
+    render(
+      <Workspace
+        capability={branchCapability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedSubject: { kind: "branch", id: branch.id },
+          rightPaneTab: "comparison",
+        }}
+      />,
+    );
+    expect(await screen.findByText("当前枝子没有已发布比较。")).toBeInTheDocument();
+    expect(screen.getByText("此枝子已经研究，当前未接入主链；尚未发布进一步原因。")).toBeInTheDocument();
+  });
+
+  it("shows the fixed error for invalid Branch targets and subject mismatches", async () => {
+    const branch: ThemeChainBranch = {
+      id: "branch-invalid",
+      parentNodeId: firstNode.id,
+      title: "Invalid branch",
+      references: [firstNode.references[0]!],
+      kind: "branch",
+      status: "attached",
+      observation: "Invalid.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "observation",
+      comparisonId: "comparison-missing",
+    };
+    const missingRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode],
+        branches: [branch],
+        comparisons: [],
+      },
+    };
+    const makeCapability = (loadedRevision: PublishedThemeChainRevision): FormulaIndexCapability => ({
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => loadedRevision),
+    });
+    const initialSession = {
+      ...createFormulaWorkspaceSession(),
+      selectedFormulaId: formula.id,
+      selectedProjectId: project.id,
+      selectedSubject: { kind: "branch" as const, id: branch.id },
+      rightPaneTab: "comparison" as const,
+    };
+    const rendered = render(
+      <Workspace capability={makeCapability(missingRevision)} initialSession={initialSession} />,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("当前比较数据无法通过验证。");
+
+    const mismatchComparison: ThemeChainParallelComparison = {
+      id: "comparison-missing",
+      subject: { kind: "branch", branchId: "another-branch" },
+      left: { label: "Left", references: [firstNode.references[0]!] },
+      right: { label: "Right", references: [firstNode.references[0]!] },
+      detail: {
+        sharedQuestion: "Mismatch",
+        leftSubject: "Left",
+        rightSubject: "Right",
+        leftAction: "Left action",
+        rightAction: "Right action",
+        leftObject: "Left object",
+        rightObject: "Right object",
+        leftStateChange: "Left state",
+        rightStateChange: "Right state",
+        leftGodRelationshipChange: null,
+        rightGodRelationshipChange: null,
+        relationship: "unresolved",
+        conclusion: "Mismatch conclusion",
+      },
+      assessment: "unresolved",
+      evidenceStatus: "unresolved",
+    };
+    const mismatchRevision: PublishedThemeChainRevision = {
+      ...missingRevision,
+      detail: {
+        ...missingRevision.detail,
+        comparisons: [mismatchComparison],
+      },
+    };
+    rendered.rerender(
+      <Workspace capability={makeCapability(mismatchRevision)} initialSession={initialSession} />,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("当前比较数据无法通过验证。");
+  });
+
+  it("rejects duplicate Node-subject Comparisons and preserves unattached dispositions", async () => {
+    const makeComparison = (id: string): ThemeChainParallelComparison => ({
+      id,
+      subject: { kind: "node", nodeId: firstNode.id },
+      left: { label: "Left", references: [firstNode.references[0]!] },
+      right: { label: "Right", references: [firstNode.references[0]!] },
+      detail: {
+        sharedQuestion: "Duplicate",
+        leftSubject: "Left",
+        rightSubject: "Right",
+        leftAction: "Left action",
+        rightAction: "Right action",
+        leftObject: "Left object",
+        rightObject: "Right object",
+        leftStateChange: "Left state",
+        rightStateChange: "Right state",
+        leftGodRelationshipChange: null,
+        rightGodRelationshipChange: null,
+        relationship: "unresolved",
+        conclusion: "Duplicate conclusion",
+      },
+      assessment: "unresolved",
+      evidenceStatus: "unresolved",
+    });
+    const duplicateRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode],
+        comparisons: [makeComparison("comparison-one"), makeComparison("comparison-two")],
+      },
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => duplicateRevision),
+    };
+    render(
+      <Workspace
+        capability={capability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedSubject: { kind: "node", id: firstNode.id },
+          rightPaneTab: "comparison",
+        }}
+      />,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("当前比较数据无法通过验证。");
+  });
+
+  it("uses authored attachment notes and distinct neutral Branch fallbacks", async () => {
+    const authoredBranch: ThemeChainBranch = {
+      id: "branch-authored",
+      parentNodeId: firstNode.id,
+      title: "Authored branch",
+      references: [firstNode.references[0]!],
+      kind: "branch",
+      status: "detached",
+      observation: "Detached with note.",
+      attachmentNote: "Authored detached attachment note.",
+      targetNodeId: null,
+      evidenceStatus: "observation",
+      comparisonId: null,
+    };
+    const makeCapability = (branches: readonly ThemeChainBranch[]): FormulaIndexCapability => ({
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => ({
+        ...revision,
+        detail: {
+          ...revision.detail,
+          nodes: [firstNode],
+          branches,
+          comparisons: [],
+        },
+      })),
+    });
+    const authoredRendered = render(
+      <Workspace
+        capability={makeCapability([authoredBranch])}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedSubject: { kind: "branch", id: authoredBranch.id },
+          rightPaneTab: "comparison",
+        }}
+      />,
+    );
+    expect(await screen.findByText("Authored detached attachment note.")).toBeInTheDocument();
+
+    authoredRendered.unmount();
+    const statuses: readonly ThemeChainBranch["status"][] =
+      ["partially-attached", "deferred", "contested"];
+    const fallbacks: readonly string[] = [
+      "此枝子目前仅部分接入；尚未发布进一步说明。",
+      "此枝子已暂缓处理；尚未发布进一步说明。",
+      "此枝子目前存在争议；尚未发布进一步说明。",
+    ];
+    for (let index = 0; index < statuses.length; index += 1) {
+      const branch: ThemeChainBranch = {
+        id: `branch-${statuses[index]!}`,
+        parentNodeId: firstNode.id,
+        title: `Branch ${statuses[index]!}`,
+        references: [firstNode.references[0]!],
+        kind: "branch",
+        status: statuses[index]!,
+        observation: "No note.",
+        attachmentNote: null,
+        targetNodeId: null,
+        evidenceStatus: "observation",
+        comparisonId: null,
+      };
+      const rendered = render(
+        <Workspace
+          capability={makeCapability([branch])}
+          initialSession={{
+            ...createFormulaWorkspaceSession(),
+            selectedFormulaId: formula.id,
+            selectedProjectId: project.id,
+            selectedSubject: { kind: "branch", id: branch.id },
+            rightPaneTab: "comparison",
+          }}
+        />,
+      );
+      expect(await screen.findByText(fallbacks[index]!)).toBeInTheDocument();
+      rendered.unmount();
+    }
+
+    const counterevidence: ThemeChainBranch = {
+      id: "branch-counterevidence",
+      parentNodeId: firstNode.id,
+      title: "Counterevidence branch",
+      references: [firstNode.references[0]!],
+      kind: "counterevidence",
+      status: "detached",
+      observation: "Counterevidence observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "contested",
+      comparisonId: null,
+    };
+    render(
+      <Workspace
+        capability={makeCapability([counterevidence])}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedSubject: { kind: "branch", id: counterevidence.id },
+          rightPaneTab: "comparison",
+        }}
+      />,
+    );
+    expect(await screen.findByText("反证")).toBeInTheDocument();
+    expect(screen.getByText("反证分支尚未发布结构化比较；未发布进一步说明。")).toBeInTheDocument();
+  });
+
+  it("isolates Comparison errors from a successful Scripture Preview", async () => {
+    const branch: ThemeChainBranch = {
+      id: "branch-error-preview",
+      parentNodeId: firstNode.id,
+      title: "Error preview branch",
+      references: [firstNode.references[0]!],
+      kind: "branch",
+      status: "attached",
+      observation: "Branch observation.",
+      attachmentNote: null,
+      targetNodeId: null,
+      evidenceStatus: "supported",
+      comparisonId: "comparison-missing",
+    };
+    const invalidRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode],
+        branches: [branch],
+        comparisons: [],
+      },
+    };
+    const loadChapter = vi.fn(async () => makePreview(firstNode));
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => invalidRevision),
+    };
+    render(
+      <Workspace
+        capability={capability}
+        previewCapability={{ loadChapter }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedSubject: { kind: "branch", id: branch.id },
+          rightPaneTab: "scripture",
+        }}
+      />,
+    );
+    await waitFor(() => expect(loadChapter).toHaveBeenCalledTimes(1));
+    const middle = await screen.findByRole("region", { name: "项目与研究结构" });
+    fireEvent.click(await within(middle).findByRole("button", { name: "研究细节：1 已接" }));
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("当前比较数据无法通过验证。");
+    expect(screen.getByRole("button", { name: "Error preview branch" }))
+      .toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: "经文" }));
+    expect(await screen.findByText("Verse 1 text.")).toBeInTheDocument();
+    expect(loadChapter).toHaveBeenCalledTimes(1);
   });
 });
