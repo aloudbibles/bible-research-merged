@@ -2935,9 +2935,9 @@ describe("Formula Index workspace navigation", () => {
 
   it("opens n+644 CUVS/CUVS as Reading and Comparison from the Formula workspace", async () => {
     const formula: ThemeFormula = {
-      id: "formula-translation-n-plus-755",
-      expression: "n+755",
-      title: "n+755 Chapter Pair",
+      id: "formula755",
+      expression: "n755",
+      title: "n755 Chapter Pair",
       summary: "Synthetic app integration formula.",
       sourceScopes: [],
       targetScopes: [],
@@ -3009,7 +3009,7 @@ describe("Formula Index workspace navigation", () => {
 
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
     fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
-    fireEvent.click(await screen.findByRole("button", { name: /n\+755 Chapter Pair/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /n755 Chapter Pair/ }));
     fireEvent.click(await screen.findByRole("button", { name: /列王记下 1/ }));
     fireEvent.click(await screen.findByRole("button", { name: "在阅读与比较中打开" }));
 
