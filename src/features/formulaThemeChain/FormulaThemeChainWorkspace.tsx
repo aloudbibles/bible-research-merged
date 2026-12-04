@@ -158,6 +158,10 @@ function formatEvaluationStatus(status: FormulaChapterPairEvaluation["evaluation
   }
 }
 
+function formatWorkCode(workCode: string): string {
+  return workCode.trim().length > 0 ? workCode : "未指定译本";
+}
+
 const publicationLabels = {
   exploratory: "探索中",
   "published-partial": "已发布 · 部分",
@@ -1230,7 +1234,7 @@ export function FormulaThemeChainWorkspace({
               <strong>{formatChapterPairBook(pair.left)} ↔ {formatChapterPairBook(pair.right)}</strong>
               <span>候选章节对</span>
               <span>系统候选 · 已记录初步主题观察 · 证据不足</span>
-              <span>译本：CUVS ↔ CUVS</span>
+              <span>译本：{formatWorkCode(pair.left.workCode)} ↔ {formatWorkCode(pair.right.workCode)}</span>
               <span>待检查的主题关系主张：{pair.sharedThemeCount || "加载中"}</span>
             </button>
           ))}
@@ -1865,8 +1869,24 @@ export function FormulaThemeChainWorkspace({
           <div className="formula-workspace-chapter-pair-detail">
             <p className="formula-workspace-candidate-label">候选章节对</p>
             <h3>{formatChapterPairBook(selectedChapterPair.left)} ↔ {formatChapterPairBook(selectedChapterPair.right)}</h3>
-            <p>系统候选已记录初步主题观察证据不足以确认互文或正典结构</p>
-            <p>译本：左：CUVS 右：CUVS</p>
+            <dl className="formula-workspace-research-status">
+              <div>
+                <dt>候选性质</dt>
+                <dd>系统候选</dd>
+              </div>
+              <div>
+                <dt>研究进度</dt>
+                <dd>已记录初步主题观察</dd>
+              </div>
+              <div>
+                <dt>证据判断</dt>
+                <dd>证据不足以确认互文或正典结构</dd>
+              </div>
+            </dl>
+            <p>
+              译本： <span>左：{formatWorkCode(selectedChapterPair.left.workCode)}</span>{" "}
+              <span>右：{formatWorkCode(selectedChapterPair.right.workCode)}</span>
+            </p>
             <p>待检查的主题关系主张：{selectedChapterPair.sharedThemeCount}</p>
             <details>
               <summary>技术详情</summary>

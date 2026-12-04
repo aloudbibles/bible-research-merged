@@ -385,7 +385,15 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByText("数学定位非释经证据")).toBeInTheDocument();
     expect(screen.getByText(/数值对应只确定比较地址/)).toBeInTheDocument();
     expect(screen.getAllByText("列王记下 1 ↔ 马可福音 1").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/系统候选已记录初步主题观察证据不足/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("译本：CUVS ↔ CUVS").length).toBeGreaterThan(0);
+    expect(screen.getByText("候选性质")).toBeInTheDocument();
+    expect(screen.getByText("研究进度")).toBeInTheDocument();
+    expect(screen.getByText("证据判断")).toBeInTheDocument();
+    expect(screen.getByText("系统候选")).toBeInTheDocument();
+    expect(screen.getByText("已记录初步主题观察")).toBeInTheDocument();
+    expect(screen.getByText("证据不足以确认互文或正典结构")).toBeInTheDocument();
+    expect(screen.getByText("左：CUVS")).toBeInTheDocument();
+    expect(screen.getByText("右：CUVS")).toBeInTheDocument();
     expect(screen.getAllByText("待检查的主题关系主张：7").length).toBeGreaterThan(0);
     expect(screen.queryByText("共同主题：7")).not.toBeInTheDocument();
     expect(screen.queryByText("有效：1")).not.toBeInTheDocument();
@@ -413,7 +421,7 @@ describe("Formula Theme Chain workspace shell", () => {
       id: "synthetic-derived-pair",
       formulaId: dataFormula.id,
       left: { workCode: "CUVS", bookNumber: 40, chapterNumber: 3, absoluteChapterNumber: 932 },
-      right: { workCode: "CUVS", bookNumber: 43, chapterNumber: 2, absoluteChapterNumber: 999 },
+      right: { workCode: "KJV", bookNumber: 43, chapterNumber: 2, absoluteChapterNumber: 999 },
       evaluationStatus: "partial",
       sourceThemeChainRevisionId: "revision:synthetic",
       sourceThemeChainStatus: "STRONG_CANDIDATE",
@@ -452,6 +460,13 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByText("已有评估数据：8")).toBeInTheDocument();
     expect(screen.getByText("含旧产品决定记录：4")).toBeInTheDocument();
     expect(screen.getAllByText("Matthew 3 ↔ John 2").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("译本：CUVS ↔ KJV").length).toBeGreaterThan(0);
+    expect(screen.queryByText("译本：CUVS ↔ CUVS")).not.toBeInTheDocument();
+    expect(screen.getByText("左：CUVS")).toBeInTheDocument();
+    expect(screen.getByText("右：KJV")).toBeInTheDocument();
+    expect(screen.getByText("候选性质")).toBeInTheDocument();
+    expect(screen.getByText("研究进度")).toBeInTheDocument();
+    expect(screen.getByText("证据判断")).toBeInTheDocument();
     expect(screen.getAllByText("待检查的主题关系主张：3").length).toBeGreaterThan(0);
   });
 
