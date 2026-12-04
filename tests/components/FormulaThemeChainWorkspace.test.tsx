@@ -375,10 +375,24 @@ describe("Formula Theme Chain workspace shell", () => {
       />,
     );
 
-    expect(await screen.findByText("已登记章节对：1")).toBeInTheDocument();
-    expect(screen.getByText("已评估：1")).toBeInTheDocument();
-    expect(screen.getByText("有效：1")).toBeInTheDocument();
+    expect(await screen.findByText("已登记记录概况")).toBeInTheDocument();
+    expect(screen.getByText("已登记记录：1")).toBeInTheDocument();
+    expect(screen.getByText("已有评估数据：1")).toBeInTheDocument();
+    expect(screen.getByText("含旧产品决定记录：1")).toBeInTheDocument();
+    expect(screen.getByText(/仅针对当前已登记记录集/)).toBeInTheDocument();
+    expect(screen.getByText("候选生成规则")).toBeInTheDocument();
+    expect(screen.getByText("数学定位非释经证据")).toBeInTheDocument();
+    expect(screen.getByText(/数值对应只确定比较地址/)).toBeInTheDocument();
     expect(screen.getAllByText("列王记下 1 ↔ 马可福音 1").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/系统候选已记录初步主题观察证据不足/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("待检查的主题关系主张：7").length).toBeGreaterThan(0);
+    expect(screen.queryByText("共同主题：7")).not.toBeInTheDocument();
+    expect(screen.queryByText("有效：1")).not.toBeInTheDocument();
+    const pairButton = screen.getAllByRole("button", { name: /列王记下 1.*马可福音 1/ })[0];
+    expect(pairButton).toBeDefined();
+    expect(within(pairButton!).queryByText("STRONG_CANDIDATE")).not.toBeInTheDocument();
+    expect(within(pairButton!).queryByText(/effective/)).not.toBeInTheDocument();
+    expect(within(pairButton!).queryByText(/314.*958/)).not.toBeInTheDocument();
     expect(await screen.findByText("列王记下观察 1")).toBeInTheDocument();
     expect(screen.getByText("马可福音观察 1")).toBeInTheDocument();
     expect(screen.getByText("经文引用：王下1全章")).toBeInTheDocument();
@@ -432,13 +446,12 @@ describe("Formula Theme Chain workspace shell", () => {
       />,
     );
 
-    expect(await screen.findByText("已登记章节对：9")).toBeInTheDocument();
-    expect(screen.getByText("已评估：8")).toBeInTheDocument();
-    expect(screen.getByText("有效：4")).toBeInTheDocument();
+    expect(await screen.findByText("已登记记录概况")).toBeInTheDocument();
+    expect(screen.getByText("已登记记录：9")).toBeInTheDocument();
+    expect(screen.getByText("已有评估数据：8")).toBeInTheDocument();
+    expect(screen.getByText("含旧产品决定记录：4")).toBeInTheDocument();
     expect(screen.getAllByText("Matthew 3 ↔ John 2").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("932 ↔ 999").length).toBeGreaterThan(0);
-    expect(screen.getByText("状态：部分")).toBeInTheDocument();
-    expect(screen.getAllByText("共同主题：3").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("待检查的主题关系主张：3").length).toBeGreaterThan(0);
   });
 
   it("selects the first formula and project, and retains the right-pane tab in the session", async () => {
@@ -458,7 +471,6 @@ describe("Formula Theme Chain workspace shell", () => {
     );
     expect(screen.getByText("涉及书卷：CUVS 书卷 1")).toBeInTheDocument();
     expect(screen.queryByText("涉及书卷：CUVS Genesis")).not.toBeInTheDocument();
-    expect(screen.getByText("A formula summary")).toBeInTheDocument();
     expect(screen.getAllByText("部分覆盖").length).toBeGreaterThan(0);
     expect(screen.getAllByText("A partial theme-chain project.")).toHaveLength(2);
     const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));

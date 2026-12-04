@@ -146,7 +146,7 @@ function formatChapterPairBook(identity: FormulaChapterPairEvaluation["left"]): 
 function formatEvaluationStatus(status: FormulaChapterPairEvaluation["evaluationStatus"]): string {
   switch (status) {
     case "effective":
-      return "有效";
+      return "旧产品决定：effective";
     case "partial":
       return "部分";
     case "no-link-observed":
@@ -1154,6 +1154,7 @@ export function FormulaThemeChainWorkspace({
         key={formula.id}
         type="button"
         className="formula-workspace-item"
+        aria-label={`${formula.expression} ${formula.title}`}
         aria-current={formula.id === selectedFormula?.id ? "true" : undefined}
         onClick={() => onSessionChange({
           ...session,
@@ -1164,9 +1165,10 @@ export function FormulaThemeChainWorkspace({
         })}
       >
         <strong>{formula.expression}</strong>
-        <span>{formula.title}</span>
+        <span>候选生成规则</span>
         <span>{formulaBookSummary(formula)}</span>
-        <span>{formula.summary}</span>
+        <span>数学定位非释经证据</span>
+        <span>数值对应只确定比较地址。主题关系和研究结论必须由经文证据独立支持。</span>
       </button>
     ));
   };
@@ -1202,15 +1204,16 @@ export function FormulaThemeChainWorkspace({
       const { summary } = chapterPairSummary;
       return (
         <>
-          <div className="formula-workspace-chapter-pair-summary" role="region" aria-label="章节对评估统计">
-            <span>已登记章节对：{summary.registeredPairs}</span>
-            <span>已评估：{summary.evaluatedPairs}</span>
-            <span>有效：{summary.effectivePairs}</span>
+          <div className="formula-workspace-chapter-pair-summary" role="region" aria-label="已登记记录概况">
+            <h3>已登记记录概况</h3>
+            <small>以下统计仅针对当前已登记记录集，不代表全部数学候选、全部章节对或全部圣经研究覆盖率。</small>
+            <span>已登记记录：{summary.registeredPairs}</span>
+            <span>已有评估数据：{summary.evaluatedPairs}</span>
+            <span>含旧产品决定记录：{summary.effectivePairs}</span>
             <span>部分：{summary.partialPairs}</span>
             <span>未观察到关联：{summary.noLinkObservedPairs}</span>
             <span>未评估：{summary.unexaminedPairs}</span>
             <span>存在争议：{summary.contestedPairs}</span>
-            <small>有界已登记章节对统计，不表示完整圣经覆盖。</small>
           </div>
           {chapterPairs.items.map((pair) => (
             <button
@@ -1225,10 +1228,10 @@ export function FormulaThemeChainWorkspace({
               })}
             >
               <strong>{formatChapterPairBook(pair.left)} ↔ {formatChapterPairBook(pair.right)}</strong>
-              <span>{pair.left.absoluteChapterNumber} ↔ {pair.right.absoluteChapterNumber}</span>
-              <span>状态：{formatEvaluationStatus(pair.evaluationStatus)}</span>
-              <span>共同主题：{pair.sharedThemeCount || "加载中"}</span>
-              <span>来源状态：{pair.sourceThemeChainStatus}</span>
+              <span>候选章节对</span>
+              <span>系统候选 · 已记录初步主题观察 · 证据不足</span>
+              <span>译本：CUVS ↔ CUVS</span>
+              <span>待检查的主题关系主张：{pair.sharedThemeCount || "加载中"}</span>
             </button>
           ))}
         </>
@@ -1735,6 +1738,7 @@ export function FormulaThemeChainWorkspace({
 
   return (
     <section className="formula-theme-chain-workspace" aria-label="公式索引工作区">
+      <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
       <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
         {([
           ["formula", "公式"],
@@ -1859,16 +1863,28 @@ export function FormulaThemeChainWorkspace({
         )}
         {selectedChapterPair ? (
           <div className="formula-workspace-chapter-pair-detail">
+            <p className="formula-workspace-candidate-label">候选章节对</p>
             <h3>{formatChapterPairBook(selectedChapterPair.left)} ↔ {formatChapterPairBook(selectedChapterPair.right)}</h3>
-            <p>{selectedChapterPair.left.absoluteChapterNumber} ↔ {selectedChapterPair.right.absoluteChapterNumber} · 状态：{formatEvaluationStatus(selectedChapterPair.evaluationStatus)}</p>
-            <p>共同主题：{selectedChapterPair.sharedThemeCount}</p>
-            <p>来源状态：{selectedChapterPair.sourceThemeChainStatus}</p>
-            {chapterPairDetail.status === "loading" && <p role="status">正在读取共同主题步骤…</p>}
+            <p>系统候选已记录初步主题观察证据不足以确认互文或正典结构</p>
+            <p>译本：左：CUVS 右：CUVS</p>
+            <p>待检查的主题关系主张：{selectedChapterPair.sharedThemeCount}</p>
+            <details>
+              <summary>技术详情</summary>
+              <p>绝对章  {selectedChapterPair.left.absoluteChapterNumber} ↔ {selectedChapterPair.right.absoluteChapterNumber}</p>
+              <p>章节地址规则：{selectedFormula?.expression ?? "未显示"}</p>
+              <p>{formatEvaluationStatus(selectedChapterPair.evaluationStatus)}</p>
+              <p>原始来源状态：{selectedChapterPair.sourceThemeChainStatus}</p>
+              <p>此状态来自原始数据源，不代表当前研究结论。</p>
+            </details>
+            {chapterPairDetail.status === "loading" && <p role="status">正在读取待检查主题主张…</p>}
             {chapterPairDetail.status === "error" && (
               <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
             )}
             {chapterPairDetail.status === "ready" && (
-              <ol className="formula-workspace-theme-steps" aria-label="共同主题步骤">
+              <section aria-label="候选主题关系">
+                <h4>候选主题关系</h4>
+                <p>以下项目是待检查的比较主张。项目标题和摘要不代表已通过人工复核。</p>
+                <ol className="formula-workspace-theme-steps" aria-label="待检查主题关系主张">
                 {[...chapterPairDetail.detail.chapterDetail.steps]
                   .sort((left, right) => left.displayOrder - right.displayOrder)
                   .map((step) => (
@@ -1879,11 +1895,13 @@ export function FormulaThemeChainWorkspace({
                         onClick={() => setSelectedPairStepId(step.themeStepId)}
                       >
                         <strong>{step.focus}</strong>
+                        <span>待检查主张</span>
                         {step.correspondence && <span>{step.correspondence}</span>}
                       </button>
                     </li>
                   ))}
-              </ol>
+                </ol>
+              </section>
             )}
           </div>
         ) : selectedProject ? (
@@ -1945,7 +1963,7 @@ export function FormulaThemeChainWorkspace({
                   const step = detail.steps.find((item) => item.themeStepId === selectedPairStepId) ??
                     detail.steps.find((item) => item.displayOrder === 1) ??
                     null;
-                  if (!step) return <p className="formula-workspace-empty">此章节对暂无主题步骤。</p>;
+                  if (!step) return <p className="formula-workspace-empty">此章节对暂无待检查主题主张。</p>;
                   const leftMember = step.memberContent.find((member) =>
                     member.memberId.endsWith(":2kings") ||
                     member.memberId.includes(":2kings:")
@@ -1954,8 +1972,12 @@ export function FormulaThemeChainWorkspace({
                     member.memberId.endsWith(":mark") ||
                     member.memberId.includes(":mark:")
                   ) ?? null;
+                  const hasVerseEvidence =
+                    leftMember?.referenceKind === "VERSE_RANGE" ||
+                    rightMember?.referenceKind === "VERSE_RANGE";
                   return (
-                    <article aria-label="选中主题证据">
+                    <article aria-label="当前待检查主张">
+                      <p>待检查主张</p>
                       <h3>{step.focus}</h3>
                       {step.correspondence && <p>{step.correspondence}</p>}
                       <section aria-label={`${formatChapterPairBook(selectedChapterPair.left)}侧观察`}>
@@ -1972,9 +1994,18 @@ export function FormulaThemeChainWorkspace({
                         <p><strong>关系或结论：</strong>{step.interpretation}</p>
                       )}
                       {step.anomaly && <p><strong>限制或反证：</strong>{step.anomaly}</p>}
-                      {step.strengthLabel && (
-                        <p><strong>来源证据状态：</strong>{step.sourceRowType} · {step.strengthLabel}</p>
-                      )}
+                      {!hasVerseEvidence && <p>经节级证据尚未登记</p>}
+                      <p>
+                        当前内容是候选比较主张。请在完整经文上下文中核对，不应仅凭摘要作出研究结论。
+                      </p>
+                      <details>
+                        <summary>来源与技术信息</summary>
+                        {step.strengthLabel && (
+                          <p><strong>来源证据状态：</strong>{step.sourceRowType} · {step.strengthLabel}</p>
+                        )}
+                        {detail.sourceSheet && <p>来源工作表：{detail.sourceSheet}</p>}
+                        {detail.sourceRow !== null && <p>来源行：{detail.sourceRow}</p>}
+                      </details>
                     </article>
                   );
                 })()}
@@ -1988,6 +2019,7 @@ export function FormulaThemeChainWorkspace({
                 >
                   在阅读与比较中打开
                 </button>
+                <p>打开完整章节，以核对当前候选主张的经文上下文。</p>
               </>
             )}
           </div>
