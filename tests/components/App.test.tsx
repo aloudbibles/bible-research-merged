@@ -3020,6 +3020,152 @@ describe("Formula Index workspace navigation", () => {
     expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("958");
   });
 
+  it("completes the n+644 Formula-to-Research round trip and opens exact CUVS chapters", async () => {
+    const formula: ThemeFormula = {
+      id: "formula-translation-n-plus-644",
+      expression: "n+644",
+      title: "n+644 Chapter Pair",
+      summary: "Synthetic app integration formula.",
+      sourceScopes: [],
+      targetScopes: [],
+      status: "active",
+      projectIds: [],
+    };
+    const pair: FormulaChapterPairEvaluation = {
+      id: "n644-2-kings-1-mark-1",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision:mark-2kings-1-16:3",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic app integration",
+      sharedThemeCount: 7,
+    };
+    const detail: FormulaChapterPairDetail = {
+      evaluation: pair,
+      chapterDetail: {
+        chapterThemeId: "chapter-one",
+        sequenceNo: 1,
+        themeName: "Synthetic theme",
+        themeShortLabel: "Synthetic",
+        commonQuestion: "Question",
+        compactQuestion: null,
+        boundaryCounterevidence: null,
+        researchStatus: "STRONG_CANDIDATE",
+        memberContent: [],
+        displayOrder: 1,
+        sourceSheet: "01",
+        sourceRow: 2,
+        steps: Array.from({ length: 7 }, (_, index) => ({
+          themeStepId: `step-${index + 1}`,
+          rowType: "STEP",
+          sourceRowType: "STEP",
+          stepNo: index + 1,
+          focus: `Synthetic claim ${index + 1}`,
+          correspondence: `Synthetic correspondence ${index + 1}`,
+          strengthCode: "INSUFFICIENT_EVIDENCE",
+          strengthLabel: "证据不足",
+          anomaly: null,
+          interpretation: `Synthetic comparison ${index + 1}`,
+          displayOrder: index + 1,
+          memberContent: [
+            {
+              stepMemberId: `left-${index + 1}`,
+              memberId: "chapter:2kings",
+              sourceReference: "王下1全章",
+              observation: `Left observation ${index + 1}`,
+              referenceKind: "WHOLE_CHAPTER",
+              anchors: [],
+            },
+            {
+              stepMemberId: `right-${index + 1}`,
+              memberId: "chapter:mark",
+              sourceReference: "可1全章",
+              observation: `Right observation ${index + 1}`,
+              referenceKind: "WHOLE_CHAPTER",
+              anchors: [],
+            },
+          ],
+        })),
+        notes: [],
+        incomingTransitions: [],
+        outgoingTransitions: [],
+      },
+    };
+    const formulaIndexCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: 1,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => detail),
+    };
+    const cuvsWork: BibleWork = { ...WORKS[0]!, code: "CUVS", name: "CUVS" };
+    const repository = new SyntheticBibleRepository({ works: [cuvsWork] });
+    const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+
+    render(
+      <App
+        repository={repository}
+        historyPersistence={history}
+        researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
+        formulaIndexCapability={formulaIndexCapability}
+        formulaChapterPairCapability={chapterPairCapability}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    fireEvent.click(await screen.findByRole("button", { name: /n\+644 Chapter Pair/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /列王记下 1.*马可福音 1/ }));
+    const historyWritesBeforeResearch = history.saved.length;
+    fireEvent.click(await screen.findByRole("button", { name: "打开主题关系研究" }));
+
+    expect(await screen.findByRole("heading", { name: "主题关系研究", level: 1 })).toBeInTheDocument();
+    expect(screen.getByText("候选章节对、主题观察与证据复核")).toBeInTheDocument();
+    expect(screen.getAllByText(/列王纪下 1 ↔ 马可福音 1/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/CUVS ↔ CUVS/).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("button", { name: /Synthetic claim/ })).toHaveLength(7);
+    expect(screen.getByText("候选性质")).toBeInTheDocument();
+    expect(screen.getByText("研究进度")).toBeInTheDocument();
+    expect(screen.getByText("已记录初步主题观察")).toBeInTheDocument();
+    expect(screen.getByText("证据判断")).toBeInTheDocument();
+    expect(screen.getByText("证据不足以确认互文或正典结构")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Synthetic claim 1", level: 3 })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "返回公式索引" }));
+
+    expect(await screen.findByRole("heading", { name: "公式索引" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /n\+644 Chapter Pair/ }))
+      .toHaveAttribute("aria-current", "true");
+    expect(await screen.findByRole("button", { name: /列王记下 1.*马可福音 1/ }))
+      .toHaveAttribute("aria-current", "true");
+    expect(history.saved.length).toBe(historyWritesBeforeResearch);
+
+    fireEvent.click(screen.getByRole("button", { name: "打开主题关系研究" }));
+    expect(await screen.findByRole("heading", { name: "主题关系研究", level: 1 })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Synthetic claim/ })).toHaveLength(7);
+    expect(history.saved.length).toBe(historyWritesBeforeResearch);
+
+    fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
+    expect(await screen.findByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
+    await waitFor(() => expect(screen.getByLabelText("right Work")).toHaveValue("CUVS"));
+    expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("314");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("958");
+  });
+
   it("restores Formula Index selections and tab from the App-owned session", async () => {
     const formula: ThemeFormula = {
       id: "formula-session",
