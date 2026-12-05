@@ -904,4 +904,59 @@ describe("ThemeRelationResearchWorkspace", () => {
       right: { workCode: "CUVS", absoluteChapterNumber: 958, requestedVerseRange: null },
     });
   });
+
+  it("derives the independent workspace heading from a non-default Chapter-pair", async () => {
+    const otherPair: FormulaChapterPairEvaluation = {
+      ...pair,
+      id: "synthetic-derived-pair",
+      left: { workCode: "CUVS", bookNumber: 40, chapterNumber: 3, absoluteChapterNumber: 932 },
+      right: { workCode: "KJV", bookNumber: 43, chapterNumber: 2, absoluteChapterNumber: 999 },
+      sourceThemeChainRevisionId: "revision:synthetic",
+    };
+    const formulaIndexCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [otherPair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: 1,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => ({
+        evaluation: otherPair,
+        chapterDetail: makeDetail(1, 7),
+      } satisfies FormulaChapterPairDetail)),
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => []),
+      loadOverview: vi.fn(),
+      loadChapter: vi.fn(),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeRelationResearchWorkspace
+        selection={{ formulaId: formula.id, chapterPairId: otherPair.id }}
+        formulaIndexCapability={formulaIndexCapability}
+        chapterPairCapability={chapterPairCapability}
+        reviewedThemeChainReader={reader}
+        onBackToFormulaIndex={vi.fn()}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByRole("heading", {
+      name: "Matthew 3 ↔ John 2",
+    })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", {
+      name: "列王纪下 1 ↔ 马可福音 1",
+    })).not.toBeInTheDocument();
+  });
 });

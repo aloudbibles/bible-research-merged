@@ -8,10 +8,24 @@ import type { FormulaIndexCapability } from "../../application/formulaThemeChain
 import type { FormulaScripturePreviewCapability } from "../../application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { ThemeFormula } from "../../core/formulaThemeChain/index.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 import {
   ThemeResearchPane,
   type FormulaScriptureNavigationRequest,
 } from "./ThemeResearchPane.js";
+
+const chineseBookNames: Readonly<Record<number, string>> = Object.freeze({
+  12: "列王纪下",
+  41: "马可福音",
+});
+
+function chapterLabel(identity: FormulaChapterPairEvaluation["left"]): string {
+  const localizedName = chineseBookNames[identity.bookNumber];
+  const canonicalName = CANONICAL_BOOKS.find((book) =>
+    book.bookNumber === identity.bookNumber
+  )?.title;
+  return `${localizedName ?? canonicalName ?? `书卷 ${identity.bookNumber}`} ${identity.chapterNumber}`;
+}
 
 export interface ThemeRelationResearchSelection {
   readonly formulaId: string;
@@ -159,7 +173,7 @@ export function ThemeRelationResearchWorkspace({
       ) : (
         <>
           <section className="theme-relation-research-lead" aria-label="候选章节对概览">
-            <h2>列王纪下 1 ↔ 马可福音 1</h2>
+            <h2>{chapterLabel(pair.evaluation.left)} ↔ {chapterLabel(pair.evaluation.right)}</h2>
             <div>
               <span>译本：{pair.evaluation.left.workCode} ↔ {pair.evaluation.right.workCode}</span>
               <span>Formula：{formula.expression}</span>

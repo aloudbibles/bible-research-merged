@@ -564,6 +564,15 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByText("经文引用：王下1全章")).toBeInTheDocument();
     expect(screen.getByText("经文引用：可1全章")).toBeInTheDocument();
 
+    expect(screen.getByRole("region", { name: "公式与项目目录" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "公式列表" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "主题链项目列表" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "项目与研究结构" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "经文与比较" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "全部既有主题链" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "研究步骤与来源记录" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "当前步骤详情" })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
     expect(onOpenChapterPair).toHaveBeenCalledWith(pair.left, pair.right);
   });

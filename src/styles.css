@@ -756,14 +756,10 @@ button {
 
 .formula-workspace-structure {
   overflow-y: auto;
-}
-
-.formula-workspace-structure {
-  display: none;
+  display: flex;
 }
 
 .formula-workspace-evidence {
-  grid-column: 2 / -1;
   overflow: hidden;
 }
 
@@ -777,7 +773,7 @@ button {
 
 .theme-research-pane-grid {
   display: grid;
-  grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.35fr);
+  grid-template-columns: minmax(220px, 0.9fr) minmax(220px, 1.35fr);
   gap: 10px;
   width: 100%;
   min-width: 0;
