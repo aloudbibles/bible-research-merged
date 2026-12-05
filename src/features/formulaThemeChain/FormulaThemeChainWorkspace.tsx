@@ -106,6 +106,11 @@ interface FormulaThemeChainWorkspaceProps {
   readonly previewCapability?: FormulaScripturePreviewCapability;
   readonly session: FormulaWorkspaceSession;
   readonly onSessionChange: (session: FormulaWorkspaceSession) => void;
+  readonly onOpenThemeRelationResearch?: (
+    formulaId: string,
+    chapterPairId: string,
+    selectedClaimId?: string,
+  ) => void;
   readonly onOpenChapterPair?: (
     left: FormulaChapterPairEvaluation["left"],
     right: FormulaChapterPairEvaluation["right"],
@@ -511,6 +516,7 @@ export function FormulaThemeChainWorkspace({
   previewCapability,
   session,
   onSessionChange,
+  onOpenThemeRelationResearch,
   onOpenChapterPair,
   onOpenScriptureReference,
 }: FormulaThemeChainWorkspaceProps) {
@@ -1894,6 +1900,19 @@ export function FormulaThemeChainWorkspace({
               <span>右：{formatWorkCode(selectedChapterPair.right.workCode)}</span>
             </p>
             <p>待检查的主题关系主张：{selectedChapterPair.sharedThemeCount}</p>
+            {onOpenThemeRelationResearch && (
+              <button
+                type="button"
+                className="formula-workspace-open-theme-research"
+                onClick={() => onOpenThemeRelationResearch(
+                  selectedFormula?.id ?? selectedChapterPair.formulaId,
+                  selectedChapterPair.id,
+                  selectedPairStepId ?? undefined,
+                )}
+              >
+                打开主题关系研究
+              </button>
+            )}
             <details>
               <summary>技术详情</summary>
               <p>绝对章  {selectedChapterPair.left.absoluteChapterNumber} ↔ {selectedChapterPair.right.absoluteChapterNumber}</p>
