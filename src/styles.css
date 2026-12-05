@@ -758,6 +758,61 @@ button {
   overflow-y: auto;
 }
 
+.formula-workspace-structure {
+  display: none;
+}
+
+.formula-workspace-evidence {
+  grid-column: 2 / -1;
+  overflow: hidden;
+}
+
+.theme-research-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.theme-research-pane-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.35fr);
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.theme-research-step-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  overflow: auto;
+}
+
+.theme-research-step-list button {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #0f172a;
+  padding: 9px;
+  cursor: pointer;
+}
+
+.theme-research-step-list button[aria-current="true"] {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 2px #c7d2fe;
+}
+
 .formula-workspace-project-summary {
   padding: 12px 14px;
 }

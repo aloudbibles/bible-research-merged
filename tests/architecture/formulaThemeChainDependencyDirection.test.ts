@@ -28,9 +28,15 @@ describe("Formula Index browser dependency direction", () => {
 
   it("keeps UI and Core free of browser filesystem or script dependencies", () => {
     const workspace = source("src/features/formulaThemeChain/FormulaThemeChainWorkspace.tsx");
+    const pane = source("src/features/formulaThemeChain/ThemeResearchPane.tsx");
     const types = source("src/core/formulaThemeChain/FormulaThemeChainTypes.ts");
     expect(workspace).not.toContain("node:");
     expect(workspace).not.toContain("assets/formula-theme-chain");
+    expect(pane).not.toContain("node:");
+    expect(pane).not.toContain("platform/sqlite");
+    expect(pane).not.toContain("sql.js");
+    expect(pane).not.toContain("assets/reviewed-theme-chain");
+    expect(pane).toContain("application/reviewedThemeChain/ReviewedThemeChainReader.js");
     expect(types).not.toContain("platform/");
     expect(types).not.toContain("react");
   });

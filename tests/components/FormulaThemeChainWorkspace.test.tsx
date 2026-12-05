@@ -41,6 +41,11 @@ import type {
   FormulaChapterPairEvaluation,
 } from "../../src/application/formulaThemeChain/FormulaChapterPairCapability.js";
 import { createFormulaScripturePreviewCapability } from "../../src/application/formulaThemeChain/FormulaScripturePreviewCapability.js";
+import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type {
+  ReviewedChapterThemeDetail,
+  ReviewedChapterThemeSummary,
+} from "../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 
 const formula: ThemeFormula = {
   id: "formula-one",
@@ -181,6 +186,7 @@ function Workspace({
   chapterPairCapability,
   initialSession,
   previewCapability,
+  reviewedThemeChainReader,
   onOpenScriptureReference,
   onOpenChapterPair,
 }: {
@@ -188,6 +194,7 @@ function Workspace({
   readonly chapterPairCapability?: FormulaChapterPairCapability;
   readonly initialSession?: FormulaWorkspaceSession;
   readonly previewCapability?: FormulaScripturePreviewCapability;
+  readonly reviewedThemeChainReader?: ReviewedThemeChainReader;
   readonly onOpenScriptureReference?: (
     side: "left" | "right",
     reference: import("../../src/core/formulaThemeChain/index.js").ScriptureReference,
@@ -206,6 +213,7 @@ function Workspace({
       capability={capability}
       chapterPairCapability={chapterPairCapability}
       previewCapability={previewCapability}
+      reviewedThemeChainReader={reviewedThemeChainReader}
       session={session}
       onSessionChange={setSession}
       onOpenScriptureReference={onOpenScriptureReference}
@@ -445,11 +453,75 @@ describe("Formula Theme Chain workspace shell", () => {
       getPublishedRevision: vi.fn(async () => null),
     };
     const onOpenChapterPair = vi.fn();
+    const overviewThemes: ReviewedChapterThemeSummary[] = Array.from(
+      { length: 16 },
+      (_, index) => ({
+        chapterThemeId: `chapter-${index + 1}`,
+        sequenceNo: index + 1,
+        themeName: index === 0 ? "神的主权" : `主题 ${index + 1}`,
+        themeShortLabel: index === 0 ? "神的主权" : `简 ${index + 1}`,
+        commonQuestion: `问题 ${index + 1}`,
+        compactQuestion: null,
+        boundaryCounterevidence: null,
+        researchStatus: "STRONG_CANDIDATE",
+        memberContent: [],
+      }),
+    );
+    const reviewedThemeChainReader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [{
+        datasetId: "dataset:mark-2kings-1-16",
+        datasetCode: "MARK_2KINGS_01_16",
+        title: "Mark 2 Kings 1-16",
+        currentRevision: {
+          revisionId: "revision:mark-2kings-1-16:3",
+          revisionNumber: 3,
+          publicationStatus: "PUBLISHED",
+          sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+          sourceFileName: "source.xlsx",
+          sourceProvider: "Test",
+          sourceFileHash: "source",
+          importerVersion: "1",
+          contentHash: "content",
+          parentRevisionId: null,
+          supersedesRevisionId: null,
+        },
+      }]),
+      loadOverview: vi.fn(async () => ({
+        dataset: {
+          datasetId: "dataset:mark-2kings-1-16",
+          datasetCode: "MARK_2KINGS_01_16",
+          title: "Mark 2 Kings 1-16",
+          currentRevision: {
+            revisionId: "revision:mark-2kings-1-16:3",
+            revisionNumber: 3,
+            publicationStatus: "PUBLISHED",
+            sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+            sourceFileName: "source.xlsx",
+            sourceProvider: "Test",
+            sourceFileHash: "source",
+            importerVersion: "1",
+            contentHash: "content",
+            parentRevisionId: null,
+            supersedesRevisionId: null,
+          },
+        },
+        members: [],
+        chapters: overviewThemes,
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async (_datasetId, sequenceNo): Promise<ReviewedChapterThemeDetail> =>
+        sequenceNo === 1
+          ? pairDetail.chapterDetail
+          : { ...pairDetail.chapterDetail, chapterThemeId: `chapter-${sequenceNo}`, sequenceNo, steps: [] },
+      ),
+      listNotes: vi.fn(async () => []),
+    };
 
     render(
       <Workspace
         capability={capability}
         chapterPairCapability={chapterPairCapability}
+        reviewedThemeChainReader={reviewedThemeChainReader}
         onOpenChapterPair={onOpenChapterPair}
       />,
     );

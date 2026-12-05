@@ -58,6 +58,11 @@ import {
   getBranchesForParentNode,
   summarizeBranchStatuses,
 } from "../../core/formulaThemeChain/index.js";
+import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import {
+  ThemeResearchPane,
+  type FormulaScriptureNavigationRequest,
+} from "./ThemeResearchPane.js";
 
 type CatalogState<T> =
   | { readonly requestKey: string | null; readonly status: "loading"; readonly items: readonly T[] }
@@ -104,6 +109,7 @@ interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
   readonly chapterPairCapability?: FormulaChapterPairCapability;
   readonly previewCapability?: FormulaScripturePreviewCapability;
+  readonly reviewedThemeChainReader?: ReviewedThemeChainReader;
   readonly session: FormulaWorkspaceSession;
   readonly onSessionChange: (session: FormulaWorkspaceSession) => void;
   readonly onOpenThemeRelationResearch?: (
@@ -119,6 +125,7 @@ interface FormulaThemeChainWorkspaceProps {
     side: "left" | "right",
     reference: ScriptureReference,
   ) => void;
+  readonly onOpenReadingAndComparison?: (request: FormulaScriptureNavigationRequest) => void;
 }
 
 const publicationOptions = [
@@ -514,11 +521,13 @@ export function FormulaThemeChainWorkspace({
   capability,
   chapterPairCapability,
   previewCapability,
+  reviewedThemeChainReader,
   session,
   onSessionChange,
   onOpenThemeRelationResearch,
   onOpenChapterPair,
   onOpenScriptureReference,
+  onOpenReadingAndComparison,
 }: FormulaThemeChainWorkspaceProps) {
   const [formulaRetry, setFormulaRetry] = useState(0);
   const [projectRetry, setProjectRetry] = useState(0);
@@ -1995,79 +2004,62 @@ export function FormulaThemeChainWorkspace({
             </button>
           </header>
         )}
+        {selectedChapterPair && (
+          <button
+            type="button"
+            className="formula-workspace-open-scripture"
+            onClick={() => {
+              if (onOpenReadingAndComparison) {
+                onOpenReadingAndComparison({
+                  left: {
+                    workCode: selectedChapterPair.left.workCode,
+                    absoluteChapterNumber: selectedChapterPair.left.absoluteChapterNumber,
+                    requestedVerseRange: null,
+                  },
+                  right: {
+                    workCode: selectedChapterPair.right.workCode,
+                    absoluteChapterNumber: selectedChapterPair.right.absoluteChapterNumber,
+                    requestedVerseRange: null,
+                  },
+                });
+              } else {
+                onOpenChapterPair?.(
+                  selectedChapterPair.left,
+                  selectedChapterPair.right,
+                );
+              }
+            }}
+          >
+            在阅读与比较中打开
+          </button>
+        )}
         {selectedChapterPair ? (
-          <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
-            {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
-            {chapterPairDetail.status === "error" && (
-              <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
-            )}
-            {chapterPairDetail.status === "ready" && (
-              <>
-                {(() => {
-                  const detail = chapterPairDetail.detail.chapterDetail;
-                  const step = detail.steps.find((item) => item.themeStepId === selectedPairStepId) ??
-                    detail.steps.find((item) => item.displayOrder === 1) ??
-                    null;
-                  if (!step) return <p className="formula-workspace-empty">此章节对暂无待检查主题主张。</p>;
-                  const leftMember = step.memberContent.find((member) =>
-                    member.memberId.endsWith(":2kings") ||
-                    member.memberId.includes(":2kings:")
-                  ) ?? null;
-                  const rightMember = step.memberContent.find((member) =>
-                    member.memberId.endsWith(":mark") ||
-                    member.memberId.includes(":mark:")
-                  ) ?? null;
-                  const hasVerseEvidence =
-                    leftMember?.referenceKind === "VERSE_RANGE" ||
-                    rightMember?.referenceKind === "VERSE_RANGE";
-                  return (
-                    <article aria-label="当前待检查主张">
-                      <p>待检查主张</p>
-                      <h3>{step.focus}</h3>
-                      {step.correspondence && <p>{step.correspondence}</p>}
-                      <section aria-label={`${formatChapterPairBook(selectedChapterPair.left)}侧观察`}>
-                        <h4>{formatChapterPairBook(selectedChapterPair.left)}侧观察</h4>
-                        <p>{leftMember?.observation ?? "未提供"}</p>
-                        {leftMember?.sourceReference && <p>经文引用：{leftMember.sourceReference}</p>}
-                      </section>
-                      <section aria-label={`${formatChapterPairBook(selectedChapterPair.right)}侧观察`}>
-                        <h4>{formatChapterPairBook(selectedChapterPair.right)}侧观察</h4>
-                        <p>{rightMember?.observation ?? "未提供"}</p>
-                        {rightMember?.sourceReference && <p>经文引用：{rightMember.sourceReference}</p>}
-                      </section>
-                      {step.interpretation && (
-                        <p><strong>关系或结论：</strong>{step.interpretation}</p>
-                      )}
-                      {step.anomaly && <p><strong>限制或反证：</strong>{step.anomaly}</p>}
-                      {!hasVerseEvidence && <p>经节级证据尚未登记</p>}
-                      <p>
-                        当前内容是候选比较主张。请在完整经文上下文中核对，不应仅凭摘要作出研究结论。
-                      </p>
-                      <details>
-                        <summary>来源与技术信息</summary>
-                        {step.strengthLabel && (
-                          <p><strong>来源证据状态：</strong>{step.sourceRowType} · {step.strengthLabel}</p>
-                        )}
-                        {detail.sourceSheet && <p>来源工作表：{detail.sourceSheet}</p>}
-                        {detail.sourceRow !== null && <p>来源行：{detail.sourceRow}</p>}
-                      </details>
-                    </article>
-                  );
-                })()}
-                <button
-                  type="button"
-                  className="formula-workspace-open-scripture"
-                  onClick={() => onOpenChapterPair?.(
+          reviewedThemeChainReader && chapterPairDetail.status === "ready" ? (
+            <ThemeResearchPane
+              pair={chapterPairDetail.detail}
+              reviewedThemeChainReader={reviewedThemeChainReader}
+              onOpenReadingAndComparison={(request) => {
+                if (onOpenReadingAndComparison) {
+                  onOpenReadingAndComparison(request);
+                } else {
+                  onOpenChapterPair?.(
                     selectedChapterPair.left,
                     selectedChapterPair.right,
-                  )}
-                >
-                  在阅读与比较中打开
-                </button>
-                <p>打开完整章节，以核对当前候选主张的经文上下文。</p>
-              </>
-            )}
-          </div>
+                  );
+                }
+              }}
+            />
+          ) : (
+            <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
+              {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
+              {chapterPairDetail.status === "error" && (
+                <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
+              )}
+              {chapterPairDetail.status !== "loading" && chapterPairDetail.status !== "error" && (
+                <p className="formula-workspace-empty">已登记章节主题研究数据尚不可用。</p>
+              )}
+            </div>
+          )
         ) : (
           <>
         {revisionEvidenceStatus()}

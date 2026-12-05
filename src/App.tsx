@@ -3808,6 +3808,7 @@ export default function App({
             capability={formulaIndexCapability}
             chapterPairCapability={formulaChapterPairCapability}
             previewCapability={formulaPreviewCapability}
+            reviewedThemeChainReader={themeChainReader}
             session={formulaWorkspaceSession}
             onSessionChange={setFormulaWorkspaceSession}
             onOpenThemeRelationResearch={(formulaId, chapterPairId, selectedClaimId) => {
@@ -3829,6 +3830,11 @@ export default function App({
                 absoluteChapterNumber: right.absoluteChapterNumber,
                 requestedVerseRange: null,
               });
+            }}
+            onOpenReadingAndComparison={(request) => {
+              setWorkspaceView("comparison");
+              navigateScripturePane("left", request.left);
+              navigateScripturePane("right", request.right);
             }}
             onOpenScriptureReference={(side, reference) => {
               navigateScripturePane(side, {
