@@ -179,6 +179,80 @@ function renderWorkspace(readerOptions?: Record<number, number>) {
 }
 
 describe("ThemeRelationResearchWorkspace", () => {
+  it("matches the Chapter-pair source Revision instead of Reader list position", async () => {
+    const unrelatedDataset = {
+      ...dataset,
+      datasetId: "dataset:unrelated",
+      currentRevision: { ...dataset.currentRevision, revisionId: "revision:unrelated:1" },
+    };
+    const matchingDataset = dataset;
+    const newerButUnrelatedDataset = {
+      ...dataset,
+      datasetId: "dataset:other",
+      currentRevision: { ...dataset.currentRevision, revisionId: "revision:other:9" },
+    };
+    const loadChapter = vi.fn<ReviewedThemeChainReader["loadChapter"]>(async (_datasetId, sequenceNo) =>
+      makeDetail(sequenceNo, 7),
+    );
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [unrelatedDataset, matchingDataset, newerButUnrelatedDataset]),
+      loadOverview: vi.fn(async (datasetId) => ({
+        dataset: datasetId === matchingDataset.datasetId ? matchingDataset : unrelatedDataset,
+        members: [],
+        chapters: overviewSummaries,
+        transitions: [],
+      })),
+      loadChapter,
+      listNotes: vi.fn(async () => []),
+    };
+    const { formulaIndexCapability, chapterPairCapability } = formulaCapabilities();
+    render(
+      <ThemeRelationResearchWorkspace
+        selection={{ formulaId: formula.id, chapterPairId: pair.id }}
+        formulaIndexCapability={formulaIndexCapability}
+        chapterPairCapability={chapterPairCapability}
+        reviewedThemeChainReader={reader}
+        onBackToFormulaIndex={vi.fn()}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(matchingDataset.datasetId));
+    expect(reader.loadOverview).toHaveBeenCalledTimes(1);
+    expect(loadChapter).toHaveBeenCalledWith(matchingDataset.datasetId, 1);
+    expect(reader.loadOverview).not.toHaveBeenCalledWith(unrelatedDataset.datasetId);
+    expect(reader.loadOverview).not.toHaveBeenCalledWith(newerButUnrelatedDataset.datasetId);
+  });
+
+  it("fails closed when no Reader dataset Revision matches the Chapter-pair source", async () => {
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [
+        { ...dataset, datasetId: "dataset:unrelated", currentRevision: { ...dataset.currentRevision, revisionId: "revision:unrelated:1" } },
+        { ...dataset, datasetId: "dataset:other", currentRevision: { ...dataset.currentRevision, revisionId: "revision:other:9" } },
+      ]),
+      loadOverview: vi.fn(),
+      loadChapter: vi.fn(),
+      listNotes: vi.fn(async () => []),
+    };
+    const { formulaIndexCapability, chapterPairCapability } = formulaCapabilities();
+    render(
+      <ThemeRelationResearchWorkspace
+        selection={{ formulaId: formula.id, chapterPairId: pair.id }}
+        formulaIndexCapability={formulaIndexCapability}
+        chapterPairCapability={chapterPairCapability}
+        reviewedThemeChainReader={reader}
+        onBackToFormulaIndex={vi.fn()}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "找不到与当前章节对来源 Revision 匹配的 Reviewed Theme Chain。",
+    );
+    expect(reader.loadOverview).not.toHaveBeenCalled();
+    expect(reader.loadChapter).not.toHaveBeenCalled();
+  });
+
   it("loads the overview once, sorts 16 themes, defaults to sequence 1, and loads only chapter 1", async () => {
     const { reader, loadChapter } = renderWorkspace();
     expect(await screen.findByRole("heading", { name: "全部既有主题链", level: 2 })).toBeInTheDocument();
@@ -254,7 +328,7 @@ describe("ThemeRelationResearchWorkspace", () => {
         onOpenReadingAndComparison={vi.fn()}
       />,
     );
-    expect(await screen.findByText("当前发布 Revision 中没有已登记章节主题。")).toBeInTheDocument();
+    expect(await screen.findByText("当前没有可用的 Reviewed Theme Chain 数据集。")).toBeInTheDocument();
   });
 
   it("preserves the Formula context and invokes existing back/open callbacks", async () => {

@@ -59,7 +59,7 @@ type NarrowStep = "overview" | "steps" | "detail";
 type OverviewLoadState =
   | { readonly status: "loading" }
   | { readonly status: "ready"; readonly value: ReviewedThemeChainOverview }
-  | { readonly status: "empty" }
+  | { readonly status: "empty"; readonly message: string }
   | { readonly status: "error"; readonly message: string };
 type ChapterLoadState =
   | { readonly status: "idle" }
@@ -213,18 +213,59 @@ export function ThemeRelationResearchWorkspace({
     setSelectedSequenceNo(null);
     setSelectedThemeStepId(null);
     setChapterState({ status: "idle" });
+
+    if (pairState.status !== "ready") {
+      return () => { disposed = true; };
+    }
+
+    const sourceThemeChainRevisionId = pairState.value.evaluation.sourceThemeChainRevisionId;
+    if (!sourceThemeChainRevisionId) {
+      setOverviewState({
+        status: "error",
+        message: "当前章节对没有登记 Reviewed Theme Chain 来源 Revision。",
+      });
+      return () => { disposed = true; };
+    }
+
     void reviewedThemeChainReader.listDatasets()
       .then(async (datasets) => {
         if (disposed) return;
-        const dataset = datasets[0];
-        if (!dataset) {
-          if (!disposed) setOverviewState({ status: "empty" });
+        if (datasets.length === 0) {
+          setOverviewState({
+            status: "empty",
+            message: "当前没有可用的 Reviewed Theme Chain 数据集。",
+          });
           return;
         }
-        const overview = await reviewedThemeChainReader.loadOverview(dataset.datasetId);
+        const dataset = datasets.find((candidate) =>
+          candidate.currentRevision.revisionId === sourceThemeChainRevisionId
+        );
+        if (!dataset) {
+          setOverviewState({
+            status: "error",
+            message: "找不到与当前章节对来源 Revision 匹配的 Reviewed Theme Chain。",
+          });
+          return;
+        }
+
+        let overview: ReviewedThemeChainOverview | null;
+        try {
+          overview = await reviewedThemeChainReader.loadOverview(dataset.datasetId);
+        } catch (error: unknown) {
+          if (!disposed) {
+            setOverviewState({
+              status: "error",
+              message: error instanceof Error ? error.message : "章节主题目录读取失败。",
+            });
+          }
+          return;
+        }
         if (disposed) return;
         if (!overview || overview.chapters.length === 0) {
-          setOverviewState({ status: "empty" });
+          setOverviewState({
+            status: "empty",
+            message: "当前发布 Revision 中没有已登记章节主题。",
+          });
           return;
         }
         setOverviewState({ status: "ready", value: overview });
@@ -242,7 +283,7 @@ export function ThemeRelationResearchWorkspace({
         }
       });
     return () => { disposed = true; };
-  }, [reviewedThemeChainReader]);
+  }, [pairState, reviewedThemeChainReader]);
 
   useEffect(() => {
     if (overviewState.status !== "ready" || selectedSequenceNo === null) return;
@@ -267,7 +308,7 @@ export function ThemeRelationResearchWorkspace({
         if (!disposed) {
           setChapterState({
             status: "error",
-            message: error instanceof Error ? error.message : "章节主题详情读取失败。",
+            message: "章节主题详情读取失败",
           });
         }
       });
@@ -385,7 +426,7 @@ export function ThemeRelationResearchWorkspace({
                 <p role="status">正在加载章节主题目录…</p>
               )}
               {overviewState.status === "empty" && (
-                <p role="status" className="theme-relation-research-empty">当前发布 Revision 中没有已登记章节主题。</p>
+                <p role="status" className="theme-relation-research-empty">{overviewState.message}</p>
               )}
               {overviewState.status === "error" && (
                 <p role="alert" className="theme-relation-research-error">{overviewState.message}</p>
