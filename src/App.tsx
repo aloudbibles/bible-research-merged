@@ -22,10 +22,6 @@ import {
   type FormulaWorkspaceSession,
 } from "./application/formulaThemeChain/FormulaWorkspaceSession.js";
 import { FormulaThemeChainWorkspace } from "./features/formulaThemeChain/FormulaThemeChainWorkspace.js";
-import {
-  ThemeRelationResearchWorkspace,
-  type ThemeRelationResearchSelection,
-} from "./features/formulaThemeChain/ThemeRelationResearchWorkspace.js";
 import type { ResearchHistoryReadCapability } from "./application/research/ResearchHistoryReadService.js";
 import type { ResearchService } from "./application/research/ResearchService.js";
 import {
@@ -1806,11 +1802,9 @@ export default function App({
   const [startupError, setStartupError] = useState<string | null>(null);
   const [works, setWorks] = useState<readonly BibleWork[]>([]);
   const [workspaceView, setWorkspaceView] =
-    useState<"comparison" | "search" | "formula-index" | "theme-relation-research">("comparison");
+    useState<"comparison" | "search" | "formula-index">("comparison");
   const [formulaWorkspaceSession, setFormulaWorkspaceSession] =
     useState<FormulaWorkspaceSession>(createFormulaWorkspaceSession);
-  const [themeRelationResearchSelection, setThemeRelationResearchSelection] =
-    useState<ThemeRelationResearchSelection | null>(null);
   const [searchSession, setSearchSession] =
     useState<ScriptureSearchSession | null>(null);
   const [historyHydration, setHistoryHydration] =
@@ -3633,12 +3627,12 @@ export default function App({
             <button
               type="button"
               aria-current={
-                workspaceView === "formula-index" || workspaceView === "theme-relation-research"
+                workspaceView === "formula-index"
                   ? "page"
                   : undefined
               }
               className={
-                workspaceView === "formula-index" || workspaceView === "theme-relation-research"
+                workspaceView === "formula-index"
                   ? "active"
                   : undefined
               }
@@ -3768,8 +3762,6 @@ export default function App({
         className={
           workspaceView === "formula-index"
             ? "layout formula-index-layout"
-            : workspaceView === "theme-relation-research"
-            ? "layout theme-relation-research-layout"
             : themeChainOpen
             ? "layout theme-chain-layout"
             : workspaceView === "search"
@@ -3777,33 +3769,7 @@ export default function App({
               : "layout comparison-layout"
         }
       >
-        {workspaceView === "theme-relation-research" &&
-        themeRelationResearchSelection &&
-        formulaIndexCapability &&
-        formulaChapterPairCapability &&
-        themeChainReader ? (
-          <ThemeRelationResearchWorkspace
-            selection={themeRelationResearchSelection}
-            formulaIndexCapability={formulaIndexCapability}
-            chapterPairCapability={formulaChapterPairCapability}
-            reviewedThemeChainReader={themeChainReader}
-            scripturePreviewCapability={formulaPreviewCapability}
-            onBackToFormulaIndex={(selection) => {
-              setThemeRelationResearchSelection(selection);
-              setFormulaWorkspaceSession((current) => ({
-                ...current,
-                selectedFormulaId: selection.formulaId,
-                selectedChapterPairId: selection.chapterPairId,
-              }));
-              setWorkspaceView("formula-index");
-            }}
-            onOpenReadingAndComparison={(request) => {
-              setWorkspaceView("comparison");
-              navigateScripturePane("left", request.left);
-              navigateScripturePane("right", request.right);
-            }}
-          />
-        ) : workspaceView === "formula-index" ? (
+        {workspaceView === "formula-index" ? (
           <FormulaThemeChainWorkspace
             capability={formulaIndexCapability}
             chapterPairCapability={formulaChapterPairCapability}
@@ -3811,14 +3777,6 @@ export default function App({
             reviewedThemeChainReader={themeChainReader}
             session={formulaWorkspaceSession}
             onSessionChange={setFormulaWorkspaceSession}
-            onOpenThemeRelationResearch={(formulaId, chapterPairId, selectedClaimId) => {
-              setThemeRelationResearchSelection({
-                formulaId,
-                chapterPairId,
-                selectedClaimId,
-              });
-              setWorkspaceView("theme-relation-research");
-            }}
             onOpenChapterPair={(left, right) => {
               navigateScripturePane("left", {
                 workCode: left.workCode,

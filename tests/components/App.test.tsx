@@ -3179,34 +3179,20 @@ describe("Formula Index workspace navigation", () => {
     fireEvent.click(await screen.findByRole("button", { name: /n\+644 Chapter Pair/ }));
     fireEvent.click(await screen.findByRole("button", { name: /列王记下 1.*马可福音 1/ }));
     const historyWritesBeforeResearch = history.saved.length;
-    fireEvent.click(await screen.findByRole("button", { name: "打开主题关系研究" }));
-
-    expect(await screen.findByRole("heading", { name: "主题关系研究", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("候选章节对、主题观察与证据复核")).toBeInTheDocument();
-    expect(screen.getAllByText(/列王纪下 1 ↔ 马可福音 1/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/CUVS ↔ CUVS/).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "打开主题关系研究" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "返回公式索引" })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(within(screen.getByRole("region", { name: "全部章节主题" })).getAllByRole("button")).toHaveLength(16)
     );
     expect(screen.getByRole("button", { name: /01 Synthetic theme 1/ })).toHaveAttribute("aria-current", "true");
-    expect(await screen.findByRole("button", { name: /Synthetic claim 1/ })).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: /Synthetic claim 1/ })).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /02 Synthetic theme 2/ }));
-    expect(await screen.findByRole("button", { name: /Theme 2 step 1/ })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "返回公式索引" }));
-
-    expect(await screen.findByRole("heading", { name: "公式索引" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: /Theme 2 step 1/ })).length).toBeGreaterThan(0);
+    expect(history.saved.length).toBe(historyWritesBeforeResearch);
     expect(screen.getByRole("button", { name: /n\+644 Chapter Pair/ }))
       .toHaveAttribute("aria-current", "true");
     expect(await screen.findByRole("button", { name: /列王记下 1.*马可福音 1/ }))
       .toHaveAttribute("aria-current", "true");
-    expect(history.saved.length).toBe(historyWritesBeforeResearch);
-
-    fireEvent.click(screen.getByRole("button", { name: "打开主题关系研究" }));
-    expect(await screen.findByRole("heading", { name: "主题关系研究", level: 1 })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(within(screen.getByRole("region", { name: "全部章节主题" })).getAllByRole("button")).toHaveLength(16)
-    );
     expect(history.saved.length).toBe(historyWritesBeforeResearch);
 
     fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));

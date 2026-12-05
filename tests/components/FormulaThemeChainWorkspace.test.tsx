@@ -576,6 +576,8 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.getByRole("heading", { name: "全部既有主题链" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "研究步骤与来源记录" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "当前步骤详情" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "打开主题关系研究" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "返回公式索引" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
     expect(onOpenChapterPair).toHaveBeenCalledWith(pair.left, pair.right);
