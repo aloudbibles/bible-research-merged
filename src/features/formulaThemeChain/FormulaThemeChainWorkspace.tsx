@@ -1781,94 +1781,95 @@ export function FormulaThemeChainWorkspace({
         ))}
       </nav>
 
-      <section
-        className={`formula-workspace-column formula-workspace-directory${mobileStep === "formula" ? " mobile-active" : ""}`}
-        aria-label="公式与项目目录"
-        hidden={isNarrow && mobileStep !== "formula"}
-      >
-        <header className="formula-workspace-column-header">
-          <h2 ref={formulaStepHeadingRef} tabIndex={-1}>公式与项目目录</h2>
-        </header>
-        {isNarrow && (
-          <div className="formula-workspace-step-actions" aria-label="公式步骤操作">
-            <span>公式目录</span>
-            <button type="button" onClick={() => selectMobileStep("project", true)}>
-              继续到主题链
-            </button>
+      <div className="formula-workspace-navigation-region" aria-label="公式与章节对导航">
+        <section
+          className={`formula-workspace-column formula-workspace-directory${mobileStep === "formula" ? " mobile-active" : ""}`}
+          aria-label="公式与项目目录"
+          hidden={isNarrow && mobileStep !== "formula"}
+        >
+          <header className="formula-workspace-column-header">
+            <h2 ref={formulaStepHeadingRef} tabIndex={-1}>公式与项目目录</h2>
+          </header>
+          {isNarrow && (
+            <div className="formula-workspace-step-actions" aria-label="公式步骤操作">
+              <span>公式目录</span>
+              <button type="button" onClick={() => selectMobileStep("project", true)}>
+                继续到主题链
+              </button>
+            </div>
+          )}
+          <div className="formula-workspace-filters">
+            <label>
+              搜索公式、书卷或项目
+              <input
+                type="search"
+                value={session.directoryQuery}
+                onChange={(event) => changeDirectoryFilter({
+                  directoryQuery: event.currentTarget.value,
+                })}
+              />
+            </label>
+            <label>
+              发布状态
+              <select
+                value={session.publicationFilter}
+                onChange={(event) => changeDirectoryFilter({
+                  publicationFilter: event.currentTarget.value as FormulaWorkspaceSession["publicationFilter"],
+                })}
+              >
+                {publicationOptions.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              覆盖完成度
+              <select
+                value={session.completenessFilter}
+                onChange={(event) => changeDirectoryFilter({
+                  completenessFilter: event.currentTarget.value as FormulaWorkspaceSession["completenessFilter"],
+                })}
+              >
+                {completenessOptions.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
           </div>
-        )}
-        <div className="formula-workspace-filters">
-          <label>
-            搜索公式、书卷或项目
-            <input
-              type="search"
-              value={session.directoryQuery}
-              onChange={(event) => changeDirectoryFilter({
-                directoryQuery: event.currentTarget.value,
-              })}
-            />
-          </label>
-          <label>
-            发布状态
-            <select
-              value={session.publicationFilter}
-              onChange={(event) => changeDirectoryFilter({
-                publicationFilter: event.currentTarget.value as FormulaWorkspaceSession["publicationFilter"],
-              })}
-            >
-              {publicationOptions.map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            覆盖完成度
-            <select
-              value={session.completenessFilter}
-              onChange={(event) => changeDirectoryFilter({
-                completenessFilter: event.currentTarget.value as FormulaWorkspaceSession["completenessFilter"],
-              })}
-            >
-              {completenessOptions.map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <section
-          ref={formulaDirectoryRef}
-          className="formula-workspace-list"
-          aria-label="公式列表"
-          aria-busy={currentFormulas.status === "loading"}
-          onScroll={(event) => updateScroll(
-            "formulaDirectoryScrollTop",
-            event.currentTarget.scrollTop,
-          )}
-        >
-          {formulaContent()}
+          <section
+            ref={formulaDirectoryRef}
+            className="formula-workspace-list"
+            aria-label="公式列表"
+            aria-busy={currentFormulas.status === "loading"}
+            onScroll={(event) => updateScroll(
+              "formulaDirectoryScrollTop",
+              event.currentTarget.scrollTop,
+            )}
+          >
+            {formulaContent()}
+          </section>
+          <section
+            ref={projectDirectoryRef}
+            className="formula-workspace-project-list"
+            aria-label="主题链项目列表"
+            aria-busy={selectedFormula !== null && currentProjects.status === "loading"}
+            onScroll={(event) => updateScroll(
+              "projectDirectoryScrollTop",
+              event.currentTarget.scrollTop,
+            )}
+          >
+            <h3>{chapterPairs.status === "ready" && chapterPairs.items.length > 0
+              ? "章节对评估"
+              : "主题链项目"}</h3>
+            {projectContent()}
+          </section>
         </section>
-        <section
-          ref={projectDirectoryRef}
-          className="formula-workspace-project-list"
-          aria-label="主题链项目列表"
-          aria-busy={selectedFormula !== null && currentProjects.status === "loading"}
-          onScroll={(event) => updateScroll(
-            "projectDirectoryScrollTop",
-            event.currentTarget.scrollTop,
-          )}
-        >
-          <h3>{chapterPairs.status === "ready" && chapterPairs.items.length > 0
-            ? "章节对评估"
-            : "主题链项目"}</h3>
-          {projectContent()}
-        </section>
-      </section>
 
-      <section
-        className={`formula-workspace-column formula-workspace-structure${mobileStep === "project" ? " mobile-active" : ""}`}
-        aria-label="项目与研究结构"
-        hidden={isNarrow && mobileStep !== "project"}
-      >
+        <section
+          className={`formula-workspace-column formula-workspace-structure${mobileStep === "project" ? " mobile-active" : ""}`}
+          aria-label="项目与研究结构"
+          hidden={isNarrow && mobileStep !== "project"}
+        >
         <header className="formula-workspace-column-header">
           <h2 ref={projectStepHeadingRef} tabIndex={-1}>项目与研究结构</h2>
         </header>
@@ -1989,7 +1990,8 @@ export function FormulaThemeChainWorkspace({
             {revisionContent()}
           </section>
         )}
-      </section>
+        </section>
+      </div>
 
       <section
         className={`formula-workspace-column formula-workspace-evidence${mobileStep === "evidence" ? " mobile-active" : ""}`}

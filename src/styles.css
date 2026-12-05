@@ -620,13 +620,22 @@ button {
 .formula-theme-chain-workspace {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: minmax(220px, 24fr) minmax(280px, 38fr) minmax(280px, 38fr);
+  grid-template-columns: minmax(300px, 30fr) minmax(0, 70fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
+}
+
+.formula-workspace-navigation-region {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .formula-workspace-page-subtitle {
@@ -767,19 +776,50 @@ button {
   display: flex;
   min-width: 0;
   min-height: 0;
-  height: 100%;
+  flex: 1 1 auto;
+  height: auto;
   overflow: hidden;
 }
 
 .theme-research-pane-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 0.9fr) minmax(220px, 1.35fr);
+  grid-template-columns: minmax(300px, 0.95fr) minmax(340px, 1.55fr);
   gap: 10px;
   width: 100%;
   min-width: 0;
   min-height: 0;
   padding: 10px;
   overflow: hidden;
+}
+
+.theme-relation-research-overview {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.theme-relation-research-overview .theme-relation-research-theme-list {
+  flex: 0 1 220px;
+  min-height: 72px;
+}
+
+.theme-research-step-list {
+  flex: 1 1 auto;
+  min-height: 72px;
+}
+
+.theme-relation-research-detail {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.theme-relation-research-detail article,
+.theme-relation-research-detail article section,
+.theme-relation-research-detail p,
+.theme-relation-research-detail summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .theme-research-step-list {
@@ -2292,6 +2332,16 @@ textarea {
   resize: vertical;
 }
 
+@media (min-width: 1600px) {
+  .formula-theme-chain-workspace {
+    grid-template-columns: minmax(360px, 24fr) minmax(0, 76fr);
+  }
+
+  .theme-research-pane-grid {
+    grid-template-columns: minmax(380px, 0.85fr) minmax(520px, 1.35fr);
+  }
+}
+
 article {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -3351,6 +3401,10 @@ article pre {
 }
 
 @media (max-width: 900px) {
+  .formula-workspace-navigation-region {
+    display: contents;
+  }
+
   .formula-theme-chain-workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(0, 1fr);

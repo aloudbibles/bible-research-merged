@@ -318,6 +318,10 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(workspace).toBeInTheDocument();
     expect(screen.getByText("章节地址规则与候选章节对")).toBeInTheDocument();
     expect(workspace.querySelectorAll(".formula-workspace-column")).toHaveLength(3);
+    expect(workspace.querySelector(".formula-workspace-navigation-region"))
+      .toContainElement(screen.getByRole("region", { name: "公式与项目目录" }));
+    expect(workspace.querySelector(".formula-workspace-navigation-region"))
+      .toContainElement(screen.getByRole("region", { name: "项目与研究结构" }));
     expect(screen.getByRole("region", { name: "公式与项目目录" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "项目与研究结构" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "经文与比较" })).toBeInTheDocument();
