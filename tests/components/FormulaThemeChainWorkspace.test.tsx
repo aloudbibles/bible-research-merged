@@ -271,7 +271,14 @@ describe("Formula Theme Chain workspace shell", () => {
     );
 
     expect(await screen.findAllByText("列王记下 1 ↔ 马可福音 1")).not.toHaveLength(0);
-    expect(screen.getByText(`旧产品决定 ${evaluationStatus}：1`)).toBeInTheDocument();
+    const coverageSummary = screen.getByRole("region", { name: "已登记记录概况" });
+    const coverage = within(coverageSummary);
+    expect(coverage.queryByText(/含旧产品决定记录/)).not.toBeInTheDocument();
+    if (evaluationStatus === "effective") {
+      expect(coverage.getAllByText("旧产品决定 effective：1")).toHaveLength(1);
+    } else {
+      expect(coverage.getByText(`旧产品决定 ${evaluationStatus}：1`)).toBeInTheDocument();
+    }
     fireEvent.click(screen.getByText("技术详情"));
 
     const detail = screen.getByText("技术详情").closest(".formula-workspace-chapter-pair-detail");
@@ -448,9 +455,16 @@ describe("Formula Theme Chain workspace shell", () => {
     );
 
     expect(await screen.findByText("已登记记录概况")).toBeInTheDocument();
-    expect(screen.getByText("已登记记录：1")).toBeInTheDocument();
-    expect(screen.getByText("已有评估数据：1")).toBeInTheDocument();
-    expect(screen.getByText("含旧产品决定记录：1")).toBeInTheDocument();
+    const coverageSummary = screen.getByRole("region", { name: "已登记记录概况" });
+    const coverage = within(coverageSummary);
+    expect(coverage.getByText("已登记记录：1")).toBeInTheDocument();
+    expect(coverage.getByText("已有评估数据：1")).toBeInTheDocument();
+    expect(coverage.queryByText(/含旧产品决定记录/)).not.toBeInTheDocument();
+    expect(coverage.getAllByText("旧产品决定 effective：1")).toHaveLength(1);
+    expect(coverage.getByText("旧产品决定 partial：0")).toBeInTheDocument();
+    expect(coverage.getByText("旧产品决定 no-link-observed：0")).toBeInTheDocument();
+    expect(coverage.getByText("旧产品决定 unexamined：0")).toBeInTheDocument();
+    expect(coverage.getByText("旧产品决定 contested：0")).toBeInTheDocument();
     expect(screen.getByText(/仅针对当前已登记记录集/)).toBeInTheDocument();
     expect(screen.getByText("候选生成规则")).toBeInTheDocument();
     expect(screen.getByText("数学定位非释经证据")).toBeInTheDocument();
@@ -527,9 +541,16 @@ describe("Formula Theme Chain workspace shell", () => {
     );
 
     expect(await screen.findByText("已登记记录概况")).toBeInTheDocument();
-    expect(screen.getByText("已登记记录：9")).toBeInTheDocument();
-    expect(screen.getByText("已有评估数据：8")).toBeInTheDocument();
-    expect(screen.getByText("含旧产品决定记录：4")).toBeInTheDocument();
+    const coverageSummary = screen.getByRole("region", { name: "已登记记录概况" });
+    const coverage = within(coverageSummary);
+    expect(coverage.getByText("已登记记录：9")).toBeInTheDocument();
+    expect(coverage.getByText("已有评估数据：8")).toBeInTheDocument();
+    expect(coverage.queryByText(/含旧产品决定记录/)).not.toBeInTheDocument();
+    expect(coverage.getAllByText("旧产品决定 effective：4")).toHaveLength(1);
+    expect(coverage.getByText("旧产品决定 partial：3")).toBeInTheDocument();
+    expect(coverage.getByText("旧产品决定 no-link-observed：1")).toBeInTheDocument();
+    expect(coverage.getByText("旧产品决定 unexamined：1")).toBeInTheDocument();
+    expect(coverage.getByText("旧产品决定 contested：0")).toBeInTheDocument();
     expect(screen.getAllByText("Matthew 3 ↔ John 2").length).toBeGreaterThan(0);
     expect(screen.getAllByText("译本：CUVS ↔ KJV").length).toBeGreaterThan(0);
     expect(screen.queryByText("译本：CUVS ↔ CUVS")).not.toBeInTheDocument();

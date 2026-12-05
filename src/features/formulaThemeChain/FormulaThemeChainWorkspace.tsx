@@ -1219,7 +1219,6 @@ export function FormulaThemeChainWorkspace({
             <small>以下统计仅针对当前已登记记录集，不代表全部数学候选、全部章节对或全部圣经研究覆盖率。</small>
             <span>已登记记录：{summary.registeredPairs}</span>
             <span>已有评估数据：{summary.evaluatedPairs}</span>
-            <span>含旧产品决定记录：{summary.effectivePairs}</span>
             <span>旧产品决定 effective：{summary.effectivePairs}</span>
             <span>旧产品决定 partial：{summary.partialPairs}</span>
             <span>旧产品决定 no-link-observed：{summary.noLinkObservedPairs}</span>
