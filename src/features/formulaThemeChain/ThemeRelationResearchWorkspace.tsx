@@ -7,13 +7,16 @@ import type {
 import type { FormulaIndexCapability } from "../../application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
   FormulaScripturePreviewCapability,
-  FormulaChapterPreview,
 } from "../../application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import type { ThemeFormula } from "../../core/formulaThemeChain/index.js";
 import type {
+  ReviewedChapterThemeDetail,
   ReviewedThemeAnchor,
+  ReviewedThemeChainOverview,
+  ReviewedThemeReferenceKind,
   ReviewedThemeStep,
 } from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 import type { RequestedVerseRange } from "../../core/comparison-history/index.js";
 
@@ -40,6 +43,7 @@ export interface ThemeRelationResearchWorkspaceProps {
   readonly selection: ThemeRelationResearchSelection;
   readonly formulaIndexCapability: FormulaIndexCapability;
   readonly chapterPairCapability: FormulaChapterPairCapability;
+  readonly reviewedThemeChainReader: ReviewedThemeChainReader;
   readonly scripturePreviewCapability?: FormulaScripturePreviewCapability;
   readonly onBackToFormulaIndex: (selection: ThemeRelationResearchSelection) => void;
   readonly onOpenReadingAndComparison: (request: FormulaScriptureNavigationRequest) => void;
@@ -51,7 +55,18 @@ type LoadState<T> =
   | { readonly status: "empty" }
   | { readonly status: "error"; readonly message: string };
 
-type NarrowStep = "overview" | "claims" | "detail";
+type NarrowStep = "overview" | "steps" | "detail";
+type OverviewLoadState =
+  | { readonly status: "loading" }
+  | { readonly status: "ready"; readonly value: ReviewedThemeChainOverview }
+  | { readonly status: "empty" }
+  | { readonly status: "error"; readonly message: string };
+type ChapterLoadState =
+  | { readonly status: "idle" }
+  | { readonly status: "loading" }
+  | { readonly status: "ready"; readonly value: ReviewedChapterThemeDetail }
+  | { readonly status: "empty" }
+  | { readonly status: "error"; readonly message: string };
 
 function chapterLabel(bookNumber: number, chapterNumber: number): string {
   const names: Readonly<Record<number, string>> = {
@@ -82,20 +97,45 @@ function verseRangeFromAnchors(anchors: readonly ReviewedThemeAnchor[]): Request
   };
 }
 
+function referenceKindLabel(kind: ReviewedThemeReferenceKind): string {
+  switch (kind) {
+    case "VERSE": return "经节";
+    case "VERSE_RANGE": return "经节范围";
+    case "MULTI_RANGE": return "多段经节范围";
+    case "WHOLE_CHAPTER": return "全章";
+    case "NARRATIVE_SCOPE": return "叙事范围";
+    case "NONE": return "未登记引用";
+    case "UNPARSEABLE": return "来源引用无法解析";
+  }
+}
+
+function verseEvidenceLabel(kind: ReviewedThemeReferenceKind): string {
+  switch (kind) {
+    case "VERSE": return "经节";
+    case "VERSE_RANGE": return "经节范围";
+    case "MULTI_RANGE": return "多段经节范围";
+    case "WHOLE_CHAPTER": return "全章引用";
+    case "NARRATIVE_SCOPE": return "叙事范围";
+    case "NONE": return "引用尚未登记";
+    case "UNPARSEABLE": return "来源引用无法解析";
+  }
+}
+
 export function ThemeRelationResearchWorkspace({
   selection,
   formulaIndexCapability,
   chapterPairCapability,
-  scripturePreviewCapability,
+  reviewedThemeChainReader,
   onBackToFormulaIndex,
   onOpenReadingAndComparison,
 }: ThemeRelationResearchWorkspaceProps) {
   const [narrowStep, setNarrowStep] = useState<NarrowStep>("overview");
   const [formulaState, setFormulaState] = useState<LoadState<ThemeFormula>>({ status: "loading" });
   const [pairState, setPairState] = useState<LoadState<FormulaChapterPairDetail>>({ status: "loading" });
-  const [selectedClaimId, setSelectedClaimId] = useState(selection.selectedClaimId);
-  const [leftPreview, setLeftPreview] = useState<FormulaChapterPreview | null>(null);
-  const [rightPreview, setRightPreview] = useState<FormulaChapterPreview | null>(null);
+  const [overviewState, setOverviewState] = useState<OverviewLoadState>({ status: "loading" });
+  const [chapterState, setChapterState] = useState<ChapterLoadState>({ status: "idle" });
+  const [selectedSequenceNo, setSelectedSequenceNo] = useState<number | null>(null);
+  const [selectedThemeStepId, setSelectedThemeStepId] = useState<string | null>(null);
   const overviewHeadingRef = useRef<HTMLHeadingElement>(null);
   const claimsHeadingRef = useRef<HTMLHeadingElement>(null);
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -155,60 +195,84 @@ export function ThemeRelationResearchWorkspace({
     return () => controller.abort();
   }, [chapterPairCapability, selection.formulaId, selection.chapterPairId]);
 
-  useEffect(() => {
-    setSelectedClaimId(selection.selectedClaimId);
-  }, [selection.selectedClaimId]);
-
   const pair = pairState.status === "ready" ? pairState.value.evaluation : null;
-  const detail = pairState.status === "ready" ? pairState.value.chapterDetail : null;
+  const chapterDetail = chapterState.status === "ready" ? chapterState.value : null;
   const steps = useMemo(
-    () => detail ? [...detail.steps].sort((left, right) => left.displayOrder - right.displayOrder) : [],
-    [detail],
+    () => chapterDetail
+      ? [...chapterDetail.steps].sort((left, right) => left.displayOrder - right.displayOrder)
+      : [],
+    [chapterDetail],
   );
-  const selectedStep = steps.find((step) => step.themeStepId === selectedClaimId) ??
+  const selectedStep = steps.find((step) => step.themeStepId === selectedThemeStepId) ??
     steps[0] ??
     null;
 
   useEffect(() => {
-    if (!scripturePreviewCapability || !pair || !selectedStep) {
-      setLeftPreview(null);
-      setRightPreview(null);
-      return;
-    }
-    const controller = new AbortController();
-    const leftMember = memberSide(selectedStep, "2kings");
-    const rightMember = memberSide(selectedStep, "mark");
-    const leftRange = verseRangeFromAnchors(leftMember?.anchors ?? []);
-    const rightRange = verseRangeFromAnchors(rightMember?.anchors ?? []);
-    setLeftPreview(null);
-    setRightPreview(null);
+    let disposed = false;
+    setOverviewState({ status: "loading" });
+    setSelectedSequenceNo(null);
+    setSelectedThemeStepId(null);
+    setChapterState({ status: "idle" });
+    void reviewedThemeChainReader.listDatasets()
+      .then(async (datasets) => {
+        if (disposed) return;
+        const dataset = datasets[0];
+        if (!dataset) {
+          if (!disposed) setOverviewState({ status: "empty" });
+          return;
+        }
+        const overview = await reviewedThemeChainReader.loadOverview(dataset.datasetId);
+        if (disposed) return;
+        if (!overview || overview.chapters.length === 0) {
+          setOverviewState({ status: "empty" });
+          return;
+        }
+        setOverviewState({ status: "ready", value: overview });
+        const minimumSequenceNo = [...overview.chapters].sort(
+          (left, right) => left.sequenceNo - right.sequenceNo,
+        )[0]!.sequenceNo;
+        setSelectedSequenceNo(minimumSequenceNo);
+      })
+      .catch((error: unknown) => {
+        if (!disposed) {
+          setOverviewState({
+            status: "error",
+            message: error instanceof Error ? error.message : "章节主题目录读取失败。",
+          });
+        }
+      });
+    return () => { disposed = true; };
+  }, [reviewedThemeChainReader]);
 
-    if (leftRange) {
-      void scripturePreviewCapability.loadChapter({
-        workCode: pair.left.workCode,
-        bookNumber: pair.left.bookNumber,
-        chapterNumber: pair.left.chapterNumber,
-        absoluteChapterNumber: pair.left.absoluteChapterNumber,
-        verseStart: leftRange.verseStart,
-        verseEnd: leftRange.verseEnd,
-      }, controller.signal).then((preview) => {
-        if (!controller.signal.aborted) setLeftPreview(preview);
-      }).catch(() => undefined);
-    }
-    if (rightRange) {
-      void scripturePreviewCapability.loadChapter({
-        workCode: pair.right.workCode,
-        bookNumber: pair.right.bookNumber,
-        chapterNumber: pair.right.chapterNumber,
-        absoluteChapterNumber: pair.right.absoluteChapterNumber,
-        verseStart: rightRange.verseStart,
-        verseEnd: rightRange.verseEnd,
-      }, controller.signal).then((preview) => {
-        if (!controller.signal.aborted) setRightPreview(preview);
-      }).catch(() => undefined);
-    }
-    return () => controller.abort();
-  }, [pair, selectedStep, scripturePreviewCapability]);
+  useEffect(() => {
+    if (overviewState.status !== "ready" || selectedSequenceNo === null) return;
+    let disposed = false;
+    const datasetId = overviewState.value.dataset.datasetId;
+    setChapterState({ status: "loading" });
+    setSelectedThemeStepId(null);
+    void reviewedThemeChainReader.loadChapter(datasetId, selectedSequenceNo)
+      .then((detail) => {
+        if (disposed) return;
+        if (!detail) {
+          setChapterState({ status: "empty" });
+          return;
+        }
+        setChapterState({ status: "ready", value: detail });
+        const firstStep = [...detail.steps].sort(
+          (left, right) => left.displayOrder - right.displayOrder,
+        )[0];
+        setSelectedThemeStepId(firstStep?.themeStepId ?? null);
+      })
+      .catch((error: unknown) => {
+        if (!disposed) {
+          setChapterState({
+            status: "error",
+            message: error instanceof Error ? error.message : "章节主题详情读取失败。",
+          });
+        }
+      });
+    return () => { disposed = true; };
+  }, [overviewState, reviewedThemeChainReader, selectedSequenceNo]);
 
   const selectNarrowStep = (step: NarrowStep, focusHeading = true) => {
     setNarrowStep(step);
@@ -216,7 +280,7 @@ export function ThemeRelationResearchWorkspace({
       window.requestAnimationFrame(() => {
         const heading = step === "overview"
           ? overviewHeadingRef.current
-          : step === "claims"
+          : step === "steps"
             ? claimsHeadingRef.current
             : detailHeadingRef.current;
         heading?.focus({ preventScroll: true });
@@ -226,16 +290,6 @@ export function ThemeRelationResearchWorkspace({
 
   const leftMember = selectedStep ? memberSide(selectedStep, "2kings") : null;
   const rightMember = selectedStep ? memberSide(selectedStep, "mark") : null;
-  const leftReference = leftMember?.anchors.find((anchor) => anchor.sourceReference)?.sourceReference ??
-    leftMember?.sourceReference ??
-    "经文引用未登记";
-  const rightReference = rightMember?.anchors.find((anchor) => anchor.sourceReference)?.sourceReference ??
-    rightMember?.sourceReference ??
-    "经文引用未登记";
-  const hasVerseEvidence = Boolean(
-    leftMember && ["VERSE", "VERSE_RANGE", "MULTI_RANGE"].includes(leftMember.referenceKind)
-    || rightMember && ["VERSE", "VERSE_RANGE", "MULTI_RANGE"].includes(rightMember.referenceKind)
-  );
 
   const openReading = () => {
     if (!pair) return;
@@ -257,6 +311,11 @@ export function ThemeRelationResearchWorkspace({
 
   const formula = formulaState.status === "ready" ? formulaState.value : null;
   const subtitle = "候选章节对、主题观察与证据复核";
+  const overview = overviewState.status === "ready" ? overviewState.value : null;
+  const orderedThemes = overview
+    ? [...overview.chapters].sort((left, right) => left.sequenceNo - right.sequenceNo)
+    : [];
+  const selectedTheme = orderedThemes.find((theme) => theme.sequenceNo === selectedSequenceNo) ?? null;
 
   return (
     <section className="theme-relation-research" aria-label="主题关系研究工作区">
@@ -266,10 +325,7 @@ export function ThemeRelationResearchWorkspace({
           <p aria-describedby="theme-relation-research-title">{subtitle}</p>
         </div>
         <div className="theme-relation-research-header-actions">
-          <button type="button" onClick={() => onBackToFormulaIndex({
-            ...selection,
-            selectedClaimId: selectedStep?.themeStepId,
-          })}>
+          <button type="button" onClick={() => onBackToFormulaIndex(selection)}>
             返回公式索引
           </button>
           {pair && (
@@ -292,9 +348,9 @@ export function ThemeRelationResearchWorkspace({
         <>
           <nav className="theme-relation-research-narrow-nav" aria-label="主题关系研究步骤">
             {([
-              ["overview", "章节对概览"],
-              ["claims", "候选主张"],
-              ["detail", "经文与比较"],
+              ["overview", "全部主题"],
+              ["steps", "主题步骤"],
+              ["detail", "步骤详情"],
             ] as const).map(([step, label]) => (
               <button
                 key={step}
@@ -311,7 +367,9 @@ export function ThemeRelationResearchWorkspace({
           <section className="theme-relation-research-lead" aria-label="候选章节对概览">
             <h2>{chapterLabel(pair.left.bookNumber, pair.left.chapterNumber)} ↔ {chapterLabel(pair.right.bookNumber, pair.right.chapterNumber)}</h2>
             <div>
-              <span>Work：{pair.left.workCode} ↔ {pair.right.workCode}</span>
+              <span>译本：{pair.left.workCode} ↔ {pair.right.workCode}</span>
+              <span>Formula：{formula.expression}</span>
+              <span>候选章节对：{pair.left.absoluteChapterNumber} ↔ {pair.right.absoluteChapterNumber}</span>
               <span className="theme-relation-research-risk">数学定位不构成释经证据</span>
             </div>
           </section>
@@ -319,50 +377,91 @@ export function ThemeRelationResearchWorkspace({
           <div className="theme-relation-research-grid">
             <section
               className={`theme-relation-research-panel theme-relation-research-overview${narrowStep === "overview" ? " mobile-active" : ""}`}
-              aria-label="研究对象"
-              hidden={false}
+              aria-label="全部章节主题"
             >
-              <h2 ref={overviewHeadingRef} tabIndex={-1}>研究对象</h2>
-              <dl>
-                <dt>Formula</dt><dd>{formula.expression}</dd>
-                <dt>章节对</dt><dd>{chapterLabel(pair.left.bookNumber, pair.left.chapterNumber)} ↔ {chapterLabel(pair.right.bookNumber, pair.right.chapterNumber)}</dd>
-                <dt>WorkCode</dt><dd>{pair.left.workCode} ↔ {pair.right.workCode}</dd>
-                <dt>候选性质</dt><dd>系统候选</dd>
-                <dt>研究进度</dt><dd>已记录初步主题观察</dd>
-                <dt>证据判断</dt><dd>证据不足以确认互文或正典结构</dd>
-                <dt>候选主张数量</dt><dd>{steps.length}</dd>
-              </dl>
-              <details>
-                <summary>来源与技术详情</summary>
-                <p>Formula：{formula.expression}</p>
-                <p>绝对章：{pair.left.absoluteChapterNumber} ↔ {pair.right.absoluteChapterNumber}</p>
-                <p>旧产品决定：effective</p>
-                <p>原始来源状态：{pair.sourceThemeChainStatus}</p>
-                <p>以上字段来自现有来源记录，不代表当前研究结论、证据强度或人工复核结果。</p>
-              </details>
+              <h2 ref={overviewHeadingRef} tabIndex={-1}>全部既有主题链</h2>
+              <p className="theme-relation-research-helper">来自当前已发布 Reviewed Theme Chain Revision</p>
+              {overviewState.status === "loading" && (
+                <p role="status">正在加载章节主题目录…</p>
+              )}
+              {overviewState.status === "empty" && (
+                <p role="status" className="theme-relation-research-empty">当前发布 Revision 中没有已登记章节主题。</p>
+              )}
+              {overviewState.status === "error" && (
+                <p role="alert" className="theme-relation-research-error">{overviewState.message}</p>
+              )}
+              {overviewState.status === "ready" && (
+                <ol className="theme-relation-research-theme-list" aria-label="章节主题目录">
+                  {orderedThemes.map((theme) => (
+                    <li key={theme.chapterThemeId}>
+                      <button
+                        type="button"
+                        aria-current={selectedSequenceNo === theme.sequenceNo ? "true" : undefined}
+                        onClick={() => {
+                          if (selectedSequenceNo === theme.sequenceNo) {
+                            setNarrowStep("steps");
+                            return;
+                          }
+                          setSelectedThemeStepId(null);
+                          setChapterState({ status: "loading" });
+                          setSelectedSequenceNo(theme.sequenceNo);
+                          setNarrowStep("steps");
+                        }}
+                      >
+                        <strong>{String(theme.sequenceNo).padStart(2, "0")} {theme.themeName}</strong>
+                        {theme.themeShortLabel && theme.themeShortLabel !== theme.themeName &&
+                          <span>{theme.themeShortLabel}</span>}
+                        <span>来源状态：{theme.researchStatus}</span>
+                        {selectedSequenceNo === theme.sequenceNo && chapterState.status === "ready" &&
+                          <span>已加载 {chapterState.value.steps.length} 项步骤</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </section>
 
             <section
-              className={`theme-relation-research-panel theme-relation-research-claims${narrowStep === "claims" ? " mobile-active" : ""}`}
-              aria-label="候选主题关系主张"
+              className={`theme-relation-research-panel theme-relation-research-claims${narrowStep === "steps" ? " mobile-active" : ""}`}
+              aria-label="当前主题研究步骤"
             >
-              <h2 ref={claimsHeadingRef} tabIndex={-1}>候选主题关系主张</h2>
-              {steps.length === 0 ? (
-                <p className="theme-relation-research-empty">此章节对暂无待检查主题主张。</p>
-              ) : (
-                <ol aria-label="待检查主题关系主张">
+              <h2 ref={claimsHeadingRef} tabIndex={-1}>研究步骤与来源记录</h2>
+              {selectedTheme && (
+                <div className="theme-relation-research-theme-heading">
+                  <strong>{selectedTheme.themeName}</strong>
+                  <span>sequenceNo {selectedTheme.sequenceNo}</span>
+                </div>
+              )}
+              {chapterState.status === "loading" && (
+                <p role="status">正在加载“{selectedTheme?.themeName ?? "所选主题"}”的主题步骤……</p>
+              )}
+              {chapterState.status === "empty" && (
+                <p role="status" className="theme-relation-research-empty">所选章节主题没有已登记详情。</p>
+              )}
+              {chapterState.status === "error" && (
+                <p role="alert" className="theme-relation-research-error">
+                  {chapterState.status === "error" ? chapterState.message : ""}
+                </p>
+              )}
+              {chapterState.status === "ready" && steps.length === 0 && (
+                <p className="theme-relation-research-empty">此章节主题没有已登记步骤。</p>
+              )}
+              {chapterState.status === "ready" && steps.length > 0 && (
+                <ol aria-label="当前主题研究步骤">
                   {steps.map((step) => (
                     <li key={step.themeStepId}>
                       <button
                         type="button"
                         aria-current={selectedStep?.themeStepId === step.themeStepId ? "true" : undefined}
                         onClick={() => {
-                          setSelectedClaimId(step.themeStepId);
+                          setSelectedThemeStepId(step.themeStepId);
                           setNarrowStep("detail");
                         }}
                       >
                         <strong>{step.focus}</strong>
-                        <span>待检查主张</span>
+                        <span>类型：{step.rowType}</span>
+                        {step.stepNo !== null && <span>步骤号：{step.stepNo}</span>}
+                        {step.strengthCode && <span>来源强度：{step.strengthCode}</span>}
                         {step.correspondence && <span>{step.correspondence}</span>}
                       </button>
                     </li>
@@ -373,55 +472,55 @@ export function ThemeRelationResearchWorkspace({
 
             <section
               className={`theme-relation-research-panel theme-relation-research-detail${narrowStep === "detail" ? " mobile-active" : ""}`}
-              aria-label="当前主张详情"
+              aria-label="当前步骤详情"
             >
-              <h2 ref={detailHeadingRef} tabIndex={-1} className="theme-relation-research-detail-heading">当前主张详情</h2>
+              <h2 ref={detailHeadingRef} tabIndex={-1} className="theme-relation-research-detail-heading">当前步骤详情</h2>
               {selectedStep ? (
-                <article aria-label="当前待检查主张">
-                  <p className="theme-relation-research-claim-kind">待检查主张</p>
+                <article aria-label="当前研究步骤">
+                  <p className="theme-relation-research-claim-kind">来源记录：{selectedStep.rowType}</p>
                   <h3>{selectedStep.focus}</h3>
                   {selectedStep.correspondence && <p>{selectedStep.correspondence}</p>}
-                  <section aria-label={`${chapterLabel(pair.left.bookNumber, pair.left.chapterNumber)}侧引用或观察`}>
-                    <h4>{chapterLabel(pair.left.bookNumber, pair.left.chapterNumber)}侧引用或观察</h4>
-                    <p>{leftMember?.observation ?? "未提供来源观察。"}</p>
-                    <p>经文引用：{leftReference}</p>
-                    {leftPreview && (
-                      <blockquote>
-                        {leftPreview.verses.map((verse) => (
-                          <span key={verse.verseNumber}>{verse.verseNumber}. {verse.text}</span>
-                        ))}
-                      </blockquote>
-                    )}
-                  </section>
-                  <section aria-label={`${chapterLabel(pair.right.bookNumber, pair.right.chapterNumber)}侧引用或观察`}>
-                    <h4>{chapterLabel(pair.right.bookNumber, pair.right.chapterNumber)}侧引用或观察</h4>
-                    <p>{rightMember?.observation ?? "未提供来源观察。"}</p>
-                    <p>经文引用：{rightReference}</p>
-                    {rightPreview && (
-                      <blockquote>
-                        {rightPreview.verses.map((verse) => (
-                          <span key={verse.verseNumber}>{verse.verseNumber}. {verse.text}</span>
-                        ))}
-                      </blockquote>
-                    )}
-                  </section>
-                  {selectedStep.interpretation && <p><strong>比较说明：</strong>{selectedStep.interpretation}</p>}
+                  {selectedStep.memberContent.map((member) => (
+                    <section key={member.stepMemberId} aria-label={`成员 ${member.memberId}`}>
+                      <h4>成员：{member.memberId}</h4>
+                      {member.observation && <p>{member.observation}</p>}
+                      <p>引用类型：{referenceKindLabel(member.referenceKind)}</p>
+                      {member.referenceKind !== "NONE" && (
+                        <p>{verseEvidenceLabel(member.referenceKind)}：{member.sourceReference ?? "原始引用未登记"}</p>
+                      )}
+                      {member.referenceKind === "NONE" && <p>引用尚未登记</p>}
+                      {member.anchors.map((anchor) => (
+                        <details key={anchor.anchorId}>
+                          <summary>引用锚点 {anchor.anchorOrder}</summary>
+                          <p>原始引用：{anchor.sourceReference}</p>
+                          <p>WorkCode：{anchor.workCode ?? "未登记"}</p>
+                          <p>章：{anchor.startChapter}–{anchor.endChapter}</p>
+                          {anchor.startVerse !== null && anchor.endVerse !== null &&
+                            <p>经节：{anchor.startVerse}–{anchor.endVerse}</p>}
+                        </details>
+                      ))}
+                    </section>
+                  ))}
+                  {selectedStep.interpretation && <p><strong>来源解释：</strong>{selectedStep.interpretation}</p>}
                   {selectedStep.anomaly && <p><strong>限制或反证：</strong>{selectedStep.anomaly}</p>}
-                  {!hasVerseEvidence && <p>经节级证据尚未登记</p>}
-                  <p>来源限定：候选主张来自现有 Reviewed Theme Chain；不得据此直接形成研究结论。</p>
+                  {chapterDetail?.boundaryCounterevidence &&
+                    <p><strong>章节边界反证：</strong>{chapterDetail.boundaryCounterevidence}</p>}
                   <details>
                     <summary>来源与技术信息</summary>
-                    {selectedStep.strengthLabel && (
-                      <p>{selectedStep.sourceRowType} · {selectedStep.strengthLabel}</p>
-                    )}
-                    {detail?.sourceSheet && <p>来源工作表：{detail.sourceSheet}</p>}
-                    {detail?.sourceRow !== null && detail?.sourceRow !== undefined && (
-                      <p>来源行：{detail.sourceRow}</p>
-                    )}
+                    <p>来源强度：{selectedStep.strengthCode ?? "未登记"}</p>
+                    <p>原始强度标签：{selectedStep.strengthLabel ?? "未登记"}</p>
+                    <p>来源记录类型：{selectedStep.sourceRowType}</p>
+                    {selectedStep.stepNo !== null && <p>step number：{selectedStep.stepNo}</p>}
+                    {chapterDetail?.sourceSheet && <p>来源工作表：{chapterDetail.sourceSheet}</p>}
+                    {chapterDetail?.sourceRow !== null && chapterDetail?.sourceRow !== undefined &&
+                      <p>来源行：{chapterDetail.sourceRow}</p>}
+                    {chapterDetail?.notes.map((note) => (
+                      <p key={note.noteId}>{note.noteType}：{note.title} — {note.content}</p>
+                    ))}
                   </details>
                 </article>
               ) : (
-                <p className="theme-relation-research-empty">此章节对暂无待检查主题主张。</p>
+                <p className="theme-relation-research-empty">请选择一个已加载主题步骤。</p>
               )}
             </section>
           </div>

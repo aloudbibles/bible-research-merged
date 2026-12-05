@@ -3114,6 +3114,54 @@ describe("Formula Index workspace navigation", () => {
     const cuvsWork: BibleWork = { ...WORKS[0]!, code: "CUVS", name: "CUVS" };
     const repository = new SyntheticBibleRepository({ works: [cuvsWork] });
     const history = new TestHistoryPersistence(async () => ({ status: "missing" }));
+    const dataset = {
+      datasetId: "dataset:mark-2kings-1-16",
+      datasetCode: "MARK_2KINGS_01_16",
+      title: "Mark 2 Kings 1-16",
+      currentRevision: {
+        revisionId: "revision:mark-2kings-1-16:3",
+        revisionNumber: 3,
+        publicationStatus: "PUBLISHED" as const,
+        sourceLockStatus: "FROZEN_FOR_DEVELOPMENT" as const,
+        sourceFileName: "source.xlsx",
+        sourceProvider: "Test",
+        sourceFileHash: "source",
+        importerVersion: "1",
+        contentHash: "content",
+        parentRevisionId: null,
+        supersedesRevisionId: null,
+      },
+    };
+    const themeReader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [dataset]),
+      loadOverview: vi.fn(async () => ({
+        dataset,
+        members: [],
+        chapters: Array.from({ length: 16 }, (_, index) => ({
+          chapterThemeId: `chapter-${index + 1}`,
+          sequenceNo: index + 1,
+          themeName: `Synthetic theme ${index + 1}`,
+          themeShortLabel: `Theme ${index + 1}`,
+          commonQuestion: "Question",
+          compactQuestion: null,
+          boundaryCounterevidence: null,
+          researchStatus: "STRONG_CANDIDATE",
+          memberContent: [],
+        })),
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async (_datasetId, sequenceNo) => ({
+        ...detail.chapterDetail,
+        chapterThemeId: `chapter-${sequenceNo}`,
+        sequenceNo,
+        themeName: `Synthetic theme ${sequenceNo}`,
+        themeShortLabel: `Theme ${sequenceNo}`,
+        steps: sequenceNo === 2
+          ? detail.chapterDetail.steps.map((step, index) => ({ ...step, themeStepId: `theme-2-step-${index + 1}`, focus: `Theme 2 step ${index + 1}`, displayOrder: index + 1 }))
+          : detail.chapterDetail.steps,
+      })),
+      listNotes: vi.fn(async () => []),
+    };
 
     render(
       <App
@@ -3122,6 +3170,7 @@ describe("Formula Index workspace navigation", () => {
         researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
         formulaIndexCapability={formulaIndexCapability}
         formulaChapterPairCapability={chapterPairCapability}
+        themeChainReader={themeReader}
       />,
     );
 
@@ -3136,13 +3185,11 @@ describe("Formula Index workspace navigation", () => {
     expect(screen.getByText("候选章节对、主题观察与证据复核")).toBeInTheDocument();
     expect(screen.getAllByText(/列王纪下 1 ↔ 马可福音 1/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/CUVS ↔ CUVS/).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: /Synthetic claim/ })).toHaveLength(7);
-    expect(screen.getByText("候选性质")).toBeInTheDocument();
-    expect(screen.getByText("研究进度")).toBeInTheDocument();
-    expect(screen.getByText("已记录初步主题观察")).toBeInTheDocument();
-    expect(screen.getByText("证据判断")).toBeInTheDocument();
-    expect(screen.getByText("证据不足以确认互文或正典结构")).toBeInTheDocument();
-    expect(await screen.findByRole("heading", { name: "Synthetic claim 1", level: 3 })).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "全部章节主题" })).getAllByRole("button")).toHaveLength(16);
+    expect(screen.getByRole("button", { name: /01 Synthetic theme 1/ })).toHaveAttribute("aria-current", "true");
+    expect(await screen.findByRole("button", { name: /Synthetic claim 1/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /02 Synthetic theme 2/ }));
+    expect(await screen.findByRole("button", { name: /Theme 2 step 1/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "返回公式索引" }));
 
@@ -3155,7 +3202,7 @@ describe("Formula Index workspace navigation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "打开主题关系研究" }));
     expect(await screen.findByRole("heading", { name: "主题关系研究", level: 1 })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /Synthetic claim/ })).toHaveLength(7);
+    expect(within(screen.getByRole("region", { name: "全部章节主题" })).getAllByRole("button")).toHaveLength(16);
     expect(history.saved.length).toBe(historyWritesBeforeResearch);
 
     fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));

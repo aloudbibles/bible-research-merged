@@ -3780,11 +3780,13 @@ export default function App({
         {workspaceView === "theme-relation-research" &&
         themeRelationResearchSelection &&
         formulaIndexCapability &&
-        formulaChapterPairCapability ? (
+        formulaChapterPairCapability &&
+        themeChainReader ? (
           <ThemeRelationResearchWorkspace
             selection={themeRelationResearchSelection}
             formulaIndexCapability={formulaIndexCapability}
             chapterPairCapability={formulaChapterPairCapability}
+            reviewedThemeChainReader={themeChainReader}
             scripturePreviewCapability={formulaPreviewCapability}
             onBackToFormulaIndex={(selection) => {
               setThemeRelationResearchSelection(selection);
