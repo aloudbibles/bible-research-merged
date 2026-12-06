@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -63,6 +64,7 @@ import {
   ThemeResearchPane,
   type FormulaScriptureNavigationRequest,
 } from "./ThemeResearchPane.js";
+import { FormulaSwitcher } from "./FormulaSwitcher.js";
 
 type CatalogState<T> =
   | { readonly requestKey: string | null; readonly status: "loading"; readonly items: readonly T[] }
@@ -651,6 +653,9 @@ export function FormulaThemeChainWorkspace({
         selectedFormulaId: nextFormulaId,
         selectedProjectId: null,
         selectedChapterPairId: null,
+        activeThemeChainId: null,
+        activeThemeId: null,
+        activeStepId: null,
         selectedSubject: null,
       });
     }
@@ -764,17 +769,6 @@ export function FormulaThemeChainWorkspace({
       : null;
 
   useEffect(() => {
-    if (chapterPairs.status !== "ready") return;
-    const nextPairId = selectedChapterPair?.id ?? null;
-    if (nextPairId !== session.selectedChapterPairId) {
-      onSessionChange({
-        ...session,
-        selectedChapterPairId: nextPairId,
-        selectedSubject: null,
-      });
-    }
-  }, [chapterPairs.status, onSessionChange, selectedChapterPair?.id, session]);
-  useEffect(() => {
     setSelectedPairStepId(null);
   }, [selectedChapterPair?.id]);
 
@@ -816,15 +810,51 @@ export function FormulaThemeChainWorkspace({
 
   useEffect(() => {
     if (!selectedFormula || currentProjects.status !== "ready") return;
-    const nextProjectId =
-      selectedProject?.id ?? initialProject(currentProjects.items)?.id ?? null;
-    if (nextProjectId !== session.selectedProjectId) {
-      onSessionChange({
-        ...session,
-        selectedProjectId: nextProjectId,
-      });
+    if (chapterPairs.status === "loading") return;
+
+    const availableProjects = currentProjects.items;
+    const availablePairs = chapterPairs.status === "ready" ? chapterPairs.items : [];
+    const explicitlySelectedProject = selectedProject?.id
+      ? selectedProject
+      : null;
+    const explicitlySelectedPair = chapterPairs.status === "ready"
+      ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
+      : null;
+
+    let nextProjectId: string | null = null;
+    let nextPairId: string | null = null;
+
+    if (explicitlySelectedProject) {
+      nextProjectId = explicitlySelectedProject.id;
+    } else if (explicitlySelectedPair) {
+      nextPairId = explicitlySelectedPair.id;
+    } else if (availableProjects.length > 0) {
+      nextProjectId = initialProject(availableProjects)?.id ?? null;
+    } else if (availablePairs.length > 0) {
+      nextPairId = availablePairs[0]!.id;
     }
-  }, [currentProjects, onSessionChange, selectedProject, session]);
+
+    const nextThemeChainId = nextProjectId ?? nextPairId;
+
+    if (
+      nextProjectId === session.selectedProjectId &&
+      nextPairId === session.selectedChapterPairId &&
+      nextThemeChainId === session.activeThemeChainId
+    ) {
+      return;
+    }
+
+    onSessionChange({
+      ...session,
+      selectedProjectId: nextProjectId,
+      selectedChapterPairId: nextPairId,
+      activeThemeChainId: nextThemeChainId,
+      activeThemeId: null,
+      activeStepId: null,
+      selectedSubject: null,
+      previewKey: null,
+    });
+  }, [chapterPairs, currentProjects, onSessionChange, selectedFormula, selectedProject, session]);
 
   const revisionRequestKey = selectedProject
     ? JSON.stringify([selectedProject.id, revisionRetry])
@@ -1180,7 +1210,11 @@ export function FormulaThemeChainWorkspace({
           selectedFormulaId: formula.id,
           selectedProjectId: null,
           selectedChapterPairId: null,
+          activeThemeChainId: null,
+          activeThemeId: null,
+          activeStepId: null,
           selectedSubject: null,
+          previewKey: null,
         })}
       >
         <strong>{formula.expression}</strong>
@@ -1243,7 +1277,12 @@ export function FormulaThemeChainWorkspace({
               onClick={() => onSessionChange({
                 ...session,
                 selectedChapterPairId: pair.id,
+                selectedProjectId: null,
+                activeThemeChainId: pair.id,
+                activeThemeId: null,
+                activeStepId: null,
                 selectedSubject: null,
+                previewKey: null,
               })}
             >
               <strong>{formatChapterPairBook(pair.left)} ↔ {formatChapterPairBook(pair.right)}</strong>
@@ -1281,7 +1320,12 @@ export function FormulaThemeChainWorkspace({
         onClick={() => onSessionChange({
           ...session,
           selectedProjectId: project.id,
+          selectedChapterPairId: null,
+          activeThemeChainId: project.id,
+          activeThemeId: null,
+          activeStepId: null,
           selectedSubject: null,
+          previewKey: null,
         })}
       >
         <strong>{project.title}</strong>
@@ -1755,8 +1799,78 @@ export function FormulaThemeChainWorkspace({
     );
   };
 
+  const handleFormulaChange = useCallback((formulaId: string) => {
+    if (formulaId === session.selectedFormulaId) return;
+    onSessionChange({
+      ...session,
+      selectedFormulaId: formulaId,
+      selectedProjectId: null,
+      selectedChapterPairId: null,
+      activeThemeChainId: null,
+      activeThemeId: null,
+      activeStepId: null,
+      selectedSubject: null,
+      previewKey: null,
+    });
+  }, [onSessionChange, session]);
+
+  const handleThemeChainChange = useCallback((themeChainId: string) => {
+    const project = currentProjects.status === "ready"
+      ? currentProjects.items.find((item) => item.id === themeChainId)
+      : null;
+    if (project) {
+      onSessionChange({
+        ...session,
+        selectedProjectId: project.id,
+        selectedChapterPairId: null,
+        activeThemeChainId: project.id,
+        activeThemeId: null,
+        activeStepId: null,
+        selectedSubject: null,
+        previewKey: null,
+      });
+      return;
+    }
+    const pair = chapterPairs.status === "ready"
+      ? chapterPairs.items.find((item) => item.id === themeChainId)
+      : null;
+    if (pair) {
+      onSessionChange({
+        ...session,
+        selectedChapterPairId: pair.id,
+        selectedProjectId: null,
+        activeThemeChainId: pair.id,
+        activeThemeId: null,
+        activeStepId: null,
+        selectedSubject: null,
+        previewKey: null,
+      });
+    }
+  }, [chapterPairs, currentProjects, onSessionChange, session]);
+
+  const handleThemeChange = useCallback((chapterThemeId: string) => {
+    onSessionChange({
+      ...session,
+      activeThemeId: chapterThemeId,
+      activeStepId: null,
+    });
+  }, [onSessionChange, session]);
+
+  const handleStepChange = useCallback((themeStepId: string | null) => {
+    onSessionChange({
+      ...session,
+      activeStepId: themeStepId,
+    });
+  }, [onSessionChange, session]);
+
   return (
     <section className="formula-theme-chain-workspace" aria-label="公式索引工作区">
+      <FormulaSwitcher
+        formulas={currentFormulas.status === "ready" ? currentFormulas.items : []}
+        activeFormulaId={session.selectedFormulaId}
+        busy={currentFormulas.status === "loading"}
+        onFormulaChange={handleFormulaChange}
+      />
       <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
       <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
         {([
@@ -1774,6 +1888,37 @@ export function FormulaThemeChainWorkspace({
           </button>
         ))}
       </nav>
+
+      {!isNarrow && selectedChapterPair &&
+        selectedChapterPair.formulaId === session.selectedFormulaId &&
+        chapterPairDetail.status === "ready" &&
+        reviewedThemeChainReader && (
+            <ThemeResearchPane
+              pair={chapterPairDetail.detail}
+              reviewedThemeChainReader={reviewedThemeChainReader}
+              themeChains={
+                chapterPairs.status === "ready"
+                  ? chapterPairs.items
+                    .filter((pair) =>
+                      pair.formulaId === session.selectedFormulaId &&
+                      pair.id === session.selectedChapterPairId
+                    )
+                    .map((pair) => ({
+                      id: pair.id,
+                      title: `主题链项目 ${pair.id}`,
+                      context: `绝对章 ${pair.left.absoluteChapterNumber} ↔ ${pair.right.absoluteChapterNumber} · ${pair.left.workCode} ↔ ${pair.right.workCode}`,
+                      revisionId: pair.sourceThemeChainRevisionId,
+                    }))
+                  : []
+              }
+              activeThemeChainId={session.activeThemeChainId ?? session.selectedProjectId ?? session.selectedChapterPairId}
+              activeThemeId={session.activeThemeId}
+              activeStepId={session.activeStepId}
+              onThemeChainChange={handleThemeChainChange}
+              onThemeChange={handleThemeChange}
+              onStepChange={handleStepChange}
+            />
+        )}
 
       <div className="formula-workspace-navigation-region" aria-label="公式与章节对导航">
         <section
@@ -2017,32 +2162,15 @@ export function FormulaThemeChainWorkspace({
           </button>
         )}
         {selectedChapterPair ? (
-          reviewedThemeChainReader && chapterPairDetail.status === "ready" ? (
-            <ThemeResearchPane
-              pair={chapterPairDetail.detail}
-              reviewedThemeChainReader={reviewedThemeChainReader}
-              onOpenReadingAndComparison={(request) => {
-                if (onOpenReadingAndComparison) {
-                  onOpenReadingAndComparison(request);
-                } else {
-                  onOpenChapterPair?.(
-                    selectedChapterPair.left,
-                    selectedChapterPair.right,
-                  );
-                }
-              }}
-            />
-          ) : (
-            <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
-              {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
-              {chapterPairDetail.status === "error" && (
-                <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
-              )}
-              {chapterPairDetail.status !== "loading" && chapterPairDetail.status !== "error" && (
-                <p className="formula-workspace-empty">已登记章节主题研究数据尚不可用。</p>
-              )}
-            </div>
-          )
+          <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
+            {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
+            {chapterPairDetail.status === "error" && (
+              <p className="formula-workspace-error" role="alert">{chapterPairDetail.message}</p>
+            )}
+            {chapterPairDetail.status !== "loading" && chapterPairDetail.status !== "error" && (
+              <p className="formula-workspace-empty">已登记章节主题研究数据以统一主题研究工作区显示。</p>
+            )}
+          </div>
         ) : (
           <>
         {revisionEvidenceStatus()}

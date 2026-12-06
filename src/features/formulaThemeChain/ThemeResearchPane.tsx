@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormulaChapterPairDetail } from "../../application/formulaThemeChain/FormulaChapterPairCapability.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type {
   ReviewedChapterThemeDetail,
   ReviewedChapterThemeSummary,
-  ReviewedThemeAnchor,
   ReviewedThemeChainOverview,
   ReviewedThemeReferenceKind,
   ReviewedThemeStep,
@@ -24,10 +23,24 @@ export interface FormulaScriptureNavigationRequest {
   };
 }
 
+export interface ThemeChainNavigationItem {
+  readonly id: string;
+  readonly title: string;
+  readonly context: string;
+  readonly revisionId: string | null;
+}
+
 export interface ThemeResearchPaneProps {
   readonly pair: FormulaChapterPairDetail;
   readonly reviewedThemeChainReader: ReviewedThemeChainReader;
-  readonly onOpenReadingAndComparison: (request: FormulaScriptureNavigationRequest) => void;
+  readonly onOpenReadingAndComparison?: (request: FormulaScriptureNavigationRequest) => void;
+  readonly themeChains?: readonly ThemeChainNavigationItem[];
+  readonly activeThemeChainId?: string | null;
+  readonly activeThemeId?: string | null;
+  readonly activeStepId?: string | null;
+  readonly onThemeChainChange?: (themeChainId: string) => void;
+  readonly onThemeChange?: (chapterThemeId: string) => void;
+  readonly onStepChange?: (themeStepId: string | null) => void;
 }
 
 type OverviewState =
@@ -55,37 +68,49 @@ function referenceKindLabel(kind: ReviewedThemeReferenceKind): string {
   }
 }
 
-function verseRangeFromAnchors(anchors: readonly ReviewedThemeAnchor[]): RequestedVerseRange | null {
-  const anchor = anchors.find((item) =>
-    item.startVerse !== null && item.endVerse !== null
-  );
-  if (anchor?.startVerse === null || anchor?.endVerse === null || !anchor) return null;
-  return { verseStart: anchor.startVerse, verseEnd: anchor.endVerse };
-}
-
-function memberSide(step: ReviewedThemeStep, memberKey: "2kings" | "mark") {
-  return step.memberContent.find((member) =>
-    member.memberId.endsWith(`:${memberKey}`) ||
-    member.memberId.includes(`:${memberKey}:`)
-  ) ?? null;
+function sortedSteps(detail: ReviewedChapterThemeDetail): readonly ReviewedThemeStep[] {
+  return [...detail.steps].sort((left, right) => left.displayOrder - right.displayOrder);
 }
 
 export function ThemeResearchPane({
   pair,
   reviewedThemeChainReader,
-  onOpenReadingAndComparison,
+  themeChains = [],
+  activeThemeChainId,
+  activeThemeId,
+  activeStepId,
+  onThemeChainChange,
+  onThemeChange,
+  onStepChange,
 }: ThemeResearchPaneProps) {
   const [overviewState, setOverviewState] = useState<OverviewState>({ status: "loading" });
   const [chapterState, setChapterState] = useState<ChapterState>({ status: "idle" });
-  const [selectedSequenceNo, setSelectedSequenceNo] = useState<number | null>(null);
-  const [selectedThemeStepId, setSelectedThemeStepId] = useState<string | null>(null);
+  const [internalThemeId, setInternalThemeId] = useState<string | null>(null);
+  const [internalStepId, setInternalStepId] = useState<string | null>(null);
+  const overviewGeneration = useRef(0);
+  const chapterGeneration = useRef(0);
+  const internalThemeIdRef = useRef<string | null>(null);
+  const internalStepIdRef = useRef<string | null>(null);
+  const onThemeChangeRef = useRef(onThemeChange);
+  const onStepChangeRef = useRef(onStepChange);
+  const activeThemeIdRef = useRef(activeThemeId);
+  const activeStepIdRef = useRef(activeStepId);
+  onThemeChangeRef.current = onThemeChange;
+  onStepChangeRef.current = onStepChange;
+  activeThemeIdRef.current = activeThemeId;
+  activeStepIdRef.current = activeStepId;
+  internalThemeIdRef.current = internalThemeId;
+  internalStepIdRef.current = internalStepId;
+  const themeControlled = activeThemeId !== undefined;
+  const stepControlled = activeStepId !== undefined;
 
   useEffect(() => {
-    let disposed = false;
+    const generation = ++overviewGeneration.current;
+    ++chapterGeneration.current;
     setOverviewState({ status: "loading" });
     setChapterState({ status: "idle" });
-    setSelectedSequenceNo(null);
-    setSelectedThemeStepId(null);
+    setInternalThemeId(null);
+    setInternalStepId(null);
 
     const sourceRevision = pair.evaluation.sourceThemeChainRevisionId;
     if (!sourceRevision) {
@@ -93,17 +118,15 @@ export function ThemeResearchPane({
         status: "error",
         message: "当前章节对没有登记 Reviewed Theme Chain 来源 Revision。",
       });
-      return () => { disposed = true; };
+      return;
     }
 
-    void reviewedThemeChainReader.listDatasets()
-      .then(async (datasets) => {
-        if (disposed) return;
+    void (async () => {
+      try {
+        const datasets = await reviewedThemeChainReader.listDatasets();
+        if (generation !== overviewGeneration.current) return;
         if (datasets.length === 0) {
-          setOverviewState({
-            status: "empty",
-            message: "当前没有可用的 Reviewed Theme Chain 数据集。",
-          });
+          setOverviewState({ status: "empty", message: "当前没有可用的 Reviewed Theme Chain 数据集。" });
           return;
         }
         const dataset = datasets.find((candidate) =>
@@ -116,247 +139,310 @@ export function ThemeResearchPane({
           });
           return;
         }
-        try {
-          const overview = await reviewedThemeChainReader.loadOverview(dataset.datasetId);
-          if (disposed) return;
-          if (!overview || overview.chapters.length === 0) {
-            setOverviewState({
-              status: "empty",
-              message: "当前发布 Revision 中没有已登记章节主题。",
-            });
-            return;
-          }
-          setOverviewState({ status: "ready", value: overview });
-          const minimum = [...overview.chapters].sort(
-            (left, right) => left.sequenceNo - right.sequenceNo,
-          )[0]!;
-          setSelectedSequenceNo(minimum.sequenceNo);
-        } catch (error: unknown) {
-          if (!disposed) {
-            setOverviewState({
-              status: "error",
-              message: error instanceof Error ? error.message : "章节主题目录读取失败。",
-            });
-          }
-        }
-      })
-      .catch((error: unknown) => {
-        if (!disposed) {
+        const overview = await reviewedThemeChainReader.loadOverview(dataset.datasetId);
+        if (generation !== overviewGeneration.current) return;
+        if (!overview || overview.chapters.length === 0) {
           setOverviewState({
-            status: "error",
-            message: error instanceof Error ? error.message : "章节主题目录读取失败。",
+            status: "empty",
+            message: "当前发布 Revision 中没有已登记章节主题。",
           });
+          return;
         }
-      });
-    return () => { disposed = true; };
-  }, [pair.evaluation.id, pair.evaluation.sourceThemeChainRevisionId, reviewedThemeChainReader]);
+        setOverviewState({ status: "ready", value: overview });
+        const ordered = [...overview.chapters].sort((left, right) => left.sequenceNo - right.sequenceNo);
+        const firstTheme = ordered[0] ?? null;
+        if (themeControlled) {
+          const controlledThemeId = activeThemeIdRef.current ?? null;
+          const retainedTheme = ordered.find((theme) =>
+            theme.chapterThemeId === controlledThemeId
+          ) ?? null;
+          if (!retainedTheme && firstTheme) {
+            onThemeChangeRef.current?.(firstTheme.chapterThemeId);
+          }
+        } else {
+          const retainedTheme = ordered.find((theme) =>
+            theme.chapterThemeId === internalThemeIdRef.current
+          ) ?? null;
+          const nextThemeId = retainedTheme?.chapterThemeId ?? firstTheme?.chapterThemeId ?? null;
+          setInternalThemeId(nextThemeId);
+          if (!retainedTheme && firstTheme) {
+            onThemeChangeRef.current?.(firstTheme.chapterThemeId);
+          }
+        }
+      } catch (error: unknown) {
+        if (generation !== overviewGeneration.current) return;
+        setOverviewState({
+          status: "error",
+          message: error instanceof Error ? error.message : "章节主题目录读取失败。",
+        });
+      }
+    })();
+  }, [
+    pair.evaluation.id,
+    pair.evaluation.sourceThemeChainRevisionId,
+    reviewedThemeChainReader,
+    themeControlled,
+  ]);
+
+  const orderedThemes = useMemo(
+    () => overviewState.status === "ready"
+      ? [...overviewState.value.chapters].sort((left, right) => left.sequenceNo - right.sequenceNo)
+      : [],
+    [overviewState],
+  );
+
+  const selectedThemeId = themeControlled ? activeThemeId ?? null : internalThemeId;
+  const selectedTheme =
+    orderedThemes.find((theme) => theme.chapterThemeId === selectedThemeId) ?? null;
 
   useEffect(() => {
-    if (overviewState.status !== "ready" || selectedSequenceNo === null) return;
-    let disposed = false;
+    if (overviewState.status !== "ready" || !selectedTheme) {
+      setChapterState({ status: "idle" });
+      if (!stepControlled) setInternalStepId(null);
+      return;
+    }
+    const generation = ++chapterGeneration.current;
     setChapterState({ status: "loading" });
-    setSelectedThemeStepId(null);
+    if (!stepControlled) setInternalStepId(null);
     const datasetId = overviewState.value.dataset.datasetId;
-    void reviewedThemeChainReader.loadChapter(datasetId, selectedSequenceNo)
-      .then((detail) => {
-        if (disposed) return;
+    void (async () => {
+      try {
+        const detail = await reviewedThemeChainReader.loadChapter(datasetId, selectedTheme.sequenceNo);
+        if (generation !== chapterGeneration.current) return;
         if (!detail) {
           setChapterState({ status: "empty" });
           return;
         }
         setChapterState({ status: "ready", value: detail });
-        const firstStep = [...detail.steps].sort(
-          (left, right) => left.displayOrder - right.displayOrder,
-        )[0];
-        setSelectedThemeStepId(firstStep?.themeStepId ?? null);
-      })
-      .catch(() => {
-        if (!disposed) setChapterState({
+        const orderedSteps = sortedSteps(detail);
+        const firstStep = orderedSteps[0] ?? null;
+        if (orderedSteps.length === 0) {
+          setInternalStepId(null);
+          if (stepControlled && activeStepIdRef.current !== null) {
+            onStepChangeRef.current?.(null);
+          }
+          return;
+        }
+        if (stepControlled) {
+          const controlledStepId = activeStepIdRef.current ?? null;
+          const retainedStep = orderedSteps.find((step) =>
+            step.themeStepId === controlledStepId
+          ) ?? null;
+          if (!retainedStep) {
+            onStepChangeRef.current?.(firstStep!.themeStepId);
+          }
+        } else {
+          const retainedStep = orderedSteps.find((step) =>
+            step.themeStepId === internalStepIdRef.current
+          ) ?? null;
+          const nextStepId = retainedStep?.themeStepId ?? firstStep!.themeStepId;
+          setInternalStepId(nextStepId);
+          if (!retainedStep) {
+            onStepChangeRef.current?.(firstStep!.themeStepId);
+          }
+        }
+      } catch {
+        if (generation !== chapterGeneration.current) return;
+        setChapterState({
           status: "error",
-          message: "章节主题详情读取失败",
+          message: "章节主题详情读取失败。",
         });
-      });
-    return () => { disposed = true; };
-  }, [overviewState, reviewedThemeChainReader, selectedSequenceNo]);
+      }
+    })();
+  }, [
+    overviewState,
+    reviewedThemeChainReader,
+    selectedTheme?.chapterThemeId,
+    selectedTheme?.sequenceNo,
+    stepControlled,
+  ]);
 
-  const orderedThemes = useMemo(
-    () => overviewState.status === "ready"
-      ? [...overviewState.value.chapters].sort(
-        (left, right) => left.sequenceNo - right.sequenceNo,
-      )
-      : [],
-    [overviewState],
-  );
   const chapterDetail = chapterState.status === "ready" ? chapterState.value : null;
-  const steps = useMemo(
-    () => chapterDetail
-      ? [...chapterDetail.steps].sort((left, right) => left.displayOrder - right.displayOrder)
-      : [],
-    [chapterDetail],
-  );
-  const selectedStep = steps.find((step) => step.themeStepId === selectedThemeStepId) ??
-    steps[0] ??
-    null;
-  const selectedTheme: ReviewedChapterThemeSummary | null =
-    orderedThemes.find((theme) => theme.sequenceNo === selectedSequenceNo) ?? null;
+  const steps = chapterDetail ? sortedSteps(chapterDetail) : [];
+  const selectedStepId = stepControlled ? activeStepId ?? null : internalStepId;
+  const selectedStep = steps.find((step) => step.themeStepId === selectedStepId) ?? null;
 
-  const openReading = () => {
-    const leftMember = selectedStep ? memberSide(selectedStep, "2kings") : null;
-    const rightMember = selectedStep ? memberSide(selectedStep, "mark") : null;
-    onOpenReadingAndComparison({
-      left: {
-        workCode: pair.evaluation.left.workCode,
-        absoluteChapterNumber: pair.evaluation.left.absoluteChapterNumber,
-        requestedVerseRange: verseRangeFromAnchors(leftMember?.anchors ?? []),
-      },
-      right: {
-        workCode: pair.evaluation.right.workCode,
-        absoluteChapterNumber: pair.evaluation.right.absoluteChapterNumber,
-        requestedVerseRange: verseRangeFromAnchors(rightMember?.anchors ?? []),
-      },
-    });
+  const chooseTheme = (theme: ReviewedChapterThemeSummary) => {
+    setChapterState({ status: "idle" });
+    setInternalStepId(null);
+    if (themeControlled) {
+      onThemeChangeRef.current?.(theme.chapterThemeId);
+    } else {
+      setInternalThemeId(theme.chapterThemeId);
+      setInternalStepId(null);
+      onThemeChangeRef.current?.(theme.chapterThemeId);
+    }
+  };
+
+  const chooseStep = (step: ReviewedThemeStep) => {
+    if (stepControlled) {
+      onStepChangeRef.current?.(step.themeStepId);
+    } else {
+      setInternalStepId(step.themeStepId);
+      onStepChangeRef.current?.(step.themeStepId);
+    }
   };
 
   return (
-    <section className="theme-research-pane" aria-label="共享主题研究">
-      {overviewState.status === "loading" && (
-        <p role="status" className="theme-relation-research-empty">正在加载章节主题目录…</p>
-      )}
-      {overviewState.status === "empty" && (
-        <p role="status" className="theme-relation-research-empty">{overviewState.message}</p>
-      )}
-      {overviewState.status === "error" && (
-        <p role="alert" className="theme-relation-research-error">{overviewState.message}</p>
-      )}
-      {overviewState.status === "ready" && (
-        <div className="theme-research-pane-grid">
-          <section className="theme-relation-research-panel theme-relation-research-overview" aria-label="全部章节主题">
-            <h2>全部既有主题链</h2>
-            <h3>共享主题链当前主题：{selectedTheme?.themeName ?? "未选择"}</h3>
-            <p className="theme-relation-research-helper">
-              主题 {orderedThemes.findIndex((theme) => theme.sequenceNo === selectedSequenceNo) + 1} / {orderedThemes.length}
-            </p>
-            <label>
-              主题选择器
-              <select
-                value={selectedSequenceNo ?? ""}
-                onChange={(event) => {
-                  setSelectedThemeStepId(null);
-                  setSelectedSequenceNo(Number(event.currentTarget.value));
-                }}
-              >
-                {orderedThemes.map((theme) => (
-                  <option key={theme.chapterThemeId} value={theme.sequenceNo}>
-                    {theme.sequenceNo}. {theme.themeName}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ol className="theme-relation-research-theme-list" aria-label="章节主题目录">
-              {orderedThemes.map((theme) => (
-                <li key={theme.chapterThemeId}>
-                  <button
-                    type="button"
-                    aria-current={selectedSequenceNo === theme.sequenceNo ? "true" : undefined}
-                    onClick={() => {
-                      setSelectedThemeStepId(null);
-                      setSelectedSequenceNo(theme.sequenceNo);
-                    }}
-                  >
-                    <strong>{String(theme.sequenceNo).padStart(2, "0")} {theme.themeName}</strong>
-                    {theme.themeShortLabel && theme.themeShortLabel !== theme.themeName &&
-                      <span>{theme.themeShortLabel}</span>}
-                    <span>来源状态：{theme.researchStatus}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <h2>研究步骤与来源记录</h2>
-            {chapterState.status === "loading" && (
-              <p role="status">正在加载“{selectedTheme?.themeName ?? "所选主题"}”的主题步骤……</p>
-            )}
-            {chapterState.status === "empty" && (
-              <p role="status" className="theme-relation-research-empty">所选章节主题没有已登记详情。</p>
-            )}
-            {chapterState.status === "error" && (
-              <p role="alert" className="theme-relation-research-error">{chapterState.message}</p>
-            )}
-            {chapterState.status === "ready" && steps.length === 0 && (
-              <p className="theme-relation-research-empty">此章节主题没有已登记步骤。</p>
-            )}
-            {chapterState.status === "ready" && steps.length > 0 && (
-              <ol aria-label="当前主题研究步骤" className="theme-research-step-list">
-                {steps.map((step) => (
-                  <li key={step.themeStepId}>
+    <section className="theme-research-pane" aria-label="统一主题研究工作区">
+      <div className="theme-research-modern-grid">
+        <aside className="theme-research-left-column" aria-label="主题链与主题导航">
+          <section className="theme-chain-list-panel" aria-label="Theme Chain 列表">
+            <h2>Theme Chain</h2>
+            {themeChains.length > 0 ? (
+              <ol className="theme-chain-list" aria-label="主题链目录">
+                {themeChains.map((item) => (
+                  <li key={item.id}>
                     <button
                       type="button"
-                      aria-current={selectedStep?.themeStepId === step.themeStepId ? "true" : undefined}
-                      onClick={() => setSelectedThemeStepId(step.themeStepId)}
+                      aria-current={activeThemeChainId === item.id ? "true" : undefined}
+                      onClick={() => onThemeChainChange?.(item.id)}
                     >
-                      <strong>{step.focus}</strong>
-                      <span>类型：{step.rowType}</span>
-                      {step.stepNo !== null && <span>步骤号：{step.stepNo}</span>}
-                      {step.correspondence && <span>{step.correspondence}</span>}
+                      <strong>{item.title}</strong>
+                      <span>{item.context}</span>
+                      {item.revisionId && <span>Revision：{item.revisionId}</span>}
                     </button>
                   </li>
                 ))}
               </ol>
+            ) : (
+              <p className="theme-relation-research-empty">暂无可用 Theme Chain。</p>
             )}
           </section>
 
-          <section className="theme-relation-research-panel theme-relation-research-detail" aria-label="当前步骤详情">
-            <h2>当前步骤详情</h2>
-            {selectedStep ? (
-              <article aria-label="当前研究步骤">
-                <p className="theme-relation-research-claim-kind">来源记录：{selectedStep.rowType}</p>
-                <h3>{selectedStep.focus}</h3>
-                {selectedStep.correspondence && <p>{selectedStep.correspondence}</p>}
-                {selectedStep.memberContent.map((member) => (
-                  <section key={member.stepMemberId} aria-label={`成员 ${member.memberId}`}>
-                    <h4>成员：{member.memberId}</h4>
-                    {member.observation && <p>{member.observation}</p>}
-                    <p>引用类型：{referenceKindLabel(member.referenceKind)}</p>
-                    {member.referenceKind !== "NONE" && (
-                      <p>经文引用：{member.sourceReference ?? "原始引用未登记"}</p>
-                    )}
-                    {member.referenceKind === "NONE" && <p>引用尚未登记</p>}
-                    {member.anchors.map((anchor) => (
-                      <details key={anchor.anchorId}>
-                        <summary>引用锚点 {anchor.anchorOrder}</summary>
-                        <p>原始引用：{anchor.sourceReference}</p>
-                        <p>WorkCode：{anchor.workCode ?? "未登记"}</p>
-                        <p>章：{anchor.startChapter}–{anchor.endChapter}</p>
-                        {anchor.startVerse !== null && anchor.endVerse !== null &&
-                          <p>经节：{anchor.startVerse}–{anchor.endVerse}</p>}
-                      </details>
-                    ))}
-                  </section>
-                ))}
-                {selectedStep.interpretation && <p><strong>来源解释：</strong>{selectedStep.interpretation}</p>}
-                {selectedStep.anomaly && <p><strong>限制或反证：</strong>{selectedStep.anomaly}</p>}
-                {chapterDetail?.boundaryCounterevidence &&
-                  <p><strong>章节边界反证：</strong>{chapterDetail.boundaryCounterevidence}</p>}
-                <details>
-                  <summary>来源与技术信息</summary>
-                  <p>来源强度：{selectedStep.strengthCode ?? "未登记"}</p>
-                  <p>原始强度标签：{selectedStep.strengthLabel ?? "未登记"}</p>
-                  <p>来源记录类型：{selectedStep.sourceRowType}</p>
-                  {selectedStep.stepNo !== null && <p>step number：{selectedStep.stepNo}</p>}
-                  {chapterDetail?.sourceSheet && <p>来源工作表：{chapterDetail.sourceSheet}</p>}
-                  {chapterDetail?.sourceRow !== null && chapterDetail?.sourceRow !== undefined &&
-                    <p>来源行：{chapterDetail.sourceRow}</p>}
-                  {chapterDetail?.notes.map((note) => (
-                    <p key={note.noteId}>{note.noteType}：{note.title} — {note.content}</p>
+          <section className="theme-list-panel" aria-label="主题列表">
+            {overviewState.status === "loading" && (
+              <p role="status" className="theme-relation-research-empty">正在加载章节主题目录…</p>
+            )}
+            {overviewState.status === "empty" && (
+              <p role="status" className="theme-relation-research-empty">{overviewState.message}</p>
+            )}
+            {overviewState.status === "error" && (
+              <p role="alert" className="theme-relation-research-error">{overviewState.message}</p>
+            )}
+            {overviewState.status === "ready" && (
+              <section role="region" aria-label="全部章节主题">
+                <h2>全部既有主题链</h2>
+                <ol role="list" className="theme-relation-research-theme-list" aria-label="章节主题目录">
+                  {orderedThemes.map((theme) => (
+                    <li key={theme.chapterThemeId}>
+                      <button
+                        type="button"
+                        aria-current={selectedTheme?.chapterThemeId === theme.chapterThemeId ? "true" : undefined}
+                        onClick={() => chooseTheme(theme)}
+                      >
+                        <strong>{String(theme.sequenceNo).padStart(2, "0")} {theme.themeName}</strong>
+                        {theme.themeShortLabel && theme.themeShortLabel !== theme.themeName &&
+                          <span>{theme.themeShortLabel}</span>}
+                      </button>
+                    </li>
                   ))}
-                </details>
-                <button type="button" onClick={openReading}>打开当前步骤阅读与比较</button>
-              </article>
-            ) : (
-              <p className="theme-relation-research-empty">请选择一个已加载主题步骤。</p>
+                </ol>
+              </section>
             )}
           </section>
-        </div>
-      )}
+        </aside>
+
+        <section className="theme-research-center-column" aria-label="主题研究与 Step">
+          {selectedTheme ? (
+            <>
+              <h2>研究步骤与来源记录</h2>
+              <header className="theme-research-theme-header" tabIndex={-1}>
+                <p>当前主题</p>
+                <h2>{selectedTheme.themeName}</h2>
+                {selectedTheme.compactQuestion && <p>{selectedTheme.compactQuestion}</p>}
+              </header>
+              {chapterState.status === "loading" && (
+                <p role="status">正在加载“{selectedTheme.themeName}”的主题步骤……</p>
+              )}
+              {chapterState.status === "idle" && (
+                <p role="status" className="theme-relation-research-empty">正在准备主题步骤…</p>
+              )}
+              {chapterState.status === "empty" && (
+                <p role="status" className="theme-relation-research-empty">所选章节主题没有已登记详情。</p>
+              )}
+              {chapterState.status === "error" && (
+                <p role="alert" className="theme-relation-research-error">{chapterState.message}</p>
+              )}
+              {chapterState.status === "ready" && steps.length === 0 && (
+                <p role="status" className="theme-relation-research-empty">此章节主题没有已登记步骤。</p>
+              )}
+              {chapterState.status === "ready" && steps.length > 0 && (
+                <ol aria-label="当前主题研究步骤" className="theme-research-step-list">
+                  {steps.map((step) => (
+                    <li key={step.themeStepId}>
+                      <button
+                        type="button"
+                        aria-current={selectedStep?.themeStepId === step.themeStepId ? "true" : undefined}
+                        onClick={() => chooseStep(step)}
+                      >
+                        <strong>{step.focus}</strong>
+                        <span>类型：{step.rowType}</span>
+                        {step.stepNo !== null && <span>步骤号：{step.stepNo}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </>
+          ) : (
+            <p className="theme-relation-research-empty">请选择一个已加载主题。</p>
+          )}
+        </section>
+
+        {overviewState.status === "ready" && (
+          <aside role="region" className="theme-research-right-column" aria-label="当前步骤详情">
+            <h2>当前步骤详情</h2>
+            {selectedStep && chapterDetail ? (
+              <article aria-label="当前研究步骤">
+              <p className="theme-relation-research-claim-kind">来源记录：{selectedStep.rowType}</p>
+              <h3>{selectedStep.focus}</h3>
+              {selectedStep.correspondence && <p>{selectedStep.correspondence}</p>}
+              {selectedStep.memberContent.map((member) => (
+                <section key={member.stepMemberId} aria-label={`成员 ${member.memberId}`}>
+                  <h4>成员：{member.memberId}</h4>
+                  {member.observation && <p>{member.observation}</p>}
+                  <p>引用类型：{referenceKindLabel(member.referenceKind)}</p>
+                  {member.sourceReference && member.referenceKind !== "NONE" &&
+                    <p>经文引用：{member.sourceReference}</p>}
+                  {member.referenceKind === "NONE" && <p>引用尚未登记</p>}
+                  {member.anchors.map((anchor) => (
+                    <details key={anchor.anchorId}>
+                      <summary>引用锚点 {anchor.anchorOrder}</summary>
+                      <p>原始引用：{anchor.sourceReference}</p>
+                      <p>WorkCode：{anchor.workCode ?? "未登记"}</p>
+                      <p>章：{anchor.startChapter}–{anchor.endChapter}</p>
+                      {anchor.startVerse !== null && anchor.endVerse !== null &&
+                        <p>经节：{anchor.startVerse}–{anchor.endVerse}</p>}
+                    </details>
+                  ))}
+                </section>
+              ))}
+              {selectedStep.interpretation && <p><strong>来源解释：</strong>{selectedStep.interpretation}</p>}
+              {selectedStep.anomaly && <p><strong>限制或反证：</strong>{selectedStep.anomaly}</p>}
+              {chapterDetail.boundaryCounterevidence &&
+                <p><strong>章节边界反证：</strong>{chapterDetail.boundaryCounterevidence}</p>}
+              <details>
+                <summary>来源与技术信息</summary>
+                <p>来源强度：{selectedStep.strengthCode ?? "未登记"}</p>
+                <p>原始强度标签：{selectedStep.strengthLabel ?? "未登记"}</p>
+                <p>来源记录类型：{selectedStep.sourceRowType}</p>
+                {selectedStep.stepNo !== null && <p>step number：{selectedStep.stepNo}</p>}
+                {chapterDetail.sourceSheet && <p>来源工作表：{chapterDetail.sourceSheet}</p>}
+                {chapterDetail.sourceRow !== null && <p>来源行：{chapterDetail.sourceRow}</p>}
+                {chapterDetail.notes.map((note) => (
+                  <p key={note.noteId}>{note.noteType}：{note.title} — {note.content}</p>
+                ))}
+              </details>
+            </article>
+          ) : (
+            <p className="theme-relation-research-empty">
+              当前主题没有可选择的 Step；右栏保留只读占位，不读取平行经文。
+            </p>
+          )}
+          </aside>
+        )}
+      </div>
     </section>
   );
 }

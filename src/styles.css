@@ -620,13 +620,70 @@ button {
 .formula-theme-chain-workspace {
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: minmax(300px, 30fr) minmax(0, 70fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
   width: 100%;
   height: 100%;
   min-width: 0;
   min-height: 0;
+}
+
+.formula-switcher {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 1px solid #dbe1e8;
+  border-radius: 10px;
+  background: #fff;
+  overflow-x: auto;
+}
+
+.formula-switcher-label {
+  flex: 0 0 auto;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.formula-switcher-options {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.formula-switcher-option {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #334155;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.formula-switcher-option.active {
+  border-color: #94a3b8;
+  background: #eef2f7;
+  color: #172033;
+  font-weight: 700;
+}
+
+.formula-switcher-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.formula-switcher-empty {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.82rem;
 }
 
 .formula-workspace-navigation-region {
@@ -639,9 +696,35 @@ button {
 }
 
 .formula-workspace-page-subtitle {
-  grid-column: 1 / -1;
-  grid-row: 1;
+  display: none;
   margin: 0;
+}
+
+.formula-workspace-mobile-steps {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .formula-workspace-mobile-steps {
+    display: flex;
+  }
+  .formula-workspace-navigation-region,
+  .formula-workspace-evidence {
+    display: flex;
+  }
+  .formula-theme-chain-workspace {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .formula-switcher {
+    overflow-x: auto;
+  }
+}
+
+@media (min-width: 901px) {
+  .formula-workspace-navigation-region,
+  .formula-workspace-evidence {
+    display: none;
+  }
 }
 
 .formula-workspace-column {
@@ -782,14 +865,108 @@ button {
 }
 
 .theme-research-pane-grid {
+  display: none;
+}
+
+.theme-research-modern-grid {
   display: grid;
-  grid-template-columns: minmax(300px, 0.95fr) minmax(340px, 1.55fr);
+  grid-template-columns: minmax(220px, 22fr) minmax(420px, 46fr) minmax(280px, 32fr);
   gap: 10px;
   width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 10px;
+  height: 100%;
   overflow: hidden;
+}
+
+.theme-research-left-column,
+.theme-research-center-column,
+.theme-research-right-column {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #dbe1e8;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.theme-research-left-column {
+  display: grid;
+  grid-template-rows: minmax(120px, 0.42fr) minmax(200px, 0.58fr);
+  gap: 0;
+}
+
+.theme-chain-list-panel,
+.theme-list-panel,
+.theme-research-center-column,
+.theme-research-right-column {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.theme-chain-list-panel,
+.theme-list-panel,
+.theme-research-right-column,
+.theme-research-center-column {
+  padding: 10px;
+}
+
+.theme-chain-list-panel {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.theme-chain-list-panel h2,
+.theme-list-panel h2,
+.theme-research-right-column h2,
+.theme-research-theme-header h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.theme-chain-list,
+.theme-relation-research-theme-list,
+.theme-research-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.theme-chain-list button,
+.theme-relation-research-theme-list button,
+.theme-research-step-list button {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #172033;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-chain-list button[aria-current="true"] {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.theme-relation-research-theme-list button[aria-current="true"] {
+  border-left: 3px solid #64748b;
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.theme-research-step-list button[aria-current="true"] {
+  border-color: #64748b;
+  box-shadow: inset 0 0 0 1px #94a3b8;
+  background: #eef2f7;
+  font-weight: 700;
 }
 
 .theme-relation-research-overview {

@@ -28,6 +28,9 @@ export interface FormulaWorkspaceSession {
   readonly selectedFormulaId: ThemeFormulaId | null;
   readonly selectedProjectId: ThemeChainProjectId | null;
   readonly selectedChapterPairId: string | null;
+  readonly activeThemeChainId: string | null;
+  readonly activeThemeId: string | null;
+  readonly activeStepId: string | null;
   readonly selectedSubject: SelectedResearchSubject | null;
   readonly expandedNodeIds: readonly ThemeChainNodeId[];
   readonly rightPaneTab: "scripture" | "comparison";
@@ -44,6 +47,9 @@ export function createFormulaWorkspaceSession(): FormulaWorkspaceSession {
     selectedFormulaId: null,
     selectedProjectId: null,
     selectedChapterPairId: null,
+    activeThemeChainId: null,
+    activeThemeId: null,
+    activeStepId: null,
     selectedSubject: null,
     expandedNodeIds: [],
     rightPaneTab: "scripture",

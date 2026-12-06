@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FormulaChapterPairDetail } from "../../src/application/formulaThemeChain/FormulaChapterPairCapability.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
@@ -232,5 +233,387 @@ describe("ThemeResearchPane pair changes", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { name: "步骤 1.1" })).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: /Pair B 主题/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "步骤 2.1" })).toBeInTheDocument();
+  });
+
+  it("uses chapterThemeId and themeStepId for selection and never opens Scripture navigation", async () => {
+    const pair = makePair("pair-stable", "revision-a", 314, 958);
+    const themeOne = makeSummary(1, "主题一");
+    const themeTwo = { ...makeSummary(2, "主题二"), chapterThemeId: "stable-theme-two" };
+    const detailTwo = {
+      ...makeDetail(2, 2),
+      chapterThemeId: "stable-theme-two",
+      steps: [
+        { ...makeStep(2, "先选步骤"), themeStepId: "stable-step-one", displayOrder: 1 },
+        { ...makeStep(2, "次选步骤"), themeStepId: "stable-step-two", displayOrder: 2 },
+      ],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [themeOne, themeTwo],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async (_datasetId, sequenceNo) =>
+        sequenceNo === 2 ? detailTwo : makeDetail(1, 1)
+      ),
+      listNotes: vi.fn(async () => []),
+    };
+    const onThemeChange = vi.fn();
+    const onStepChange = vi.fn();
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        onThemeChange={onThemeChange}
+        onStepChange={onStepChange}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    const themeTwoButton = await screen.findByRole("button", { name: /主题二/u });
+    fireEvent.click(themeTwoButton);
+    expect(onThemeChange).toHaveBeenCalledWith("stable-theme-two");
+
+    const firstStep = await screen.findByRole("button", { name: /先选步骤/u });
+    expect(firstStep).toHaveAttribute("aria-current", "true");
+    expect(onStepChange).toHaveBeenCalledWith("stable-step-one");
+
+    fireEvent.click(screen.getByRole("button", { name: /次选步骤/u }));
+    expect(onStepChange).toHaveBeenCalledWith("stable-step-two");
+    expect(screen.queryByRole("button", { name: /在阅读与比较中打开/u })).not.toBeInTheDocument();
+  });
+
+  it("keeps reader calls stable across Step and callback updates", async () => {
+    const pair = makePair("pair-count", "revision-a", 314, 958);
+    const themeOne = makeSummary(1, "主题一");
+    const themeTwo = makeSummary(2, "主题二");
+    const detailOne = {
+      ...makeDetail(1, 2),
+      steps: [
+        { ...makeStep(1, "步骤甲"), themeStepId: "step-a", displayOrder: 1 },
+        { ...makeStep(1, "步骤乙"), themeStepId: "step-b", displayOrder: 2 },
+      ],
+    };
+    const detailTwo = makeDetail(2, 1);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [themeOne, themeTwo],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async (_datasetId, sequenceNo) =>
+        sequenceNo === 1 ? detailOne : detailTwo
+      ),
+      listNotes: vi.fn(async () => []),
+    };
+    const rendered = render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        onThemeChange={vi.fn()}
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(reader.loadChapter).toHaveBeenCalledTimes(1));
+    expect(reader.listDatasets).toHaveBeenCalledTimes(1);
+    expect(reader.loadOverview).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(await screen.findByRole("button", { name: /步骤乙/u }));
+    await waitFor(() => expect(reader.loadChapter).toHaveBeenCalledTimes(1));
+    expect(reader.listDatasets).toHaveBeenCalledTimes(1);
+    expect(reader.loadOverview).toHaveBeenCalledTimes(1);
+
+    rendered.rerender(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        onThemeChange={vi.fn()}
+        onStepChange={vi.fn()}
+      />,
+    );
+    expect(reader.loadOverview).toHaveBeenCalledTimes(1);
+    expect(reader.loadChapter).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(await screen.findByRole("button", { name: /主题二/u }));
+    await waitFor(() => expect(reader.loadChapter).toHaveBeenCalledTimes(2));
+    expect(reader.loadChapter).toHaveBeenLastCalledWith("dataset-a", 2);
+    expect(reader.listDatasets).toHaveBeenCalledTimes(1);
+    expect(reader.loadOverview).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores an overdue A chapter after controlled Theme B selection", async () => {
+    const pair = makePair("pair-stale-theme", "revision-a", 314, 958);
+    const chapterA = deferred<ReviewedChapterThemeDetail | null>();
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "主题 A"), makeSummary(2, "主题 B")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn((_datasetId, sequenceNo) =>
+        sequenceNo === 1 ? chapterA.promise : Promise.resolve(makeDetail(2, 1))
+      ),
+      listNotes: vi.fn(async () => []),
+    };
+
+    function ControlledHarness() {
+      const [activeThemeId, setActiveThemeId] = useState<string | null>("chapter-1");
+      const [activeStepId, setActiveStepId] = useState<string | null>(null);
+      return (
+        <ThemeResearchPane
+          pair={pair}
+          reviewedThemeChainReader={reader}
+          activeThemeId={activeThemeId}
+          activeStepId={activeStepId}
+          onThemeChange={(themeId) => {
+            setActiveThemeId(themeId);
+            setActiveStepId(null);
+          }}
+          onStepChange={setActiveStepId}
+        />
+      );
+    }
+
+    render(<ControlledHarness />);
+    await waitFor(() => expect(reader.loadChapter).toHaveBeenCalledWith("dataset-a", 1));
+
+    fireEvent.click(await screen.findByRole("button", { name: /主题 B/u }));
+    await waitFor(() => expect(reader.loadChapter).toHaveBeenCalledWith("dataset-a", 2));
+    expect(await screen.findByRole("heading", { name: "步骤 2.1" })).toBeInTheDocument();
+
+    chapterA.resolve(makeDetail(1, 1));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "步骤 1.1" })).not.toBeInTheDocument());
+    expect(screen.getByRole("heading", { name: "步骤 2.1" })).toBeInTheDocument();
+  });
+});
+
+describe("ThemeResearchPane controlled selection recovery", () => {
+  it("retains a valid controlled second Theme without falling back to the first", async () => {
+    const pair = makePair("pair-controlled-theme", "revision-a", 314, 958);
+    const themeOne = makeSummary(1, "第一主题");
+    const themeTwo = makeSummary(2, "第二主题");
+    const onThemeChange = vi.fn();
+    const loadChapter = vi.fn<ReviewedThemeChainReader["loadChapter"]>(async (_datasetId, sequenceNo) =>
+      makeDetail(sequenceNo, 1)
+    );
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [themeOne, themeTwo],
+        transitions: [],
+      })),
+      loadChapter,
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-2"
+        activeStepId={null}
+        onThemeChange={onThemeChange}
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    const secondTheme = await screen.findByRole("button", { name: /第二主题/u });
+    await waitFor(() => expect(loadChapter).toHaveBeenCalledWith("dataset-a", 2));
+    expect(onThemeChange).not.toHaveBeenCalled();
+    expect(secondTheme).toHaveAttribute("aria-current", "true");
+  });
+
+  it("falls back once when controlled activeThemeId is invalid", async () => {
+    const pair = makePair("pair-invalid-theme", "revision-a", 314, 958);
+    const onThemeChange = vi.fn();
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(2, "首个主题"), makeSummary(3, "后续主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async (_datasetId, sequenceNo) => makeDetail(sequenceNo, 1)),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="missing-theme"
+        activeStepId={null}
+        onThemeChange={onThemeChange}
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(onThemeChange).toHaveBeenCalledTimes(1));
+    expect(onThemeChange).toHaveBeenCalledWith("chapter-2");
+  });
+
+  it("retains a valid controlled second Step and shows it in the detail column", async () => {
+    const pair = makePair("pair-controlled-step", "revision-a", 314, 958);
+    const theme = makeSummary(1, "受控主题");
+    const detail = {
+      ...makeDetail(1, 2),
+      steps: [
+        { ...makeStep(1, "首个步骤"), themeStepId: "step-one", displayOrder: 1 },
+        { ...makeStep(1, "第二步骤"), themeStepId: "step-two", displayOrder: 2 },
+      ],
+    };
+    const onStepChange = vi.fn();
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [theme],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => detail),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId="step-two"
+        onThemeChange={vi.fn()}
+        onStepChange={onStepChange}
+      />,
+    );
+
+    const secondStep = await screen.findByRole("button", { name: /第二步骤/u });
+    expect(secondStep).toHaveAttribute("aria-current", "true");
+    expect(onStepChange).not.toHaveBeenCalled();
+    expect(await screen.findByRole("heading", { name: "第二步骤" })).toBeInTheDocument();
+  });
+
+  it("falls back once when controlled activeStepId is invalid", async () => {
+    const pair = makePair("pair-invalid-step", "revision-a", 314, 958);
+    const onStepChange = vi.fn();
+    const detail = {
+      ...makeDetail(1, 2),
+      steps: [
+        { ...makeStep(1, "首个步骤"), themeStepId: "step-one", displayOrder: 2 },
+        { ...makeStep(1, "后续步骤"), themeStepId: "step-two", displayOrder: 3 },
+      ],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "受控主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => detail),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId="missing-step"
+        onThemeChange={vi.fn()}
+        onStepChange={onStepChange}
+      />,
+    );
+
+    await waitFor(() => expect(onStepChange).toHaveBeenCalledTimes(1));
+    expect(onStepChange).toHaveBeenCalledWith("step-one");
+  });
+
+  it("clears a stale controlled Step and does not render old details when the Theme has no Steps", async () => {
+    const pair = makePair("pair-no-step", "revision-a", 314, 958);
+    const onStepChange = vi.fn();
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "无步骤主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => ({ ...makeDetail(1, 0), steps: [] })),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId="old-step"
+        onThemeChange={vi.fn()}
+        onStepChange={onStepChange}
+      />,
+    );
+
+    await waitFor(() => expect(onStepChange).toHaveBeenCalledTimes(1));
+    expect(onStepChange).toHaveBeenCalledWith(null);
+    expect(await screen.findByText("此章节主题没有已登记步骤。")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "步骤 1.1" })).not.toBeInTheDocument();
+  });
+
+  it("does not reload Overview or Chapter when activeStepId changes within the same Theme", async () => {
+    const pair = makePair("pair-step-rerender", "revision-a", 314, 958);
+    const detail = {
+      ...makeDetail(1, 2),
+      steps: [
+        { ...makeStep(1, "步骤甲"), themeStepId: "step-a", displayOrder: 1 },
+        { ...makeStep(1, "步骤乙"), themeStepId: "step-b", displayOrder: 2 },
+      ],
+    };
+    const loadOverview = vi.fn(async () => ({
+      dataset: datasetA,
+      members: [],
+      chapters: [makeSummary(1, "受控主题")],
+      transitions: [],
+    }));
+    const loadChapter = vi.fn(async () => detail);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview,
+      loadChapter,
+      listNotes: vi.fn(async () => []),
+    };
+
+    function Harness() {
+      const [activeStepId, setActiveStepId] = useState<string | null>("step-a");
+      return (
+        <ThemeResearchPane
+          pair={pair}
+          reviewedThemeChainReader={reader}
+          activeThemeId="chapter-1"
+          activeStepId={activeStepId}
+          onThemeChange={vi.fn()}
+          onStepChange={setActiveStepId}
+        />
+      );
+    }
+
+    render(<Harness />);
+    await waitFor(() => expect(loadChapter).toHaveBeenCalledTimes(1));
+    fireEvent.click(await screen.findByRole("button", { name: /步骤乙/u }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "步骤乙" })).toBeInTheDocument());
+    expect(loadOverview).toHaveBeenCalledTimes(1);
+    expect(loadChapter).toHaveBeenCalledTimes(1);
   });
 });

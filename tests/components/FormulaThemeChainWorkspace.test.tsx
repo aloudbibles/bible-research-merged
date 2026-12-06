@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FormulaIndexReadError,
@@ -105,6 +105,23 @@ const revision: PublishedThemeChainRevision = {
 
 const originalMatchMediaDescriptor = Object.getOwnPropertyDescriptor(window, "matchMedia");
 
+function setDesktopMatchMedia() {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+}
+
 afterEach(() => {
   cleanup();
   if (originalMatchMediaDescriptor) {
@@ -189,6 +206,7 @@ function Workspace({
   reviewedThemeChainReader,
   onOpenScriptureReference,
   onOpenChapterPair,
+  onSessionChangeCapture,
 }: {
   readonly capability?: FormulaIndexCapability;
   readonly chapterPairCapability?: FormulaChapterPairCapability;
@@ -203,11 +221,16 @@ function Workspace({
     left: FormulaChapterPairEvaluation["left"],
     right: FormulaChapterPairEvaluation["right"],
   ) => void;
+  readonly onSessionChangeCapture?: (session: FormulaWorkspaceSession) => void;
 }) {
   const [session, setSession] =
     useState<FormulaWorkspaceSession>(
       () => initialSession ?? createFormulaWorkspaceSession(),
     );
+  const handleSessionChange = useCallback((nextSession: FormulaWorkspaceSession) => {
+    onSessionChangeCapture?.(nextSession);
+    setSession(nextSession);
+  }, [onSessionChangeCapture]);
   return (
     <FormulaThemeChainWorkspace
       capability={capability}
@@ -215,7 +238,7 @@ function Workspace({
       previewCapability={previewCapability}
       reviewedThemeChainReader={reviewedThemeChainReader}
       session={session}
-      onSessionChange={setSession}
+      onSessionChange={handleSessionChange}
       onOpenScriptureReference={onOpenScriptureReference}
       onOpenChapterPair={onOpenChapterPair}
     />
@@ -999,6 +1022,7 @@ describe("Formula Theme Chain workspace shell", () => {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
       selectedProjectId: project.id,
+      activeThemeChainId: project.id,
     };
 
     render(<Workspace capability={capability} initialSession={initialSession} />);
@@ -1301,6 +1325,7 @@ describe("Formula Theme Chain workspace shell", () => {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
       selectedProjectId: project.id,
+      activeThemeChainId: project.id,
       selectedSubject: { kind: "branch" as const, id: branch.id },
       expandedNodeIds: [firstNode.id, secondNode.id],
     };
@@ -1399,6 +1424,7 @@ describe("Formula Theme Chain workspace shell", () => {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
       selectedProjectId: project.id,
+      activeThemeChainId: project.id,
       selectedSubject: { kind: "branch" as const, id: branch.id },
       expandedNodeIds: [firstNode.id, secondNode.id],
     };
@@ -1802,6 +1828,7 @@ describe("Formula Theme Chain workspace shell", () => {
           ...createFormulaWorkspaceSession(),
           selectedFormulaId: formula.id,
           selectedProjectId: project.id,
+          activeThemeChainId: project.id,
           selectedSubject: { kind: "node", id: firstNode.id },
           rightPaneTab: "comparison",
         }}
@@ -1844,6 +1871,7 @@ describe("Formula Theme Chain workspace shell", () => {
           ...createFormulaWorkspaceSession(),
           selectedFormulaId: formula.id,
           selectedProjectId: project.id,
+          activeThemeChainId: project.id,
           selectedSubject: { kind: "branch", id: branch.id },
           rightPaneTab: "comparison",
         }}
@@ -1885,6 +1913,7 @@ describe("Formula Theme Chain workspace shell", () => {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
       selectedProjectId: project.id,
+      activeThemeChainId: project.id,
       selectedSubject: { kind: "branch" as const, id: branch.id },
       rightPaneTab: "comparison" as const,
     };
@@ -2013,6 +2042,7 @@ describe("Formula Theme Chain workspace shell", () => {
           ...createFormulaWorkspaceSession(),
           selectedFormulaId: formula.id,
           selectedProjectId: project.id,
+          activeThemeChainId: project.id,
           selectedSubject: { kind: "branch", id: authoredBranch.id },
           rightPaneTab: "comparison",
         }}
@@ -2049,6 +2079,7 @@ describe("Formula Theme Chain workspace shell", () => {
             ...createFormulaWorkspaceSession(),
             selectedFormulaId: formula.id,
             selectedProjectId: project.id,
+            activeThemeChainId: project.id,
             selectedSubject: { kind: "branch", id: branch.id },
             rightPaneTab: "comparison",
           }}
@@ -2078,6 +2109,7 @@ describe("Formula Theme Chain workspace shell", () => {
           ...createFormulaWorkspaceSession(),
           selectedFormulaId: formula.id,
           selectedProjectId: project.id,
+          activeThemeChainId: project.id,
           selectedSubject: { kind: "branch", id: counterevidence.id },
           rightPaneTab: "comparison",
         }}
@@ -2124,6 +2156,7 @@ describe("Formula Theme Chain workspace shell", () => {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
       selectedProjectId: project.id,
+      activeThemeChainId: project.id,
       selectedSubject: { kind: "node" as const, id: firstNode.id },
       rightPaneTab: "comparison" as const,
       narrowActiveStep: "formula" as const,
@@ -2220,6 +2253,7 @@ describe("Formula Theme Chain workspace shell", () => {
           ...createFormulaWorkspaceSession(),
           selectedFormulaId: formula.id,
           selectedProjectId: project.id,
+          activeThemeChainId: project.id,
           selectedSubject: { kind: "branch", id: branch.id },
           rightPaneTab: "scripture",
         }}
@@ -2236,5 +2270,896 @@ describe("Formula Theme Chain workspace shell", () => {
     fireEvent.click(screen.getByRole("tab", { name: "经文" }));
     expect(await screen.findByText("Verse 1 text.")).toBeInTheDocument();
     expect(loadChapter).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Formula Theme Chain workspace controlled selection clearing", () => {
+  it("clears Project, Pair, Theme Chain, Theme, and Step when Formula changes", async () => {
+    const secondFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-two",
+      expression: "N+447",
+      title: "N plus 447",
+      projectIds: [],
+    };
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula, secondFormula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    render(
+      <Workspace
+        capability={capability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedChapterPairId: "pair-a",
+          activeThemeChainId: "chain-a",
+          activeThemeId: "theme-a",
+          activeStepId: "step-a",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("radio", { name: "N+447" }));
+    await waitFor(() => expect(capture).toHaveBeenCalled());
+    const nextSession = capture.mock.calls
+      .map((call) => call[0])
+      .find((session) => session.selectedFormulaId === "formula-two");
+    expect(nextSession).toMatchObject({
+      selectedFormulaId: "formula-two",
+      selectedProjectId: null,
+      selectedChapterPairId: null,
+      activeThemeChainId: null,
+      activeThemeId: null,
+      activeStepId: null,
+    });
+  });
+
+  it("retains an explicitly selected Pair and does not replace it with Project", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => revision),
+    };
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: 1,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => null),
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={chapterPairCapability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: "pair-a",
+          activeThemeChainId: "pair-a",
+          activeThemeId: "theme-a",
+          activeStepId: "step-a",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button").filter((button) =>
+        button.textContent?.includes("候选章节对")
+      )).toHaveLength(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(capture).not.toHaveBeenCalled();
+    const displayedPair = screen.getAllByRole("button").find((button) =>
+      button.textContent?.includes("候选章节对")
+    );
+    expect(displayedPair).toBeDefined();
+  });
+
+  it("switches Pair and clears active Theme/Step together", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const pairA: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    const pairB: FormulaChapterPairEvaluation = {
+      ...pairA,
+      id: "pair-b",
+      left: { workCode: "CUVS", bookNumber: 2, chapterNumber: 1, absoluteChapterNumber: 51 },
+      right: { workCode: "CUVS", bookNumber: 42, chapterNumber: 1, absoluteChapterNumber: 997 },
+      sourceThemeChainRevisionId: "revision-b",
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pairA, pairB]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 2,
+        evaluatedPairs: 2,
+        effectivePairs: 2,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => null),
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={chapterPairCapability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: "pair-a",
+          activeThemeChainId: "pair-a",
+          activeThemeId: "theme-a",
+          activeStepId: "step-a",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button").filter((button) =>
+        button.textContent?.includes("候选章节对")
+      )).toHaveLength(2);
+    });
+    const pairButtons = screen.getAllByRole("button").filter((button) =>
+      button.textContent?.includes("候选章节对")
+    );
+    expect(pairButtons).toHaveLength(2);
+    fireEvent.click(pairButtons[1]!);
+    await waitFor(() => expect(capture).toHaveBeenCalled());
+    const nextSession = capture.mock.calls.at(-1)?.[0];
+    expect(nextSession).toMatchObject({
+      selectedProjectId: null,
+      selectedChapterPairId: "pair-b",
+      activeThemeChainId: "pair-b",
+      activeThemeId: null,
+      activeStepId: null,
+    });
+  });
+
+  it("uses Project-first once when both default choices are initially null", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => revision),
+    };
+    const chapterPairCapability: FormulaChapterPairCapability = {
+      listEvaluations: vi.fn(async () => [pair]),
+      getCoverageSummary: vi.fn(async () => ({
+        registeredPairs: 1,
+        evaluatedPairs: 1,
+        effectivePairs: 1,
+        partialPairs: 0,
+        noLinkObservedPairs: 0,
+        unexaminedPairs: 0,
+        contestedPairs: 0,
+      })),
+      getPairDetail: vi.fn(async () => null),
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={chapterPairCapability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(capture.mock.calls.at(-1)?.[0]).toMatchObject({
+        selectedProjectId: "project-one",
+        selectedChapterPairId: null,
+        activeThemeChainId: "project-one",
+      });
+    });
+    const callsAtSettledState = capture.mock.calls.length;
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).toHaveBeenCalledTimes(callsAtSettledState);
+    expect(capture.mock.calls.at(-1)?.[0]).toMatchObject({
+      selectedProjectId: "project-one",
+      selectedChapterPairId: null,
+    });
+  });
+
+  it("preserves an explicitly selected Project when a Pair is also available", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => revision),
+    };
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedChapterPairId: null,
+          activeThemeChainId: project.id,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capability.listProjects).toHaveBeenCalled());
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("preserves an explicitly selected Pair when a Project is also available", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => [project]),
+          getPublishedRevision: vi.fn(async () => revision),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: pair.id,
+          activeThemeChainId: pair.id,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await screen.findByRole("button", { name: /候选章节对/ });
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("selects the default Project when no Pair is available", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => [project]),
+          getPublishedRevision: vi.fn(async () => revision),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capture.mock.calls.at(-1)?.[0]).toMatchObject({
+      selectedProjectId: "project-one",
+      selectedChapterPairId: null,
+    }));
+  });
+
+  it("selects the default Pair when no Project is available", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => []),
+          getPublishedRevision: vi.fn(async () => null),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capture.mock.calls.at(-1)?.[0]).toMatchObject({
+      selectedProjectId: null,
+      selectedChapterPairId: "pair-a",
+      activeThemeChainId: "pair-a",
+    }));
+  });
+
+  it("clears old choices and applies Project-first after Formula changes", async () => {
+    setDesktopMatchMedia();
+    const secondFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-two",
+      expression: "N+447",
+      title: "N plus 447",
+      projectIds: ["project-two"],
+    };
+    const secondProject: ThemeChainProject = {
+      ...project,
+      id: "project-two",
+      formulaId: secondFormula.id,
+      title: "Second theme chain",
+    };
+    const secondPair: FormulaChapterPairEvaluation = {
+      id: "pair-b",
+      formulaId: secondFormula.id,
+      left: { workCode: "CUVS", bookNumber: 2, chapterNumber: 1, absoluteChapterNumber: 51 },
+      right: { workCode: "CUVS", bookNumber: 42, chapterNumber: 1, absoluteChapterNumber: 997 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-b",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula, secondFormula]),
+          listProjects: vi.fn(async (formulaId: string) =>
+            formulaId === secondFormula.id ? [secondProject] : [project]
+          ),
+          getPublishedRevision: vi.fn(async (projectId: string) =>
+            projectId === secondProject.id
+              ? { ...revision, id: "revision-two", projectId: secondProject.id }
+              : revision
+          ),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async (formulaId: string) =>
+            formulaId === secondFormula.id ? [secondPair] : []
+          ),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: project.id,
+          selectedChapterPairId: null,
+          activeThemeChainId: project.id,
+          activeThemeId: "old-theme",
+          activeStepId: "old-step",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("radio", { name: "N+447" }));
+    await waitFor(() => expect(capture.mock.calls
+      .map((call) => call[0])
+      .some((session) =>
+        session.selectedFormulaId === "formula-two" &&
+        session.selectedProjectId === "project-two" &&
+        session.selectedChapterPairId === null
+      )).toBe(true));
+    const finalSession = capture.mock.calls
+      .map((call) => call[0])
+      .filter((session) =>
+        session.selectedFormulaId === "formula-two"
+      ).at(-1);
+    expect(finalSession).toMatchObject({
+      selectedFormulaId: "formula-two",
+      selectedProjectId: "project-two",
+      selectedChapterPairId: null,
+      activeThemeChainId: "project-two",
+      activeThemeId: null,
+      activeStepId: null,
+    });
+  });
+
+  it("repairs a stale active Theme Chain identity to the selected Project once", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => [project]),
+          getPublishedRevision: vi.fn(async () => revision),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: "project-one",
+          selectedChapterPairId: null,
+          activeThemeChainId: "old-pair",
+          activeThemeId: "old-theme",
+          activeStepId: "old-step",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(capture).toHaveBeenCalledTimes(1);
+      expect(capture.mock.calls[0]?.[0]).toMatchObject({
+        selectedProjectId: "project-one",
+        selectedChapterPairId: null,
+        activeThemeChainId: "project-one",
+        activeThemeId: null,
+        activeStepId: null,
+      });
+    });
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).toHaveBeenCalledTimes(1);
+  });
+
+  it("repairs a stale active Theme Chain identity to the selected Pair once", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => [project]),
+          getPublishedRevision: vi.fn(async () => revision),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: "pair-a",
+          activeThemeChainId: "old-project",
+          activeThemeId: "old-theme",
+          activeStepId: "old-step",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(capture).toHaveBeenCalledTimes(1);
+      expect(capture.mock.calls[0]?.[0]).toMatchObject({
+        selectedProjectId: null,
+        selectedChapterPairId: "pair-a",
+        activeThemeChainId: "pair-a",
+        activeThemeId: null,
+        activeStepId: null,
+      });
+    });
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).toHaveBeenCalledTimes(1);
+  });
+
+  it("repairs a null active Theme Chain identity to the selected Project", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => [project]),
+          getPublishedRevision: vi.fn(async () => revision),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: "project-one",
+          selectedChapterPairId: null,
+          activeThemeChainId: null,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({
+      selectedProjectId: "project-one",
+      selectedChapterPairId: null,
+      activeThemeChainId: "project-one",
+    });
+  });
+
+  it("repairs a null active Theme Chain identity to the selected Pair", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => []),
+          getPublishedRevision: vi.fn(async () => null),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: "pair-a",
+          activeThemeChainId: null,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({
+      selectedProjectId: null,
+      selectedChapterPairId: "pair-a",
+      activeThemeChainId: "pair-a",
+    });
+  });
+
+  it("writes no session change when the selected Project identity is already consistent", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => revision),
+    };
+    render(
+      <Workspace
+        capability={capability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: "project-one",
+          selectedChapterPairId: null,
+          activeThemeChainId: "project-one",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capability.listProjects).toHaveBeenCalled());
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("writes no session change when the selected Pair identity is already consistent", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const pair: FormulaChapterPairEvaluation = {
+      id: "pair-a",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision-a",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => []),
+          getPublishedRevision: vi.fn(async () => null),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => [pair]),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: "pair-a",
+          activeThemeChainId: "pair-a",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await screen.findByRole("button", { name: /候选章节对/});
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).not.toHaveBeenCalled();
+  });
+
+  it("clears a stale active Theme Chain when neither a Project nor a Pair is available", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => []),
+          getPublishedRevision: vi.fn(async () => null),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => []),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 0,
+            evaluatedPairs: 0,
+            effectivePairs: 0,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: null,
+          activeThemeChainId: "stale-chain",
+          activeThemeId: "old-theme",
+          activeStepId: "old-step",
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({
+      selectedProjectId: null,
+      selectedChapterPairId: null,
+      activeThemeChainId: null,
+      activeThemeId: null,
+      activeStepId: null,
+    });
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes no session change when neither choice is available and active Theme Chain is null", async () => {
+    setDesktopMatchMedia();
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    render(
+      <Workspace
+        capability={{
+          listFormulas: vi.fn(async () => [formula]),
+          listProjects: vi.fn(async () => []),
+          getPublishedRevision: vi.fn(async () => null),
+        }}
+        chapterPairCapability={{
+          listEvaluations: vi.fn(async () => []),
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 0,
+            evaluatedPairs: 0,
+            effectivePairs: 0,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId: formula.id,
+          selectedProjectId: null,
+          selectedChapterPairId: null,
+          activeThemeChainId: null,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getAllByText("此公式尚无已发布的结构化研究项目。").length).toBeGreaterThan(0),
+    );
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(capture).not.toHaveBeenCalled();
   });
 });
