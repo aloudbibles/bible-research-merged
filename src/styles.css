@@ -2633,12 +2633,6 @@ textarea {
   resize: vertical;
 }
 
-@media (min-width: 1600px) {
-  .formula-theme-chain-workspace {
-    grid-template-columns: minmax(360px, 24fr) minmax(0, 76fr);
-  }
-}
-
 article {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
