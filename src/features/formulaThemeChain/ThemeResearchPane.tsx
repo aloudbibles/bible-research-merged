@@ -415,7 +415,7 @@ export function ThemeResearchPane({
         </section>
 
         {overviewState.status === "ready" && (
-          <aside role="region" className="theme-research-right-column" aria-label="当前步骤右栏">
+          <aside role="region" className="theme-research-right-column" aria-label="当前步骤详情">
             <h2>当前步骤详情</h2>
             <RightViewTabs value={selectedRightPanelView} onChange={changeRightPanelView} />
             <section
