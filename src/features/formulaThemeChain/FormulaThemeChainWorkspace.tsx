@@ -60,6 +60,7 @@ import {
   summarizeBranchStatuses,
 } from "../../core/formulaThemeChain/index.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import {
   ThemeResearchPane,
   type FormulaScriptureNavigationRequest,
@@ -112,6 +113,7 @@ interface FormulaThemeChainWorkspaceProps {
   readonly chapterPairCapability?: FormulaChapterPairCapability;
   readonly previewCapability?: FormulaScripturePreviewCapability;
   readonly reviewedThemeChainReader?: ReviewedThemeChainReader;
+  readonly repository?: BibleRepository;
   readonly session: FormulaWorkspaceSession;
   readonly onSessionChange: (session: FormulaWorkspaceSession) => void;
   readonly onOpenChapterPair?: (
@@ -519,6 +521,7 @@ export function FormulaThemeChainWorkspace({
   chapterPairCapability,
   previewCapability,
   reviewedThemeChainReader,
+  repository,
   session,
   onSessionChange,
   onOpenChapterPair,
@@ -656,6 +659,7 @@ export function FormulaThemeChainWorkspace({
         activeThemeChainId: null,
         activeThemeId: null,
         activeStepId: null,
+        rightPanelView: "step-detail",
         selectedSubject: null,
       });
     }
@@ -851,6 +855,7 @@ export function FormulaThemeChainWorkspace({
       activeThemeChainId: nextThemeChainId,
       activeThemeId: null,
       activeStepId: null,
+      rightPanelView: "step-detail",
       selectedSubject: null,
       previewKey: null,
     });
@@ -1213,6 +1218,7 @@ export function FormulaThemeChainWorkspace({
           activeThemeChainId: null,
           activeThemeId: null,
           activeStepId: null,
+          rightPanelView: "step-detail",
           selectedSubject: null,
           previewKey: null,
         })}
@@ -1281,6 +1287,7 @@ export function FormulaThemeChainWorkspace({
                 activeThemeChainId: pair.id,
                 activeThemeId: null,
                 activeStepId: null,
+                rightPanelView: "step-detail",
                 selectedSubject: null,
                 previewKey: null,
               })}
@@ -1324,6 +1331,7 @@ export function FormulaThemeChainWorkspace({
           activeThemeChainId: project.id,
           activeThemeId: null,
           activeStepId: null,
+          rightPanelView: "step-detail",
           selectedSubject: null,
           previewKey: null,
         })}
@@ -1809,6 +1817,7 @@ export function FormulaThemeChainWorkspace({
       activeThemeChainId: null,
       activeThemeId: null,
       activeStepId: null,
+      rightPanelView: "step-detail",
       selectedSubject: null,
       previewKey: null,
     });
@@ -1826,6 +1835,7 @@ export function FormulaThemeChainWorkspace({
         activeThemeChainId: project.id,
         activeThemeId: null,
         activeStepId: null,
+        rightPanelView: "step-detail",
         selectedSubject: null,
         previewKey: null,
       });
@@ -1842,6 +1852,7 @@ export function FormulaThemeChainWorkspace({
         activeThemeChainId: pair.id,
         activeThemeId: null,
         activeStepId: null,
+        rightPanelView: "step-detail",
         selectedSubject: null,
         previewKey: null,
       });
@@ -1896,6 +1907,7 @@ export function FormulaThemeChainWorkspace({
             <ThemeResearchPane
               pair={chapterPairDetail.detail}
               reviewedThemeChainReader={reviewedThemeChainReader}
+              repository={repository}
               themeChains={
                 chapterPairs.status === "ready"
                   ? chapterPairs.items
@@ -1914,9 +1926,12 @@ export function FormulaThemeChainWorkspace({
               activeThemeChainId={session.activeThemeChainId ?? session.selectedProjectId ?? session.selectedChapterPairId}
               activeThemeId={session.activeThemeId}
               activeStepId={session.activeStepId}
+              rightPanelView={session.rightPanelView ?? "step-detail"}
               onThemeChainChange={handleThemeChainChange}
               onThemeChange={handleThemeChange}
               onStepChange={handleStepChange}
+              onRightPanelViewChange={(rightPanelView) =>
+                onSessionChange({ ...session, rightPanelView })}
             />
         )}
 

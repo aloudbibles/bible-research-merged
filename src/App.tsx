@@ -3775,6 +3775,7 @@ export default function App({
             chapterPairCapability={formulaChapterPairCapability}
             previewCapability={formulaPreviewCapability}
             reviewedThemeChainReader={themeChainReader}
+            repository={repository}
             session={formulaWorkspaceSession}
             onSessionChange={setFormulaWorkspaceSession}
             onOpenChapterPair={(left, right) => {

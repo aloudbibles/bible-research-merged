@@ -21,6 +21,8 @@ export interface FormulaWorkspaceScrollState {
 
 export type FormulaWorkspaceNarrowStep = "formula" | "project" | "evidence";
 
+export type ThemeResearchRightView = "step-detail" | "parallel-passage";
+
 export interface FormulaWorkspaceSession {
   readonly directoryQuery: string;
   readonly publicationFilter: ThemeChainPublicationStatus | "all";
@@ -31,6 +33,7 @@ export interface FormulaWorkspaceSession {
   readonly activeThemeChainId: string | null;
   readonly activeThemeId: string | null;
   readonly activeStepId: string | null;
+  readonly rightPanelView?: ThemeResearchRightView;
   readonly selectedSubject: SelectedResearchSubject | null;
   readonly expandedNodeIds: readonly ThemeChainNodeId[];
   readonly rightPaneTab: "scripture" | "comparison";
@@ -50,6 +53,7 @@ export function createFormulaWorkspaceSession(): FormulaWorkspaceSession {
     activeThemeChainId: null,
     activeThemeId: null,
     activeStepId: null,
+    rightPanelView: "step-detail",
     selectedSubject: null,
     expandedNodeIds: [],
     rightPaneTab: "scripture",

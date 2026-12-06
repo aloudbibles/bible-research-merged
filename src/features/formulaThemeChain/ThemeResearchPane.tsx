@@ -9,6 +9,13 @@ import type {
   ReviewedThemeStep,
 } from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import type { RequestedVerseRange } from "../../core/comparison-history/index.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
+import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
+import {
+  createParallelPassageReadCapability,
+} from "../../application/formulaThemeChain/ParallelPassageReadModel.js";
+import { RightViewTabs } from "./RightViewTabs.js";
+import { ParallelPassageView } from "./ParallelPassageView.js";
 
 export interface FormulaScriptureNavigationRequest {
   readonly left: {
@@ -33,6 +40,9 @@ export interface ThemeChainNavigationItem {
 export interface ThemeResearchPaneProps {
   readonly pair: FormulaChapterPairDetail;
   readonly reviewedThemeChainReader: ReviewedThemeChainReader;
+  readonly repository?: BibleRepository;
+  readonly rightPanelView?: ThemeResearchRightView;
+  readonly onRightPanelViewChange?: (view: ThemeResearchRightView) => void;
   readonly onOpenReadingAndComparison?: (request: FormulaScriptureNavigationRequest) => void;
   readonly themeChains?: readonly ThemeChainNavigationItem[];
   readonly activeThemeChainId?: string | null;
@@ -75,6 +85,9 @@ function sortedSteps(detail: ReviewedChapterThemeDetail): readonly ReviewedTheme
 export function ThemeResearchPane({
   pair,
   reviewedThemeChainReader,
+  repository,
+  rightPanelView,
+  onRightPanelViewChange,
   themeChains = [],
   activeThemeChainId,
   activeThemeId,
@@ -261,6 +274,17 @@ export function ThemeResearchPane({
   const steps = chapterDetail ? sortedSteps(chapterDetail) : [];
   const selectedStepId = stepControlled ? activeStepId ?? null : internalStepId;
   const selectedStep = steps.find((step) => step.themeStepId === selectedStepId) ?? null;
+  const [internalRightPanelView, setInternalRightPanelView] =
+    useState<ThemeResearchRightView>("step-detail");
+  const selectedRightPanelView = rightPanelView ?? internalRightPanelView;
+  const parallelReadCapability = useMemo(
+    () => repository ? createParallelPassageReadCapability(repository) : null,
+    [repository],
+  );
+  const changeRightPanelView = (view: ThemeResearchRightView) => {
+    if (rightPanelView === undefined) setInternalRightPanelView(view);
+    onRightPanelViewChange?.(view);
+  };
 
   const chooseTheme = (theme: ReviewedChapterThemeSummary) => {
     setChapterState({ status: "idle" });
@@ -391,55 +415,82 @@ export function ThemeResearchPane({
         </section>
 
         {overviewState.status === "ready" && (
-          <aside role="region" className="theme-research-right-column" aria-label="当前步骤详情">
+          <aside role="region" className="theme-research-right-column" aria-label="当前步骤右栏">
             <h2>当前步骤详情</h2>
-            {selectedStep && chapterDetail ? (
-              <article aria-label="当前研究步骤">
-              <p className="theme-relation-research-claim-kind">来源记录：{selectedStep.rowType}</p>
-              <h3>{selectedStep.focus}</h3>
-              {selectedStep.correspondence && <p>{selectedStep.correspondence}</p>}
-              {selectedStep.memberContent.map((member) => (
-                <section key={member.stepMemberId} aria-label={`成员 ${member.memberId}`}>
-                  <h4>成员：{member.memberId}</h4>
-                  {member.observation && <p>{member.observation}</p>}
-                  <p>引用类型：{referenceKindLabel(member.referenceKind)}</p>
-                  {member.sourceReference && member.referenceKind !== "NONE" &&
-                    <p>经文引用：{member.sourceReference}</p>}
-                  {member.referenceKind === "NONE" && <p>引用尚未登记</p>}
-                  {member.anchors.map((anchor) => (
-                    <details key={anchor.anchorId}>
-                      <summary>引用锚点 {anchor.anchorOrder}</summary>
-                      <p>原始引用：{anchor.sourceReference}</p>
-                      <p>WorkCode：{anchor.workCode ?? "未登记"}</p>
-                      <p>章：{anchor.startChapter}–{anchor.endChapter}</p>
-                      {anchor.startVerse !== null && anchor.endVerse !== null &&
-                        <p>经节：{anchor.startVerse}–{anchor.endVerse}</p>}
-                    </details>
+            <RightViewTabs value={selectedRightPanelView} onChange={changeRightPanelView} />
+            <section
+              id="theme-right-panel-step-detail"
+              role="tabpanel"
+              aria-labelledby="theme-right-tab-step-detail"
+              hidden={selectedRightPanelView !== "step-detail"}
+            >
+              {selectedStep && chapterDetail ? (
+                <article aria-label="当前研究步骤">
+                  <p className="theme-relation-research-claim-kind">来源记录：{selectedStep.rowType}</p>
+                  <h3>{selectedStep.focus}</h3>
+                  {selectedStep.correspondence && <p>{selectedStep.correspondence}</p>}
+                  {selectedStep.memberContent.map((member) => (
+                    <section key={member.stepMemberId} aria-label={`成员 ${member.memberId}`}>
+                      <h4>成员：{member.memberId}</h4>
+                      {member.observation && <p>{member.observation}</p>}
+                      <p>引用类型：{referenceKindLabel(member.referenceKind)}</p>
+                      {member.sourceReference && member.referenceKind !== "NONE" &&
+                        <p>经文引用：{member.sourceReference}</p>}
+                      {member.referenceKind === "NONE" && <p>引用尚未登记</p>}
+                      {member.anchors.map((anchor) => (
+                        <details key={anchor.anchorId}>
+                          <summary>引用锚点 {anchor.anchorOrder}</summary>
+                          <p>原始引用：{anchor.sourceReference}</p>
+                          <p>WorkCode：{anchor.workCode ?? "未登记"}</p>
+                          <p>章：{anchor.startChapter}–{anchor.endChapter}</p>
+                          {anchor.startVerse !== null && anchor.endVerse !== null &&
+                            <p>经节：{anchor.startVerse}–{anchor.endVerse}</p>}
+                        </details>
+                      ))}
+                    </section>
                   ))}
-                </section>
-              ))}
-              {selectedStep.interpretation && <p><strong>来源解释：</strong>{selectedStep.interpretation}</p>}
-              {selectedStep.anomaly && <p><strong>限制或反证：</strong>{selectedStep.anomaly}</p>}
-              {chapterDetail.boundaryCounterevidence &&
-                <p><strong>章节边界反证：</strong>{chapterDetail.boundaryCounterevidence}</p>}
-              <details>
-                <summary>来源与技术信息</summary>
-                <p>来源强度：{selectedStep.strengthCode ?? "未登记"}</p>
-                <p>原始强度标签：{selectedStep.strengthLabel ?? "未登记"}</p>
-                <p>来源记录类型：{selectedStep.sourceRowType}</p>
-                {selectedStep.stepNo !== null && <p>step number：{selectedStep.stepNo}</p>}
-                {chapterDetail.sourceSheet && <p>来源工作表：{chapterDetail.sourceSheet}</p>}
-                {chapterDetail.sourceRow !== null && <p>来源行：{chapterDetail.sourceRow}</p>}
-                {chapterDetail.notes.map((note) => (
-                  <p key={note.noteId}>{note.noteType}：{note.title} — {note.content}</p>
-                ))}
-              </details>
-            </article>
-          ) : (
-            <p className="theme-relation-research-empty">
-              当前主题没有可选择的 Step；右栏保留只读占位，不读取平行经文。
-            </p>
-          )}
+                  {selectedStep.interpretation && <p><strong>来源解释：</strong>{selectedStep.interpretation}</p>}
+                  {selectedStep.anomaly && <p><strong>限制或反证：</strong>{selectedStep.anomaly}</p>}
+                  {chapterDetail.boundaryCounterevidence &&
+                    <p><strong>章节边界反证：</strong>{chapterDetail.boundaryCounterevidence}</p>}
+                  <details>
+                    <summary>来源与技术信息</summary>
+                    <p>来源强度：{selectedStep.strengthCode ?? "未登记"}</p>
+                    <p>原始强度标签：{selectedStep.strengthLabel ?? "未登记"}</p>
+                    <p>来源记录类型：{selectedStep.sourceRowType}</p>
+                    {selectedStep.stepNo !== null && <p>step number：{selectedStep.stepNo}</p>}
+                    {chapterDetail.sourceSheet && <p>来源工作表：{chapterDetail.sourceSheet}</p>}
+                    {chapterDetail.sourceRow !== null && <p>来源行：{chapterDetail.sourceRow}</p>}
+                    {chapterDetail.notes.map((note) => (
+                      <p key={note.noteId}>{note.noteType}：{note.title} — {note.content}</p>
+                    ))}
+                  </details>
+                </article>
+              ) : (
+                <p className="theme-relation-research-empty">
+                  当前主题没有可选择的 Step；右栏保留只读占位，不读取平行经文。
+                </p>
+              )}
+            </section>
+            <section
+              id="theme-right-panel-parallel-passage"
+              role="tabpanel"
+              aria-labelledby="theme-right-tab-parallel-passage"
+              hidden={selectedRightPanelView !== "parallel-passage"}
+            >
+              {selectedStep ? (
+                <ParallelPassageView
+                  step={selectedStep}
+                  members={overviewState.value.members}
+                  leftMemberId={overviewState.value.members[0]?.memberId ?? ""}
+                  rightMemberId={overviewState.value.members[1]?.memberId ?? ""}
+                  readCapability={parallelReadCapability}
+                  active={selectedRightPanelView === "parallel-passage"}
+                />
+              ) : (
+                <p className="theme-relation-research-empty">当前主题没有可选择的 Step。</p>
+              )}
+            </section>
           </aside>
         )}
       </div>
