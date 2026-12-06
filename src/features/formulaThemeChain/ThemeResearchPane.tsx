@@ -531,6 +531,8 @@ export function ThemeResearchPane({
                   rightMemberId={overviewState.value.members[1]?.memberId ?? ""}
                   readCapability={parallelReadCapability}
                   active={selectedRightPanelView === "parallel-passage"}
+                  leftWorkCode={pair.evaluation?.left?.workCode ?? null}
+                  rightWorkCode={pair.evaluation?.right?.workCode ?? null}
                 />
               ) : (
                 <p className="theme-relation-research-empty">当前主题没有可选择的 Step。</p>

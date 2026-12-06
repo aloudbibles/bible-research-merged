@@ -205,6 +205,8 @@ describe("ParallelPassageView", () => {
         rightMemberId="right"
         readCapability={synthetic.capability}
         active
+        leftWorkCode="CUVS"
+        rightWorkCode="CUVS"
       />,
     );
 
@@ -215,6 +217,13 @@ describe("ParallelPassageView", () => {
     expect(screen.getByText("右经文十二")).toBeInTheDocument();
     expect(screen.getByText("右经文十三")).toBeInTheDocument();
     expect(screen.getAllByText(/原始引用：/u)).toHaveLength(2);
+    const requests = synthetic.read.mock.calls.map((call: readonly [ParallelPassageRequest]) => call[0]);
+    expect(requests.map((request) => request.workCode)).toEqual(["CUVS", "CUVS"]);
+    expect(requests.map((request) => request.bookCode)).toEqual(["2Kgs", "Mark"]);
+    expect(requests.map((request) => [request.startChapter, request.startVerse, request.endChapter, request.endVerse])).toEqual([
+      [2, 9, 2, 10],
+      [14, 12, 14, 13],
+    ]);
   });
 
   it("preserves left available text when right verse is unavailable", async () => {

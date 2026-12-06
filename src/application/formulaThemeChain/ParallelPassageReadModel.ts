@@ -13,6 +13,9 @@ export interface ParallelPassageRequest {
   readonly memberId: string;
   readonly anchorId: string;
   readonly workCode: string;
+  readonly bookCode: string;
+  readonly startChapter: number;
+  readonly endChapter: number;
   readonly startAbsoluteChapter: number;
   readonly endAbsoluteChapter: number;
   readonly startVerse: number | null;
@@ -49,6 +52,9 @@ export function stableRequestKey(request: ParallelPassageRequest): string {
     request.memberId,
     request.anchorId,
     request.workCode,
+    request.bookCode,
+    request.startChapter,
+    request.endChapter,
     request.startAbsoluteChapter,
     request.endAbsoluteChapter,
     request.startVerse ?? "x",
@@ -99,6 +105,9 @@ function validateAnchor(anchor: ReviewedThemeAnchor, workCode: string, themeStep
       memberId,
       anchorId: anchor.anchorId,
       workCode,
+      bookCode: anchor.bookCode,
+      startChapter: chapter,
+      endChapter: chapter,
       startAbsoluteChapter: absolute.value,
       endAbsoluteChapter: absolute.value,
       startVerse,
@@ -112,6 +121,7 @@ function validateAnchor(anchor: ReviewedThemeAnchor, workCode: string, themeStep
 export function planParallelPassageRequests(
   step: ReviewedThemeStep,
   member: ReviewedThemeMember,
+  workCodeOverride?: string | null,
 ): ParallelPassagePlan {
   const content = step.memberContent.find((candidate) => candidate.memberId === member.memberId);
   if (!content) return { status: "none", reason: "no-member" };
@@ -122,8 +132,11 @@ export function planParallelPassageRequests(
   const seen = new Set<string>();
   const orderedAnchors = [...content.anchors].sort((left, right) => left.anchorOrder - right.anchorOrder);
   for (const anchor of orderedAnchors) {
-    const workCode = anchor.workCode ?? member.workCode;
+    const workCode = workCodeOverride ?? anchor.workCode ?? member.workCode;
     if (!workCode) return { status: "unmapped", reason: "锚点和正式成员均未登记 WorkCode。" };
+    if (workCode === anchor.bookCode || workCode === member.bookCode) {
+      return { status: "unmapped", reason: "正式成员的 WorkCode 缺失或被书卷代码误填，未进行版本回退。" };
+    }
     const planned = validateAnchor(anchor, workCode, step.themeStepId, member.memberId);
     if (typeof planned === "string") return { status: "invalid-request", reason: planned };
     for (const request of planned) {

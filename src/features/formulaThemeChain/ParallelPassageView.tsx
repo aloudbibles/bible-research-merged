@@ -27,10 +27,32 @@ interface ParallelPassageViewProps {
   readonly rightMemberId: string;
   readonly readCapability: ParallelPassageReadCapability | null;
   readonly active: boolean;
+  readonly leftWorkCode?: string | null;
+  readonly rightWorkCode?: string | null;
 }
 
 function memberLabel(member: ReviewedThemeMember): string {
   return member.memberKey || member.memberId;
+}
+
+function passageRangeLabel(request: ParallelPassageRequestLike & { readonly bookCode: string }): string {
+  const chapter = request.startChapter === request.endChapter
+    ? String(request.startChapter)
+    : `${request.startChapter}-${request.endChapter}`;
+  if (request.startVerse === null && request.endVerse === null) return `${chapter}章全章`;
+  if (request.startVerse === null) return `${chapter}章至经节${request.endVerse}`;
+  if (request.endVerse === null) return `${chapter}章经节${request.startVerse}起`;
+  return `${chapter}章${request.startVerse}-${request.endVerse}节`;
+}
+
+interface ParallelPassageRequestLike {
+  readonly bookCode: string;
+  readonly startChapter: number;
+  readonly endChapter: number;
+  readonly startAbsoluteChapter: number;
+  readonly endAbsoluteChapter: number;
+  readonly startVerse: number | null;
+  readonly endVerse: number | null;
 }
 
 function Side({
@@ -38,11 +60,13 @@ function Side({
   member,
   readCapability,
   active,
+  workCodeOverride,
 }: {
   readonly step: ReviewedThemeStep;
   readonly member: ReviewedThemeMember | null;
   readonly readCapability: ParallelPassageReadCapability | null;
   readonly active: boolean;
+  readonly workCodeOverride?: string | null;
 }) {
   const [retryVersion, setRetryVersion] = useState(0);
   const [state, setState] = useState<PassageSideState>({ status: "idle" });
@@ -50,8 +74,8 @@ function Side({
   const memberId = member?.memberId ?? null;
 
   const plan = useMemo<ParallelPassagePlan>(
-    () => member ? planParallelPassageRequests(step, member) : { status: "none" as const, reason: "no-member" as const },
-    [step.themeStepId, member?.memberId, member?.workCode, member?.bookCode, step.memberContent, member],
+    () => member ? planParallelPassageRequests(step, member, workCodeOverride) : { status: "none" as const, reason: "no-member" as const },
+    [step.themeStepId, member?.memberId, member?.workCode, member?.bookCode, workCodeOverride, step.memberContent, member],
   );
   const planKey = plan.status === "ready"
     ? plan.requests.map(stableRequestKey).join("|")
@@ -134,7 +158,7 @@ function Side({
       <h3>{member ? memberLabel(member) : "未登记成员"}</h3>
       {member && (
         <p className="parallel-passage-member-meta">
-          成员：{member.memberId} · Work：{member.workCode ?? "未登记"}
+          成员：{member.memberId} · Work：{workCodeOverride ?? member.workCode ?? "未登记"}
         </p>
       )}
       {state.status === "idle" && <p role="status">等待只读请求。</p>}
@@ -154,6 +178,9 @@ function Side({
         state.status === "chapter-unavailable" || state.status === "work-unavailable") &&
         state.passages.map((passage) => (
           <section key={`${passage.request.anchorId}:${passage.request.startAbsoluteChapter}:${passage.request.startVerse ?? "x"}-${passage.request.endVerse ?? "x"}`} className="parallel-passage-block">
+            <p className="parallel-passage-reference">
+              版本：{passage.request.workCode} · 书卷：{passage.request.bookCode} · 范围：{passageRangeLabel(passage.request)}
+            </p>
             <p className="parallel-passage-reference">
               原始引用：{passage.request.sourceReference}
             </p>
@@ -181,13 +208,15 @@ export function ParallelPassageView({
   rightMemberId,
   readCapability,
   active,
+  leftWorkCode,
+  rightWorkCode,
 }: ParallelPassageViewProps) {
   const leftMember = members.find((member) => member.memberId === leftMemberId) ?? null;
   const rightMember = members.find((member) => member.memberId === rightMemberId) ?? null;
   return (
     <div className="parallel-passage-view">
-      <Side step={step} member={leftMember} readCapability={readCapability} active={active} />
-      <Side step={step} member={rightMember} readCapability={readCapability} active={active} />
+      <Side step={step} member={leftMember} readCapability={readCapability} active={active} workCodeOverride={leftWorkCode} />
+      <Side step={step} member={rightMember} readCapability={readCapability} active={active} workCodeOverride={rightWorkCode} />
     </div>
   );
 }
