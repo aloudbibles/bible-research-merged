@@ -1,5 +1,80 @@
 import { createHash } from "node:crypto";
-import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
+import type { PreparedReviewedThemeDatasetModel, ReviewedThemeSourceIdentity } from "./reviewedThemeChainPrepared.js";
+import { fail } from "./reviewedThemeChainValidation.js";
+
+export function compareReviewedThemeSourceIdentity(
+  left: ReviewedThemeSourceIdentity,
+  right: ReviewedThemeSourceIdentity,
+): number {
+  if (left.sourceFileName < right.sourceFileName) return -1;
+  if (left.sourceFileName > right.sourceFileName) return 1;
+  if (left.sourceFileHash < right.sourceFileHash) return -1;
+  if (left.sourceFileHash > right.sourceFileHash) return 1;
+  return 0;
+}
+
+export function normalizeReviewedThemeSourceIdentities(
+  identities: readonly ReviewedThemeSourceIdentity[],
+): readonly ReviewedThemeSourceIdentity[] {
+  if (identities.length === 0) {
+    fail("RESEARCH_BATCH_SOURCE_IDENTITIES_REQUIRED", "At least one source identity is required.");
+  }
+  const hashByFileName = new Map<string, string>();
+  const fileNameByHash = new Map<string, string>();
+  const unique = new Map<string, ReviewedThemeSourceIdentity>();
+  for (const identity of identities) {
+    if (typeof identity?.sourceFileName !== "string" || identity.sourceFileName.trim().length === 0 ||
+      identity.sourceFileName.includes("/") || identity.sourceFileName.includes("\\") ||
+      /^[A-Za-z]:/.test(identity.sourceFileName)) {
+      fail("RESEARCH_BATCH_SOURCE_IDENTITY_INVALID", "Source identity filename must be a normalized basename.", {
+        sourceFileName: identity?.sourceFileName,
+      });
+    }
+    if (typeof identity.sourceFileHash !== "string" || !/^[0-9a-f]{64}$/.test(identity.sourceFileHash)) {
+      fail("RESEARCH_BATCH_SOURCE_IDENTITY_INVALID", "Source identity SHA-256 must be 64 lowercase hexadecimal characters.", {
+        sourceFileName: identity.sourceFileName,
+        sourceFileHash: identity.sourceFileHash,
+      });
+    }
+    const priorHash = hashByFileName.get(identity.sourceFileName);
+    if (priorHash !== undefined && priorHash !== identity.sourceFileHash) {
+      fail("RESEARCH_BATCH_SOURCE_FILENAME_CONFLICT", "The same source filename has different hashes.", {
+        sourceFileName: identity.sourceFileName,
+        firstHash: priorHash,
+        secondHash: identity.sourceFileHash,
+      });
+    }
+    const priorFileName = fileNameByHash.get(identity.sourceFileHash);
+    if (priorFileName !== undefined && priorFileName !== identity.sourceFileName) {
+      fail("RESEARCH_BATCH_SOURCE_HASH_ALIAS_CONFLICT", "The same source hash has different filenames.", {
+        sourceFileHash: identity.sourceFileHash,
+        firstFileName: priorFileName,
+        secondFileName: identity.sourceFileName,
+      });
+    }
+    hashByFileName.set(identity.sourceFileName, identity.sourceFileHash);
+    fileNameByHash.set(identity.sourceFileHash, identity.sourceFileName);
+    unique.set(`${identity.sourceFileName}\u0000${identity.sourceFileHash}`, {
+      sourceFileName: identity.sourceFileName,
+      sourceFileHash: identity.sourceFileHash,
+    });
+  }
+  return [...unique.values()].sort(compareReviewedThemeSourceIdentity);
+}
+
+export function aggregateReviewedThemeSourceHash(
+  identities: readonly ReviewedThemeSourceIdentity[],
+): string {
+  const normalized = normalizeReviewedThemeSourceIdentities(identities);
+  const aggregate = {
+    version: 1,
+    sources: normalized.map((identity) => ({
+      fileName: identity.sourceFileName,
+      sha256: identity.sourceFileHash,
+    })),
+  };
+  return createHash("sha256").update(JSON.stringify(aggregate), "utf8").digest("hex");
+}
 
 function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
   const memberOrder = new Map(model.members.map((member) => [member.memberId, member.canonicalOrder]));
@@ -24,7 +99,9 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
       importerVersion: model.revision.importerVersion,
       sourceProvider: model.revision.sourceProvider,
       createdAt: model.revision.createdAt,
-      ...(model.revision.sourceIdentities ? { sourceIdentities: [...model.revision.sourceIdentities] } : {}),
+      ...(model.revision.sourceIdentities ? {
+        sourceIdentities: [...normalizeReviewedThemeSourceIdentities(model.revision.sourceIdentities)],
+      } : {}),
     },
     members: orderedMembers.map((member) => ({
       memberId: member.memberId,

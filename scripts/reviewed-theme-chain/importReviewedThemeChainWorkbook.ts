@@ -128,12 +128,13 @@ function revisionRows(database: Database): Array<{
   readonly parentRevisionId: string | null;
   readonly supersedesRevisionId: string | null;
   readonly sourceFileHash: string;
+  readonly sourceFileName: string;
   readonly importerVersion: string;
   readonly contentHash: string;
   readonly sourceProvider: string;
 }> {
   const rows = database.exec(
-    "SELECT revision_id,revision_number,publication_status,source_lock_status,parent_revision_id,supersedes_revision_id,source_file_hash,importer_version,content_hash,source_provider FROM reviewed_theme_revision ORDER BY revision_number",
+    "SELECT revision_id,revision_number,publication_status,source_lock_status,parent_revision_id,supersedes_revision_id,source_file_name,source_file_hash,importer_version,content_hash,source_provider FROM reviewed_theme_revision ORDER BY revision_number",
   )[0]?.values ?? [];
   return rows.map((row) => ({
     revisionId: String(row[0]),
@@ -142,10 +143,11 @@ function revisionRows(database: Database): Array<{
     sourceLockStatus: row[3] as "WORKING" | "FROZEN_FOR_DEVELOPMENT" | "SUPERSEDED",
     parentRevisionId: row[4] === null ? null : String(row[4]),
     supersedesRevisionId: row[5] === null ? null : String(row[5]),
-    sourceFileHash: String(row[6]),
-    importerVersion: String(row[7]),
-    contentHash: String(row[8]),
-    sourceProvider: String(row[9]),
+    sourceFileName: String(row[6]),
+    sourceFileHash: String(row[7]),
+    importerVersion: String(row[8]),
+    contentHash: String(row[9]),
+    sourceProvider: String(row[10]),
   }));
 }
 
@@ -676,6 +678,14 @@ export async function importReviewedThemeChainWorkbook(options: {
           !("currentRevisionId" in decoded)) fail("MANIFEST_INVALID", "Legacy manifest is not schema 2 / SQLite schema 1.");
         manifestValue = {
           ...decoded, schemaVersion: 3, userVersion: 2, sqliteSha256: sha256(migrated),
+          sourceFileName: entries.find((entry) => entry.revisionId === decoded.currentRevisionId)?.sourceFileName,
+          sourceIdentities: (() => {
+            const current = entries.find((entry) => entry.revisionId === decoded.currentRevisionId);
+            return current ? [{
+              sourceFileName: current.sourceFileName,
+              sourceFileHash: current.sourceFileHash,
+            }] : [];
+          })(),
           sourceProvider: entries.find((entry) => entry.revisionId === decoded.currentRevisionId)?.sourceProvider,
           revisions: decoded.revisions.map((entry: unknown) => {
             if (typeof entry !== "object" || entry === null || !("revisionId" in entry)) fail("MANIFEST_INVALID", "Legacy revision entry is invalid.");

@@ -1,5 +1,9 @@
 import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
 import { fail } from "./reviewedThemeChainValidation.js";
+import {
+  aggregateReviewedThemeSourceHash,
+  normalizeReviewedThemeSourceIdentities,
+} from "./reviewedThemeChainCanonicalJson.js";
 
 export interface ReviewedThemeChainManifest {
   readonly assetType: "BRM_REVIEWED_THEME_CHAIN";
@@ -19,6 +23,10 @@ export interface ReviewedThemeChainManifest {
     readonly parentRevisionId: string | null;
     readonly supersedesRevisionId: string | null;
     readonly sourceFileSha256: string;
+    readonly sourceIdentities: readonly {
+      readonly sourceFileName: string;
+      readonly sourceFileHash: string;
+    }[];
     readonly sourceProvider: string;
     readonly importerVersion: string;
     readonly preparedContentSha256: string;
@@ -76,6 +84,21 @@ export function buildReviewedThemeChainManifest(
   if (model.revision.createdAt === null) {
     fail("PUBLICATION_CREATED_AT_REQUIRED", "Formal publication requires a pre-bound createdAt.");
   }
+  const sourceIdentities = normalizeReviewedThemeSourceIdentities(
+    model.revision.sourceIdentities && model.revision.sourceIdentities.length > 0
+      ? model.revision.sourceIdentities
+      : [{
+        sourceFileName: model.revision.sourceFileName,
+        sourceFileHash: model.revision.sourceFileHash,
+      }],
+  );
+  const sourceFileSha256 = sourceIdentities.length === 1
+    ? sourceIdentities[0].sourceFileHash
+    : aggregateReviewedThemeSourceHash(sourceIdentities);
+  if (model.revision.sourceIdentities && model.revision.sourceIdentities.length > 0 &&
+      model.revision.sourceFileHash !== sourceFileSha256) {
+    fail("MANIFEST_SOURCE_AGGREGATE_HASH_MISMATCH", "Prepared revision source hash does not match source identities.");
+  }
   let stepCount = 0;
   let stepMemberCount = 0;
   let anchorCount = 0;
@@ -123,7 +146,8 @@ export function buildReviewedThemeChainManifest(
     publicationStatus: "PUBLISHED",
     sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
     sourceFileName: model.revision.sourceFileName,
-    sourceFileSha256: model.revision.sourceFileHash,
+    sourceFileSha256,
+    sourceIdentities,
     sourceProvider: model.revision.sourceProvider,
     importerVersion: model.revision.importerVersion,
     preparedContentSha256: model.revision.contentHash,

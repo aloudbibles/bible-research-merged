@@ -455,6 +455,10 @@ describe("reviewed theme chain Slice B", () => {
         sourceProvider: "资料提供者", importerVersion: "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V3",
         parentRevisionId: "revision:mark-2kings-1-16:2", supersedesRevisionId: "revision:mark-2kings-1-16:2",
       });
+      expect(published.sourceIdentities).toEqual([{
+        sourceFileName: "下载更新后的冻结开发版 Excel.xlsx",
+        sourceFileHash: published.sourceFileSha256,
+      }]);
       expect(published.revisions.map((entry: { sourceProvider: string }) => entry.sourceProvider)).toEqual(["AloudBibles", "AloudBibles", "资料提供者"]);
       const before = [await readFile(output), await readFile(manifest)];
       expect((await importReviewedThemeChainWorkbook({ ...options, input, revisionNumber: 3, sourceProvider: "资料提供者" })).status).toBe("NO_OP");

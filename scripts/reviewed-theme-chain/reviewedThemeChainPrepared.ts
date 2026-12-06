@@ -79,10 +79,12 @@ export interface PreparedReviewedThemeRevision {
   readonly contentHash: string;
   readonly createdAt: string | null;
   readonly changeSummary: string | null;
-  readonly sourceIdentities?: readonly {
-    readonly sourceFileName: string;
-    readonly sourceFileHash: string;
-  }[];
+  readonly sourceIdentities?: readonly ReviewedThemeSourceIdentity[];
+}
+
+export interface ReviewedThemeSourceIdentity {
+  readonly sourceFileName: string;
+  readonly sourceFileHash: string;
 }
 
 export function prepareReviewedThemeRevision(

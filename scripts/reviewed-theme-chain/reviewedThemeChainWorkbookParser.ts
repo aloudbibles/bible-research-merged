@@ -482,7 +482,8 @@ export async function parseReviewedThemeChainWorkbook(
   }
   const model: PreparedReviewedThemeDatasetModel = {
     dataset: { datasetId: DATASET_ID, datasetCode: DATASET_CODE, title: "Mark 1–16 and 2 Kings 1–16 Reviewed Theme Chain" },
-    revision: prepareReviewedThemeRevision({
+    revision: {
+      ...prepareReviewedThemeRevision({
       revisionId: revisionId(revisionNumber),
       revisionNumber,
       parentRevisionId: revisionNumber === 1 ? null : revisionId(revisionNumber - 1),
@@ -494,7 +495,12 @@ export async function parseReviewedThemeChainWorkbook(
       sourceProvider,
       importerVersion: importerVersionForRevision(revisionNumber),
       createdAt,
-    }),
+      }),
+      sourceIdentities: [{
+        sourceFileName: revisionNumber >= 3 ? basename(sourceFile) : "冻结开发版 Excel.xlsx",
+        sourceFileHash: sourceSha256,
+      }],
+    },
     members: [
       { memberId: memberId("MARK", revisionNumber), memberKey: "MARK", workCode: "Mark", bookCode: "Mark", bookLabel: "Mark", startChapter: 1, endChapter: 16, canonicalOrder: 1 },
       { memberId: memberId("SECOND_KINGS", revisionNumber), memberKey: "SECOND_KINGS", workCode: "2Kgs", bookCode: "2Kgs", bookLabel: "2 Kings", startChapter: 1, endChapter: 16, canonicalOrder: 2 },

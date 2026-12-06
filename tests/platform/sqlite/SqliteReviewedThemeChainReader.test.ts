@@ -5,7 +5,11 @@ import initSqlJs from "sql.js";
 import type { Database } from "sql.js";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { SqliteReviewedThemeChainReader, validateReviewedThemeChainManifest } from "../../../src/platform/sqlite/SqliteReviewedThemeChainReader.js";
+import {
+  SqliteReviewedThemeChainReader,
+  validateReviewedThemeChainManifest,
+  validateReviewedThemeChainManifestAggregateHash,
+} from "../../../src/platform/sqlite/SqliteReviewedThemeChainReader.js";
 import { ReviewedThemeChainError } from "../../../src/core/reviewedThemeChain/ReviewedThemeChainErrors.js";
 
 const root = process.cwd();
@@ -21,13 +25,14 @@ async function fixture() {
 
 function insertManifestRevisions(database: Database, value: unknown): void {
   const manifest = validateReviewedThemeChainManifest(value);
+  const sourceFileName = (manifest as unknown as { sourceFileName: string }).sourceFileName;
   database.run("PRAGMA application_id=1112691779; PRAGMA user_version=2");
   database.run("INSERT INTO reviewed_theme_dataset(dataset_id,dataset_code,title) VALUES('dataset:mark-2kings-1-16','MARK_2KINGS_01_16','Synthetic')");
   for (const revision of manifest.revisions) {
     database.run("INSERT INTO reviewed_theme_revision(revision_id,dataset_id,revision_number,parent_revision_id,supersedes_revision_id,publication_status,source_lock_status,source_file_name,source_file_hash,importer_version,content_hash,created_at,source_provider) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", [
       revision.revisionId, "dataset:mark-2kings-1-16", revision.revisionNumber,
       revision.parentRevisionId, revision.supersedesRevisionId, revision.publicationStatus,
-      revision.sourceLockStatus, "source.xlsx", revision.sourceFileSha256, revision.importerVersion,
+      revision.sourceLockStatus, sourceFileName, revision.sourceFileSha256, revision.importerVersion,
       revision.preparedContentSha256, "2026-01-01", revision.sourceProvider,
     ]);
   }
@@ -240,6 +245,67 @@ describe("SqliteReviewedThemeChainReader", () => {
     expect(() => validateReviewedThemeChainManifest({ ...original, schemaVersion: 2 })).toThrow("schemaVersion");
     expect(() => validateReviewedThemeChainManifest({ ...original, sourceProvider: "Other Provider" }))
       .toThrow(expect.objectContaining({ code: "THEME_CHAIN_SOURCE_PROVIDER_MISMATCH" }));
+  });
+
+  it("validates canonical Manifest source identities and aggregate hashes", async () => {
+    const { manifest } = await fixture();
+    const original = validateReviewedThemeChainManifest(manifest);
+    const identities = original.sourceIdentities;
+    expect(identities).toHaveLength(1);
+
+    await expect(validateReviewedThemeChainManifestAggregateHash(original)).resolves.toBeUndefined();
+    expect(() => validateReviewedThemeChainManifest({
+      ...original,
+      sourceIdentities: [{ sourceFileName: "other.json", sourceFileHash: "a".repeat(64) }],
+      sourceFileName: "other.json",
+      sourceFileSha256: "a".repeat(64),
+    })).not.toThrow();
+    expect(() => validateReviewedThemeChainManifest({
+      ...original,
+      sourceIdentities: [{ sourceFileName: "batch.json", sourceFileHash: "a".repeat(64) }, {
+        sourceFileName: "batch.json",
+        sourceFileHash: "b".repeat(64),
+      }],
+      sourceFileName: "MARK_2KINGS_01_16_RESEARCH_BATCH_SET_V1",
+      sourceFileSha256: "c".repeat(64),
+    })).toThrow(expect.objectContaining({ code: "MANIFEST_SOURCE_FILENAME_CONFLICT" }));
+    expect(() => validateReviewedThemeChainManifest({
+      ...original,
+      sourceIdentities: [{ sourceFileName: "batch-a.json", sourceFileHash: "a".repeat(64) }, {
+        sourceFileName: "batch-b.json",
+        sourceFileHash: "a".repeat(64),
+      }],
+      sourceFileName: "MARK_2KINGS_01_16_RESEARCH_BATCH_SET_V1",
+      sourceFileSha256: "c".repeat(64),
+    })).toThrow(expect.objectContaining({ code: "MANIFEST_SOURCE_HASH_ALIAS_CONFLICT" }));
+    expect(() => validateReviewedThemeChainManifest({
+      ...original,
+      sourceIdentities: undefined,
+    })).toThrow(expect.objectContaining({ code: "MANIFEST_SOURCE_IDENTITIES_REQUIRED" }));
+
+    const reordered = {
+      ...original,
+      sourceIdentities: [
+        { sourceFileName: "batch-b.json", sourceFileHash: "b".repeat(64) },
+        { sourceFileName: "batch-a.json", sourceFileHash: "a".repeat(64) },
+      ],
+      sourceFileName: "MARK_2KINGS_01_16_RESEARCH_BATCH_SET_V1",
+      sourceFileSha256: "c".repeat(64),
+    };
+    expect(() => validateReviewedThemeChainManifest(reordered))
+      .toThrow(expect.objectContaining({ code: "MANIFEST_SOURCE_IDENTITIES_NOT_CANONICAL" }));
+
+    const tamperedAggregate = {
+      ...original,
+      sourceIdentities: [
+        { sourceFileName: "batch-a.json", sourceFileHash: "a".repeat(64) },
+        { sourceFileName: "batch-b.json", sourceFileHash: "b".repeat(64) },
+      ],
+      sourceFileName: "MARK_2KINGS_01_16_RESEARCH_BATCH_SET_V1",
+      sourceFileSha256: "c".repeat(64),
+    } as ReturnType<typeof validateReviewedThemeChainManifest>;
+    await expect(validateReviewedThemeChainManifestAggregateHash(tamperedAggregate))
+      .rejects.toMatchObject({ code: "MANIFEST_SOURCE_AGGREGATE_HASH_MISMATCH" });
   });
 
   it("reads stored providers rather than substituting manifest or hard-coded values", async () => {

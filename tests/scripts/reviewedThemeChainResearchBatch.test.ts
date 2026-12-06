@@ -21,7 +21,11 @@ import {
   validatePreparedModelForPublication,
 } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
 import { createHash } from "node:crypto";
-import { hashReviewedThemeContent } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
+import {
+  aggregateReviewedThemeSourceHash,
+  hashReviewedThemeContent,
+  normalizeReviewedThemeSourceIdentities,
+} from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
 import initSqlJs from "sql.js";
 import { readFile as readWorkspaceFile } from "node:fs/promises";
 import { resolve as resolveWorkspacePath } from "node:path";
@@ -226,6 +230,41 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
         expect(temporaryDatabase.exec(
           "SELECT created_at FROM reviewed_theme_revision",
         )[0]?.values).toEqual([["1970-01-01T00:00:00Z"]]);
+
+        const firstBoundBase = {
+          ...parsed.model,
+          revision: {
+            ...parsed.model.revision,
+            createdAt: "2026-01-02T03:04:05.000Z",
+          },
+        };
+        const firstBound = {
+          ...firstBoundBase,
+          revision: {
+            ...firstBoundBase.revision,
+            contentHash: hashReviewedThemeContent(firstBoundBase),
+          },
+        };
+        const secondBoundBase = {
+          ...parsed.model,
+          revision: {
+            ...parsed.model.revision,
+            createdAt: "2026-01-03T03:04:05.000Z",
+          },
+        };
+        const secondBound = {
+          ...secondBoundBase,
+          revision: {
+            ...secondBoundBase.revision,
+            contentHash: hashReviewedThemeContent(secondBoundBase),
+          },
+        };
+        const firstDatabase = await createReviewedThemeChainDatabase(runtime, firstBound);
+        const secondDatabase = await createReviewedThemeChainDatabase(runtime, secondBound);
+        expect(firstBound.revision.contentHash).not.toBe(secondBound.revision.contentHash);
+        expect(createHash("sha256").update(firstDatabase).digest("hex"))
+          .not.toBe(createHash("sha256").update(secondDatabase).digest("hex"));
+        expect(Buffer.from(firstDatabase)).not.toEqual(Buffer.from(secondDatabase));
       } finally {
         temporaryDatabase.close();
       }
@@ -273,6 +312,7 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
   it("merges cross-batch transition 5 to 6 only once and rejects field conflicts", () => {
     const batch = syntheticBatch();
     batch.batch = { fromSequenceNo: 5, toSequenceNo: 5 };
+    batch.dataset.datasetCode = "LUKE_1SAMUEL_01_21";
     batch.chapters = [batch.chapters[0]];
     batch.chapters[0].sequenceNo = 5;
     batch.chapters[0].chapterThemeId = "chapter:luke-1samuel:5";
@@ -346,7 +386,7 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
       steps: [], incomingTransitionIds: [], outgoingTransitionIds: [],
     }];
     const second = JSON.parse(JSON.stringify(first));
-    second.revision.sourceFileName = "batch-1.json";
+    second.revision.sourceFileName = "batch-2.json";
     second.revision.sourceFileHash = "b".repeat(64);
     second.chapters[0] = { ...second.chapters[0], chapterThemeId: "chapter:luke-1samuel:6", sequenceNo: 6, themeName: "Six", displayOrder: 6 };
     second.transitions = [JSON.parse(JSON.stringify(batch.transitions[0]))];
@@ -357,13 +397,81 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
     expect(merged.chapters.map((chapter) => chapter.sequenceNo)).toEqual([5, 6]);
     expect(merged.revision.sourceIdentities).toEqual([
       { sourceFileName: "batch-1.json", sourceFileHash: "a".repeat(64) },
-      { sourceFileName: "batch-1.json", sourceFileHash: "b".repeat(64) },
+      { sourceFileName: "batch-2.json", sourceFileHash: "b".repeat(64) },
     ]);
     expect(merged.revision.sourceFileHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(merged.revision.sourceFileName).toBe("LUKE_1SAMUEL_01_21_RESEARCH_BATCH_SET_V1");
+    expect(merged.revision.sourceFileHash).not.toBe(first.revision.sourceFileHash);
+
+    const forward = mergeReviewedThemeChainResearchBatches([first, second]);
+    const reverse = mergeReviewedThemeChainResearchBatches([second, first]);
+    expect(reverse.revision.sourceFileName).toBe(forward.revision.sourceFileName);
+    expect(reverse.revision.sourceFileHash).toBe(forward.revision.sourceFileHash);
+    expect(reverse.revision.sourceIdentities).toEqual(forward.revision.sourceIdentities);
+    expect(reverse.revision.contentHash).toBe(forward.revision.contentHash);
+
+    const sameNameConflict = JSON.parse(JSON.stringify(second));
+    sameNameConflict.revision.sourceFileName = "batch-1.json";
+    sameNameConflict.revision.sourceFileHash = "b".repeat(64);
+    expect(() => mergeReviewedThemeChainResearchBatches([first, sameNameConflict]))
+      .toThrow("RESEARCH_BATCH_SOURCE_FILENAME_CONFLICT");
+
+    const aliasConflict = JSON.parse(JSON.stringify(second));
+    aliasConflict.revision.sourceFileName = "batch-alias.json";
+    aliasConflict.revision.sourceFileHash = "a".repeat(64);
+    expect(() => mergeReviewedThemeChainResearchBatches([first, aliasConflict]))
+      .toThrow("RESEARCH_BATCH_SOURCE_HASH_ALIAS_CONFLICT");
 
     const conflict = JSON.parse(JSON.stringify(second));
     conflict.transitions[0].explanation = "Different explanation";
     expect(() => mergeReviewedThemeChainResearchBatches([first, conflict])).toThrow("RESEARCH_BATCH_MERGE_TRANSITION_CONFLICT");
+  });
+
+  it("deduplicates identical source identities and rejects alias conflicts", () => {
+    const makeIdentityBatch = (sourceFileName: string, sourceFileHash: string) => ({
+      dataset: { datasetId: "d", datasetCode: "LUKE_1SAMUEL_01_21", title: "D" },
+      revision: {
+        revisionId: "r", revisionNumber: 1, parentRevisionId: null, supersedesRevisionId: null,
+        publicationStatus: "DRAFT" as const, sourceLockStatus: "FROZEN_FOR_DEVELOPMENT" as const,
+        sourceFileName, sourceFileHash, sourceProvider: "test",
+        importerVersion: "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+        contentHash: "", createdAt: null, changeSummary: null,
+      },
+      members: [
+        { memberId: "m1", memberKey: "LUKE", workCode: "CUVS", bookCode: "Luke", bookLabel: "Luke", startChapter: 1, endChapter: 21, canonicalOrder: 1 },
+        { memberId: "m2", memberKey: "FIRST_SAMUEL", workCode: "CUVS", bookCode: "1Sam", bookLabel: "1 Samuel", startChapter: 1, endChapter: 21, canonicalOrder: 2 },
+      ],
+      chapters: [{
+        chapterThemeId: "c", sequenceNo: 1, themeName: "C", themeShortLabel: "C", commonQuestion: "Q",
+        compactQuestion: null, boundaryCounterevidence: null, researchStatus: "CANDIDATE" as const,
+        researchConfidence: "MODERATE" as const, displayOrder: 1, sourceSheet: "1", sourceRow: 2,
+        memberContent: [
+          { chapterMemberId: "cm1", memberId: "m1", chapterNumber: 1, summary: "Luke", actionChain: null },
+          { chapterMemberId: "cm2", memberId: "m2", chapterNumber: 1, summary: "Samuel", actionChain: null },
+        ],
+        steps: [], incomingTransitionIds: [], outgoingTransitionIds: [],
+      }],
+      transitions: [],
+      notes: [],
+    }) as import("../../scripts/reviewed-theme-chain/reviewedThemeChainPrepared.js").PreparedReviewedThemeDatasetModel;
+
+    const first = makeIdentityBatch("batch.json", "a".repeat(64));
+    const normalized = normalizeReviewedThemeSourceIdentities([{
+      sourceFileName: "batch.json",
+      sourceFileHash: "a".repeat(64),
+    }, {
+      sourceFileName: "batch.json",
+      sourceFileHash: "a".repeat(64),
+    }]);
+    expect(normalized).toEqual([{ sourceFileName: "batch.json", sourceFileHash: "a".repeat(64) }]);
+
+    const aggregate = aggregateReviewedThemeSourceHash(normalized);
+    expect(aggregate).not.toBe("a".repeat(64));
+    expect(normalized).toHaveLength(1);
+
+    const alias = makeIdentityBatch("alias.json", "a".repeat(64));
+    expect(() => mergeReviewedThemeChainResearchBatches([first, alias]))
+      .toThrow("RESEARCH_BATCH_SOURCE_HASH_ALIAS_CONFLICT");
   });
 
   it("rejects Dataset Note cross-batch conflicts and unknown legacy strength", () => {

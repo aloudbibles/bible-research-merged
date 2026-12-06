@@ -2,6 +2,7 @@ import type { Database, SqlJsStatic, SqlValue } from "sql.js";
 import { initializeSqlJs } from "./initializeSqlJs.js";
 import { WebCryptoSha256Provider } from "../crypto/WebCryptoSha256Provider.js";
 import { ReviewedThemeChainError } from "../../core/reviewedThemeChain/ReviewedThemeChainErrors.js";
+import type { ReviewedThemeChainErrorCode } from "../../core/reviewedThemeChain/ReviewedThemeChainErrors.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type {
   ReviewedChapterMemberContent,
@@ -45,6 +46,11 @@ export interface ReviewedThemeChainManifest {
   readonly publicationStatus: "PUBLISHED";
   readonly sourceLockStatus: "FROZEN_FOR_DEVELOPMENT";
   readonly sourceFileSha256: string;
+  readonly sourceFileName: string;
+  readonly sourceIdentities: readonly {
+    readonly sourceFileName: string;
+    readonly sourceFileHash: string;
+  }[];
   readonly sourceProvider: string;
   readonly preparedContentSha256: string;
   readonly sqliteSha256: string;
@@ -73,6 +79,83 @@ function validSourceProvider(value: unknown): value is string {
   return typeof value === "string" && value.trim() === value && value.length > 0 && [...value].length <= 120;
 }
 
+function compareSourceIdentity(
+  left: { readonly sourceFileName: string; readonly sourceFileHash: string },
+  right: { readonly sourceFileName: string; readonly sourceFileHash: string },
+): number {
+  if (left.sourceFileName < right.sourceFileName) return -1;
+  if (left.sourceFileName > right.sourceFileName) return 1;
+  if (left.sourceFileHash < right.sourceFileHash) return -1;
+  if (left.sourceFileHash > right.sourceFileHash) return 1;
+  return 0;
+}
+
+function sourceIdentityError(code: ReviewedThemeChainErrorCode, message: string, details?: Record<string, unknown>): never {
+  throw new ReviewedThemeChainError(code, message, details);
+}
+
+function isNormalizedSourceFileName(value: unknown): value is string {
+  return typeof value === "string" &&
+    value.trim().length > 0 &&
+    value === value.trim() &&
+    !value.includes("/") &&
+    !value.includes("\\") &&
+    !/^[A-Za-z]:/.test(value);
+}
+
+export function validateReviewedThemeChainSourceIdentities(
+  value: unknown,
+): readonly { readonly sourceFileName: string; readonly sourceFileHash: string }[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    sourceIdentityError("MANIFEST_SOURCE_IDENTITIES_REQUIRED", "sourceIdentities must be a non-empty array.");
+  }
+  const hashByFileName = new Map<string, string>();
+  const fileNameByHash = new Map<string, string>();
+  const unique = new Map<string, { readonly sourceFileName: string; readonly sourceFileHash: string }>();
+  for (const entry of value) {
+    if (!isObject(entry) ||
+      !isNormalizedSourceFileName(entry.sourceFileName) ||
+      typeof entry.sourceFileHash !== "string" ||
+      !SHA256.test(entry.sourceFileHash)) {
+      sourceIdentityError("MANIFEST_SOURCE_IDENTITY_INVALID", "A source identity is invalid.");
+    }
+    const sourceFileName = entry.sourceFileName;
+    const sourceFileHash = entry.sourceFileHash;
+    const priorHash = hashByFileName.get(sourceFileName);
+    if (priorHash !== undefined && priorHash !== sourceFileHash) {
+      sourceIdentityError("MANIFEST_SOURCE_FILENAME_CONFLICT", "The same source filename has different hashes.", {
+        sourceFileName,
+        firstHash: priorHash,
+        secondHash: sourceFileHash,
+      });
+    }
+    const priorFileName = fileNameByHash.get(sourceFileHash);
+    if (priorFileName !== undefined && priorFileName !== sourceFileName) {
+      sourceIdentityError("MANIFEST_SOURCE_HASH_ALIAS_CONFLICT", "The same source hash has different filenames.", {
+        sourceFileHash,
+        firstFileName: priorFileName,
+        secondFileName: sourceFileName,
+      });
+    }
+    hashByFileName.set(sourceFileName, sourceFileHash);
+    fileNameByHash.set(sourceFileHash, sourceFileName);
+    unique.set(`${sourceFileName}\u0000${sourceFileHash}`, { sourceFileName, sourceFileHash });
+  }
+  const normalized = [...unique.values()].sort(compareSourceIdentity);
+  if (normalized.length !== value.length) {
+    sourceIdentityError("MANIFEST_SOURCE_IDENTITIES_NOT_CANONICAL", "sourceIdentities must not contain duplicate items.");
+  }
+  for (let index = 0; index < normalized.length; index += 1) {
+    const current = value[index];
+    if (!isObject(current) ||
+      current.sourceFileName !== normalized[index].sourceFileName ||
+      current.sourceFileHash !== normalized[index].sourceFileHash) {
+      sourceIdentityError("MANIFEST_SOURCE_IDENTITIES_NOT_CANONICAL", "sourceIdentities must use canonical source order.");
+    }
+  }
+  return normalized;
+}
+
 export function validateReviewedThemeChainManifest(value: unknown): ReviewedThemeChainManifest {
   if (!isObject(value)) manifestInvalid("Manifest must be a JSON object.");
   if (value.assetType !== "BRM_REVIEWED_THEME_CHAIN") manifestInvalid("assetType must be BRM_REVIEWED_THEME_CHAIN.");
@@ -93,6 +176,29 @@ export function validateReviewedThemeChainManifest(value: unknown): ReviewedThem
   if (value.sourceLockStatus !== "FROZEN_FOR_DEVELOPMENT") manifestInvalid("sourceLockStatus must be FROZEN_FOR_DEVELOPMENT.");
   if (typeof value.sqliteSha256 !== "string" || !SHA256.test(value.sqliteSha256)) manifestInvalid("sqliteSha256 is invalid.");
   if (typeof value.sourceFileSha256 !== "string" || !SHA256.test(value.sourceFileSha256)) manifestInvalid("sourceFileSha256 is invalid.");
+  if (!isNormalizedSourceFileName(value.sourceFileName)) {
+    sourceIdentityError("MANIFEST_SOURCE_IDENTITY_INVALID", "sourceFileName must be a normalized basename.");
+  }
+  const sourceIdentitiesValue = Object.prototype.hasOwnProperty.call(value, "sourceIdentities")
+    ? value.sourceIdentities
+    : [{
+      sourceFileName: value.sourceFileName,
+      sourceFileHash: value.sourceFileSha256,
+    }];
+  const sourceIdentities = validateReviewedThemeChainSourceIdentities(sourceIdentitiesValue);
+  if (sourceIdentities.length === 1) {
+    if (value.sourceFileName !== sourceIdentities[0].sourceFileName) {
+      sourceIdentityError("MANIFEST_SOURCE_SET_NAME_MISMATCH", "A single-source Manifest revision name must match sourceIdentities.");
+    }
+    if (value.sourceFileSha256 !== sourceIdentities[0].sourceFileHash) {
+      sourceIdentityError("MANIFEST_SOURCE_AGGREGATE_HASH_MISMATCH", "A single-source Manifest hash must match sourceIdentities.");
+    }
+  } else {
+    const logicalName = `${value.datasetCode}_RESEARCH_BATCH_SET_V1`;
+    if (value.sourceFileName !== logicalName) {
+      sourceIdentityError("MANIFEST_SOURCE_SET_NAME_MISMATCH", "A multi-source Manifest must use the logical research batch set name.");
+    }
+  }
   if (typeof value.preparedContentSha256 !== "string" || !SHA256.test(value.preparedContentSha256)) manifestInvalid("preparedContentSha256 is invalid.");
   if (!validSourceProvider(value.sourceProvider)) manifestInvalid("sourceProvider is invalid.");
 
@@ -118,7 +224,29 @@ export function validateReviewedThemeChainManifest(value: unknown): ReviewedThem
   if (current.publicationStatus !== "PUBLISHED") throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_NOT_PUBLISHED", "Current revision must be PUBLISHED.");
   if (current.sourceLockStatus !== "FROZEN_FOR_DEVELOPMENT") manifestInvalid("Current revision sourceLockStatus must be FROZEN_FOR_DEVELOPMENT.");
   if (typeof value.revisionNumber !== "number" || value.revisionNumber !== value.currentRevisionNumber) manifestInvalid("revisionNumber must match currentRevisionNumber.");
-  return value as unknown as ReviewedThemeChainManifest;
+  return { ...value, sourceIdentities } as unknown as ReviewedThemeChainManifest;
+}
+
+export async function validateReviewedThemeChainManifestAggregateHash(
+  manifest: ReviewedThemeChainManifest,
+): Promise<void> {
+  if (manifest.sourceIdentities.length === 1) return;
+  const aggregate = {
+    version: 1,
+    sources: manifest.sourceIdentities.map((identity) => ({
+      fileName: identity.sourceFileName,
+      sha256: identity.sourceFileHash,
+    })),
+  };
+  const hash = await new WebCryptoSha256Provider().digest(
+    new TextEncoder().encode(JSON.stringify(aggregate)),
+  );
+  if (hash !== manifest.sourceFileSha256) {
+    sourceIdentityError(
+      "MANIFEST_SOURCE_AGGREGATE_HASH_MISMATCH",
+      "Manifest source hash does not match sourceIdentities.",
+    );
+  }
 }
 
 function rows(database: Database, sql: string, parameters: readonly SqlValue[] = []): Record<string, SqlValue>[] {
@@ -175,6 +303,7 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
 
   static async open(options: SqliteReviewedThemeChainReaderOptions): Promise<SqliteReviewedThemeChainReader> {
     const manifest = validateReviewedThemeChainManifest(options.manifest);
+    await validateReviewedThemeChainManifestAggregateHash(manifest);
     const hash = await new WebCryptoSha256Provider().digest(options.databaseBytes);
     if (hash !== manifest.sqliteSha256) {
       throw new ReviewedThemeChainError("THEME_CHAIN_ASSET_HASH_MISMATCH", "Reviewed Theme Chain SQLite SHA-256 does not match manifest.");
@@ -200,7 +329,7 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
       if (!dataset) throw new ReviewedThemeChainError("THEME_CHAIN_DATASET_MISSING", "Manifest dataset is missing from SQLite.");
       const datasetId = text(dataset, "dataset_id");
 
-      const revisionRows = rows(database, "SELECT revision_id,dataset_id,revision_number,publication_status,source_lock_status,source_file_hash,source_provider,content_hash FROM reviewed_theme_revision");
+      const revisionRows = rows(database, "SELECT revision_id,dataset_id,revision_number,publication_status,source_lock_status,source_file_name,source_file_hash,source_provider,content_hash FROM reviewed_theme_revision");
       if (revisionRows.length !== manifest.revisionCount) {
         throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "SQLite revision count does not match manifest.");
       }
@@ -215,6 +344,9 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
       if (!current) throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_MISSING", "Current revision is missing from SQLite.");
       if (current.dataset_id !== datasetId) throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "Current revision is not associated with the manifest dataset.");
       if (current.publication_status !== "PUBLISHED") throw new ReviewedThemeChainError("THEME_CHAIN_CURRENT_REVISION_NOT_PUBLISHED", "Current revision is not PUBLISHED.");
+      if (current.source_file_name !== manifest.sourceFileName) {
+        throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "Current revision SQLite sourceFileName does not match manifest.");
+      }
       const revisionEntry = manifest.revisions.find((revision) => revision.revisionId === manifest.currentRevisionId);
       if (!revisionEntry) throw new ReviewedThemeChainError("THEME_CHAIN_REVISION_MANIFEST_MISMATCH", "Current revision entry is missing from manifest.");
       if (Number(current.revision_number) !== revisionEntry.revisionNumber ||

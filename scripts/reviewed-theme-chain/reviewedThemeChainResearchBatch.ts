@@ -25,7 +25,11 @@ import {
   validatePreparedModel,
   validatePreparedModelForPublication,
 } from "./reviewedThemeChainValidation.js";
-import { hashReviewedThemeContent } from "./reviewedThemeChainCanonicalJson.js";
+import {
+  aggregateReviewedThemeSourceHash,
+  hashReviewedThemeContent,
+  normalizeReviewedThemeSourceIdentities,
+} from "./reviewedThemeChainCanonicalJson.js";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -519,6 +523,7 @@ export async function parseReviewedThemeChainResearchBatch(
     }
   }
 
+  requiredString(revisionInput.sourceFileName, "/dataset/revision/sourceFileName");
   const revision = prepareReviewedThemeRevision({
     revisionId: requiredString(revisionInput.revisionId, "/dataset/revision/revisionId"),
     revisionNumber: positiveInteger(revisionInput.revisionNumber, "/dataset/revision/revisionNumber"),
@@ -526,13 +531,20 @@ export async function parseReviewedThemeChainResearchBatch(
     supersedesRevisionId: null,
     publicationStatus: "DRAFT",
     sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
-    sourceFileName: requiredString(revisionInput.sourceFileName, "/dataset/revision/sourceFileName"),
+    sourceFileName: basename(sourceFile),
     sourceFileHash: sourceSha256,
     sourceProvider: normalizeSourceProvider(requiredString(revisionInput.sourceProvider, "/dataset/revision/sourceProvider")),
     importerVersion: BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1,
     createdAt: null,
     changeSummary: nullableString(revisionInput.changeSummary, "/dataset/revision/changeSummary"),
   });
+  const revisionWithSourceIdentity = {
+    ...revision,
+    sourceIdentities: normalizeReviewedThemeSourceIdentities([{
+      sourceFileName: basename(sourceFile),
+      sourceFileHash: sourceSha256,
+    }]),
+  };
 
   const model: PreparedReviewedThemeDatasetModel = {
     canonicalVersion: "V1_RESEARCH_BATCH",
@@ -541,7 +553,7 @@ export async function parseReviewedThemeChainResearchBatch(
       datasetCode: requiredString(dataset.datasetCode, "/dataset/datasetCode"),
       title: requiredString(dataset.title, "/dataset/title"),
     },
-    revision,
+    revision: revisionWithSourceIdentity,
     members,
     chapters,
     transitions,
@@ -578,7 +590,6 @@ export function mergeReviewedThemeChainResearchBatches(
       supersedesRevisionId: revision.supersedesRevisionId,
       publicationStatus: revision.publicationStatus,
       sourceLockStatus: revision.sourceLockStatus,
-      sourceFileName: revision.sourceFileName,
       sourceProvider: revision.sourceProvider,
       importerVersion: revision.importerVersion,
       changeSummary: revision.changeSummary,
@@ -592,19 +603,18 @@ export function mergeReviewedThemeChainResearchBatches(
     }
   }
 
-  const sourceIdentities = [...new Map(
-    batches
-      .map((batch) => ({
+  const sourceIdentities = normalizeReviewedThemeSourceIdentities(
+    batches.flatMap((batch) => batch.revision.sourceIdentities && batch.revision.sourceIdentities.length > 0
+      ? [...batch.revision.sourceIdentities]
+      : [{
         sourceFileName: batch.revision.sourceFileName,
         sourceFileHash: batch.revision.sourceFileHash,
-      }))
-      .map((identity) => [`${identity.sourceFileName}\u0000${identity.sourceFileHash}`, identity]),
-  ).values()].sort((left, right) =>
-    left.sourceFileName.localeCompare(right.sourceFileName) ||
-    left.sourceFileHash.localeCompare(right.sourceFileHash));
-  const sourceFileHash = createHash("sha256")
-    .update(JSON.stringify(sourceIdentities), "utf8")
-    .digest("hex");
+      }]),
+  );
+  const sourceFileHash = aggregateReviewedThemeSourceHash(sourceIdentities);
+  const mergedSourceFileName = batches.length === 1
+    ? first.revision.sourceFileName
+    : `${first.dataset.datasetCode}_RESEARCH_BATCH_SET_V1`;
 
   const chapters = [...batches.flatMap((batch) => [...batch.chapters])]
     .sort((left, right) => left.sequenceNo - right.sequenceNo);
@@ -701,6 +711,7 @@ export function mergeReviewedThemeChainResearchBatches(
     notes: orderedNotes,
     revision: {
       ...first.revision,
+      sourceFileName: mergedSourceFileName,
       sourceFileHash,
       sourceIdentities,
     },
