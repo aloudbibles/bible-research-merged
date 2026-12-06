@@ -56,6 +56,17 @@ export function normalizeSourceProvider(value: string = DEFAULT_SOURCE_PROVIDER)
   return provider;
 }
 
+export function normalizeReviewedThemeCreatedAt(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) {
+    fail("CREATED_AT_INVALID", "createdAt must be an ISO 8601 UTC timestamp.");
+  }
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) {
+    fail("CREATED_AT_INVALID", "createdAt must be an ISO 8601 UTC timestamp.");
+  }
+  return new Date(parsed).toISOString();
+}
+
 export function normalizeChapterStatus(value: unknown, details: Record<string, unknown>): ReviewedThemeResearchStatus {
   const direct = typeof value === "string" ? value.trim() : "";
   if (["DRAFT", "NEEDS_REFINEMENT", "CANDIDATE", "STRONG_CANDIDATE", "FROZEN_CANDIDATE", "FROZEN"].includes(direct)) {

@@ -288,7 +288,14 @@ export async function inspectReviewedThemeChainWorkbook(sourceFile: string, sour
   };
 }
 
-export async function parseReviewedThemeChainWorkbook(sourceFile: string, sourceSha256: string, fileSize: number, revisionNumber: number = 1, sourceProvider: string = DEFAULT_SOURCE_PROVIDER): Promise<{ readonly model: PreparedReviewedThemeDatasetModel; readonly inspection: WorkbookInspection; readonly tableRangeMismatchCount: number; readonly populatedBusinessRowCount: number; readonly importedBusinessRowCount: number }> {
+export async function parseReviewedThemeChainWorkbook(
+  sourceFile: string,
+  sourceSha256: string,
+  fileSize: number,
+  revisionNumber: number = 1,
+  sourceProvider: string = DEFAULT_SOURCE_PROVIDER,
+  createdAt: string | null = null,
+): Promise<{ readonly model: PreparedReviewedThemeDatasetModel; readonly inspection: WorkbookInspection; readonly tableRangeMismatchCount: number; readonly populatedBusinessRowCount: number; readonly importedBusinessRowCount: number }> {
   const { workbook, inspection } = await inspectReviewedThemeChainWorkbook(sourceFile, sourceSha256, fileSize);
   const themeRows = getRows(workbook, "01_主题总表");
   const compactRows = getRows(workbook, "01_复核总表_正序去重");
@@ -486,6 +493,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       sourceFileHash: sourceSha256,
       sourceProvider,
       importerVersion: importerVersionForRevision(revisionNumber),
+      createdAt,
     }),
     members: [
       { memberId: memberId("MARK", revisionNumber), memberKey: "MARK", workCode: "Mark", bookCode: "Mark", bookLabel: "Mark", startChapter: 1, endChapter: 16, canonicalOrder: 1 },

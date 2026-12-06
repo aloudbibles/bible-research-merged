@@ -582,6 +582,7 @@ export function mergeReviewedThemeChainResearchBatches(
       sourceProvider: revision.sourceProvider,
       importerVersion: revision.importerVersion,
       changeSummary: revision.changeSummary,
+      createdAt: revision.createdAt,
     });
     if (JSON.stringify(revisionIdentity(batch.revision)) !== JSON.stringify(revisionIdentity(first.revision))) {
       fail("RESEARCH_BATCH_MERGE_REVISION_MISMATCH", "Merged batches must use the exact same Revision.");
@@ -590,6 +591,20 @@ export function mergeReviewedThemeChainResearchBatches(
       fail("RESEARCH_BATCH_MERGE_MEMBERS_MISMATCH", "Merged batches must use the exact same Members.");
     }
   }
+
+  const sourceIdentities = [...new Map(
+    batches
+      .map((batch) => ({
+        sourceFileName: batch.revision.sourceFileName,
+        sourceFileHash: batch.revision.sourceFileHash,
+      }))
+      .map((identity) => [`${identity.sourceFileName}\u0000${identity.sourceFileHash}`, identity]),
+  ).values()].sort((left, right) =>
+    left.sourceFileName.localeCompare(right.sourceFileName) ||
+    left.sourceFileHash.localeCompare(right.sourceFileHash));
+  const sourceFileHash = createHash("sha256")
+    .update(JSON.stringify(sourceIdentities), "utf8")
+    .digest("hex");
 
   const chapters = [...batches.flatMap((batch) => [...batch.chapters])]
     .sort((left, right) => left.sequenceNo - right.sequenceNo);
@@ -684,6 +699,11 @@ export function mergeReviewedThemeChainResearchBatches(
       left.fromSequenceNo - right.fromSequenceNo || left.toSequenceNo - right.toSequenceNo ||
       left.transitionId.localeCompare(right.transitionId)),
     notes: orderedNotes,
+    revision: {
+      ...first.revision,
+      sourceFileHash,
+      sourceIdentities,
+    },
   } satisfies PreparedReviewedThemeDatasetModel;
   const prepared = {
     ...merged,

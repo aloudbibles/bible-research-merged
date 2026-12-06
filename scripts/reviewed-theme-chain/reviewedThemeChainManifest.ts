@@ -1,4 +1,5 @@
 import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
+import { fail } from "./reviewedThemeChainValidation.js";
 
 export interface ReviewedThemeChainManifest {
   readonly assetType: "BRM_REVIEWED_THEME_CHAIN";
@@ -72,6 +73,9 @@ export function buildReviewedThemeChainManifest(
   },
   applicationId: number,
 ): ReviewedThemeChainManifest {
+  if (model.revision.createdAt === null) {
+    fail("PUBLICATION_CREATED_AT_REQUIRED", "Formal publication requires a pre-bound createdAt.");
+  }
   let stepCount = 0;
   let stepMemberCount = 0;
   let anchorCount = 0;
@@ -139,6 +143,6 @@ export function buildReviewedThemeChainManifest(
     narrativeScopeCount,
     unparseableReferenceCount,
     referenceKindCounts,
-    generatedAt: new Date().toISOString(),
+    generatedAt: model.revision.createdAt,
   };
 }

@@ -9,16 +9,30 @@ import { hashReviewedThemeBytes } from "./reviewedThemeChainCanonicalJson.js";
 import { buildReviewedThemeChainManifest } from "./reviewedThemeChainManifest.js";
 import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
 import { parseReviewedThemeChainWorkbook } from "./reviewedThemeChainWorkbookParser.js";
-import { fail, normalizeSourceProvider, validatePreparedModel, validatePreparedModelForPublication, DEFAULT_SOURCE_PROVIDER } from "./reviewedThemeChainValidation.js";
+import { fail, normalizeSourceProvider, normalizeReviewedThemeCreatedAt, validatePreparedModel, validatePreparedModelForPublication, DEFAULT_SOURCE_PROVIDER } from "./reviewedThemeChainValidation.js";
 import { parseReviewedThemeChainResearchBatch } from "./reviewedThemeChainResearchBatch.js";
 import { readFileSync } from "node:fs";
 import { SqliteReviewedThemeChainReader, validateReviewedThemeChainManifest } from "../../src/platform/sqlite/SqliteReviewedThemeChainReader.js";
 
 export const APPLICATION_ID = 0x42525443;
 export const SCHEMA_VERSION = 2;
+export const TEMPORARY_CREATED_AT = "1970-01-01T00:00:00Z";
 
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+export function resolveReviewedThemeCreatedAt(
+  model: PreparedReviewedThemeDatasetModel,
+  mode: "publication" | "temporary",
+): string {
+  if (mode === "temporary") {
+    return model.revision.createdAt ?? TEMPORARY_CREATED_AT;
+  }
+  if (model.revision.createdAt === null) {
+    fail("PUBLICATION_CREATED_AT_REQUIRED", "Formal publication requires a pre-bound createdAt.");
+  }
+  return model.revision.createdAt;
 }
 
 async function initializeRuntime(): Promise<SqlJsStatic> {
@@ -35,6 +49,7 @@ export function parseArguments(arguments_: readonly string[]): {
   readonly datasetCode: string;
   readonly revisionNumber: number;
   readonly sourceProvider: string;
+  readonly createdAt: string | undefined;
 } {
   let input: string | undefined;
   let output: string | undefined;
@@ -43,6 +58,7 @@ export function parseArguments(arguments_: readonly string[]): {
   let datasetCode = "MARK_2KINGS_01_16";
   let revisionNumber = 1;
   let sourceProvider = DEFAULT_SOURCE_PROVIDER;
+  let createdAt: string | undefined;
   const positional: string[] = [];
   for (let index = 0; index < arguments_.length; index += 1) {
     const argument = arguments_[index];
@@ -51,7 +67,7 @@ export function parseArguments(arguments_: readonly string[]): {
       positional.push(argument);
       continue;
     }
-    if (argument === "--input" || argument === "--output" || argument === "--manifest" || argument === "--inspection" || argument === "--dataset-code" || argument === "--revision-number" || argument === "--source-provider") {
+    if (argument === "--input" || argument === "--output" || argument === "--manifest" || argument === "--inspection" || argument === "--dataset-code" || argument === "--revision-number" || argument === "--source-provider" || argument === "--created-at") {
       const value = arguments_[index + 1];
       if (!value || value.startsWith("--")) fail("ARGUMENT_INVALID", `${argument} requires a value.`);
       index += 1;
@@ -62,6 +78,7 @@ export function parseArguments(arguments_: readonly string[]): {
       if (argument === "--dataset-code") datasetCode = value;
       if (argument === "--revision-number") revisionNumber = Number(value);
       if (argument === "--source-provider") sourceProvider = normalizeSourceProvider(value);
+      if (argument === "--created-at") createdAt = value;
     } else {
       fail("ARGUMENT_INVALID", "Unknown importer argument.", { argument });
     }
@@ -82,7 +99,7 @@ export function parseArguments(arguments_: readonly string[]): {
   if (!input || !output || !manifest) fail("ARGUMENT_INVALID", "--input, --output, and --manifest are required.");
   if (!Number.isSafeInteger(revisionNumber) || revisionNumber <= 0) fail("ARGUMENT_INVALID", "revision number must be a positive integer.");
   if (datasetCode !== "MARK_2KINGS_01_16") fail("ARGUMENT_INVALID", "Only the initial dataset code is authorized.");
-  return { input: resolve(input), output: resolve(output), manifest: resolve(manifest), inspection, datasetCode, revisionNumber, sourceProvider };
+  return { input: resolve(input), output: resolve(output), manifest: resolve(manifest), inspection, datasetCode, revisionNumber, sourceProvider, createdAt };
 }
 
 function scalar(database: Database, sql: string): number {
@@ -241,6 +258,7 @@ function insertPreparedRevision(
 ): readonly string[] {
   if (mode === "publication") validatePreparedModelForPublication(model);
   else validatePreparedModel(model);
+  const createdAt = resolveReviewedThemeCreatedAt(model, mode);
   const deferredTransitionIds: string[] = [];
     const insert = (sql: string, values: readonly SqlValue[]) => database.run(sql, [...values]);
     if (includeDataset) {
@@ -251,9 +269,7 @@ function insertPreparedRevision(
       [model.revision.revisionId, model.dataset.datasetId, model.revision.revisionNumber, model.revision.parentRevisionId, model.revision.supersedesRevisionId, model.revision.publicationStatus,
         model.revision.sourceLockStatus, model.revision.sourceFileName, model.revision.sourceFileHash, model.revision.importerVersion,
         model.revision.contentHash, model.revision.changeSummary,
-        mode === "temporary"
-          ? "1970-01-01T00:00:00Z"
-          : model.revision.createdAt ?? new Date().toISOString(),
+        createdAt,
         model.revision.sourceProvider]);
     for (const member of model.members) {
       insert("INSERT INTO reviewed_theme_member (member_id,revision_id,member_key,work_code,book_code,book_label,start_chapter,end_chapter,canonical_order) VALUES (?,?,?,?,?,?,?,?,?)",
@@ -599,17 +615,21 @@ export async function importReviewedThemeChainWorkbook(options: {
   readonly revisionNumber: number;
   readonly datasetCode: string;
   readonly sourceProvider?: string;
+  readonly createdAt?: string;
 }): Promise<{ readonly status: "PUBLISHED" | "NO_OP"; readonly manifest: unknown; readonly sqliteSha256: string }> {
   const expectedFileName = options.revisionNumber === 3 ? "下载更新后的冻结开发版 Excel.xlsx" : "冻结开发版 Excel.xlsx";
   if (basename(options.input) !== expectedFileName) fail("SOURCE_FILE_NAME_INVALID", "The frozen source filename is required.", { filename: basename(options.input) });
   const sourceProvider = normalizeSourceProvider(options.sourceProvider);
+  const createdAt = options.createdAt === undefined
+    ? null
+    : normalizeReviewedThemeCreatedAt(options.createdAt);
   const beforeStat = await stat(options.input);
   const sourceBytes = await readFile(options.input);
   const sourceSha256 = hashReviewedThemeBytes(sourceBytes);
   if (![1, 2, 3].includes(options.revisionNumber) || options.datasetCode !== "MARK_2KINGS_01_16") {
     fail("REVISION_NOT_AUTHORIZED", "Only the initial dataset and Revisions 1 through 3 are authorized.");
   }
-  const result = await parseReviewedThemeChainWorkbook(options.input, sourceSha256, beforeStat.size, options.revisionNumber, sourceProvider);
+  const result = await parseReviewedThemeChainWorkbook(options.input, sourceSha256, beforeStat.size, options.revisionNumber, sourceProvider, createdAt);
   if (options.inspection) {
     await mkdir(dirname(options.inspection), { recursive: true });
     await writeFile(options.inspection, `${JSON.stringify(result.inspection, null, 2)}\n`);

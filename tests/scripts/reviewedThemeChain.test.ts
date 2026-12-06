@@ -16,6 +16,7 @@ import { summarizeReviewedThemeChainDiff } from "../../scripts/reviewed-theme-ch
 describe("reviewed theme chain Slice B", () => {
   const portableSourcePath = resolve("tests/fixtures/reviewed-theme-chain/冻结开发版 Excel.xlsx");
   const frozenSourcePath = process.env.BRM_REVIEWED_THEME_CHAIN_SOURCE;
+  const publicationCreatedAt = "2026-01-02T03:04:05.000Z";
 
   it("normalizes chapter status and detailed row types without conflating them", () => {
     expect(normalizeChapterStatus("强候选", {})).toBe("STRONG_CANDIDATE");
@@ -184,6 +185,7 @@ describe("reviewed theme chain Slice B", () => {
         manifest: temporaryManifest,
         revisionNumber: 1,
         datasetCode: "MARK_2KINGS_01_16",
+        createdAt: publicationCreatedAt,
       });
       expect(revision1.status).toBe("PUBLISHED");
       const rev1Manifest = revision1.manifest as {
@@ -204,6 +206,7 @@ describe("reviewed theme chain Slice B", () => {
         manifest: temporaryManifest,
         revisionNumber: 2,
         datasetCode: "MARK_2KINGS_01_16",
+        createdAt: publicationCreatedAt,
       });
       expect(first.status).toBe("PUBLISHED");
       const rev2Manifest = first.manifest as {
@@ -227,6 +230,7 @@ describe("reviewed theme chain Slice B", () => {
         manifest: temporaryManifest,
         revisionNumber: 2,
         datasetCode: "MARK_2KINGS_01_16",
+        createdAt: publicationCreatedAt,
       });
       expect(second.status).toBe("NO_OP");
       expect(second.sqliteSha256).toBe(first.sqliteSha256);
@@ -263,8 +267,8 @@ describe("reviewed theme chain Slice B", () => {
   it("appends an independently identified Revision 2 without rewriting Revision 1", async () => {
     const sourcePath = portableSourcePath;
     const sourceBytes = await readFile(sourcePath);
-    const revision1Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 1);
-    const revision2Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 2);
+    const revision1Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 1, "AloudBibles", publicationCreatedAt);
+    const revision2Parsed = await parseReviewedThemeChainWorkbook(sourcePath, createHash("sha256").update(sourceBytes).digest("hex"), sourceBytes.length, 2, "AloudBibles", publicationCreatedAt);
     const wasm = new Uint8Array(await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm")));
     const runtime = await initSqlJs({ wasmBinary: wasm.buffer });
     const revision1 = await createReviewedThemeChainDatabase(runtime, revision1Parsed.model);
@@ -359,8 +363,8 @@ describe("reviewed theme chain Slice B", () => {
     const bytes = await readFile(portableSourcePath);
     const hash = createHash("sha256").update(bytes).digest("hex");
     const runtime = await initSqlJs({ wasmBinary: (await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm"))).buffer });
-    const first = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 1)).model;
-    const second = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 2)).model;
+    const first = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 1, "AloudBibles", publicationCreatedAt)).model;
+    const second = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 2, "AloudBibles", publicationCreatedAt)).model;
     const database = new runtime.Database(await appendReviewedThemeChainRevision(runtime, await createReviewedThemeChainDatabase(runtime, first), second));
     try {
       database.run("ALTER TABLE reviewed_theme_revision DROP COLUMN source_provider; PRAGMA user_version=1");
@@ -385,7 +389,7 @@ describe("reviewed theme chain Slice B", () => {
     const bytes = await readFile(portableSourcePath);
     const hash = createHash("sha256").update(bytes).digest("hex");
     const runtime = await initSqlJs({ wasmBinary: (await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm"))).buffer });
-    const model = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 1)).model;
+    const model = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 1, "AloudBibles", publicationCreatedAt)).model;
     const database = new runtime.Database(await createReviewedThemeChainDatabase(runtime, model));
     try {
       database.run("ALTER TABLE reviewed_theme_chapter DROP COLUMN research_confidence");
@@ -421,7 +425,7 @@ describe("reviewed theme chain Slice B", () => {
     const manifest = join(directory, "asset.json");
     const input = join(directory, "下载更新后的冻结开发版 Excel.xlsx");
     try {
-      const options = { input: portableSourcePath, output, manifest, datasetCode: "MARK_2KINGS_01_16" };
+      const options = { input: portableSourcePath, output, manifest, datasetCode: "MARK_2KINGS_01_16", createdAt: publicationCreatedAt };
       await importReviewedThemeChainWorkbook({ ...options, revisionNumber: 1 });
       await importReviewedThemeChainWorkbook({ ...options, revisionNumber: 2 });
       const workbook = XLSX.read(await readFile(portableSourcePath), { type: "buffer" });

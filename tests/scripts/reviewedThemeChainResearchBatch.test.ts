@@ -7,7 +7,11 @@ import {
   mergeReviewedThemeChainResearchBatches,
   parseReviewedThemeChainResearchBatch,
 } from "../../scripts/reviewed-theme-chain/reviewedThemeChainResearchBatch.js";
-import { validateReviewedThemeChainResearchBatchTemporarily } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
+import {
+  createReviewedThemeChainDatabase,
+  createTemporaryReviewedThemeChainDatabase,
+  validateReviewedThemeChainResearchBatchTemporarily,
+} from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
 import {
   normalizeEvidenceStrength,
   normalizeSupportAssessment,
@@ -18,6 +22,9 @@ import {
 } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
 import { createHash } from "node:crypto";
 import { hashReviewedThemeContent } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
+import initSqlJs from "sql.js";
+import { readFile as readWorkspaceFile } from "node:fs/promises";
+import { resolve as resolveWorkspacePath } from "node:path";
 
 function syntheticBatch() {
   const member = (key: "LUKE" | "FIRST_SAMUEL", memberId: string, bookCode: "Luke" | "1Sam", canonicalOrder: number) => ({
@@ -178,6 +185,55 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
     }
   });
 
+  it("requires and reuses pre-bound publication createdAt deterministically", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "brm-theme-publication-time-"));
+    const sourceFile = join(directory, "batch.json");
+    try {
+      await writeFile(sourceFile, JSON.stringify(syntheticBatch(), null, 2));
+      const bytes = await readFile(sourceFile);
+      const sourceSha256 = createHash("sha256").update(bytes).digest("hex");
+      const parsed = await parseReviewedThemeChainResearchBatch(sourceFile, sourceSha256, bytes.length);
+      const runtime = await initSqlJs({
+        wasmBinary: new Uint8Array(await readWorkspaceFile(resolveWorkspacePath("node_modules/sql.js/dist/sql-wasm.wasm"))).buffer,
+      });
+
+      await expect(createReviewedThemeChainDatabase(runtime, parsed.model)).rejects.toThrow("PUBLICATION_CREATED_AT_REQUIRED");
+
+      const boundBase = {
+        ...parsed.model,
+        revision: {
+          ...parsed.model.revision,
+          createdAt: "2026-01-02T03:04:05.000Z",
+        },
+      } as typeof parsed.model;
+      const bound = {
+        ...boundBase,
+        revision: {
+          ...boundBase.revision,
+          contentHash: hashReviewedThemeContent(boundBase),
+        },
+      };
+
+      const first = await createReviewedThemeChainDatabase(runtime, bound);
+      const second = await createReviewedThemeChainDatabase(runtime, bound);
+      expect(Buffer.from(first)).toEqual(Buffer.from(second));
+      expect(createHash("sha256").update(first).digest("hex"))
+        .toBe(createHash("sha256").update(second).digest("hex"));
+
+      const temporary = await createTemporaryReviewedThemeChainDatabase(runtime, parsed.model);
+      const temporaryDatabase = new runtime.Database(temporary.bytes);
+      try {
+        expect(temporaryDatabase.exec(
+          "SELECT created_at FROM reviewed_theme_revision",
+        )[0]?.values).toEqual([["1970-01-01T00:00:00Z"]]);
+      } finally {
+        temporaryDatabase.close();
+      }
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
   it("keeps four research dimensions independent and blocks FROZEN plus LOW", () => {
     expect(normalizeEvidenceStrength("中等", {})).toBe("MODERATE");
     expect(normalizeEvidenceStrength("强", {})).toBe("STRONG");
@@ -299,6 +355,11 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
     expect(merged.transitions).toHaveLength(1);
     expect(merged.transitions[0]).toMatchObject({ fromSequenceNo: 5, toSequenceNo: 6 });
     expect(merged.chapters.map((chapter) => chapter.sequenceNo)).toEqual([5, 6]);
+    expect(merged.revision.sourceIdentities).toEqual([
+      { sourceFileName: "batch-1.json", sourceFileHash: "a".repeat(64) },
+      { sourceFileName: "batch-1.json", sourceFileHash: "b".repeat(64) },
+    ]);
+    expect(merged.revision.sourceFileHash).toMatch(/^[0-9a-f]{64}$/);
 
     const conflict = JSON.parse(JSON.stringify(second));
     conflict.transitions[0].explanation = "Different explanation";
