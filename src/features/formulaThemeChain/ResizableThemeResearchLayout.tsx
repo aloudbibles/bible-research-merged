@@ -12,6 +12,14 @@ const CENTER_MIN = 260;
 const RIGHT_MIN = 360;
 const SEPARATOR = 8;
 
+  type LayoutMode =
+    | { readonly kind: "default" }
+    | {
+        readonly kind: "custom";
+        readonly leftRatio: number;
+        readonly centerRatio: number;
+      };
+
 interface ResizableThemeResearchLayoutProps {
   readonly left: ReactNode;
   readonly center: ReactNode;
@@ -32,49 +40,96 @@ export function ResizableThemeResearchLayout({
     startCenter: number;
   } | null>(null);
   const [containerWidth, setContainerWidth] = useState(1280);
-  const [leftWidth, setLeftWidth] = useState(0);
-  const [centerWidth, setCenterWidth] = useState(0);
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>({ kind: "default" });
 
-  const defaults = (width: number) => ({
-    left: Math.max(LEFT_MIN, Math.round(width * 0.24)),
-    center: Math.max(CENTER_MIN, Math.round(width * 0.32)),
-  });
+  const calculateWidths = (
+    width: number,
+    mode: LayoutMode,
+  ): { readonly left: number; readonly center: number; readonly right: number } => {
+    const available = Math.max(0, width - SEPARATOR * 2);
+    if (available < LEFT_MIN + CENTER_MIN + RIGHT_MIN) {
+      return {
+        left: LEFT_MIN,
+        center: CENTER_MIN,
+        right: RIGHT_MIN,
+      };
+    }
+
+    const leftRatio = mode.kind === "default" ? 0.24 : mode.leftRatio;
+    const centerRatio = mode.kind === "default" ? 0.32 : mode.centerRatio;
+    let left = Math.max(LEFT_MIN, Math.min(leftRatio * available, available - CENTER_MIN - RIGHT_MIN));
+    let center = Math.max(CENTER_MIN, Math.min(centerRatio * available, available - LEFT_MIN - RIGHT_MIN));
+
+    if (left + center > available - RIGHT_MIN) {
+      const rightTarget = available - LEFT_MIN - RIGHT_MIN;
+      center = Math.min(center, rightTarget);
+      left = available - center - RIGHT_MIN;
+      left = Math.max(LEFT_MIN, left);
+    }
+
+    let right = available - left - center;
+    if (right < RIGHT_MIN) {
+      const deficit = RIGHT_MIN - right;
+      const adjustable = Math.max(0, left - LEFT_MIN) + Math.max(0, center - CENTER_MIN);
+      if (adjustable > 0) {
+        const leftReduction = deficit * (Math.max(0, left - LEFT_MIN) / adjustable);
+        left -= Math.min(leftReduction, left - LEFT_MIN);
+        center -= deficit - Math.min(leftReduction, left - LEFT_MIN);
+      }
+      right = available - left - center;
+    }
+
+    left = Math.round(left);
+    center = Math.round(center);
+    right = available - left - center;
+    if (right < RIGHT_MIN) {
+      center -= RIGHT_MIN - right;
+      right = available - left - center;
+    }
+    return { left, center, right };
+  };
 
   useLayoutEffect(() => {
     const element = rootRef.current;
     if (!element) return;
     const update = () => {
       const width = element.clientWidth > 0 ? element.clientWidth : 1280;
-      setContainerWidth(width);
-      setLeftWidth((current) => current > 0 ? current : defaults(width).left);
-      setCenterWidth((current) => current > 0 ? current : defaults(width).center);
+      setContainerWidth((current) => Math.abs(current - width) > 0.5 ? width : current);
     };
     update();
     if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(update);
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      const width = entry?.contentRect.width > 0
+        ? entry.contentRect.width
+        : element.clientWidth;
+      setContainerWidth((current) => Math.abs(current - width) > 0.5 ? width : current);
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
-  const effectiveLeft = leftWidth > 0 ? leftWidth : defaults(containerWidth).left;
-  const effectiveCenter = centerWidth > 0 ? centerWidth : defaults(containerWidth).center;
-  const rightWidth = containerWidth - effectiveLeft - effectiveCenter - SEPARATOR * 2;
+  const effective = calculateWidths(containerWidth, layoutMode);
+  const effectiveLeft = effective.left;
+  const effectiveCenter = effective.center;
+  const availableWidth = containerWidth - SEPARATOR * 2;
 
   const clampWidths = (nextLeft: number, nextCenter: number) => {
-    let clampedLeft = nextLeft;
-    let clampedCenter = nextCenter;
-    clampedLeft = Math.max(LEFT_MIN, Math.min(clampedLeft, containerWidth - RIGHT_MIN - CENTER_MIN - SEPARATOR * 2));
-    clampedCenter = Math.max(CENTER_MIN, Math.min(
-      clampedCenter,
-      containerWidth - RIGHT_MIN - clampedLeft - SEPARATOR * 2,
-    ));
-    if (containerWidth - clampedLeft - clampedCenter - SEPARATOR * 2 < RIGHT_MIN) {
-      clampedLeft = Math.min(
-        clampedLeft,
-        containerWidth - RIGHT_MIN - clampedCenter - SEPARATOR * 2,
-      );
-    }
-    return { left: clampedLeft, center: clampedCenter };
+    const clampedMode = calculateWidths(containerWidth, {
+      kind: "custom",
+      leftRatio: nextLeft / availableWidth,
+      centerRatio: nextCenter / availableWidth,
+    });
+    return { left: clampedMode.left, center: clampedMode.center };
+  };
+
+  const setCustomWidths = (left: number, center: number) => {
+    if (availableWidth <= 0) return;
+    setLayoutMode({
+      kind: "custom",
+      leftRatio: left / availableWidth,
+      centerRatio: center / availableWidth,
+    });
   };
 
   const onPointerDown = (separator: 1 | 2, event: PointerEvent<HTMLDivElement>) => {
@@ -95,12 +150,10 @@ export function ResizableThemeResearchLayout({
     const delta = event.clientX - drag.startX;
     if (separator === 1) {
       const clamped = clampWidths(drag.startLeft + delta, drag.startCenter);
-      setLeftWidth(clamped.left);
-      setCenterWidth(clamped.center);
+      setCustomWidths(clamped.left, clamped.center);
     } else {
       const clamped = clampWidths(drag.startLeft, drag.startCenter + delta);
-      setLeftWidth(clamped.left);
-      setCenterWidth(clamped.center);
+      setCustomWidths(clamped.left, clamped.center);
     }
   };
 
@@ -114,9 +167,7 @@ export function ResizableThemeResearchLayout({
   };
 
   const restoreDefaults = () => {
-    const next = defaults(containerWidth);
-    setLeftWidth(next.left);
-    setCenterWidth(next.center);
+    setLayoutMode({ kind: "default" });
   };
 
   const handleSeparatorKey = (
@@ -146,8 +197,7 @@ export function ResizableThemeResearchLayout({
     }
     event.preventDefault();
     const clamped = clampWidths(nextLeft, nextCenter);
-    setLeftWidth(clamped.left);
-    setCenterWidth(clamped.center);
+    setCustomWidths(clamped.left, clamped.center);
   };
 
   const separatorProps = (separator: 1 | 2) => {

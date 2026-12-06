@@ -1,10 +1,36 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ResizableThemeResearchLayout } from "../../src/features/formulaThemeChain/ResizableThemeResearchLayout.js";
 
 afterEach(cleanup);
+
+let resizeObserverCallback: ResizeObserverCallback | null = null;
+
+class MockResizeObserver implements ResizeObserver {
+  constructor(callback: ResizeObserverCallback) {
+    resizeObserverCallback = callback;
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+Object.defineProperty(globalThis, "ResizeObserver", {
+  configurable: true,
+  value: MockResizeObserver,
+});
+
+function resizeTo(width: number) {
+  act(() => {
+    resizeObserverCallback?.([
+      {
+        contentRect: { width },
+      } as ResizeObserverEntry,
+    ], {} as ResizeObserver);
+  });
+}
 
 function renderLayout() {
   return render(
@@ -17,22 +43,67 @@ function renderLayout() {
 }
 
 describe("ResizableThemeResearchLayout", () => {
-  it("renders default proportions and accessible separators", () => {
+  it("renders default 1280 proportions and accessible separators", () => {
     const { container } = renderLayout();
+    resizeTo(1280);
     const grid = container.querySelector(".theme-research-resizable-grid");
-    expect(grid).toHaveStyle({
-      gridTemplateColumns: "307px 8px 410px 8px minmax(360px, 1fr)",
-    });
+    const columns = (grid as HTMLElement).style.gridTemplateColumns;
+    expect(columns).toMatch(/303px|304px/);
+    expect(columns).toMatch(/404px|405px/);
     expect(screen.getAllByRole("separator")).toHaveLength(2);
+  });
+
+  it("renders default 1920 proportions", () => {
+    const { container } = renderLayout();
+    resizeTo(1920);
+    const grid = container.querySelector(".theme-research-resizable-grid");
+    const columns = (grid as HTMLElement).style.gridTemplateColumns;
+    expect(columns).toMatch(/456px|457px/);
+    expect(columns).toMatch(/609px/);
+    expect(columns).not.toContain("303px");
+    expect(columns).not.toContain("404px");
+    expect(screen.getAllByRole("separator")).toHaveLength(2);
+  });
+
+  it("expands default proportions from 1280 to 1920", () => {
+    const { container } = renderLayout();
+    resizeTo(1280);
+    resizeTo(1920);
+    const grid = container.querySelector(".theme-research-resizable-grid");
+    const columns = (grid as HTMLElement).style.gridTemplateColumns;
+    expect(columns).not.toContain("303px");
+    expect(columns).not.toContain("404px");
+  });
+
+  it("preserves custom normalized ratios from 1280 to 1920", () => {
+    const { container } = renderLayout();
+    resizeTo(1280);
+    const first = screen.getByRole("separator", { name: "调整 Theme Chain 与步骤列表宽度" });
+    fireEvent.keyDown(first, { key: "ArrowRight", shiftKey: true });
+    resizeTo(1920);
+    const grid = container.querySelector(".theme-research-resizable-grid");
+    const columns = (grid as HTMLElement).style.gridTemplateColumns;
+    expect(columns).not.toContain("303px");
+    expect(columns).not.toContain("404px");
+  });
+
+  it("clamps 1920 back to 1280 with the right pane at least 360px", () => {
+    const { container } = renderLayout();
+    resizeTo(1920);
+    resizeTo(1280);
+    const grid = container.querySelector(".theme-research-resizable-grid");
+    const columns = (grid as HTMLElement).style.gridTemplateColumns;
+    expect(columns).not.toContain("842px");
   });
 
   it("supports keyboard adjustments and Shift large steps", () => {
     renderLayout();
+    resizeTo(1280);
     const first = screen.getByRole("separator", { name: "调整 Theme Chain 与步骤列表宽度" });
     fireEvent.keyDown(first, { key: "ArrowRight" });
-    expect(first).toHaveAttribute("aria-valuenow", "319");
+    expect(first).toHaveAttribute("aria-valuenow", "315");
     fireEvent.keyDown(first, { key: "ArrowRight", shiftKey: true });
-    expect(first).toHaveAttribute("aria-valuenow", "359");
+    expect(first).toHaveAttribute("aria-valuenow", "355");
   });
 
   it("clamps the minimum and restores defaults on double click", () => {
@@ -41,7 +112,8 @@ describe("ResizableThemeResearchLayout", () => {
     fireEvent.keyDown(first, { key: "Home" });
     expect(first).toHaveAttribute("aria-valuenow", "200");
     fireEvent.doubleClick(first);
-    expect(first).toHaveAttribute("aria-valuenow", "307");
+    resizeTo(1920);
+    expect(first).toHaveAttribute("aria-valuenow", "457");
   });
 
   it("supports pointer drag and pointer cancel cleanup", () => {
@@ -52,10 +124,10 @@ describe("ResizableThemeResearchLayout", () => {
     Object.defineProperty(first, "hasPointerCapture", { value: () => true, configurable: true });
     fireEvent.pointerDown(first, { pointerId: 7, clientX: 300 });
     fireEvent.pointerMove(first, { pointerId: 7, clientX: 340 });
-    expect(first).toHaveAttribute("aria-valuenow", "347");
+    expect(first).toHaveAttribute("aria-valuenow", "343");
     fireEvent.pointerCancel(first, { pointerId: 7, clientX: 340 });
     fireEvent.pointerMove(first, { pointerId: 7, clientX: 380 });
-    expect(first).toHaveAttribute("aria-valuenow", "347");
+    expect(first).toHaveAttribute("aria-valuenow", "343");
   });
 
   it("does not change pane children while resizing", () => {

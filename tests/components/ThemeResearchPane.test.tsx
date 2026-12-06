@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FormulaChapterPairDetail } from "../../src/application/formulaThemeChain/FormulaChapterPairCapability.js";
@@ -615,6 +615,61 @@ describe("ThemeResearchPane controlled selection recovery", () => {
     await waitFor(() => expect(loadChapter).toHaveBeenCalledTimes(1));
     fireEvent.click(await screen.findByRole("button", { name: /步骤乙/u }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "步骤乙" })).toBeInTheDocument());
+    expect(loadOverview).toHaveBeenCalledTimes(1);
+    expect(loadChapter).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves ready detail and reader call counts across a layout rerender", async () => {
+    const pair = makePair("pair-layout-rerender", "revision-a", 314, 958);
+    const detail = {
+      ...makeDetail(1, 2),
+      steps: [
+        { ...makeStep(1, "宽屏步骤甲"), themeStepId: "wide-step-a", displayOrder: 1 },
+        { ...makeStep(1, "宽屏步骤乙"), themeStepId: "wide-step-b", displayOrder: 2 },
+      ],
+    };
+    const loadOverview = vi.fn(async () => ({
+      dataset: datasetA,
+      members: [],
+      chapters: [makeSummary(1, "宽屏主题")],
+      transitions: [],
+    }));
+    const loadChapter = vi.fn(async () => detail);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview,
+      loadChapter,
+      listNotes: vi.fn(async () => []),
+    };
+    const rendered = render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId="wide-step-b"
+        rightPanelView="step-detail"
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByRole("article", { name: "当前研究步骤" })).toBeInTheDocument();
+    expect(loadOverview).toHaveBeenCalledTimes(1);
+    expect(loadChapter).toHaveBeenCalledTimes(1);
+
+    rendered.rerender(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId="wide-step-b"
+        rightPanelView="step-detail"
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("article", { name: "当前研究步骤" })).toBeVisible();
+    expect(within(screen.getByRole("article", { name: "当前研究步骤" }))
+      .getByRole("heading", { name: "宽屏步骤乙" })).toBeVisible();
     expect(loadOverview).toHaveBeenCalledTimes(1);
     expect(loadChapter).toHaveBeenCalledTimes(1);
   });

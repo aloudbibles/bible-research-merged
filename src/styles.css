@@ -917,17 +917,6 @@ button {
   box-shadow: inset 0 0 0 2px #93c5fd;
 }
 
-.theme-research-modern-grid {
-  display: grid;
-  grid-template-columns: minmax(220px, 22fr) minmax(420px, 46fr) minmax(280px, 32fr);
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
 .theme-research-left-column,
 .theme-research-center-column,
 .theme-research-right-column {
@@ -938,6 +927,11 @@ button {
   border: 1px solid #dbe1e8;
   border-radius: 12px;
   background: #fff;
+}
+
+.theme-research-right-column {
+  display: flex;
+  flex-direction: column;
 }
 
 .theme-research-left-column {
@@ -982,8 +976,9 @@ button {
 
 .theme-right-panel {
   min-width: 0;
-  min-height: 120px;
-  height: calc(100% - 54px);
+  min-height: 0;
+  flex: 1 1 auto;
+  height: auto;
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -2641,10 +2636,6 @@ textarea {
 @media (min-width: 1600px) {
   .formula-theme-chain-workspace {
     grid-template-columns: minmax(360px, 24fr) minmax(0, 76fr);
-  }
-
-  .theme-research-pane-grid {
-    grid-template-columns: minmax(380px, 0.85fr) minmax(520px, 1.35fr);
   }
 }
 
