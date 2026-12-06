@@ -177,6 +177,8 @@ export interface PreparedReviewedThemeTransition {
   readonly transitionId: string;
   readonly fromChapterThemeId: string;
   readonly toChapterThemeId: string;
+  readonly fromSequenceNo: number;
+  readonly toSequenceNo: number;
   readonly transitionLabel: string;
   readonly explanation: string | null;
   readonly strengthLabel: string | null;

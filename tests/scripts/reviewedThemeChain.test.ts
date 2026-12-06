@@ -381,6 +381,40 @@ describe("reviewed theme chain Slice B", () => {
     } finally { database.close(); }
   });
 
+  it("persists same-version migration columns and preserves old rows after reopen", async () => {
+    const bytes = await readFile(portableSourcePath);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    const runtime = await initSqlJs({ wasmBinary: (await readFile(resolve("node_modules/sql.js/dist/sql-wasm.wasm"))).buffer });
+    const model = (await parseReviewedThemeChainWorkbook(portableSourcePath, hash, bytes.length, 1)).model;
+    const database = new runtime.Database(await createReviewedThemeChainDatabase(runtime, model));
+    try {
+      database.run("ALTER TABLE reviewed_theme_chapter DROP COLUMN research_confidence");
+      database.run("ALTER TABLE reviewed_theme_step DROP COLUMN evidence_strength");
+      database.run("ALTER TABLE reviewed_theme_step DROP COLUMN support_assessment");
+      database.run("PRAGMA user_version=2");
+      const before = Buffer.from(database.export());
+      const oldChapterRows = database.exec("SELECT chapter_theme_id,sequence_no,theme_name FROM reviewed_theme_chapter ORDER BY chapter_theme_id");
+      const oldRevisionRows = database.exec("SELECT revision_id,revision_number,content_hash FROM reviewed_theme_revision ORDER BY revision_id");
+      const migratedBytes = migrateReviewedThemeChainDatabase(runtime, before);
+      const reopened = new runtime.Database(migratedBytes);
+      try {
+        const chapterColumns = reopened.exec("PRAGMA table_info(reviewed_theme_chapter)")[0]?.values.map((row) => String(row[1]));
+        const stepColumns = reopened.exec("PRAGMA table_info(reviewed_theme_step)")[0]?.values.map((row) => String(row[1]));
+        expect(chapterColumns).toContain("research_confidence");
+        expect(stepColumns).toContain("evidence_strength");
+        expect(stepColumns).toContain("support_assessment");
+        expect(reopened.exec("SELECT chapter_theme_id,sequence_no,theme_name FROM reviewed_theme_chapter ORDER BY chapter_theme_id"))
+          .toEqual(oldChapterRows);
+        expect(reopened.exec("SELECT revision_id,revision_number,content_hash FROM reviewed_theme_revision ORDER BY revision_id"))
+          .toEqual(oldRevisionRows);
+      } finally {
+        reopened.close();
+      }
+    } finally {
+      database.close();
+    }
+  });
+
   it("publishes revised workbook provenance as Revision 3 and proves exact NO_OP and provider conflicts", async () => {
     const directory = await mkdtemp(join(tmpdir(), "brm-theme-provider-"));
     const output = join(directory, "asset.sqlite");

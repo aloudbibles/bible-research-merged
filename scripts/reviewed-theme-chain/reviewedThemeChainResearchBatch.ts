@@ -23,12 +23,23 @@ import {
   normalizeResearchConfidence,
   normalizeSourceProvider,
   validatePreparedModel,
+  validatePreparedModelForPublication,
 } from "./reviewedThemeChainValidation.js";
 import { hashReviewedThemeContent } from "./reviewedThemeChainCanonicalJson.js";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+
+export const BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1 = "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1";
+
+const LUKE_VERSE_COUNTS: readonly number[] = [
+  80, 52, 38, 44, 50, 49, 50, 56, 62, 42, 54, 59, 35, 35, 32, 31, 37, 43, 36, 47, 38, 24,
+];
+const FIRST_SAMUEL_VERSE_COUNTS: readonly number[] = [
+  28, 36, 21, 22, 12, 21, 17, 22, 27, 27, 15, 25, 23, 52, 35, 23, 58, 30, 24, 42, 15,
+  23, 29, 22, 44, 25, 12, 25, 11, 31, 13,
+];
 
 function requiredString(value: unknown, pointer: string): string {
   if (typeof value !== "string" || value.trim().length === 0) {
@@ -218,6 +229,8 @@ export async function parseReviewedThemeChainResearchBatch(
       transitionId,
       fromChapterThemeId: requiredString(transition.fromChapterThemeId, `${pointer}/fromChapterThemeId`),
       toChapterThemeId: requiredString(transition.toChapterThemeId, `${pointer}/toChapterThemeId`),
+      fromSequenceNo: positiveInteger(transition.fromSequenceNo, `${pointer}/fromSequenceNo`),
+      toSequenceNo: positiveInteger(transition.toSequenceNo, `${pointer}/toSequenceNo`),
       transitionLabel: requiredString(transition.transitionLabel, `${pointer}/transitionLabel`),
       explanation: nullableString(transition.explanation, `${pointer}/explanation`),
       strengthLabel: nullableString(transition.strengthLabel, `${pointer}/strengthLabel`),
@@ -292,6 +305,41 @@ export async function parseReviewedThemeChainResearchBatch(
           const endChapter = positiveInteger(rawAnchor.endChapter, `${anchorPointer}/endChapter`);
           const startVerse = nullablePositiveInteger(rawAnchor.startVerse, `${anchorPointer}/startVerse`);
           const endVerse = nullablePositiveInteger(rawAnchor.endVerse, `${anchorPointer}/endVerse`);
+          if (startChapter !== chapter.sequenceNo || endChapter !== chapter.sequenceNo) {
+            fail("RESEARCH_BATCH_ANCHOR_CHAPTER_SEQUENCE", "Anchor chapter must match the containing Chapter sequence.", {
+              pointer: anchorPointer,
+              chapterSequenceNo: chapter.sequenceNo,
+              startChapter,
+              endChapter,
+            });
+          }
+          if (startChapter !== endChapter) {
+            fail("RESEARCH_BATCH_ANCHOR_CHAPTER_RANGE", "An Anchor must remain in one Chapter.", { pointer: anchorPointer });
+          }
+          if (rawAnchor.bookCode === "Luke" && startChapter >= 1 && startChapter <= LUKE_VERSE_COUNTS.length) {
+            const verseCount = LUKE_VERSE_COUNTS[startChapter - 1];
+            if ((startVerse !== null && startVerse > verseCount) || (endVerse !== null && endVerse > verseCount)) {
+              fail("RESEARCH_BATCH_ANCHOR_VERSE_LIMIT", "Luke Anchor verse exceeds the Chapter verse count.", {
+                pointer: anchorPointer,
+                chapter: startChapter,
+                verseCount,
+                startVerse,
+                endVerse,
+              });
+            }
+          }
+          if (rawAnchor.bookCode === "1Sam" && startChapter >= 1 && startChapter <= FIRST_SAMUEL_VERSE_COUNTS.length) {
+            const verseCount = FIRST_SAMUEL_VERSE_COUNTS[startChapter - 1];
+            if ((startVerse !== null && startVerse > verseCount) || (endVerse !== null && endVerse > verseCount)) {
+              fail("RESEARCH_BATCH_ANCHOR_VERSE_LIMIT", "1 Samuel Anchor verse exceeds the Chapter verse count.", {
+                pointer: anchorPointer,
+                chapter: startChapter,
+                verseCount,
+                startVerse,
+                endVerse,
+              });
+            }
+          }
           if (referenceKind === "WHOLE_CHAPTER" && (startVerse !== null || endVerse !== null)) {
             fail("RESEARCH_BATCH_WHOLE_CHAPTER", "WHOLE_CHAPTER anchors must use null verse bounds.", { pointer: anchorPointer });
           }
@@ -310,10 +358,45 @@ export async function parseReviewedThemeChainResearchBatch(
             sourceReference: requiredString(rawAnchor.sourceReference, `${anchorPointer}/sourceReference`),
           };
         });
+        for (let anchorIndex = 0; anchorIndex < anchors.length; anchorIndex += 1) {
+          if (anchors[anchorIndex].anchorOrder !== anchorIndex + 1) {
+            fail("RESEARCH_BATCH_ANCHOR_ORDER", "anchorOrder must be continuous from 1.", {
+              pointer: `${memberPointer}/anchors`,
+              expected: anchorIndex + 1,
+              actual: anchors[anchorIndex].anchorOrder,
+            });
+          }
+        }
+        if (referenceKind === "NONE" && anchors.length !== 0) {
+          fail("RESEARCH_BATCH_NONE_ANCHORS", "NONE must not carry Scripture anchors.", { pointer: `${memberPointer}/anchors` });
+        }
+        if (referenceKind === "WHOLE_CHAPTER" && (anchors.length !== 1 ||
+            anchors[0].startVerse !== null || anchors[0].endVerse !== null)) {
+          fail("RESEARCH_BATCH_WHOLE_CHAPTER", "WHOLE_CHAPTER requires exactly one verse-null anchor.", {
+            pointer: `${memberPointer}/anchors`,
+          });
+        }
+        if (referenceKind === "MULTI_RANGE" && anchors.length < 2) {
+          fail("RESEARCH_BATCH_MULTI_RANGE", "MULTI_RANGE requires at least two anchors.", {
+            pointer: `${memberPointer}/anchors`,
+          });
+        }
+        if (referenceKind === "VERSE") {
+          if (anchors.length !== 1) {
+            fail("RESEARCH_BATCH_VERSE_ANCHOR", "VERSE requires exactly one anchor.", { pointer: `${memberPointer}/anchors` });
+          } else if (anchors[0].startVerse !== anchors[0].endVerse) {
+            fail("RESEARCH_BATCH_VERSE_RANGE", "VERSE startVerse and endVerse must be identical.", {
+              pointer: `${memberPointer}/anchors`,
+            });
+          }
+        }
         if (referenceKind === "VERSE_RANGE" && anchors.length > 1) {
           fail("RESEARCH_BATCH_MULTI_RANGE_REQUIRED", "Discontinuous anchors require MULTI_RANGE.", { pointer: `${memberPointer}/referenceKind` });
         }
         if (referenceKind === "VERSE_RANGE") {
+          if (anchors.length !== 1) {
+            fail("RESEARCH_BATCH_VERSE_RANGE_ANCHOR", "VERSE_RANGE requires exactly one anchor.", { pointer: `${memberPointer}/anchors` });
+          }
           for (const anchor of anchors) {
             if (anchor.startChapter !== anchor.endChapter) {
               fail("RESEARCH_BATCH_VERSE_RANGE", "VERSE_RANGE must stay within one chapter.", { pointer: `${memberPointer}/anchors` });
@@ -446,13 +529,7 @@ export async function parseReviewedThemeChainResearchBatch(
     sourceFileName: requiredString(revisionInput.sourceFileName, "/dataset/revision/sourceFileName"),
     sourceFileHash: sourceSha256,
     sourceProvider: normalizeSourceProvider(requiredString(revisionInput.sourceProvider, "/dataset/revision/sourceProvider")),
-    importerVersion: revisionInput.revisionNumber === 1
-      ? "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1"
-      : revisionInput.revisionNumber === 2
-        ? "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2"
-        : revisionInput.revisionNumber === 3
-          ? "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V3"
-          : "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1",
+    importerVersion: BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1,
     createdAt: null,
     changeSummary: nullableString(revisionInput.changeSummary, "/dataset/revision/changeSummary"),
   });
@@ -480,4 +557,141 @@ export async function parseReviewedThemeChainResearchBatch(
   } satisfies PreparedReviewedThemeDatasetModel;
   validatePreparedModel(prepared);
   return { model: prepared };
+}
+
+export function mergeReviewedThemeChainResearchBatches(
+  batches: readonly PreparedReviewedThemeDatasetModel[],
+): PreparedReviewedThemeDatasetModel {
+  if (batches.length === 0) {
+    fail("RESEARCH_BATCH_MERGE_EMPTY", "At least one Research Batch is required.");
+  }
+  const first = batches[0];
+
+  for (const batch of batches) {
+    if (JSON.stringify(batch.dataset) !== JSON.stringify(first.dataset)) {
+      fail("RESEARCH_BATCH_MERGE_DATASET_MISMATCH", "Merged batches must use the exact same Dataset.");
+    }
+    const revisionIdentity = (revision: PreparedReviewedThemeDatasetModel["revision"]) => ({
+      revisionId: revision.revisionId,
+      revisionNumber: revision.revisionNumber,
+      parentRevisionId: revision.parentRevisionId,
+      supersedesRevisionId: revision.supersedesRevisionId,
+      publicationStatus: revision.publicationStatus,
+      sourceLockStatus: revision.sourceLockStatus,
+      sourceFileName: revision.sourceFileName,
+      sourceProvider: revision.sourceProvider,
+      importerVersion: revision.importerVersion,
+      changeSummary: revision.changeSummary,
+    });
+    if (JSON.stringify(revisionIdentity(batch.revision)) !== JSON.stringify(revisionIdentity(first.revision))) {
+      fail("RESEARCH_BATCH_MERGE_REVISION_MISMATCH", "Merged batches must use the exact same Revision.");
+    }
+    if (JSON.stringify(batch.members) !== JSON.stringify(first.members)) {
+      fail("RESEARCH_BATCH_MERGE_MEMBERS_MISMATCH", "Merged batches must use the exact same Members.");
+    }
+  }
+
+  const chapters = [...batches.flatMap((batch) => [...batch.chapters])]
+    .sort((left, right) => left.sequenceNo - right.sequenceNo);
+  if (chapters.length === 0) {
+    fail("RESEARCH_BATCH_MERGE_CHAPTER_COUNT", "Merged batches must contain Chapters.");
+  }
+  const chapterIds = new Set(chapters.map((chapter) => chapter.chapterThemeId));
+  if (chapterIds.size !== chapters.length) {
+    fail("RESEARCH_BATCH_MERGE_CHAPTER_ID_DUPLICATE", "Merged batches contain duplicate Chapter IDs.");
+  }
+  for (let index = 0; index < chapters.length; index += 1) {
+    const expectedSequence = index === 0 ? chapters[0].sequenceNo : chapters[index - 1].sequenceNo + 1;
+    if (chapters[index].sequenceNo !== expectedSequence) {
+      fail("RESEARCH_BATCH_MERGE_CHAPTER_CONTINUITY", "Merged Chapter ranges must be contiguous with no overlap or gap.", {
+        sequenceNo: chapters[index].sequenceNo,
+        expectedSequence,
+      });
+    }
+  }
+
+  const transitions = new Map<string, PreparedReviewedThemeTransition>();
+  for (const batch of batches) {
+    for (const transition of batch.transitions) {
+      const existing = transitions.get(transition.transitionId);
+      if (!existing) {
+        transitions.set(transition.transitionId, transition);
+        continue;
+      }
+      const fields = [
+        ["fromChapterThemeId", existing.fromChapterThemeId, transition.fromChapterThemeId],
+        ["toChapterThemeId", existing.toChapterThemeId, transition.toChapterThemeId],
+        ["fromSequenceNo", existing.fromSequenceNo, transition.fromSequenceNo],
+        ["toSequenceNo", existing.toSequenceNo, transition.toSequenceNo],
+        ["transitionLabel", existing.transitionLabel, transition.transitionLabel],
+        ["explanation", existing.explanation, transition.explanation],
+        ["strengthLabel", existing.strengthLabel, transition.strengthLabel],
+      ] as const;
+      for (const [field, left, right] of fields) {
+        if (left !== right) {
+          fail("RESEARCH_BATCH_MERGE_TRANSITION_CONFLICT", "The same Transition ID has conflicting fields.", {
+            transitionId: transition.transitionId,
+            field,
+            left,
+            right,
+          });
+        }
+      }
+    }
+  }
+
+  const notes = new Map<string, PreparedReviewedThemeNote>();
+  const contentToId = new Map<string, string>();
+  const displayToId = new Map<number, string>();
+  for (const batch of batches) {
+    for (const note of batch.notes) {
+      const existing = notes.get(note.noteId);
+      if (existing && JSON.stringify(existing) !== JSON.stringify(note)) {
+        fail("RESEARCH_BATCH_MERGE_NOTE_ID_CONFLICT", "The same Dataset Note ID has conflicting content.", {
+          noteId: note.noteId,
+        });
+      }
+      if (note.chapterThemeId === null) {
+        const existingId = contentToId.get(note.content);
+        if (existingId && existingId !== note.noteId) {
+          fail("RESEARCH_BATCH_MERGE_NOTE_CONTENT_CONFLICT", "The same Dataset Note content has different IDs.", {
+            content: note.content,
+            firstId: existingId,
+            otherId: note.noteId,
+          });
+        }
+        const displayId = displayToId.get(note.displayOrder);
+        if (displayId && displayId !== note.noteId) {
+          fail("RESEARCH_BATCH_MERGE_NOTE_DISPLAY_ORDER_CONFLICT", "Dataset Note displayOrder conflicts across batches.", {
+            displayOrder: note.displayOrder,
+            firstId: displayId,
+            otherId: note.noteId,
+          });
+        }
+        contentToId.set(note.content, note.noteId);
+        displayToId.set(note.displayOrder, note.noteId);
+      }
+      notes.set(note.noteId, note);
+    }
+  }
+
+  const orderedNotes = [...notes.values()].sort((left, right) =>
+    left.displayOrder - right.displayOrder || left.noteId.localeCompare(right.noteId));
+  const merged = {
+    ...first,
+    chapters,
+    transitions: [...transitions.values()].sort((left, right) =>
+      left.fromSequenceNo - right.fromSequenceNo || left.toSequenceNo - right.toSequenceNo ||
+      left.transitionId.localeCompare(right.transitionId)),
+    notes: orderedNotes,
+  } satisfies PreparedReviewedThemeDatasetModel;
+  const prepared = {
+    ...merged,
+    revision: {
+      ...merged.revision,
+      contentHash: hashReviewedThemeContent(merged),
+    },
+  } satisfies PreparedReviewedThemeDatasetModel;
+  validatePreparedModel(prepared);
+  return prepared;
 }

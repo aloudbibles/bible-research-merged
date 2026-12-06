@@ -105,7 +105,10 @@ export function normalizeStrengthLabel(label: string | null): { readonly code: R
   if (text.includes("极强")) return { code: "EXTREME", label };
   if (text.includes("强")) return { code: "STRONG", label };
   if (text.includes("中强")) return { code: "MEDIUM_STRONG", label };
-  return { code: "UNCLASSIFIED", label };
+  if (text.includes("中等") || text.includes("弱") || text === "MODERATE" || text === "WEAK") {
+    return { code: "UNCLASSIFIED", label };
+  }
+  fail("UNKNOWN_LEGACY_STRENGTH", "Unknown legacy strength label.", { label });
 }
 
 export function classifyReferenceKind(sourceReference: string | null): ReviewedThemeReferenceKind {
@@ -148,12 +151,31 @@ export function validatePreparedModel(model: PreparedReviewedThemeDatasetModel):
     if (chapter.memberContent.length !== model.members.length) {
       fail("VALIDATION_CHAPTER_MEMBERS", "Each chapter requires one member content per dataset member.", { chapter: chapter.sequenceNo });
     }
-    if (chapter.researchConfidence === "LOW" && chapter.researchStatus === "FROZEN") {
-      fail("PUBLICATION_FROZEN_LOW_BLOCKED", "FROZEN + LOW blocks publication.", { chapter: chapter.sequenceNo });
-    }
     const displayOrders = chapter.steps.map((step) => step.displayOrder);
     if (new Set(displayOrders).size !== displayOrders.length) {
       fail("VALIDATION_DUPLICATE_STEP_ORDER", "Step display orders must be unique.", { chapter: chapter.sequenceNo });
+    }
+    for (const step of chapter.steps) {
+      if (step.rowType === "STEP" && step.correspondence !== null) {
+        for (const member of step.memberContent) {
+          if (member.observation !== null && member.observation.trim() === step.correspondence.trim()) {
+            fail("VALIDATION_OBSERVATION_COPY_CORRESPONDENCE", "A STEP member Observation must not copy the Step Correspondence.", {
+              chapter: chapter.sequenceNo,
+              themeStepId: step.themeStepId,
+              stepMemberId: member.stepMemberId,
+            });
+          }
+        }
+      }
+    }
+  }
+}
+
+export function validatePreparedModelForPublication(model: PreparedReviewedThemeDatasetModel): void {
+  validatePreparedModel(model);
+  for (const chapter of model.chapters) {
+    if (chapter.researchConfidence === "LOW" && chapter.researchStatus === "FROZEN") {
+      fail("PUBLICATION_FROZEN_LOW_BLOCKED", "FROZEN + LOW blocks publication.", { chapter: chapter.sequenceNo });
     }
   }
 }

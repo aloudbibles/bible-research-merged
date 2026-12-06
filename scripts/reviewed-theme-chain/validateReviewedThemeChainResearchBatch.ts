@@ -30,5 +30,6 @@ if (process.argv[1]) {
     sqliteSha256: result.sqliteSha256,
     deterministicRerun: result.deterministicRerun,
     counts: result.counts,
+    deferredTransitionIds: result.deferredTransitionIds,
   }, null, 2));
 }

@@ -23,7 +23,7 @@ import type {
 } from "./reviewedThemeChainPrepared.js";
 import { prepareReviewedThemeRevision } from "./reviewedThemeChainPrepared.js";
 import { DEFAULT_SOURCE_PROVIDER } from "./reviewedThemeChainValidation.js";
-import { fail, normalizeChapterStatus, normalizeStrengthLabel, normalizeStepRowType, validatePreparedModel } from "./reviewedThemeChainValidation.js";
+import { fail, normalizeChapterStatus, normalizeStrengthLabel, normalizeStepRowType, validatePreparedModelForPublication } from "./reviewedThemeChainValidation.js";
 
 export const IMPORTER_VERSION_V1 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V1";
 export const IMPORTER_VERSION_V2 = "BRM_REVIEWED_THEME_CHAIN_IMPORTER_V2";
@@ -433,6 +433,8 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       transitionId: transitionId(sequence, sequence + 1, revisionNumber),
       fromChapterThemeId: chapterThemeId(sequence, revisionNumber),
       toChapterThemeId: chapterThemeId(sequence + 1, revisionNumber),
+      fromSequenceNo: sequence,
+      toSequenceNo: sequence + 1,
       transitionLabel: transition ?? `Chapter ${sequence} to Chapter ${sequence + 1}`,
       explanation: null,
       strengthLabel: null,
@@ -495,7 +497,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
   };
   const contentHash = hashReviewedThemeContent(model);
   const prepared = { ...model, revision: { ...model.revision, contentHash } };
-  validatePreparedModel(prepared);
+  validatePreparedModelForPublication(prepared);
   if (populatedBusinessRowCount !== importedBusinessRowCount) {
     fail("BUSINESS_ROW_PARITY_FAILED", "Independent inspection and imported business row counts differ.");
   }

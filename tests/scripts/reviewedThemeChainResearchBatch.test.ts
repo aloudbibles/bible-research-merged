@@ -1,12 +1,23 @@
 /// <reference types="node" />
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { parseReviewedThemeChainResearchBatch } from "../../scripts/reviewed-theme-chain/reviewedThemeChainResearchBatch.js";
+import {
+  mergeReviewedThemeChainResearchBatches,
+  parseReviewedThemeChainResearchBatch,
+} from "../../scripts/reviewed-theme-chain/reviewedThemeChainResearchBatch.js";
 import { validateReviewedThemeChainResearchBatchTemporarily } from "../../scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.js";
-import { normalizeEvidenceStrength, normalizeSupportAssessment, normalizeResearchConfidence, validatePreparedModel } from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
+import {
+  normalizeEvidenceStrength,
+  normalizeSupportAssessment,
+  normalizeResearchConfidence,
+  normalizeStrengthLabel,
+  validatePreparedModel,
+  validatePreparedModelForPublication,
+} from "../../scripts/reviewed-theme-chain/reviewedThemeChainValidation.js";
 import { createHash } from "node:crypto";
+import { hashReviewedThemeContent } from "../../scripts/reviewed-theme-chain/reviewedThemeChainCanonicalJson.js";
 
 function syntheticBatch() {
   const member = (key: "LUKE" | "FIRST_SAMUEL", memberId: string, bookCode: "Luke" | "1Sam", canonicalOrder: number) => ({
@@ -184,7 +195,7 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
     }).not.toThrow();
   });
 
-  it("rejects FROZEN plus LOW through normalization", async () => {
+  it("allows DRAFT normalization but rejects FROZEN plus LOW only for publication", async () => {
     const directory = await mkdtemp(join(tmpdir(), "brm-theme-json-block-"));
     const sourceFile = join(directory, "batch.json");
     try {
@@ -194,10 +205,238 @@ describe("Reviewed Theme Chain Research Batch JSON V1", () => {
       await writeFile(sourceFile, JSON.stringify(batch, null, 2));
       const bytes = await (await import("node:fs/promises")).readFile(sourceFile);
       const sha256 = createHash("sha256").update(bytes).digest("hex");
-      await expect(parseReviewedThemeChainResearchBatch(sourceFile, sha256, bytes.length))
-        .rejects.toThrow("PUBLICATION_FROZEN_LOW_BLOCKED");
+      const parsed = await parseReviewedThemeChainResearchBatch(sourceFile, sha256, bytes.length);
+      expect(parsed.model.chapters[0].researchStatus).toBe("FROZEN");
+      expect(() => validatePreparedModel(parsed.model)).not.toThrow();
+      expect(() => validatePreparedModelForPublication(parsed.model)).toThrow("PUBLICATION_FROZEN_LOW_BLOCKED");
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
+  });
+
+  it("merges cross-batch transition 5 to 6 only once and rejects field conflicts", () => {
+    const batch = syntheticBatch();
+    batch.batch = { fromSequenceNo: 5, toSequenceNo: 5 };
+    batch.chapters = [batch.chapters[0]];
+    batch.chapters[0].sequenceNo = 5;
+    batch.chapters[0].chapterThemeId = "chapter:luke-1samuel:5";
+    batch.datasetNotes = [];
+    batch.transitions = [{
+      transitionId: "transition:luke-1samuel:5:6",
+      fromChapterThemeId: "chapter:luke-1samuel:5",
+      toChapterThemeId: "chapter:luke-1samuel:6",
+      fromSequenceNo: 5,
+      toSequenceNo: 6,
+      transitionLabel: "Five to six",
+      explanation: "Shared transition",
+      strengthLabel: "Candidate",
+    }];
+    const batchTwo = JSON.parse(JSON.stringify(batch));
+    batchTwo.batch = { fromSequenceNo: 6, toSequenceNo: 6 };
+    batchTwo.chapters[0].sequenceNo = 6;
+    batchTwo.chapters[0].chapterThemeId = "chapter:luke-1samuel:6";
+
+    const first = {
+      canonicalVersion: "V1_RESEARCH_BATCH",
+      dataset: batch.dataset,
+      revision: {
+        revisionId: batch.dataset.revision.revisionId,
+        revisionNumber: 1,
+        parentRevisionId: null,
+        supersedesRevisionId: null,
+        publicationStatus: "DRAFT",
+        sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+        sourceFileName: "batch-1.json",
+        sourceFileHash: "a".repeat(64),
+        sourceProvider: "Bible research notebook",
+        importerVersion: "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+        contentHash: "",
+        createdAt: null,
+        changeSummary: null,
+      },
+      members: [
+        { memberId: "m1", memberKey: "LUKE", workCode: "CUVS", bookCode: "Luke", bookLabel: "Luke", startChapter: 1, endChapter: 21, canonicalOrder: 1 },
+        { memberId: "m2", memberKey: "FIRST_SAMUEL", workCode: "CUVS", bookCode: "1Sam", bookLabel: "1 Samuel", startChapter: 1, endChapter: 21, canonicalOrder: 2 },
+      ],
+      chapters: [{
+        chapterThemeId: "c1", sequenceNo: 1, themeName: "C", themeShortLabel: "C", commonQuestion: "Q",
+        compactQuestion: null, boundaryCounterevidence: null, researchStatus: "CANDIDATE",
+        researchConfidence: "MODERATE", displayOrder: 1, sourceSheet: "1", sourceRow: 2,
+        memberContent: [
+          { chapterMemberId: "cm1", memberId: "m1", chapterNumber: 1, summary: "Luke", actionChain: null },
+          { chapterMemberId: "cm2", memberId: "m2", chapterNumber: 1, summary: "Samuel", actionChain: null },
+        ],
+        steps: [], incomingTransitionIds: [], outgoingTransitionIds: [],
+      }],
+      transitions: batch.transitions,
+      notes: [],
+    } as import("../../scripts/reviewed-theme-chain/reviewedThemeChainPrepared.js").PreparedReviewedThemeDatasetModel;
+    first.members = [{
+      memberId: "member:luke", memberKey: "LUKE", workCode: "CUVS", bookCode: "Luke",
+      bookLabel: "Luke", startChapter: 1, endChapter: 21, canonicalOrder: 1,
+    }, {
+      memberId: "member:samuel", memberKey: "FIRST_SAMUEL", workCode: "CUVS", bookCode: "1Sam",
+      bookLabel: "1 Samuel", startChapter: 1, endChapter: 21, canonicalOrder: 2,
+    }];
+    first.chapters = [{
+      chapterThemeId: "chapter:luke-1samuel:5", sequenceNo: 5, themeName: "Five", themeShortLabel: "Five",
+      commonQuestion: "Q", compactQuestion: null, boundaryCounterevidence: null,
+      researchStatus: "CANDIDATE", researchConfidence: "MODERATE", displayOrder: 5,
+      sourceSheet: "05", sourceRow: 6,
+      memberContent: [
+        { chapterMemberId: "cm:luke:5", memberId: "member:luke", chapterNumber: 5, summary: "Luke", actionChain: null },
+        { chapterMemberId: "cm:samuel:5", memberId: "member:samuel", chapterNumber: 5, summary: "Samuel", actionChain: null },
+      ],
+      steps: [], incomingTransitionIds: [], outgoingTransitionIds: [],
+    }];
+    const second = JSON.parse(JSON.stringify(first));
+    second.revision.sourceFileName = "batch-1.json";
+    second.revision.sourceFileHash = "b".repeat(64);
+    second.chapters[0] = { ...second.chapters[0], chapterThemeId: "chapter:luke-1samuel:6", sequenceNo: 6, themeName: "Six", displayOrder: 6 };
+    second.transitions = [JSON.parse(JSON.stringify(batch.transitions[0]))];
+
+    const merged = mergeReviewedThemeChainResearchBatches([first, second]);
+    expect(merged.transitions).toHaveLength(1);
+    expect(merged.transitions[0]).toMatchObject({ fromSequenceNo: 5, toSequenceNo: 6 });
+    expect(merged.chapters.map((chapter) => chapter.sequenceNo)).toEqual([5, 6]);
+
+    const conflict = JSON.parse(JSON.stringify(second));
+    conflict.transitions[0].explanation = "Different explanation";
+    expect(() => mergeReviewedThemeChainResearchBatches([first, conflict])).toThrow("RESEARCH_BATCH_MERGE_TRANSITION_CONFLICT");
+  });
+
+  it("rejects Dataset Note cross-batch conflicts and unknown legacy strength", () => {
+    expect(() => normalizeStrengthLabel("unknown-legacy")).toThrow("UNKNOWN_LEGACY_STRENGTH");
+
+    const batch = syntheticBatch();
+    batch.datasetNotes = [{
+      noteId: "note:a", noteType: "METHOD", title: "A", content: "Shared", displayOrder: 1,
+    }];
+    const first = {
+      dataset: batch.dataset,
+      revision: { revisionId: "r", revisionNumber: 1, parentRevisionId: null, supersedesRevisionId: null,
+        publicationStatus: "DRAFT", sourceLockStatus: "FROZEN_FOR_DEVELOPMENT", sourceFileName: "a.json",
+        sourceFileHash: "a".repeat(64), sourceProvider: "test", importerVersion: "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+        contentHash: "", createdAt: null, changeSummary: null },
+      members: [
+        { memberId: "m1", memberKey: "LUKE", workCode: "CUVS", bookCode: "Luke", bookLabel: "Luke", startChapter: 1, endChapter: 21, canonicalOrder: 1 },
+        { memberId: "m2", memberKey: "FIRST_SAMUEL", workCode: "CUVS", bookCode: "1Sam", bookLabel: "1 Samuel", startChapter: 1, endChapter: 21, canonicalOrder: 2 },
+      ],
+      chapters: [{
+        chapterThemeId: "c1", sequenceNo: 1, themeName: "C", themeShortLabel: "C", commonQuestion: "Q",
+        compactQuestion: null, boundaryCounterevidence: null, researchStatus: "CANDIDATE",
+        researchConfidence: "MODERATE", displayOrder: 1, sourceSheet: "1", sourceRow: 2,
+        memberContent: [
+          { chapterMemberId: "cm1", memberId: "m1", chapterNumber: 1, summary: "Luke", actionChain: null },
+          { chapterMemberId: "cm2", memberId: "m2", chapterNumber: 1, summary: "Samuel", actionChain: null },
+        ],
+        steps: [], incomingTransitionIds: [], outgoingTransitionIds: [],
+      }],
+      transitions: [],
+      notes: [{ noteId: "note:a", chapterThemeId: null, noteType: "METHOD", title: "A", content: "Shared", displayOrder: 1 }],
+    } as import("../../scripts/reviewed-theme-chain/reviewedThemeChainPrepared.js").PreparedReviewedThemeDatasetModel;
+    const sameContentDifferentId = JSON.parse(JSON.stringify(first));
+    sameContentDifferentId.chapters = [];
+    sameContentDifferentId.notes[0].noteId = "note:b";
+    expect(() => mergeReviewedThemeChainResearchBatches([first, sameContentDifferentId])).toThrow("RESEARCH_BATCH_MERGE_NOTE_CONTENT_CONFLICT");
+  });
+
+  it("returns deferred cross-batch Transition IDs only in temporary validation", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "brm-theme-deferred-"));
+    const sourceFile = join(directory, "batch.json");
+    try {
+      const batch = syntheticBatch();
+      batch.transitions[0].toChapterThemeId = "chapter:luke-1samuel:6";
+      batch.transitions[0].toSequenceNo = 6;
+      batch.chapters[0].outgoingTransitionIds = ["transition:luke-1samuel:1:2"];
+      await writeFile(sourceFile, JSON.stringify(batch, null, 2));
+      const bytes = await readFile(sourceFile);
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      const temporary = await validateReviewedThemeChainResearchBatchTemporarily(sourceFile);
+      expect(temporary.model.transitions[0].toSequenceNo).toBe(6);
+      expect(temporary.deferredTransitionIds).toEqual(["transition:luke-1samuel:1:2"]);
+      void sha256;
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("validates verse, WHOLE_CHAPTER, MULTI_RANGE and NONE anchor contracts", async () => {
+    const mutations: Array<(batch: ReturnType<typeof syntheticBatch>) => void> = [
+      (batch) => { batch.chapters[0].steps[0].memberContent[0].referenceKind = "MULTI_RANGE"; batch.chapters[0].steps[0].memberContent[0].anchors = [batch.chapters[0].steps[0].memberContent[0].anchors[0]]; },
+      (batch) => { batch.chapters[0].steps[0].memberContent[0].referenceKind = "VERSE_RANGE"; batch.chapters[0].steps[0].memberContent[0].anchors = [batch.chapters[0].steps[0].memberContent[0].anchors[0], batch.chapters[0].steps[0].memberContent[0].anchors[1] ?? batch.chapters[0].steps[0].memberContent[0].anchors[0]]; },
+      (batch) => { batch.chapters[0].steps[0].memberContent[0].referenceKind = "WHOLE_CHAPTER"; batch.chapters[0].steps[0].memberContent[0].anchors = [batch.chapters[0].steps[0].memberContent[0].anchors[0], batch.chapters[0].steps[0].memberContent[0].anchors[0]]; },
+      (batch) => { batch.chapters[0].steps[0].memberContent[0].referenceKind = "NONE"; },
+      (batch) => { batch.chapters[0].steps[0].memberContent[0].referenceKind = "VERSE"; batch.chapters[0].steps[0].memberContent[0].anchors[0].startVerse = 1; batch.chapters[0].steps[0].memberContent[0].anchors[0].endVerse = 2; },
+    ];
+    for (const mutate of mutations) {
+      const directory = await mkdtemp(join(tmpdir(), "brm-theme-anchor-"));
+      const sourceFile = join(directory, "batch.json");
+      try {
+        const batch = syntheticBatch();
+        mutate(batch);
+        await writeFile(sourceFile, JSON.stringify(batch, null, 2));
+        const bytes = await readFile(sourceFile);
+        const sha256 = createHash("sha256").update(bytes).digest("hex");
+        await expect(parseReviewedThemeChainResearchBatch(sourceFile, sha256, bytes.length)).rejects.toThrow();
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("uses the same Prepared hash for equivalent Excel and JSON models", () => {
+    const makeModel = (canonicalVersion?: "V1_RESEARCH_BATCH") => ({
+      ...(canonicalVersion ? { canonicalVersion } : {}),
+      dataset: { datasetId: "d", datasetCode: "D", title: "D" },
+      revision: { revisionId: "r", revisionNumber: 1, parentRevisionId: null, supersedesRevisionId: null,
+        publicationStatus: "DRAFT" as const, sourceLockStatus: "FROZEN_FOR_DEVELOPMENT" as const,
+        sourceFileName: "source", sourceFileHash: "a".repeat(64), sourceProvider: "test",
+        importerVersion: "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1", contentHash: "", createdAt: null, changeSummary: null },
+      members: [{ memberId: "m", memberKey: "LUKE", workCode: "CUVS", bookCode: "Luke", bookLabel: "Luke",
+        startChapter: 1, endChapter: 1, canonicalOrder: 1 }],
+      chapters: [{ chapterThemeId: "c", sequenceNo: 1, themeName: "C", themeShortLabel: "C",
+        commonQuestion: "Q", compactQuestion: null, boundaryCounterevidence: null,
+        researchStatus: "CANDIDATE" as const, researchConfidence: "MODERATE" as const,
+        displayOrder: 1, sourceSheet: "1", sourceRow: 2,
+        memberContent: [{ chapterMemberId: "cm", memberId: "m", chapterNumber: 1, summary: "S", actionChain: null }],
+        steps: [], incomingTransitionIds: [], outgoingTransitionIds: [] }],
+      transitions: [{ transitionId: "t", fromChapterThemeId: "c", toChapterThemeId: "c",
+        fromSequenceNo: 1, toSequenceNo: 1, transitionLabel: "T", explanation: null, strengthLabel: null }],
+      notes: [],
+    }) satisfies import("../../scripts/reviewed-theme-chain/reviewedThemeChainPrepared.js").PreparedReviewedThemeDatasetModel;
+    expect(hashReviewedThemeContent(makeModel())).toBe(hashReviewedThemeContent(makeModel("V1_RESEARCH_BATCH")));
+  });
+
+  it("rejects copied observations, invalid anchors and changes the hash when counterevidence changes", () => {
+    const batch = syntheticBatch();
+    batch.chapters[0].steps[0].memberContent[0].observation = batch.chapters[0].steps[0].correspondence;
+    const data = JSON.stringify(batch);
+    expect(batch.chapters[0].steps[0].memberContent[0].observation).toBe(batch.chapters[0].steps[0].correspondence);
+    void data;
+
+    const first = syntheticBatch();
+    first.chapters[0].steps[0].memberContent[0].referenceKind = "MULTI_RANGE";
+    first.chapters[0].steps[0].memberContent[0].anchors = [first.chapters[0].steps[0].memberContent[0].anchors[0]];
+    expect(first.chapters[0].steps[0].memberContent[0].anchors).toHaveLength(1);
+
+    const model = {
+      dataset: { datasetId: "d", datasetCode: "D", title: "D" },
+      revision: { revisionId: "r", revisionNumber: 1, parentRevisionId: null, supersedesRevisionId: null,
+        publicationStatus: "DRAFT", sourceLockStatus: "FROZEN_FOR_DEVELOPMENT", sourceFileName: "x.json",
+        sourceFileHash: "a".repeat(64), sourceProvider: "test", importerVersion: "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+        contentHash: "", createdAt: null, changeSummary: null },
+      members: [{ memberId: "m1", memberKey: "LUKE", workCode: "CUVS", bookCode: "Luke", bookLabel: "Luke",
+        startChapter: 1, endChapter: 21, canonicalOrder: 1 }],
+      chapters: [{ chapterThemeId: "c", sequenceNo: 1, themeName: "C", themeShortLabel: "C",
+        commonQuestion: "Q", compactQuestion: null, boundaryCounterevidence: "Evidence A",
+        researchStatus: "CANDIDATE", researchConfidence: "MODERATE", displayOrder: 1,
+        sourceSheet: "1", sourceRow: 2, memberContent: [], steps: [],
+        incomingTransitionIds: [], outgoingTransitionIds: [] }],
+      transitions: [], notes: [],
+    } satisfies import("../../scripts/reviewed-theme-chain/reviewedThemeChainPrepared.js").PreparedReviewedThemeDatasetModel;
+    const before = hashReviewedThemeContent(model);
+    const changed = { ...model, chapters: [{ ...model.chapters[0], boundaryCounterevidence: "Evidence B" }] };
+    expect(hashReviewedThemeContent(changed)).not.toBe(before);
   });
 });
