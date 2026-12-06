@@ -53,6 +53,8 @@ CREATE TABLE reviewed_theme_chapter (
   compact_question TEXT,
   boundary_counterevidence TEXT,
   research_status TEXT NOT NULL CHECK(research_status IN ('DRAFT', 'NEEDS_REFINEMENT', 'CANDIDATE', 'STRONG_CANDIDATE', 'FROZEN_CANDIDATE', 'FROZEN')),
+  research_confidence TEXT NOT NULL DEFAULT 'UNCLASSIFIED' CHECK(research_confidence IN ('HIGH', 'MODERATE', 'LOW', 'UNCLASSIFIED')),
+  research_provenance_json TEXT,
   display_order INTEGER NOT NULL CHECK(display_order > 0),
   source_sheet TEXT NOT NULL,
   source_row INTEGER NOT NULL CHECK(source_row > 0),
@@ -80,11 +82,14 @@ CREATE TABLE reviewed_theme_step (
   correspondence TEXT,
   strength_code TEXT,
   strength_label TEXT,
+  evidence_strength TEXT NOT NULL DEFAULT 'UNCLASSIFIED' CHECK(evidence_strength IN ('EXTREME', 'STRONG', 'MEDIUM_STRONG', 'MODERATE', 'WEAK', 'UNCLASSIFIED')),
+  support_assessment TEXT NOT NULL DEFAULT 'UNCLASSIFIED' CHECK(support_assessment IN ('SUPPORTED', 'PARTIAL_SUPPORT', 'CONFLICT', 'INSUFFICIENT_EVIDENCE', 'NON_MATCH', 'UNCLASSIFIED')),
+  research_provenance_json TEXT,
   anomaly TEXT,
   interpretation TEXT,
   display_order INTEGER NOT NULL CHECK(display_order > 0),
   source_sheet TEXT NOT NULL,
-  source_row INTEGER NOT NULL CHECK(source_row > 0),
+  source_row INTEGER CHECK(source_row IS NULL OR source_row > 0),
   UNIQUE(chapter_theme_id, display_order)
 );
 

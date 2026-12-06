@@ -328,9 +328,11 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
         bookLabel: text(row, "book_label"), startChapter: integer(row, "start_chapter"),
         endChapter: integer(row, "end_chapter"), canonicalOrder: integer(row, "canonical_order"),
       })));
-      const chapterRows = rows(this.#database,
-        "SELECT chapter_theme_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status FROM reviewed_theme_chapter WHERE revision_id=? ORDER BY sequence_no",
-        [this.#currentRevisionId]);
+      const chapterColumns = new Set(rows(this.#database, "PRAGMA table_info(reviewed_theme_chapter)").map((row) => String(row.name)));
+      const chapterSelect = chapterColumns.has("research_confidence")
+        ? "SELECT chapter_theme_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,research_confidence FROM reviewed_theme_chapter WHERE revision_id=? ORDER BY sequence_no"
+        : "SELECT chapter_theme_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status FROM reviewed_theme_chapter WHERE revision_id=? ORDER BY sequence_no";
+      const chapterRows = rows(this.#database, chapterSelect, [this.#currentRevisionId]);
       const chapters: readonly ReviewedChapterThemeSummary[] = Object.freeze(chapterRows.map((row) => {
         const chapterThemeId = text(row, "chapter_theme_id");
         const contentRows = rows(this.#database,
@@ -347,6 +349,9 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
           compactQuestion: nullableText(row, "compact_question"),
           boundaryCounterevidence: nullableText(row, "boundary_counterevidence"),
           researchStatus: text(row, "research_status") as ReviewedChapterThemeSummary["researchStatus"],
+          researchConfidence: chapterColumns.has("research_confidence")
+            ? text(row, "research_confidence") as ReviewedChapterThemeSummary["researchConfidence"]
+            : "UNCLASSIFIED",
           memberContent,
         });
       }));
@@ -383,10 +388,12 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
 
   async loadChapter(datasetId: string, sequenceNo: number): Promise<ReviewedChapterThemeDetail | null> {
     return this.#execute(() => {
-      if (datasetId !== this.#datasetId || !Number.isSafeInteger(sequenceNo) || sequenceNo < 1 || sequenceNo > 16) return null;
-      const row = rows(this.#database,
-        "SELECT chapter_theme_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,display_order,source_sheet,source_row FROM reviewed_theme_chapter WHERE revision_id=? AND sequence_no=?",
-        [this.#currentRevisionId, sequenceNo])[0];
+      if (datasetId !== this.#datasetId || !Number.isSafeInteger(sequenceNo) || sequenceNo < 1 || sequenceNo > 1189) return null;
+      const chapterColumns = new Set(rows(this.#database, "PRAGMA table_info(reviewed_theme_chapter)").map((row) => String(row.name)));
+      const chapterSelect = chapterColumns.has("research_confidence")
+        ? "SELECT chapter_theme_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,research_confidence,display_order,source_sheet,source_row FROM reviewed_theme_chapter WHERE revision_id=? AND sequence_no=?"
+        : "SELECT chapter_theme_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,display_order,source_sheet,source_row FROM reviewed_theme_chapter WHERE revision_id=? AND sequence_no=?";
+      const row = rows(this.#database, chapterSelect, [this.#currentRevisionId, sequenceNo])[0];
       if (!row) return null;
       const chapterThemeId = text(row, "chapter_theme_id");
       const contentRows = rows(this.#database,
@@ -398,9 +405,11 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
         actionChain: nullableText(content, "action_chain"),
       })));
 
-      const stepRows = rows(this.#database,
-        "SELECT theme_step_id,row_type,source_row_type,step_no,focus,correspondence,strength_code,strength_label,anomaly,interpretation,display_order FROM reviewed_theme_step WHERE chapter_theme_id=? ORDER BY display_order",
-        [chapterThemeId]);
+      const stepColumns = new Set(rows(this.#database, "PRAGMA table_info(reviewed_theme_step)").map((row) => String(row.name)));
+      const stepSelect = stepColumns.has("evidence_strength") && stepColumns.has("support_assessment")
+        ? "SELECT theme_step_id,row_type,source_row_type,step_no,focus,correspondence,strength_code,strength_label,evidence_strength,support_assessment,anomaly,interpretation,display_order FROM reviewed_theme_step WHERE chapter_theme_id=? ORDER BY display_order"
+        : "SELECT theme_step_id,row_type,source_row_type,step_no,focus,correspondence,strength_code,strength_label,anomaly,interpretation,display_order FROM reviewed_theme_step WHERE chapter_theme_id=? ORDER BY display_order";
+      const stepRows = rows(this.#database, stepSelect, [chapterThemeId]);
       const steps: readonly ReviewedThemeStep[] = Object.freeze(stepRows.map((step) => {
         const themeStepId = text(step, "theme_step_id");
         const memberRows = rows(this.#database,
@@ -432,6 +441,12 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
           focus: text(step, "focus"), correspondence: nullableText(step, "correspondence"),
           strengthCode: nullableText(step, "strength_code") as ReviewedThemeStep["strengthCode"],
           strengthLabel: nullableText(step, "strength_label"),
+          evidenceStrength: stepColumns.has("evidence_strength")
+            ? text(step, "evidence_strength") as ReviewedThemeStep["evidenceStrength"]
+            : "UNCLASSIFIED",
+          supportAssessment: stepColumns.has("support_assessment")
+            ? text(step, "support_assessment") as ReviewedThemeStep["supportAssessment"]
+            : "UNCLASSIFIED",
           anomaly: nullableText(step, "anomaly"), interpretation: nullableText(step, "interpretation"),
           displayOrder: integer(step, "display_order"), memberContent: stepMemberContent,
         });
@@ -449,6 +464,9 @@ export class SqliteReviewedThemeChainReader implements ReviewedThemeChainReader 
         compactQuestion: nullableText(row, "compact_question"),
         boundaryCounterevidence: nullableText(row, "boundary_counterevidence"),
         researchStatus: text(row, "research_status") as ReviewedChapterThemeDetail["researchStatus"],
+        researchConfidence: chapterColumns.has("research_confidence")
+          ? text(row, "research_confidence") as ReviewedChapterThemeDetail["researchConfidence"]
+          : "UNCLASSIFIED",
         displayOrder: integer(row, "display_order"), sourceSheet: text(row, "source_sheet"),
         sourceRow: integer(row, "source_row"), memberContent, steps, notes,
         incomingTransitions: Object.freeze(incoming), outgoingTransitions: Object.freeze(outgoing),

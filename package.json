@@ -39,6 +39,7 @@
     "bible:host": "vite-node --script scripts/bible-host/runWindowsHost.ts --",
     "bible:library:accept-disposable": "vite-node --script scripts/bible/runDisposableLibraryAcceptance.ts",
     "reviewed-theme-chain:import": "vite-node --script scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.ts --",
+    "reviewed-theme-chain:validate-json": "vite-node --script scripts/reviewed-theme-chain/validateReviewedThemeChainResearchBatch.ts --",
     "test": "vitest run",
     "check": "npm run build && npm test"
   },

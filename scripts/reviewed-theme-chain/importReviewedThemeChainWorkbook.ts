@@ -10,6 +10,7 @@ import { buildReviewedThemeChainManifest } from "./reviewedThemeChainManifest.js
 import type { PreparedReviewedThemeDatasetModel } from "./reviewedThemeChainPrepared.js";
 import { parseReviewedThemeChainWorkbook } from "./reviewedThemeChainWorkbookParser.js";
 import { fail, normalizeSourceProvider, validatePreparedModel, DEFAULT_SOURCE_PROVIDER } from "./reviewedThemeChainValidation.js";
+import { parseReviewedThemeChainResearchBatch } from "./reviewedThemeChainResearchBatch.js";
 import { readFileSync } from "node:fs";
 import { SqliteReviewedThemeChainReader, validateReviewedThemeChainManifest } from "../../src/platform/sqlite/SqliteReviewedThemeChainReader.js";
 
@@ -242,28 +243,31 @@ function insertPreparedRevision(database: Database, model: PreparedReviewedTheme
     insert("INSERT INTO reviewed_theme_revision (revision_id,dataset_id,revision_number,parent_revision_id,supersedes_revision_id,publication_status,source_lock_status,source_file_name,source_file_hash,importer_version,content_hash,change_summary,created_at,source_provider) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
       [model.revision.revisionId, model.dataset.datasetId, model.revision.revisionNumber, model.revision.parentRevisionId, model.revision.supersedesRevisionId, model.revision.publicationStatus,
         model.revision.sourceLockStatus, model.revision.sourceFileName, model.revision.sourceFileHash, model.revision.importerVersion,
-        model.revision.contentHash, model.revision.revisionNumber >= 3
+        model.revision.contentHash,         model.revision.changeSummary ?? (model.revision.revisionNumber >= 3
           ? "Update reviewed Mark and 2 Kings chapter themes from the revised frozen workbook and add explicit source-provider provenance."
-          : model.revision.revisionNumber === 2 ? "Reference classification and OOXML table metadata corrections." : null,
-        "2026-11-21T00:00:00Z", model.revision.sourceProvider]);
+          : model.revision.revisionNumber === 2 ? "Reference classification and OOXML table metadata corrections." : null),
+        model.revision.createdAt ?? "2026-11-21T00:00:00Z", model.revision.sourceProvider]);
     for (const member of model.members) {
       insert("INSERT INTO reviewed_theme_member (member_id,revision_id,member_key,work_code,book_code,book_label,start_chapter,end_chapter,canonical_order) VALUES (?,?,?,?,?,?,?,?,?)",
         [member.memberId, model.revision.revisionId, member.memberKey, member.workCode, member.bookCode, member.bookLabel,
           member.startChapter, member.endChapter, member.canonicalOrder]);
     }
     for (const chapter of model.chapters) {
-      insert("INSERT INTO reviewed_theme_chapter (chapter_theme_id,revision_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,display_order,source_sheet,source_row) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+      insert("INSERT INTO reviewed_theme_chapter (chapter_theme_id,revision_id,sequence_no,theme_name,theme_short_label,common_question,compact_question,boundary_counterevidence,research_status,research_confidence,research_provenance_json,display_order,source_sheet,source_row) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         [chapter.chapterThemeId, model.revision.revisionId, chapter.sequenceNo, chapter.themeName, chapter.themeShortLabel,
           chapter.commonQuestion, chapter.compactQuestion, chapter.boundaryCounterevidence, chapter.researchStatus,
+          chapter.researchConfidence, chapter.researchProvenance ? JSON.stringify(chapter.researchProvenance) : null,
           chapter.displayOrder, chapter.sourceSheet, chapter.sourceRow]);
       for (const member of chapter.memberContent) {
         insert("INSERT INTO reviewed_theme_chapter_member (chapter_member_id,chapter_theme_id,member_id,chapter_number,summary,action_chain) VALUES (?,?,?,?,?,?)",
           [member.chapterMemberId, chapter.chapterThemeId, member.memberId, member.chapterNumber, member.summary, member.actionChain]);
       }
       for (const step of chapter.steps) {
-        insert("INSERT INTO reviewed_theme_step (theme_step_id,chapter_theme_id,row_type,source_row_type,step_no,focus,correspondence,strength_code,strength_label,anomaly,interpretation,display_order,source_sheet,source_row) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        insert("INSERT INTO reviewed_theme_step (theme_step_id,chapter_theme_id,row_type,source_row_type,step_no,focus,correspondence,strength_code,strength_label,evidence_strength,support_assessment,research_provenance_json,anomaly,interpretation,display_order,source_sheet,source_row) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
           [step.themeStepId, chapter.chapterThemeId, step.rowType, step.sourceRowType, step.stepNo, step.focus,
-            step.correspondence, step.strengthCode, step.strengthLabel, step.anomaly, step.interpretation,
+            step.correspondence, step.strengthCode, step.strengthLabel, step.evidenceStrength, step.supportAssessment,
+            step.researchProvenance ? JSON.stringify(step.researchProvenance) : null,
+            step.anomaly, step.interpretation,
             step.displayOrder, step.sourceSheet, step.sourceRow]);
         for (const member of step.memberContent) {
           insert("INSERT INTO reviewed_theme_step_member (step_member_id,theme_step_id,member_id,source_reference,observation,reference_kind) VALUES (?,?,?,?,?,?)",
@@ -277,6 +281,8 @@ function insertPreparedRevision(database: Database, model: PreparedReviewedTheme
       }
     }
     for (const transition of model.transitions) {
+      const chapterIds = new Set(model.chapters.map((chapter) => chapter.chapterThemeId));
+      if (!chapterIds.has(transition.fromChapterThemeId) || !chapterIds.has(transition.toChapterThemeId)) continue;
       insert("INSERT INTO reviewed_theme_transition (transition_id,revision_id,from_chapter_theme_id,to_chapter_theme_id,transition_label,explanation,strength_label) VALUES (?,?,?,?,?,?,?)",
         [transition.transitionId, model.revision.revisionId, transition.fromChapterThemeId, transition.toChapterThemeId,
           transition.transitionLabel, transition.explanation, transition.strengthLabel]);
@@ -351,6 +357,23 @@ export function migrateReviewedThemeChainDatabase(runtime: SqlJsStatic, bytes: U
     checkIntegrity(database);
     const version = scalar(database, "PRAGMA user_version");
     if (version === SCHEMA_VERSION) {
+      const chapterColumns = new Set((database.exec("PRAGMA table_info(reviewed_theme_chapter)")[0]?.values ?? []).map((row) => String(row[1])));
+      if (!chapterColumns.has("research_confidence")) {
+        database.run("ALTER TABLE reviewed_theme_chapter ADD COLUMN research_confidence TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
+      }
+      if (!chapterColumns.has("research_provenance_json")) {
+        database.run("ALTER TABLE reviewed_theme_chapter ADD COLUMN research_provenance_json TEXT");
+      }
+      const stepColumns = new Set((database.exec("PRAGMA table_info(reviewed_theme_step)")[0]?.values ?? []).map((row) => String(row[1])));
+      if (!stepColumns.has("evidence_strength")) {
+        database.run("ALTER TABLE reviewed_theme_step ADD COLUMN evidence_strength TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
+      }
+      if (!stepColumns.has("support_assessment")) {
+        database.run("ALTER TABLE reviewed_theme_step ADD COLUMN support_assessment TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
+      }
+      if (!stepColumns.has("research_provenance_json")) {
+        database.run("ALTER TABLE reviewed_theme_step ADD COLUMN research_provenance_json TEXT");
+      }
       for (const row of revisionRows(database)) normalizeSourceProvider(row.sourceProvider);
       return new Uint8Array(bytes);
     }
@@ -358,6 +381,13 @@ export function migrateReviewedThemeChainDatabase(runtime: SqlJsStatic, bytes: U
     database.run("BEGIN");
     try {
       database.run("ALTER TABLE reviewed_theme_revision ADD COLUMN source_provider TEXT NOT NULL DEFAULT 'AloudBibles'");
+      const chapterColumns = new Set((database.exec("PRAGMA table_info(reviewed_theme_chapter)")[0]?.values ?? []).map((row) => String(row[1])));
+      if (!chapterColumns.has("research_confidence")) database.run("ALTER TABLE reviewed_theme_chapter ADD COLUMN research_confidence TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
+      if (!chapterColumns.has("research_provenance_json")) database.run("ALTER TABLE reviewed_theme_chapter ADD COLUMN research_provenance_json TEXT");
+      const stepColumns = new Set((database.exec("PRAGMA table_info(reviewed_theme_step)")[0]?.values ?? []).map((row) => String(row[1])));
+      if (!stepColumns.has("evidence_strength")) database.run("ALTER TABLE reviewed_theme_step ADD COLUMN evidence_strength TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
+      if (!stepColumns.has("support_assessment")) database.run("ALTER TABLE reviewed_theme_step ADD COLUMN support_assessment TEXT NOT NULL DEFAULT 'UNCLASSIFIED'");
+      if (!stepColumns.has("research_provenance_json")) database.run("ALTER TABLE reviewed_theme_step ADD COLUMN research_provenance_json TEXT");
       database.run(`PRAGMA user_version=${SCHEMA_VERSION}`);
       verifyPreservedRows(original, database);
       checkIntegrity(database);
@@ -466,6 +496,43 @@ export async function verifyReviewedThemeChainDatabase(runtime: SqlJsStatic, byt
       expected.close();
     }
     return counts;
+  } finally {
+    database.close();
+  }
+}
+
+export async function validateReviewedThemeChainResearchBatchTemporarily(sourceFile: string): Promise<{
+  readonly model: PreparedReviewedThemeDatasetModel;
+  readonly sqliteSha256: string;
+  readonly deterministicRerun: boolean;
+  readonly counts: Record<string, number>;
+}> {
+  const sourceStat = await stat(sourceFile);
+  const sourceBytes = await readFile(sourceFile);
+  const sourceSha256 = sha256(sourceBytes);
+  const parsed = await parseReviewedThemeChainResearchBatch(sourceFile, sourceSha256, sourceStat.size);
+  const runtime = await initializeRuntime();
+  const sqliteBytes = await createReviewedThemeChainDatabase(runtime, parsed.model);
+  const rerun = await parseReviewedThemeChainResearchBatch(sourceFile, sourceSha256, sourceStat.size);
+  const rerunSqliteBytes = await createReviewedThemeChainDatabase(runtime, rerun.model);
+  const deterministicRerun = sha256(sqliteBytes) === sha256(rerunSqliteBytes) &&
+    Buffer.from(sqliteBytes).equals(Buffer.from(rerunSqliteBytes));
+  if (!deterministicRerun) {
+    fail("RESEARCH_BATCH_DETERMINISM_FAILED", "Repeated JSON normalization and SQLite creation differ.");
+  }
+  const database = new runtime.Database(sqliteBytes);
+  try {
+    if (database.exec("PRAGMA integrity_check")[0]?.values[0]?.[0] !== "ok") {
+      fail("RESEARCH_BATCH_SQLITE_INVALID", "Temporary SQLite integrity check failed.");
+    }
+    if (database.exec("PRAGMA foreign_key_check").length > 0) {
+      fail("RESEARCH_BATCH_SQLITE_INVALID", "Temporary SQLite foreign-key check failed.");
+    }
+    const counts: Record<string, number> = {};
+    for (const table of TABLES) {
+      counts[table] = scalar(database, `SELECT count(*) FROM ${table}`);
+    }
+    return { model: parsed.model, sqliteSha256: sha256(sqliteBytes), deterministicRerun, counts };
   } finally {
     database.close();
   }

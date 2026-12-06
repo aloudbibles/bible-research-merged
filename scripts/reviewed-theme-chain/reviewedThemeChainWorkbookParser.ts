@@ -357,6 +357,15 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
         correspondence: text(row[chapterHeader["互补/呼应"]]),
         strengthCode: strength.code,
         strengthLabel: strength.label,
+        evidenceStrength: strength.code === "EXTREME" ? "EXTREME" :
+          strength.code === "STRONG" ? "STRONG" :
+          strength.code === "MEDIUM_STRONG" ? "MEDIUM_STRONG" :
+          strength.code === "PARTIAL_SUPPORT" ? "MODERATE" :
+          "UNCLASSIFIED",
+        supportAssessment: strength.code === "PARTIAL_SUPPORT" ? "PARTIAL_SUPPORT" :
+          strength.code === "NON_MATCH" ? "NON_MATCH" :
+          strength.code === "INSUFFICIENT_EVIDENCE" ? "INSUFFICIENT_EVIDENCE" :
+          "UNCLASSIFIED",
         anomaly: text(row[chapterHeader["谜语/异常"]]),
         interpretation: text(row[chapterHeader["简要解读"]]),
         displayOrder,
@@ -391,6 +400,7 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       compactQuestion: text(compactRow[compactHeader["共同问题"]]),
       boundaryCounterevidence: text(compactRow[compactHeader["去重边界/反证"]]),
       researchStatus: themeStatus,
+      researchConfidence: "UNCLASSIFIED",
       displayOrder: sequence,
       sourceSheet: "01_主题总表",
       sourceRow: sequence + 1,
@@ -411,6 +421,8 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
         },
       ],
       steps,
+      incomingTransitionIds: [],
+      outgoingTransitionIds: [],
     });
   }
   const transitions: PreparedReviewedThemeTransition[] = [];
@@ -425,6 +437,14 @@ export async function parseReviewedThemeChainWorkbook(sourceFile: string, source
       explanation: null,
       strengthLabel: null,
     });
+  }
+  for (let index = 0; index < chapters.length; index += 1) {
+    const sequence = index + 1;
+    chapters[index] = {
+      ...chapters[index],
+      incomingTransitionIds: sequence === 1 ? [] : [transitionId(sequence - 1, sequence, revisionNumber)],
+      outgoingTransitionIds: sequence === 16 ? [] : [transitionId(sequence, sequence + 1, revisionNumber)],
+    };
   }
   const noteRows = getRows(workbook, "19_说明与字段");
   const notes: PreparedReviewedThemeNote[] = [];

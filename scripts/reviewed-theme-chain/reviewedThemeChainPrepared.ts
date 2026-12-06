@@ -28,6 +28,28 @@ export type ReviewedThemeReferenceKind =
   | "NONE"
   | "UNPARSEABLE";
 
+export type ReviewedThemeResearchConfidence =
+  | "HIGH"
+  | "MODERATE"
+  | "LOW"
+  | "UNCLASSIFIED";
+
+export type ReviewedThemeEvidenceStrength =
+  | "EXTREME"
+  | "STRONG"
+  | "MEDIUM_STRONG"
+  | "MODERATE"
+  | "WEAK"
+  | "UNCLASSIFIED";
+
+export type ReviewedThemeSupportAssessment =
+  | "SUPPORTED"
+  | "PARTIAL_SUPPORT"
+  | "CONFLICT"
+  | "INSUFFICIENT_EVIDENCE"
+  | "NON_MATCH"
+  | "UNCLASSIFIED";
+
 export type ReviewedThemeStrengthCode =
   | "EXTREME"
   | "STRONG"
@@ -55,20 +77,28 @@ export interface PreparedReviewedThemeRevision {
   readonly sourceProvider: string;
   readonly importerVersion: string;
   readonly contentHash: string;
+  readonly createdAt: string | null;
+  readonly changeSummary: string | null;
 }
 
 export function prepareReviewedThemeRevision(
-  metadata: Omit<PreparedReviewedThemeRevision, "contentHash">,
+  metadata: Omit<PreparedReviewedThemeRevision, "contentHash" | "createdAt" | "changeSummary"> & Partial<Pick<PreparedReviewedThemeRevision, "createdAt" | "changeSummary">>,
 ): PreparedReviewedThemeRevision {
-  return { ...metadata, sourceProvider: normalizeSourceProvider(metadata.sourceProvider), contentHash: "" };
+  return {
+    ...metadata,
+    sourceProvider: normalizeSourceProvider(metadata.sourceProvider),
+    contentHash: "",
+    createdAt: metadata.createdAt ?? null,
+    changeSummary: metadata.changeSummary ?? null,
+  };
 }
 
 export interface PreparedReviewedThemeMember {
   readonly memberId: string;
-  readonly memberKey: "MARK" | "SECOND_KINGS";
-  readonly workCode: "Mark" | "2Kgs";
-  readonly bookCode: "Mark" | "2Kgs";
-  readonly bookLabel: "Mark" | "2 Kings";
+  readonly memberKey: string;
+  readonly workCode: string;
+  readonly bookCode: string;
+  readonly bookLabel: string;
   readonly startChapter: number;
   readonly endChapter: number;
   readonly canonicalOrder: number;
@@ -94,8 +124,8 @@ export interface PreparedReviewedThemeStepMember {
 export interface PreparedReviewedThemeAnchor {
   readonly anchorId: string;
   readonly anchorOrder: number;
-  readonly workCode: "Mark" | "2Kgs";
-  readonly bookCode: "Mark" | "2Kgs";
+  readonly workCode: string;
+  readonly bookCode: string;
   readonly startChapter: number;
   readonly startVerse: number | null;
   readonly endChapter: number;
@@ -112,12 +142,15 @@ export interface PreparedReviewedThemeStep {
   readonly correspondence: string | null;
   readonly strengthCode: ReviewedThemeStrengthCode | null;
   readonly strengthLabel: string | null;
+  readonly evidenceStrength: ReviewedThemeEvidenceStrength;
+  readonly supportAssessment: ReviewedThemeSupportAssessment;
   readonly anomaly: string | null;
   readonly interpretation: string | null;
   readonly displayOrder: number;
   readonly sourceSheet: string;
-  readonly sourceRow: number;
+  readonly sourceRow: number | null;
   readonly memberContent: readonly PreparedReviewedThemeStepMember[];
+  readonly researchProvenance?: Record<string, unknown>;
 }
 
 export interface PreparedReviewedThemeChapter {
@@ -129,11 +162,15 @@ export interface PreparedReviewedThemeChapter {
   readonly compactQuestion: string | null;
   readonly boundaryCounterevidence: string | null;
   readonly researchStatus: ReviewedThemeResearchStatus;
+  readonly researchConfidence: ReviewedThemeResearchConfidence;
   readonly displayOrder: number;
   readonly sourceSheet: string;
   readonly sourceRow: number;
   readonly memberContent: readonly PreparedReviewedThemeChapterMember[];
   readonly steps: readonly PreparedReviewedThemeStep[];
+  readonly incomingTransitionIds: readonly string[];
+  readonly outgoingTransitionIds: readonly string[];
+  readonly researchProvenance?: Record<string, unknown>;
 }
 
 export interface PreparedReviewedThemeTransition {
@@ -165,6 +202,7 @@ export type ReviewedThemeNoteType =
   | "OTHER";
 
 export interface PreparedReviewedThemeDatasetModel {
+  readonly canonicalVersion?: "V1_RESEARCH_BATCH";
   readonly dataset: PreparedReviewedThemeDataset;
   readonly revision: PreparedReviewedThemeRevision;
   readonly members: readonly PreparedReviewedThemeMember[];

@@ -43,6 +43,7 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
       compactQuestion: chapter.compactQuestion,
       boundaryCounterevidence: chapter.boundaryCounterevidence,
       researchStatus: chapter.researchStatus,
+      ...(model.canonicalVersion === "V1_RESEARCH_BATCH" ? { researchConfidence: chapter.researchConfidence } : {}),
       displayOrder: chapter.displayOrder,
       sourceSheet: chapter.sourceSheet,
       sourceRow: chapter.sourceRow,
@@ -56,6 +57,11 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
         summary: member.summary,
         actionChain: member.actionChain,
       })),
+      ...(model.canonicalVersion === "V1_RESEARCH_BATCH" ? {
+        incomingTransitionIds: [...chapter.incomingTransitionIds],
+        outgoingTransitionIds: [...chapter.outgoingTransitionIds],
+        ...(chapter.researchProvenance ? { researchProvenance: chapter.researchProvenance } : {}),
+      } : {}),
       steps: chapter.steps.map((step) => ({
         themeStepId: step.themeStepId,
         rowType: step.rowType,
@@ -65,6 +71,10 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
         correspondence: step.correspondence,
         strengthCode: step.strengthCode,
         strengthLabel: step.strengthLabel,
+        ...(model.canonicalVersion === "V1_RESEARCH_BATCH" ? {
+          evidenceStrength: step.evidenceStrength,
+          supportAssessment: step.supportAssessment,
+        } : {}),
         anomaly: step.anomaly,
         interpretation: step.interpretation,
         displayOrder: step.displayOrder,
@@ -91,6 +101,9 @@ function canonicalObject(model: PreparedReviewedThemeDatasetModel): unknown {
             sourceReference: anchor.sourceReference,
           })),
         })),
+        ...(model.canonicalVersion === "V1_RESEARCH_BATCH" && step.researchProvenance
+          ? { researchProvenance: step.researchProvenance }
+          : {}),
       })),
     })),
     transitions: model.transitions.map((transition) => ({

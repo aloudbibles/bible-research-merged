@@ -12,6 +12,42 @@ export function fail(code: string, message: string, details?: Record<string, unk
 
 export const DEFAULT_SOURCE_PROVIDER = "AloudBibles";
 
+export function normalizeEvidenceStrength(value: unknown, details: Record<string, unknown>): PreparedReviewedThemeDatasetModel["chapters"][number]["steps"][number]["evidenceStrength"] {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text === "中等" || text === "MODERATE") return "MODERATE";
+  if (text === "强" || text === "STRONG") return "STRONG";
+  if (text === "极强" || text === "EXTREME") return "EXTREME";
+  if (text === "中强" || text === "MEDIUM_STRONG") return "MEDIUM_STRONG";
+  if (text === "弱" || text === "WEAK") return "WEAK";
+  if (text === "UNCLASSIFIED") return "UNCLASSIFIED";
+  if (["EXTREME", "STRONG", "MEDIUM_STRONG", "MODERATE", "WEAK", "UNCLASSIFIED"].includes(text)) {
+    return text as PreparedReviewedThemeDatasetModel["chapters"][number]["steps"][number]["evidenceStrength"];
+  }
+  fail("UNKNOWN_EVIDENCE_STRENGTH", "Unknown evidence strength.", { value, ...details });
+}
+
+export function normalizeSupportAssessment(value: unknown, details: Record<string, unknown>): PreparedReviewedThemeDatasetModel["chapters"][number]["steps"][number]["supportAssessment"] {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text === "支持" || text === "SUPPORTED") return "SUPPORTED";
+  if (text === "部分支持" || text === "PARTIAL_SUPPORT") return "PARTIAL_SUPPORT";
+  if (text === "冲突" || text === "CONFLICT") return "CONFLICT";
+  if (text === "证据不足" || text === "INSUFFICIENT_EVIDENCE") return "INSUFFICIENT_EVIDENCE";
+  if (text === "不匹配" || text === "NON_MATCH") return "NON_MATCH";
+  if (text === "UNCLASSIFIED") return "UNCLASSIFIED";
+  if (["SUPPORTED", "PARTIAL_SUPPORT", "CONFLICT", "INSUFFICIENT_EVIDENCE", "NON_MATCH", "UNCLASSIFIED"].includes(text)) {
+    return text as PreparedReviewedThemeDatasetModel["chapters"][number]["steps"][number]["supportAssessment"];
+  }
+  fail("UNKNOWN_SUPPORT_ASSESSMENT", "Unknown support assessment.", { value, ...details });
+}
+
+export function normalizeResearchConfidence(value: unknown, details: Record<string, unknown>): PreparedReviewedThemeDatasetModel["chapters"][number]["researchConfidence"] {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (["HIGH", "MODERATE", "LOW", "UNCLASSIFIED"].includes(text)) {
+    return text as PreparedReviewedThemeDatasetModel["chapters"][number]["researchConfidence"];
+  }
+  fail("UNKNOWN_RESEARCH_CONFIDENCE", "Unknown research confidence.", { value, ...details });
+}
+
 export function normalizeSourceProvider(value: string = DEFAULT_SOURCE_PROVIDER): string {
   const provider = value.trim();
   if (provider.length === 0 || [...provider].length > 120) {
@@ -21,6 +57,10 @@ export function normalizeSourceProvider(value: string = DEFAULT_SOURCE_PROVIDER)
 }
 
 export function normalizeChapterStatus(value: unknown, details: Record<string, unknown>): ReviewedThemeResearchStatus {
+  const direct = typeof value === "string" ? value.trim() : "";
+  if (["DRAFT", "NEEDS_REFINEMENT", "CANDIDATE", "STRONG_CANDIDATE", "FROZEN_CANDIDATE", "FROZEN"].includes(direct)) {
+    return direct as ReviewedThemeResearchStatus;
+  }
   const map: Record<string, ReviewedThemeResearchStatus> = {
     初稿: "DRAFT",
     待细化: "NEEDS_REFINEMENT",
@@ -97,12 +137,20 @@ export function validatePreparedModel(model: PreparedReviewedThemeDatasetModel):
   if (normalizeSourceProvider(model.revision.sourceProvider) !== model.revision.sourceProvider) {
     fail("SOURCE_PROVIDER_INVALID", "Prepared source provider must already be normalized.");
   }
-  if (model.members.length !== 2) fail("VALIDATION_MEMBER_COUNT", "The initial dataset requires exactly two members.");
-  if (model.chapters.length !== 16) fail("VALIDATION_CHAPTER_COUNT", "The initial dataset requires exactly sixteen chapters.");
+  if (model.members.length < 2) fail("VALIDATION_MEMBER_COUNT", "Prepared datasets require at least two members.");
+  if (model.dataset.datasetCode === "MARK_2KINGS_01_16" && model.chapters.length !== 16) {
+    fail("VALIDATION_CHAPTER_COUNT", "The initial Mark/2 Kings dataset requires exactly sixteen chapters.");
+  }
+  if (model.chapters.length === 0) fail("VALIDATION_CHAPTER_COUNT", "Prepared dataset must contain at least one chapter.");
   const chapterNumbers = new Set(model.chapters.map((chapter) => chapter.sequenceNo));
-  if (chapterNumbers.size !== 16) fail("VALIDATION_DUPLICATE_CHAPTER", "Chapter sequence numbers must be unique.");
+  if (chapterNumbers.size !== model.chapters.length) fail("VALIDATION_DUPLICATE_CHAPTER", "Chapter sequence numbers must be unique.");
   for (const chapter of model.chapters) {
-    if (chapter.memberContent.length !== 2) fail("VALIDATION_CHAPTER_MEMBERS", "Each chapter requires exactly two member contents.", { chapter: chapter.sequenceNo });
+    if (chapter.memberContent.length !== model.members.length) {
+      fail("VALIDATION_CHAPTER_MEMBERS", "Each chapter requires one member content per dataset member.", { chapter: chapter.sequenceNo });
+    }
+    if (chapter.researchConfidence === "LOW" && chapter.researchStatus === "FROZEN") {
+      fail("PUBLICATION_FROZEN_LOW_BLOCKED", "FROZEN + LOW blocks publication.", { chapter: chapter.sequenceNo });
+    }
     const displayOrders = chapter.steps.map((step) => step.displayOrder);
     if (new Set(displayOrders).size !== displayOrders.length) {
       fail("VALIDATION_DUPLICATE_STEP_ORDER", "Step display orders must be unique.", { chapter: chapter.sequenceNo });

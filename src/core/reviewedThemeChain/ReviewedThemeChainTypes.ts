@@ -45,6 +45,10 @@ export type ReviewedThemeNoteType =
   | "SOURCE"
   | "OTHER";
 
+export type ReviewedThemeResearchConfidence = "HIGH" | "MODERATE" | "LOW" | "UNCLASSIFIED";
+export type ReviewedThemeEvidenceStrength = "EXTREME" | "STRONG" | "MEDIUM_STRONG" | "MODERATE" | "WEAK" | "UNCLASSIFIED";
+export type ReviewedThemeSupportAssessment = "SUPPORTED" | "PARTIAL_SUPPORT" | "CONFLICT" | "INSUFFICIENT_EVIDENCE" | "NON_MATCH" | "UNCLASSIFIED";
+
 export interface ReviewedThemeDatasetSummary {
   readonly datasetId: string;
   readonly datasetCode: string;
@@ -94,6 +98,7 @@ export interface ReviewedChapterThemeSummary {
   readonly compactQuestion: string | null;
   readonly boundaryCounterevidence: string | null;
   readonly researchStatus: ReviewedThemeResearchStatus;
+  readonly researchConfidence: ReviewedThemeResearchConfidence;
   readonly memberContent: readonly ReviewedChapterMemberContent[];
 }
 
@@ -127,6 +132,8 @@ export interface ReviewedThemeStep {
   readonly correspondence: string | null;
   readonly strengthCode: ReviewedThemeStrengthCode | null;
   readonly strengthLabel: string | null;
+  readonly evidenceStrength: ReviewedThemeEvidenceStrength;
+  readonly supportAssessment: ReviewedThemeSupportAssessment;
   readonly anomaly: string | null;
   readonly interpretation: string | null;
   readonly displayOrder: number;
