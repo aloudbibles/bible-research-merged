@@ -160,9 +160,11 @@ describe("ThemeResearchPane pair changes", () => {
     );
 
     await waitFor(() => expect(loadOverview).toHaveBeenCalledWith("dataset-b"));
-    expect(screen.getByRole("status")).toHaveTextContent("正在加载章节主题目录");
+    expect(screen.getAllByRole("status").some((element) =>
+      element.textContent?.includes("正在加载章节主题目录")
+    )).toBe(true);
     expect(screen.queryByText(/主题 1$/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "当前步骤详情" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "当前步骤详情" })).toHaveTextContent("正在读取当前主题步骤");
 
     overviewB.resolve({
       dataset: datasetB,
@@ -615,5 +617,140 @@ describe("ThemeResearchPane controlled selection recovery", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: "步骤乙" })).toBeInTheDocument());
     expect(loadOverview).toHaveBeenCalledTimes(1);
     expect(loadChapter).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a controlled no-step state instead of a blank right panel", async () => {
+    const pair = makePair("pair-null-step", "revision-a", 314, 958);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "无选中步骤主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => makeDetail(1, 1)),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId={null}
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText("当前主题没有可显示的 Step。")).toBeVisible();
+  });
+
+  it("shows empty-detail for a registered Step with no displayable detail", async () => {
+    const pair = makePair("pair-empty-detail", "revision-a", 314, 958);
+    const detail = {
+      ...makeDetail(1, 1),
+      steps: [{
+        ...makeStep(1, ""),
+        themeStepId: "empty-step",
+        rowType: "" as never,
+        sourceRowType: "",
+        correspondence: null,
+      }],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "空详情主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => detail),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId="empty-step"
+        onStepChange={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText("当前 Step 已登记，但没有可显示的研究详情。")).toBeVisible();
+  });
+
+  it("shows an explicit alert when Chapter detail loading fails", async () => {
+    const pair = makePair("pair-detail-error", "revision-a", 314, 958);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "读取失败主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => { throw new Error("章节详情失败"); }),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        activeThemeId="chapter-1"
+        activeStepId={null}
+      />,
+    );
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.some((alert) => alert.textContent?.includes("章节主题详情读取失败"))).toBe(true);
+  });
+
+  it("switches exactly one right tabpanel without changing activeStepId", async () => {
+    const pair = makePair("pair-tabs", "revision-a", 314, 958);
+    const detail = {
+      ...makeDetail(1, 1),
+      steps: [{
+      ...makeStep(1, "标签步骤"),
+      themeStepId: "tab-step",
+      }],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [],
+        chapters: [makeSummary(1, "标签主题")],
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => detail),
+      listNotes: vi.fn(async () => []),
+    };
+    const onRightView = vi.fn();
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        repository={undefined}
+        activeThemeId="chapter-1"
+        activeStepId="tab-step"
+        onStepChange={vi.fn()}
+        rightPanelView="step-detail"
+        onRightPanelViewChange={onRightView}
+      />,
+    );
+
+    const detailTab = await screen.findByRole("tab", { name: "步骤详情" });
+    expect(detailTab).toHaveAttribute("aria-selected", "true");
+    expect(document.querySelector("#theme-right-panel-step-detail")).not.toHaveAttribute("hidden");
+    expect(document.querySelector("#theme-right-panel-parallel-passage")).toHaveAttribute("hidden");
+
+    fireEvent.click(screen.getByRole("tab", { name: "平行经文" }));
+    expect(onRightView).toHaveBeenCalledWith("parallel-passage");
   });
 });

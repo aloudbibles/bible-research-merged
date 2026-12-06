@@ -1,0 +1,206 @@
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+
+const LEFT_MIN = 200;
+const CENTER_MIN = 260;
+const RIGHT_MIN = 360;
+const SEPARATOR = 8;
+
+interface ResizableThemeResearchLayoutProps {
+  readonly left: ReactNode;
+  readonly center: ReactNode;
+  readonly right: ReactNode;
+}
+
+export function ResizableThemeResearchLayout({
+  left,
+  center,
+  right,
+}: ResizableThemeResearchLayoutProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{
+    separator: 1 | 2;
+    pointerId: number;
+    startX: number;
+    startLeft: number;
+    startCenter: number;
+  } | null>(null);
+  const [containerWidth, setContainerWidth] = useState(1280);
+  const [leftWidth, setLeftWidth] = useState(0);
+  const [centerWidth, setCenterWidth] = useState(0);
+
+  const defaults = (width: number) => ({
+    left: Math.max(LEFT_MIN, Math.round(width * 0.24)),
+    center: Math.max(CENTER_MIN, Math.round(width * 0.32)),
+  });
+
+  useLayoutEffect(() => {
+    const element = rootRef.current;
+    if (!element) return;
+    const update = () => {
+      const width = element.clientWidth > 0 ? element.clientWidth : 1280;
+      setContainerWidth(width);
+      setLeftWidth((current) => current > 0 ? current : defaults(width).left);
+      setCenterWidth((current) => current > 0 ? current : defaults(width).center);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const effectiveLeft = leftWidth > 0 ? leftWidth : defaults(containerWidth).left;
+  const effectiveCenter = centerWidth > 0 ? centerWidth : defaults(containerWidth).center;
+  const rightWidth = containerWidth - effectiveLeft - effectiveCenter - SEPARATOR * 2;
+
+  const clampWidths = (nextLeft: number, nextCenter: number) => {
+    let clampedLeft = nextLeft;
+    let clampedCenter = nextCenter;
+    clampedLeft = Math.max(LEFT_MIN, Math.min(clampedLeft, containerWidth - RIGHT_MIN - CENTER_MIN - SEPARATOR * 2));
+    clampedCenter = Math.max(CENTER_MIN, Math.min(
+      clampedCenter,
+      containerWidth - RIGHT_MIN - clampedLeft - SEPARATOR * 2,
+    ));
+    if (containerWidth - clampedLeft - clampedCenter - SEPARATOR * 2 < RIGHT_MIN) {
+      clampedLeft = Math.min(
+        clampedLeft,
+        containerWidth - RIGHT_MIN - clampedCenter - SEPARATOR * 2,
+      );
+    }
+    return { left: clampedLeft, center: clampedCenter };
+  };
+
+  const onPointerDown = (separator: 1 | 2, event: PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = {
+      separator,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startLeft: effectiveLeft,
+      startCenter: effectiveCenter,
+    };
+  };
+
+  const onPointerMove = (separator: 1 | 2, event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.separator !== separator || drag.pointerId !== event.pointerId) return;
+    const delta = event.clientX - drag.startX;
+    if (separator === 1) {
+      const clamped = clampWidths(drag.startLeft + delta, drag.startCenter);
+      setLeftWidth(clamped.left);
+      setCenterWidth(clamped.center);
+    } else {
+      const clamped = clampWidths(drag.startLeft, drag.startCenter + delta);
+      setLeftWidth(clamped.left);
+      setCenterWidth(clamped.center);
+    }
+  };
+
+  const endDrag = (separator: 1 | 2, event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.separator !== separator || drag.pointerId !== event.pointerId) return;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+  };
+
+  const restoreDefaults = () => {
+    const next = defaults(containerWidth);
+    setLeftWidth(next.left);
+    setCenterWidth(next.center);
+  };
+
+  const handleSeparatorKey = (
+    separator: 1 | 2,
+    event: KeyboardEvent<HTMLDivElement>,
+  ) => {
+    const step = event.shiftKey ? 40 : 12;
+    let nextLeft = effectiveLeft;
+    let nextCenter = effectiveCenter;
+    if (event.key === "ArrowLeft") {
+      if (separator === 1) nextLeft -= step;
+      else nextCenter -= step;
+    } else if (event.key === "ArrowRight") {
+      if (separator === 1) nextLeft += step;
+      else nextCenter += step;
+    } else if (event.key === "Home") {
+      if (separator === 1) nextLeft = LEFT_MIN;
+      else nextCenter = CENTER_MIN;
+    } else if (event.key === "End") {
+      if (separator === 1) nextLeft = containerWidth - RIGHT_MIN - effectiveCenter - SEPARATOR * 2;
+      else nextCenter = containerWidth - RIGHT_MIN - effectiveLeft - SEPARATOR * 2;
+    } else if (event.key === "Enter") {
+      restoreDefaults();
+      return;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const clamped = clampWidths(nextLeft, nextCenter);
+    setLeftWidth(clamped.left);
+    setCenterWidth(clamped.center);
+  };
+
+  const separatorProps = (separator: 1 | 2) => {
+    const label = separator === 1
+      ? "调整 Theme Chain 与步骤列表宽度"
+      : "调整步骤列表与研究详情宽度";
+    const now = separator === 1 ? effectiveLeft : effectiveCenter;
+    const min = separator === 1 ? LEFT_MIN : CENTER_MIN;
+    const max = separator === 1
+      ? containerWidth - RIGHT_MIN - effectiveCenter - SEPARATOR * 2
+      : containerWidth - RIGHT_MIN - effectiveLeft - SEPARATOR * 2;
+    return {
+      role: "separator",
+      "aria-orientation": "vertical" as const,
+      "aria-label": label,
+      "aria-valuemin": min,
+      "aria-valuemax": Math.max(min, max),
+      "aria-valuenow": Math.max(min, Math.min(now, Math.max(min, max))),
+      tabIndex: 0,
+    };
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className="theme-research-resizable-grid"
+      style={{
+        gridTemplateColumns: `${effectiveLeft}px ${SEPARATOR}px ${effectiveCenter}px ${SEPARATOR}px minmax(${RIGHT_MIN}px, 1fr)`,
+      }}
+    >
+      <div className="theme-research-grid-pane">{left}</div>
+      <div
+        {...separatorProps(1)}
+        className="theme-research-resizer"
+        onPointerDown={(event) => onPointerDown(1, event)}
+        onPointerMove={(event) => onPointerMove(1, event)}
+        onPointerUp={(event) => endDrag(1, event)}
+        onPointerCancel={(event) => endDrag(1, event)}
+        onKeyDown={(event) => handleSeparatorKey(1, event)}
+        onDoubleClick={restoreDefaults}
+      />
+      <div className="theme-research-grid-pane">{center}</div>
+      <div
+        {...separatorProps(2)}
+        className="theme-research-resizer"
+        onPointerDown={(event) => onPointerDown(2, event)}
+        onPointerMove={(event) => onPointerMove(2, event)}
+        onPointerUp={(event) => endDrag(2, event)}
+        onPointerCancel={(event) => endDrag(2, event)}
+        onKeyDown={(event) => handleSeparatorKey(2, event)}
+        onDoubleClick={restoreDefaults}
+      />
+      <div className="theme-research-grid-pane">{right}</div>
+    </div>
+  );
+}

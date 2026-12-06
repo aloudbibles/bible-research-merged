@@ -16,6 +16,7 @@ import {
 } from "../../application/formulaThemeChain/ParallelPassageReadModel.js";
 import { RightViewTabs } from "./RightViewTabs.js";
 import { ParallelPassageView } from "./ParallelPassageView.js";
+import { ResizableThemeResearchLayout } from "./ResizableThemeResearchLayout.js";
 
 export interface FormulaScriptureNavigationRequest {
   readonly left: {
@@ -307,9 +308,38 @@ export function ThemeResearchPane({
     }
   };
 
+  const detailState:
+    | "loading"
+    | "ready"
+    | "no-step"
+    | "invalid-step"
+    | "empty-detail"
+    | "error" =
+    chapterState.status === "loading" || chapterState.status === "idle"
+      ? "loading"
+      : chapterState.status === "error"
+        ? "error"
+        : !selectedStep
+          ? (activeStepId && chapterState.status === "ready" ? "invalid-step" : "no-step")
+          : (() => {
+              const hasMemberContent = selectedStep.memberContent.length > 0;
+              const hasAnchors = selectedStep.memberContent.some((member) => member.anchors.length > 0);
+              const hasDetail =
+                selectedStep.focus.trim().length > 0 ||
+                Boolean(selectedStep.correspondence?.trim()) ||
+                Boolean(selectedStep.interpretation?.trim()) ||
+                Boolean(selectedStep.anomaly?.trim()) ||
+                Boolean(chapterDetail?.boundaryCounterevidence?.trim()) ||
+                hasMemberContent ||
+                hasAnchors ||
+                Boolean(selectedStep.sourceRowType.trim());
+              return hasDetail ? "ready" : "empty-detail";
+            })();
+
   return (
     <section className="theme-research-pane" aria-label="统一主题研究工作区">
-      <div className="theme-research-modern-grid">
+      <ResizableThemeResearchLayout
+        left={
         <aside className="theme-research-left-column" aria-label="主题链与主题导航">
           <section className="theme-chain-list-panel" aria-label="Theme Chain 列表">
             <h2>Theme Chain</h2>
@@ -366,7 +396,8 @@ export function ThemeResearchPane({
             )}
           </section>
         </aside>
-
+        }
+        center={
         <section className="theme-research-center-column" aria-label="主题研究与 Step">
           {selectedTheme ? (
             <>
@@ -386,7 +417,7 @@ export function ThemeResearchPane({
                 <p role="status" className="theme-relation-research-empty">所选章节主题没有已登记详情。</p>
               )}
               {chapterState.status === "error" && (
-                <p role="alert" className="theme-relation-research-error">{chapterState.message}</p>
+                <p className="theme-relation-research-error">{chapterState.message}</p>
               )}
               {chapterState.status === "ready" && steps.length === 0 && (
                 <p role="status" className="theme-relation-research-empty">此章节主题没有已登记步骤。</p>
@@ -413,8 +444,9 @@ export function ThemeResearchPane({
             <p className="theme-relation-research-empty">请选择一个已加载主题。</p>
           )}
         </section>
-
-        {overviewState.status === "ready" && (
+        }
+        right={
+        overviewState.status === "ready" ? (
           <aside role="region" className="theme-research-right-column" aria-label="当前步骤详情">
             <h2>当前步骤详情</h2>
             <RightViewTabs value={selectedRightPanelView} onChange={changeRightPanelView} />
@@ -423,8 +455,24 @@ export function ThemeResearchPane({
               role="tabpanel"
               aria-labelledby="theme-right-tab-step-detail"
               hidden={selectedRightPanelView !== "step-detail"}
+              className="theme-right-panel"
             >
-              {selectedStep && chapterDetail ? (
+              {detailState === "loading" && (
+                <p role="status" className="theme-relation-research-empty">正在读取当前主题步骤……</p>
+              )}
+              {detailState === "error" && (
+                <p role="alert" className="theme-relation-research-error">{chapterState.status === "error" ? chapterState.message : "章节主题详情读取失败。"}</p>
+              )}
+              {detailState === "no-step" && (
+                <p role="status" className="theme-relation-research-empty">当前主题没有可显示的 Step。</p>
+              )}
+              {detailState === "invalid-step" && (
+                <p role="status" className="theme-relation-research-empty">当前 Step 已不属于所选主题，正在恢复选择。</p>
+              )}
+              {detailState === "empty-detail" && (
+                <p role="status" className="theme-relation-research-empty">当前 Step 已登记，但没有可显示的研究详情。</p>
+              )}
+              {detailState === "ready" && selectedStep && chapterDetail && (
                 <article aria-label="当前研究步骤">
                   <p className="theme-relation-research-claim-kind">来源记录：{selectedStep.rowType}</p>
                   <h3>{selectedStep.focus}</h3>
@@ -466,10 +514,6 @@ export function ThemeResearchPane({
                     ))}
                   </details>
                 </article>
-              ) : (
-                <p className="theme-relation-research-empty">
-                  当前主题没有可选择的 Step；右栏保留只读占位，不读取平行经文。
-                </p>
               )}
             </section>
             <section
@@ -477,6 +521,7 @@ export function ThemeResearchPane({
               role="tabpanel"
               aria-labelledby="theme-right-tab-parallel-passage"
               hidden={selectedRightPanelView !== "parallel-passage"}
+              className="theme-right-panel"
             >
               {selectedStep ? (
                 <ParallelPassageView
@@ -492,8 +537,15 @@ export function ThemeResearchPane({
               )}
             </section>
           </aside>
-        )}
-      </div>
+        ) : (
+          <aside role="region" className="theme-research-right-column" aria-label="当前步骤详情">
+            {overviewState.status === "loading" && <p role="status" className="theme-relation-research-empty">正在读取当前主题步骤……</p>}
+            {overviewState.status === "empty" && <p role="status" className="theme-relation-research-empty">当前主题目录为空，暂无可显示的 Step。</p>}
+            {overviewState.status === "error" && <p role="status" className="theme-relation-research-error">章节主题目录读取失败，暂无可显示的 Step。</p>}
+          </aside>
+        )
+        }
+      />
     </section>
   );
 }
