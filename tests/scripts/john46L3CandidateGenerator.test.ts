@@ -278,8 +278,10 @@ describe("John 4-6 L3 candidate generation", () => {
         "export const packageId = \"brm.analysis.cuvs.john.4-6\";",
         "export const nativeScope = { workCode: \"CUVS\", osisBookCode: \"John\", chapters: [4, 5, 6] };",
       ].join("\n"));
+      // This guard rejects candidate identity or candidate assets entering production-visible sources,
+      // so the formal assertion uses the candidate production exposure error code.
       await expect(assertNoJohn46ProductionRegistration(root)).rejects.toThrow(
-        /JOHN_4_6_PRODUCTION_NON_REGISTRATION_VIOLATION/u,
+        /JOHN_4_6_CANDIDATE_PRODUCTION_EXPOSURE_VIOLATION/u,
       );
     } finally {
       await rm(root, { recursive: true, force: true });
