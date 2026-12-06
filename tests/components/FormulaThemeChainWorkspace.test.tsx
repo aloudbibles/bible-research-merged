@@ -165,6 +165,19 @@ const secondNode: ThemeChainNode = {
   evidenceStatus: "supported",
 };
 
+interface Deferred<T> {
+  readonly promise: Promise<T>;
+  readonly resolve: (value: T) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}
+
 function makePreview(node: ThemeChainNode): FormulaChapterPreview {
   const reference = node.references[0]!;
   return {
@@ -1205,7 +1218,13 @@ describe("Formula Theme Chain workspace shell", () => {
     });
     expect(summary).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(summary);
-    expect(summary).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "研究细节：1 已接 · 1 争议 · 1 反证",
+        }),
+      ).toHaveAttribute("aria-expanded", "true");
+    });
 
     const branchList = screen.getByRole("list", { name: "First node的枝子" });
     const branchRows = within(branchList).getAllByRole("article");
@@ -1229,6 +1248,116 @@ describe("Formula Theme Chain workspace shell", () => {
 
     fireEvent.click(within(branchRows[0]!).getByRole("button", { name: /^在左侧打开/ }));
     expect(open).toHaveBeenCalledWith("left", branchReference);
+  });
+
+  it("preserves a user-expanded Branch through late Revision reconciliation", async () => {
+    const branchReference = {
+      workCode: "CUVS",
+      bookNumber: 1,
+      chapterNumber: 3,
+      absoluteChapterNumber: 3,
+      verseStart: 4,
+      verseEnd: 6,
+    };
+    const attachedBranch: ThemeChainBranch = {
+      id: "branch-race-attached",
+      parentNodeId: firstNode.id,
+      title: "Race attached branch",
+      references: [branchReference],
+      kind: "branch",
+      status: "attached",
+      observation: "Race attached observation.",
+      attachmentNote: null,
+      targetNodeId: secondNode.id,
+      evidenceStatus: "supported",
+      comparisonId: null,
+    };
+    const branchRevision: PublishedThemeChainRevision = {
+      ...revision,
+      detail: {
+        ...revision.detail,
+        nodes: [firstNode, secondNode],
+        branches: [attachedBranch],
+      },
+    };
+    const lateRevision = deferred<PublishedThemeChainRevision | null>();
+    const initialCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => branchRevision),
+    };
+    const lateCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(() => lateRevision.promise),
+    };
+    const previewCapability: FormulaScripturePreviewCapability = {
+      loadChapter: vi.fn(async () => makePreview({
+        ...firstNode,
+        references: [branchReference],
+      })),
+    };
+    const sessionCapture = vi.fn();
+
+    const rendered = render(
+      <Workspace
+        capability={initialCapability}
+        previewCapability={previewCapability}
+        onSessionChangeCapture={sessionCapture}
+      />,
+    );
+
+    const summary = await screen.findByRole("button", {
+      name: "研究细节：1 已接",
+    });
+    expect(summary).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(summary);
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "研究细节：1 已接",
+        }),
+      ).toHaveAttribute("aria-expanded", "true");
+      expect(sessionCapture.mock.calls.at(-1)?.[0]).toMatchObject({
+        expandedNodeIds: ["node-one"],
+      });
+    });
+    expect(sessionCapture.mock.calls.at(-1)?.[0]).toMatchObject({
+      expandedNodeIds: ["node-one"],
+    });
+
+    rendered.rerender(
+      <Workspace
+        capability={lateCapability}
+        previewCapability={previewCapability}
+        onSessionChangeCapture={sessionCapture}
+      />,
+    );
+    await waitFor(() => expect(lateCapability.getPublishedRevision).toHaveBeenCalledTimes(1));
+
+    lateRevision.resolve(branchRevision);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", {
+          name: "研究细节：1 已接",
+        }),
+      ).toHaveAttribute("aria-expanded", "true");
+    });
+    await waitFor(() => {
+      const finalSession = sessionCapture.mock.calls.at(-1)?.[0] as FormulaWorkspaceSession;
+      expect(finalSession.expandedNodeIds).toEqual(["node-one"]);
+      expect(finalSession.selectedSubject).toEqual({ kind: "node", id: "node-one" });
+      expect(finalSession.rightPanelView).toBe("step-detail");
+      expect(finalSession.activeThemeId).toBeNull();
+      expect(finalSession.activeStepId).toBeNull();
+      expect(finalSession.previewKey).toEqual({
+        workCode: "CUVS",
+        bookNumber: 1,
+        chapterNumber: 3,
+      });
+    });
   });
 
   it("keeps an aborted Preview silent and ignores a stale late result", async () => {

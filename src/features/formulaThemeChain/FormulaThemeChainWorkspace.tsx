@@ -587,6 +587,17 @@ export function FormulaThemeChainWorkspace({
   const reconciledRevisionKeyRef = useRef<string | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const updateSessionFromLatest = useCallback(
+    (transform: (current: FormulaWorkspaceSession) => FormulaWorkspaceSession) => {
+      const current = sessionRef.current;
+      const next = transform(current);
+      if (next !== current) {
+        sessionRef.current = next;
+        onSessionChange(next);
+      }
+    },
+    [onSessionChange],
+  );
 
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
@@ -936,10 +947,28 @@ export function FormulaThemeChainWorkspace({
         currentRevision.status === "unavailable") {
       return;
     }
+    const startedFormulaId = sessionRef.current.selectedFormulaId;
+    const startedProjectId = sessionRef.current.selectedProjectId;
+    const startedChapterPairId = sessionRef.current.selectedChapterPairId;
+    const startedThemeChainId = sessionRef.current.activeThemeChainId;
+    const startedRevisionId =
+      currentRevision.status === "success" ? currentRevision.revision.id : null;
+    const isCurrentIdentity = () => {
+      const current = sessionRef.current;
+      return current.selectedFormulaId === startedFormulaId &&
+        current.selectedProjectId === startedProjectId &&
+        current.selectedChapterPairId === startedChapterPairId &&
+        current.activeThemeChainId === startedThemeChainId &&
+        (startedRevisionId === null ||
+          (currentRevision.status === "success" &&
+            currentRevision.revision.id === startedRevisionId));
+    };
     if (currentRevision.status === "unpublished") {
-      if (session.selectedSubject !== null || session.previewKey !== null) {
-        onSessionChange({ ...session, selectedSubject: null, previewKey: null });
-      }
+      updateSessionFromLatest((current) => {
+        if (!isCurrentIdentity()) return current;
+        if (current.selectedSubject === null && current.previewKey === null) return current;
+        return { ...current, selectedSubject: null, previewKey: null };
+      });
       return;
     }
     const revision = currentRevision.revision;
@@ -962,41 +991,56 @@ export function FormulaThemeChainWorkspace({
       reconciledRevisionKeyRef.current = revisionKey;
     }
     if (revisionNodes.length === 0) {
-      if (session.selectedSubject !== null || session.previewKey !== null) {
-        onSessionChange({ ...session, selectedSubject: null, previewKey: null });
-      }
+      updateSessionFromLatest((current) => {
+        if (!isCurrentIdentity()) return current;
+        if (current.selectedSubject === null && current.previewKey === null) return current;
+        return { ...current, selectedSubject: null, previewKey: null };
+      });
       return;
     }
-    if (session.selectedSubject?.kind === "branch") {
-      const retainedBranch = revisionBranches.find(
-        (branch) => branch.id === session.selectedSubject?.id,
-      );
-      if (retainedBranch) return;
-      const parentNodeId =
-        previousSuccessfulBranchParentsRef.current?.get(session.selectedSubject.id);
-      const removedParent = parentNodeId
-        ? revisionNodes.find((node) => node.id === parentNodeId)
-        : null;
-      if (removedParent) {
-        onSessionChange({
-          ...session,
-          selectedSubject: { kind: "node", id: removedParent.id },
-          previewKey: null,
-        });
-        return;
+    updateSessionFromLatest((current) => {
+      if (!isCurrentIdentity()) return current;
+      if (current.selectedSubject?.kind === "branch") {
+        const retainedBranch = revisionBranches.find(
+          (branch) => branch.id === current.selectedSubject?.id,
+        );
+        if (retainedBranch) return current;
+        const parentNodeId =
+          previousSuccessfulBranchParentsRef.current?.get(
+            current.selectedSubject.id,
+          );
+        const removedParent = parentNodeId
+          ? revisionNodes.find((node) => node.id === parentNodeId)
+          : null;
+        if (removedParent) {
+          return {
+            ...current,
+            selectedSubject: { kind: "node", id: removedParent.id },
+            previewKey: null,
+          };
+        }
       }
-    }
-    const retainedNode = session.selectedSubject?.kind === "node"
-      ? revisionNodes.find((node) => node.id === session.selectedSubject?.id)
-      : null;
-    if (!retainedNode) {
-      onSessionChange({
-        ...session,
-        selectedSubject: { kind: "node", id: revisionNodes[0]!.id },
-        previewKey: null,
-      });
-    }
-  }, [currentRevision, onSessionChange, session]);
+      const retainedNode = current.selectedSubject?.kind === "node"
+        ? revisionNodes.find((node) => node.id === current.selectedSubject?.id)
+        : null;
+      if (!retainedNode) {
+        return {
+          ...current,
+          selectedSubject: { kind: "node", id: revisionNodes[0]!.id },
+          previewKey: null,
+        };
+      }
+      return current;
+    });
+  }, [
+    currentRevision,
+    onSessionChange,
+    selectedFormula?.id,
+    selectedProject?.id,
+    selectedChapterPair?.id,
+    session.activeThemeChainId,
+    updateSessionFromLatest,
+  ]);
 
   const selectedReference =
     selectedBranch &&
@@ -1432,11 +1476,15 @@ export function FormulaThemeChainWorkspace({
                       type="button"
                       className="formula-workspace-research-toggle"
                       aria-expanded={isExpanded}
-                      onClick={() => onSessionChange({
-                        ...session,
-                        expandedNodeIds: isExpanded
-                          ? session.expandedNodeIds.filter((id) => id !== node.id)
-                          : [...session.expandedNodeIds, node.id],
+                      onClick={() => updateSessionFromLatest((current) => {
+                        const isCurrentlyExpanded =
+                          current.expandedNodeIds.includes(node.id);
+                        return {
+                          ...current,
+                          expandedNodeIds: isCurrentlyExpanded
+                            ? current.expandedNodeIds.filter((id) => id !== node.id)
+                            : [...current.expandedNodeIds, node.id],
+                        };
                       })}
                     >
                       {branchResearchSummary(ownedBranches)}
