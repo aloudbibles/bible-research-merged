@@ -72,5 +72,5 @@
     "defaultNpmTest": "BLOCKED_BY_SUITE_LOAD_TIMEOUT_ON_ONE_JOHN_4_6_TEST; isolated rerun PASS"
   },
   "rollbackDrill": "initial-publication: remove new registration and new asset pair; existing Mark/2 Kings pair remains unchanged",
-  "publicationCommitHash": null
+  "publicationCommitHash": "3b4decb"
 }
