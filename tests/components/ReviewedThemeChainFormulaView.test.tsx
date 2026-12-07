@@ -9,6 +9,7 @@ import type {
   ReviewedChapterThemeSummary,
   ReviewedThemeAnchor,
   ReviewedThemeChainOverview,
+  ReviewedThemeNote,
   ReviewedThemeStepMemberContent,
 } from "../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 
@@ -48,6 +49,21 @@ function createStepMemberContent(
     observation: null,
     referenceKind,
     anchors,
+  };
+}
+
+function createReviewedNote(
+  chapterThemeId: string,
+  title = "重试成功注记",
+  content = "重试后读取的说明",
+): ReviewedThemeNote {
+  return {
+    noteId: `note-${chapterThemeId}`,
+    chapterThemeId,
+    noteType: "METHOD",
+    title,
+    content,
+    displayOrder: 1,
   };
 }
 
@@ -690,6 +706,7 @@ describe("ReviewedThemeChainFormulaView", () => {
     );
 
     expect(await screen.findByText("研究说明与限制读取失败：Notes read failed")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "重试研究说明" })).toBeEnabled();
     expect(screen.getByText("导航测试问题")).toBeInTheDocument();
     expect(screen.getByText("Step 1 · 类型：STEP")).toBeInTheDocument();
     expect(screen.queryByText("当前章节主题加载失败。")).not.toBeInTheDocument();
@@ -701,6 +718,176 @@ describe("ReviewedThemeChainFormulaView", () => {
     expect(openButton).toBeEnabled();
     fireEvent.click(openButton);
     expect(onOpenReadingAndComparison).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries failed Notes independently without reloading the chapter", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.listNotes = vi.fn<ReviewedThemeChainReader["listNotes"]>()
+      .mockRejectedValueOnce(new Error("First Notes failure"))
+      .mockResolvedValueOnce([createReviewedNote("navigation-chapter")]);
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    expect(await screen.findByText("研究说明与限制读取失败：First Notes failure")).toBeInTheDocument();
+    expect(screen.getByText("导航测试问题")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 · 类型：STEP")).toBeInTheDocument();
+    const chapterLoadCount = vi.mocked(reader.loadChapter).mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "重试研究说明" }));
+
+    const notesSummary = await screen.findByText("研究说明与限制", { selector: "summary" });
+    expect(notesSummary.closest("details")).toHaveTextContent("重试后读取的说明");
+    expect(screen.queryByText("研究说明与限制读取失败：First Notes failure")).not.toBeInTheDocument();
+    expect(reader.listNotes).toHaveBeenCalledTimes(2);
+    expect(reader.loadChapter).toHaveBeenCalledTimes(chapterLoadCount);
+    expect(screen.getByText("Step 1 · 类型：STEP")).toBeInTheDocument();
+  });
+
+  it("replaces a Notes error when the retry also fails", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.listNotes = vi.fn<ReviewedThemeChainReader["listNotes"]>()
+      .mockRejectedValueOnce(new Error("First Notes failure"))
+      .mockRejectedValueOnce(new Error("Second Notes failure"));
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    expect(await screen.findByText("研究说明与限制读取失败：First Notes failure")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试研究说明" }));
+
+    expect(await screen.findByText("研究说明与限制读取失败：Second Notes failure")).toBeInTheDocument();
+    expect(screen.queryByText("研究说明与限制读取失败：First Notes failure")).not.toBeInTheDocument();
+    expect(screen.getByText("Step 1 · 类型：STEP")).toBeInTheDocument();
+  });
+
+  it("disables the Notes retry while its request is pending", async () => {
+    const retryNotes = deferred<readonly ReviewedThemeNote[]>();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.listNotes = vi.fn<ReviewedThemeChainReader["listNotes"]>()
+      .mockRejectedValueOnce(new Error("First Notes failure"))
+      .mockReturnValueOnce(retryNotes.promise);
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    await screen.findByText("研究说明与限制读取失败：First Notes failure");
+    fireEvent.click(screen.getByRole("button", { name: "重试研究说明" }));
+
+    const retryButton = await screen.findByRole("button", { name: "正在重试研究说明…" });
+    expect(retryButton).toBeDisabled();
+    expect(screen.getByText("正在重试研究说明…", { selector: "p" })).toHaveAttribute("aria-live", "polite");
+    fireEvent.click(retryButton);
+    expect(reader.listNotes).toHaveBeenCalledTimes(2);
+
+    await act(async () => retryNotes.resolve([]));
+    expect(screen.queryByRole("button", { name: /重试研究说明/ })).not.toBeInTheDocument();
+  });
+
+  it("ignores an old Notes failure after selecting another chapter", async () => {
+    const firstChapterNotes = deferred<readonly ReviewedThemeNote[]>();
+    const { reader } = await createRaceReader();
+    reader.listNotes = vi.fn((datasetId, chapterThemeId) =>
+      chapterThemeId === "race-chapter-1"
+        ? firstChapterNotes.promise
+        : Promise.resolve([])
+    );
+    render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+
+    await screen.findByRole("button", { name: /Chapter 1 Step 1/ });
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    await screen.findByRole("button", { name: /Chapter 2 Step 1/ });
+    await act(async () => firstChapterNotes.reject(new Error("Old chapter Notes failure")));
+
+    expect(screen.queryByText("研究说明与限制读取失败：Old chapter Notes failure")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "重试研究说明" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Chapter 2 Step 1/ })).toBeInTheDocument();
+  });
+
+  it("clears the previous chapter Notes error and retry after chapter navigation", async () => {
+    const { reader } = await createRaceReader();
+    reader.listNotes = vi.fn<ReviewedThemeChainReader["listNotes"]>()
+      .mockRejectedValueOnce(new Error("Chapter 1 Notes failure"))
+      .mockResolvedValue([]);
+    render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+
+    expect(await screen.findByText("研究说明与限制读取失败：Chapter 1 Notes failure")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    await screen.findByRole("button", { name: /Chapter 2 Step 1/ });
+
+    expect(screen.queryByText("研究说明与限制读取失败：Chapter 1 Notes failure")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "重试研究说明" })).not.toBeInTheDocument();
+  });
+
+  it("accepts an empty Notes retry without rendering an empty disclosure", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.listNotes = vi.fn<ReviewedThemeChainReader["listNotes"]>()
+      .mockRejectedValueOnce(new Error("First Notes failure"))
+      .mockResolvedValueOnce([]);
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    await screen.findByText("研究说明与限制读取失败：First Notes failure");
+    fireEvent.click(screen.getByRole("button", { name: "重试研究说明" }));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByText(/研究说明与限制读取失败/)).not.toBeInTheDocument();
+    expect(screen.queryByText("研究说明与限制")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "重试研究说明" })).not.toBeInTheDocument();
+  });
+
+  it("shows a neutral reason for non-Error Notes failures", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.listNotes = vi.fn<ReviewedThemeChainReader["listNotes"]>()
+      .mockRejectedValue("failure");
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    expect(await screen.findByText("研究说明与限制读取失败：未知错误")).toBeInTheDocument();
   });
 
   it("does not display Notes by themselves when the Reviewed Chapter read fails", async () => {

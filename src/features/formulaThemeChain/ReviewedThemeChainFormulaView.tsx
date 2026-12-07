@@ -46,6 +46,25 @@ type ChapterLoadState =
       readonly message: string;
     };
 
+type NotesLoadState =
+  | {
+      readonly status: "loading";
+      readonly datasetId: string;
+      readonly chapterThemeId: string;
+    }
+  | {
+      readonly status: "ready";
+      readonly datasetId: string;
+      readonly chapterThemeId: string;
+      readonly notes: readonly ReviewedThemeNote[];
+    }
+  | {
+      readonly status: "error";
+      readonly datasetId: string;
+      readonly chapterThemeId: string;
+      readonly message: string;
+    };
+
 type StepNavigationAnchor =
   | {
       readonly status: "ready";
@@ -144,20 +163,25 @@ export function ReviewedThemeChainFormulaView({
     datasetId,
     chapterThemeId: null,
   });
-  const [notes, setNotes] = useState<readonly ReviewedThemeNote[]>([]);
-  const [notesError, setNotesError] = useState<string | null>(null);
+  const [notesState, setNotesState] = useState<NotesLoadState>({
+    status: "loading",
+    datasetId,
+    chapterThemeId: "",
+  });
+  const [notesRetryToken, setNotesRetryToken] = useState(0);
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [rightView, setRightView] = useState<ThemeResearchRightView>("step-detail");
   const overviewGeneration = useRef(0);
   const chapterGeneration = useRef(0);
+  const notesGeneration = useRef(0);
+  const retryingNotesIdentity = useRef<{ datasetId: string; chapterThemeId: string } | null>(null);
 
   useEffect(() => {
     const generation = ++overviewGeneration.current;
     ++chapterGeneration.current;
     setLoadState({ status: "loading", datasetId });
     setChapterState({ status: "loading", datasetId, chapterThemeId: null });
-    setNotes([]);
     setSelectedThemeId(null);
     setSelectedStepId(null);
     setRightView("step-detail");
@@ -207,10 +231,9 @@ export function ReviewedThemeChainFormulaView({
 
   useEffect(() => {
     const generation = ++chapterGeneration.current;
+    retryingNotesIdentity.current = null;
     if (!overview || !selectedTheme) {
       setChapterState({ status: "loading", datasetId, chapterThemeId: null });
-      setNotes([]);
-      setNotesError(null);
       setSelectedStepId(null);
     } else {
       setChapterState({
@@ -218,8 +241,6 @@ export function ReviewedThemeChainFormulaView({
         datasetId,
         chapterThemeId: selectedTheme.chapterThemeId,
       });
-      setNotes([]);
-      setNotesError(null);
       setSelectedStepId(null);
       void (async () => {
         try {
@@ -256,7 +277,6 @@ export function ReviewedThemeChainFormulaView({
           setSelectedStepId(firstOrdinary?.themeStepId ?? null);
         } catch (error: unknown) {
           if (generation !== chapterGeneration.current) return;
-          setNotes([]);
           setSelectedStepId(null);
           setChapterState({
             status: "error",
@@ -268,16 +288,6 @@ export function ReviewedThemeChainFormulaView({
           });
         }
       })();
-      void (async () => {
-        try {
-          const loadedNotes = await reader.listNotes(datasetId, selectedTheme.chapterThemeId);
-          if (generation !== chapterGeneration.current) return;
-          setNotes(loadedNotes);
-        } catch (error: unknown) {
-          if (generation !== chapterGeneration.current) return;
-          setNotesError(error instanceof Error ? error.message : "研究说明与限制读取失败。");
-        }
-      })();
     }
     return () => {
       if (chapterGeneration.current === generation) {
@@ -286,6 +296,45 @@ export function ReviewedThemeChainFormulaView({
     };
   }, [datasetId, reader, overview, selectedTheme?.chapterThemeId, selectedTheme?.sequenceNo]);
 
+  useEffect(() => {
+    if (!overview || !selectedTheme) return;
+    const generation = ++notesGeneration.current;
+    const chapterThemeId = selectedTheme.chapterThemeId;
+    setNotesState({ status: "loading", datasetId, chapterThemeId });
+    void (async () => {
+      try {
+        const notes = await reader.listNotes(datasetId, chapterThemeId);
+        if (generation !== notesGeneration.current) return;
+        if (
+          retryingNotesIdentity.current?.datasetId === datasetId &&
+          retryingNotesIdentity.current.chapterThemeId === chapterThemeId
+        ) {
+          retryingNotesIdentity.current = null;
+        }
+        setNotesState({ status: "ready", datasetId, chapterThemeId, notes });
+      } catch (error: unknown) {
+        if (generation !== notesGeneration.current) return;
+        if (
+          retryingNotesIdentity.current?.datasetId === datasetId &&
+          retryingNotesIdentity.current.chapterThemeId === chapterThemeId
+        ) {
+          retryingNotesIdentity.current = null;
+        }
+        setNotesState({
+          status: "error",
+          datasetId,
+          chapterThemeId,
+          message: error instanceof Error ? error.message : "未知错误",
+        });
+      }
+    })();
+    return () => {
+      if (notesGeneration.current === generation) {
+        notesGeneration.current += 1;
+      }
+    };
+  }, [datasetId, reader, overview, selectedTheme?.chapterThemeId, notesRetryToken]);
+
   const currentChapterState: ChapterLoadState =
     selectedTheme &&
     chapterState.datasetId === datasetId &&
@@ -293,6 +342,16 @@ export function ReviewedThemeChainFormulaView({
       ? chapterState
       : { status: "loading", datasetId, chapterThemeId: selectedTheme?.chapterThemeId ?? null };
   const chapter = currentChapterState.status === "ready" ? currentChapterState.chapter : null;
+  const currentNotesState =
+    selectedTheme &&
+    notesState.datasetId === datasetId &&
+    notesState.chapterThemeId === selectedTheme.chapterThemeId
+      ? notesState
+      : null;
+  const isRetryingNotes =
+    currentNotesState?.status === "loading" &&
+    retryingNotesIdentity.current?.datasetId === datasetId &&
+    retryingNotesIdentity.current.chapterThemeId === selectedTheme?.chapterThemeId;
   const steps = useMemo(
     () => [...(chapter?.steps ?? [])].sort((left, right) => left.displayOrder - right.displayOrder),
     [chapter],
@@ -448,15 +507,40 @@ export function ReviewedThemeChainFormulaView({
 
         {chapter && (
           <>
-            {notesError && (
+            {currentNotesState?.status === "error" && (
               <p role="status" className="reviewed-theme-read-error" aria-live="polite">
-                研究说明与限制读取失败：{notesError}
+                研究说明与限制读取失败：{currentNotesState.message}
               </p>
             )}
-            {notes.length > 0 && (
+            {isRetryingNotes && (
+              <p role="status" aria-live="polite">正在重试研究说明…</p>
+            )}
+            {(currentNotesState?.status === "error" ||
+              isRetryingNotes) && (
+              <button
+                type="button"
+                disabled={currentNotesState.status === "loading"}
+                onClick={() => {
+                  if (currentNotesState.status !== "error") return;
+                  retryingNotesIdentity.current = {
+                    datasetId,
+                    chapterThemeId: selectedTheme.chapterThemeId,
+                  };
+                  setNotesState({
+                    status: "loading",
+                    datasetId,
+                    chapterThemeId: selectedTheme.chapterThemeId,
+                  });
+                  setNotesRetryToken((value) => value + 1);
+                }}
+              >
+                {isRetryingNotes ? "正在重试研究说明…" : "重试研究说明"}
+              </button>
+            )}
+            {currentNotesState?.status === "ready" && currentNotesState.notes.length > 0 && (
               <details className="reviewed-theme-notes">
                 <summary>研究说明与限制</summary>
-                {notes.map((note) => (
+                {currentNotesState.notes.map((note) => (
                   <p key={note.noteId}><strong>{note.title}</strong>：{note.content}</p>
                 ))}
               </details>
