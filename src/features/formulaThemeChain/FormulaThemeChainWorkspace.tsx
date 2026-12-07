@@ -1350,6 +1350,16 @@ export function FormulaThemeChainWorkspace({
       return <p role="status">正在读取项目目录…</p>;
     }
     if (currentProjects.status === "error") {
+      if (currentProjects.message.includes("主题链资产加载失败")) {
+        return (
+          <div className="formula-workspace-error" role="alert">
+            <p>{currentProjects.message}</p>
+            <button type="button" onClick={() => setProjectRetry((attempt) => attempt + 1)}>
+              重试主题链资产
+            </button>
+          </div>
+        );
+      }
       return (
         <div className="formula-workspace-error" role="alert">
           <p>项目目录读取失败：{currentProjects.message}</p>

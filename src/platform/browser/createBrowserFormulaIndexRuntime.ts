@@ -26,6 +26,12 @@ import type {
   FormulaChapterPairDetail,
   FormulaChapterPairEvaluation,
 } from "../../application/formulaThemeChain/FormulaChapterPairCapability.js";
+import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
+import { bookChapterToAbsoluteChapter } from "../../core/scripture/chapterCoordinates.js";
+import type {
+  ReviewedThemeChainOverview,
+} from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 
 const ASSET_ID = "brm-formula-discovery-register-v1";
 const PAYLOAD_PATH = "brm-formula-index-v1.json";
@@ -87,6 +93,113 @@ const PAIR_PAYLOAD_PATH = "brm-n644-chapter-pair-evaluation-v1.json";
 const PAIR_PAYLOAD_SHA256 = "2ebafd495d562b064b98bd3cb3913bf9e98254ca9e2184928a985032c3d6155b";
 const PAIR_REVISION_ID = "revision:mark-2kings-1-16:3";
 const PAIR_DATASET_ID = "dataset:mark-2kings-1-16";
+
+function synthesizeReviewedThemeProject(
+  formulaId: ThemeFormulaId,
+  overview: ReviewedThemeChainOverview,
+): ThemeChainProject {
+  const scopes = overview.members.map((member) => {
+    const book = CANONICAL_BOOKS.find(
+      (candidate) =>
+        candidate.osisId === member.bookCode ||
+        candidate.abbreviation === member.bookCode,
+    );
+    return Object.freeze({
+      workCode: member.workCode ?? "CUVS",
+      bookNumber: book?.bookNumber ?? 0,
+      chapterStart: member.startChapter,
+      chapterEnd: member.endChapter,
+    });
+  }).filter((scope) => scope.bookNumber > 0);
+
+  const claims = scopes.map((scope, index) => Object.freeze({
+    id: `coverage:${overview.dataset.datasetId}:${index + 1}`,
+    scope,
+    assessment: "link-supported" as const,
+    note: `Reviewed Theme Chain dataset ${overview.dataset.datasetId} chapter scope.`,
+  }));
+
+  return Object.freeze({
+    id: overview.dataset.datasetId,
+    formulaId,
+    title: overview.dataset.title,
+    summary: `${overview.chapters.length} reviewed chapters published in ${overview.dataset.datasetCode}.`,
+    declaredScopes: Object.freeze(scopes),
+    coverage: Object.freeze({
+      completeness: "substantially-covered" as const,
+      claims: Object.freeze(claims),
+      coverageNote: `Published Revision ${overview.dataset.currentRevision.revisionNumber} for ${overview.dataset.title}.`,
+    }),
+    publicationStatus: "published-partial",
+    currentRevisionId: overview.dataset.currentRevision.revisionId,
+  });
+}
+
+function synthesizeReviewedThemeRevision(
+  formulaId: ThemeFormulaId,
+  overview: ReviewedThemeChainOverview,
+): PublishedThemeChainRevision {
+  const project = synthesizeReviewedThemeProject(formulaId, overview);
+  const nodes = overview.chapters
+    .slice()
+    .sort((left, right) => left.sequenceNo - right.sequenceNo)
+    .map((chapter, index) => {
+      const references = chapter.memberContent.flatMap((content) => {
+        const member = overview.members.find((candidate) =>
+          candidate.memberId === content.memberId
+        );
+        if (!member) return [];
+        const book = CANONICAL_BOOKS.find(
+          (candidate) =>
+            candidate.osisId === member.bookCode ||
+            candidate.abbreviation === member.bookCode,
+        );
+        if (!book) return [];
+        const absolute = bookChapterToAbsoluteChapter(book.bookNumber, content.chapterNumber);
+        if (!absolute.valid) return [];
+        return [Object.freeze({
+          workCode: member.workCode ?? "CUVS",
+          bookNumber: book.bookNumber,
+          chapterNumber: content.chapterNumber,
+          absoluteChapterNumber: absolute.value,
+          verseStart: 1,
+          verseEnd: 1,
+        })];
+      });
+      return Object.freeze({
+        id: chapter.chapterThemeId,
+        order: index + 1,
+        title: chapter.themeName,
+        explanation: chapter.commonQuestion,
+        references: Object.freeze(references),
+        relationToPrevious: null,
+        evidenceStatus: "supported" as const,
+      });
+    });
+
+  return Object.freeze({
+    id: overview.dataset.currentRevision.revisionId,
+    projectId: project.id,
+    revisionNumber: overview.dataset.currentRevision.revisionNumber,
+    detail: Object.freeze({
+      projectId: project.id,
+      title: project.title,
+      summary: project.summary,
+      nodes: Object.freeze(nodes),
+      branches: Object.freeze([]),
+      comparisons: Object.freeze([]),
+    }),
+    coverage: project.coverage,
+    attribution: Object.freeze([]),
+    review: Object.freeze({
+      structuralReviewPassed: true,
+      editorialReviewPassed: true,
+      decision: "accepted-as-partial" as const,
+      note: "Loaded from published Reviewed Theme Chain asset.",
+    }),
+    contentHash: overview.dataset.currentRevision.contentHash,
+  });
+}
 
 function freezeDetached<T>(value: T): T {
   if (value !== null && typeof value === "object") {
@@ -292,15 +405,33 @@ export function createBrowserFormulaIndexRuntime(
     }
     validatePayload(payload, manifest);
 
+    let reviewedDatasets: readonly import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeDatasetSummary[] =
+      Object.freeze([]);
+    if (reviewedThemeChainReader) {
+      try {
+        reviewedDatasets = await reviewedThemeChainReader.listDatasets();
+      } catch (error) {
+        throw new FormulaIndexReadError(
+          `主题链资产加载失败：${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    const reviewedDatasetIds = new Set(
+      reviewedDatasets.map((dataset) => dataset.datasetId),
+    );
     const formulas = Object.freeze(
-      (payload.formulas as readonly ThemeFormula[]).map((formula) =>
-        Object.freeze({
+      (payload.formulas as readonly ThemeFormula[]).map((formula) => {
+        const datasetId = findReviewedThemeDatasetIdForFormula(formula.expression);
+        const projectIds = datasetId && reviewedDatasetIds.has(datasetId)
+          ? Object.freeze([datasetId])
+          : Object.freeze([]);
+        return Object.freeze({
           ...formula,
           sourceScopes: Object.freeze([]),
           targetScopes: Object.freeze([]),
-          projectIds: Object.freeze([]),
-        }),
-      ),
+          projectIds,
+        });
+      }),
     );
     let chapterPairs: readonly FormulaChapterPairEvaluation[] = Object.freeze([]);
     if (assets.chapterPairManifestUrl && assets.chapterPairPayloadUrl) {
@@ -370,19 +501,39 @@ export function createBrowserFormulaIndexRuntime(
         assertOpen();
         return opened.formulas;
       },
-      async listProjects(_formulaId: ThemeFormulaId, signal?: AbortSignal) {
+      async listProjects(formulaId: ThemeFormulaId, signal?: AbortSignal) {
         assertOpen();
         if (signal?.aborted) throw new FormulaIndexReadError("Formula index request aborted.");
-        await getInitialization();
+        const opened = await getInitialization();
         assertOpen();
-        return Object.freeze([]) as readonly ThemeChainProject[];
+        if (!reviewedThemeChainReader) {
+          return Object.freeze([]) as readonly ThemeChainProject[];
+        }
+        const formula = opened.formulas.find((candidate) => candidate.id === formulaId);
+        if (!formula) return Object.freeze([]) as readonly ThemeChainProject[];
+        const datasetId = findReviewedThemeDatasetIdForFormula(formula.expression);
+        if (!datasetId) return Object.freeze([]) as readonly ThemeChainProject[];
+        const overview = await reviewedThemeChainReader.loadOverview(datasetId);
+        if (!overview) return Object.freeze([]) as readonly ThemeChainProject[];
+        return Object.freeze([
+          synthesizeReviewedThemeProject(formulaId, overview),
+        ]);
       },
-      async getPublishedRevision(_projectId: ThemeChainProjectId, signal?: AbortSignal) {
+      async getPublishedRevision(projectId: ThemeChainProjectId, signal?: AbortSignal) {
         assertOpen();
         if (signal?.aborted) throw new FormulaIndexReadError("Formula index request aborted.");
-        await getInitialization();
+        const opened = await getInitialization();
         assertOpen();
-        return null as PublishedThemeChainRevision | null;
+        if (!reviewedThemeChainReader) {
+          return null as PublishedThemeChainRevision | null;
+        }
+        const overview = await reviewedThemeChainReader.loadOverview(projectId);
+        if (!overview) return null;
+        const formula = opened.formulas.find((candidate) =>
+          candidate.projectIds.includes(projectId)
+        );
+        if (!formula) return null;
+        return synthesizeReviewedThemeRevision(formula.id, overview);
       },
     });
 

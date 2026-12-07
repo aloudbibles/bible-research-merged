@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import assetUrl from "../../../assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.sqlite?url";
 import manifestUrl from "../../../assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.manifest.json?url&no-inline";
+import lukeAssetUrl from "../../../assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.sqlite?url";
+import lukeManifestUrl from "../../../assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.manifest.json?url&no-inline";
 import { createBrowserReviewedThemeChainRuntime } from "../../../src/platform/browser/createBrowserReviewedThemeChainRuntime.js";
 import { reviewedThemeChainAsset } from "../../../src/platform/browser/reviewedThemeChainAssets.js";
 
@@ -34,26 +36,31 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("browser Reviewed Theme Chain runtime", () => {
-  it("fetches manifest before SQLite bytes and opens only the isolated reader", async () => {
+  it("fetches every registered manifest before SQLite bytes and opens isolated readers", async () => {
     const manifest = JSON.parse(await readFile(resolve("assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.manifest.json"), "utf8"));
     const sqliteBytes = new Uint8Array(await readFile(resolve("assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.sqlite")));
+    const lukeManifest = JSON.parse(await readFile(resolve("assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.manifest.json"), "utf8"));
+    const lukeSqliteBytes = new Uint8Array(await readFile(resolve("assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.sqlite")));
     const order: string[] = [];
     const fetchAsset = vi.fn(async (url: string) => {
       order.push(url);
       if (url === manifestUrl) return { ok: true, status: 200, json: async () => manifest };
-      return { ok: true, status: 200, arrayBuffer: async () => sqliteBytes.buffer };
+      if (url === lukeManifestUrl) return { ok: true, status: 200, json: async () => lukeManifest };
+      if (url === assetUrl) return { ok: true, status: 200, arrayBuffer: async () => sqliteBytes.buffer };
+      if (url === lukeAssetUrl) return { ok: true, status: 200, arrayBuffer: async () => lukeSqliteBytes.buffer };
+      return { ok: false, status: 404, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(0) };
     });
     vi.stubGlobal("fetch", fetchAsset);
     const runtime = createBrowserReviewedThemeChainRuntime();
     expect(fetchAsset).not.toHaveBeenCalled();
     await runtime.reader.listDatasets();
     await runtime.reader.loadOverview("dataset:mark-2kings-1-16");
-    expect(order).toEqual([manifestUrl, assetUrl]);
+    expect(order).toEqual(expect.arrayContaining([manifestUrl, lukeManifestUrl, assetUrl, lukeAssetUrl]));
     expect(reviewedThemeChainAsset.manifestUrl).toBe(manifestUrl);
     expect(reviewedThemeChainAsset.sqliteUrl).toBe(assetUrl);
-    expect(mocks.open).toHaveBeenCalledTimes(1);
+    expect(mocks.open).toHaveBeenCalledTimes(2);
     await runtime.dispose();
-    expect(mocks.dispose).toHaveBeenCalledTimes(1);
+    expect(mocks.dispose).toHaveBeenCalledTimes(2);
   });
 
   it("does not turn HTTP or JSON manifest failures into empty success", async () => {
@@ -65,6 +72,80 @@ describe("browser Reviewed Theme Chain runtime", () => {
     })));
     const runtime = createBrowserReviewedThemeChainRuntime();
     await expect(runtime.reader.listDatasets()).rejects.toMatchObject({ code: "THEME_CHAIN_MANIFEST_INVALID" });
+    await runtime.dispose();
+  });
+
+  it("aggregates two datasets and routes overview and chapter reads by datasetId", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.includes("manifest")) {
+        const datasetCode = url.includes("luke-1samuel") ? "LUKE_1SAMUEL_01_21" : "MARK_2KINGS_01_16";
+        return { ok: true, status: 200, json: async () => ({ datasetCode }) };
+      }
+      return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) };
+    }));
+    const markOverview = { dataset: { datasetId: "dataset:mark-2kings-1-16" } };
+    const lukeOverview = { dataset: { datasetId: "dataset:luke-1samuel-1-21" } };
+    mocks.open.mockImplementation(async (options: { manifest: { datasetCode: string } }) =>
+      options.manifest.datasetCode === "MARK_2KINGS_01_16"
+        ? {
+            listDatasets: vi.fn(async () => [{
+              datasetId: "dataset:mark-2kings-1-16",
+              datasetCode: "MARK_2KINGS_01_16",
+              title: "Mark / 2 Kings",
+              currentRevision: { revisionId: "revision:mark-2kings-1-16:3" },
+            }]),
+            loadOverview: vi.fn(async (datasetId: string) => datasetId === "dataset:mark-2kings-1-16" ? markOverview : null),
+            loadChapter: vi.fn(async (datasetId: string, sequenceNo: number) => datasetId === "dataset:mark-2kings-1-16" ? { sequenceNo } : null),
+            listNotes: vi.fn(async () => []),
+            dispose: vi.fn(async () => {}),
+          }
+        : {
+            listDatasets: vi.fn(async () => [{
+              datasetId: "dataset:luke-1samuel-1-21",
+              datasetCode: "LUKE_1SAMUEL_01_21",
+              title: "Luke / 1 Samuel",
+              currentRevision: { revisionId: "revision:luke-1samuel-1-21:1" },
+            }]),
+            loadOverview: vi.fn(async (datasetId: string) => datasetId === "dataset:luke-1samuel-1-21" ? lukeOverview : null),
+            loadChapter: vi.fn(async (datasetId: string, sequenceNo: number) => datasetId === "dataset:luke-1samuel-1-21" ? { sequenceNo } : null),
+            listNotes: vi.fn(async () => []),
+            dispose: vi.fn(async () => {}),
+          },
+    );
+
+    const runtime = createBrowserReviewedThemeChainRuntime();
+    const datasets = await runtime.reader.listDatasets();
+    expect(datasets.map((dataset) => dataset.datasetId)).toEqual([
+      "dataset:mark-2kings-1-16",
+      "dataset:luke-1samuel-1-21",
+    ]);
+    expect(await runtime.reader.loadOverview("dataset:luke-1samuel-1-21")).toBe(lukeOverview);
+    expect(await runtime.reader.loadChapter("dataset:mark-2kings-1-16", 5)).toMatchObject({ sequenceNo: 5 });
+    await runtime.dispose();
+  });
+
+  it("fails startup when datasetIds collide across assets", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url.includes("manifest")
+        ? { ok: true, status: 200, json: async () => ({ datasetCode: "COLLISION" }) }
+        : { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) },
+    ));
+    mocks.open.mockResolvedValue({
+      listDatasets: vi.fn(async () => [{
+        datasetId: "dataset:duplicate",
+        datasetCode: "DUPLICATE",
+        title: "Duplicate",
+        currentRevision: { revisionId: "revision:duplicate:1" },
+      }]),
+      loadOverview: vi.fn(async () => null),
+      loadChapter: vi.fn(async () => null),
+      listNotes: vi.fn(async () => []),
+      dispose: vi.fn(async () => {}),
+    });
+    const runtime = createBrowserReviewedThemeChainRuntime();
+    await expect(runtime.reader.listDatasets()).rejects.toMatchObject({
+      code: "THEME_CHAIN_INTEGRITY_CHECK_FAILED",
+    });
     await runtime.dispose();
   });
 

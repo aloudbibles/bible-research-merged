@@ -298,6 +298,93 @@ describe("browser Formula Index runtime", () => {
     });
   });
 
+  it("binds n+737 to Luke / 1 Samuel by stable datasetId", async () => {
+    const manifest = readFileSync("assets/formula-theme-chain/v1/brm-formula-index-v1.manifest.json", "utf8");
+    const payload = readFileSync("assets/formula-theme-chain/v1/brm-formula-index-v1.json");
+    mockAssetResponses(manifest, payload);
+    const overview = {
+      dataset: {
+        datasetId: "dataset:luke-1samuel-1-21",
+        datasetCode: "LUKE_1SAMUEL_01_21",
+        title: "Luke 1–21 and 1 Samuel 1–21 Reviewed Theme Chain",
+        currentRevision: {
+          revisionId: "revision:luke-1samuel-1-21:1",
+          revisionNumber: 1,
+          publicationStatus: "PUBLISHED" as const,
+          sourceLockStatus: "FROZEN_FOR_DEVELOPMENT" as const,
+          sourceFileName: "LUKE_1SAMUEL_01_21_RESEARCH_BATCH_SET_V1",
+          sourceFileHash: "a".repeat(64),
+          sourceProvider: "AloudBibles",
+          importerVersion: "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+          contentHash: "b".repeat(64),
+          parentRevisionId: null,
+          supersedesRevisionId: null,
+        },
+      },
+      members: [
+        { memberId: "luke", memberKey: "Luke", workCode: "CUVS", bookCode: "Luke", bookLabel: "Luke", startChapter: 1, endChapter: 21, canonicalOrder: 1 },
+        { memberId: "samuel", memberKey: "1 Samuel", workCode: "CUVS", bookCode: "1Sam", bookLabel: "1 Samuel", startChapter: 1, endChapter: 21, canonicalOrder: 2 },
+      ],
+      chapters: [{
+        chapterThemeId: "chapter-1",
+        sequenceNo: 1,
+        themeName: "Luke / 1 Samuel Chapter 1",
+        themeShortLabel: "Chapter 1",
+        commonQuestion: "共同主题",
+        compactQuestion: null,
+        boundaryCounterevidence: null,
+        researchStatus: "STRONG_CANDIDATE" as const,
+        researchConfidence: "HIGH" as const,
+        memberContent: [
+          { memberId: "luke", chapterMemberId: "luke-1", chapterNumber: 1, summary: "Luke 1", actionChain: null },
+          { memberId: "samuel", chapterMemberId: "samuel-1", chapterNumber: 1, summary: "1 Samuel 1", actionChain: null },
+        ],
+      }],
+      transitions: [],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [overview.dataset]),
+      loadOverview: vi.fn(async (datasetId: string) =>
+        datasetId === "dataset:luke-1samuel-1-21" ? overview : null
+      ),
+      loadChapter: vi.fn(async (_datasetId: string, sequenceNo: number) =>
+        sequenceNo === 1 ? {
+          ...overview.chapters[0],
+          displayOrder: 1,
+          sourceSheet: "Luke-1Samuel",
+          sourceRow: 2,
+          steps: [],
+          notes: [],
+          incomingTransitions: [],
+          outgoingTransitions: [],
+        } : null
+      ),
+      listNotes: vi.fn(async () => []),
+    };
+
+    const runtime = createBrowserFormulaIndexRuntime(exactAssets(), reader);
+    const projects = await runtime.capability.listProjects(
+      "formula-translation-n-plus-737",
+    );
+    expect(projects).toHaveLength(1);
+    expect(projects[0]).toMatchObject({
+      id: "dataset:luke-1samuel-1-21",
+      formulaId: "formula-translation-n-plus-737",
+      title: "Luke 1–21 and 1 Samuel 1–21 Reviewed Theme Chain",
+      currentRevisionId: "revision:luke-1samuel-1-21:1",
+      publicationStatus: "published-partial",
+    });
+    const revision = await runtime.capability.getPublishedRevision(
+      "dataset:luke-1samuel-1-21",
+    );
+    expect(revision).toMatchObject({
+      id: "revision:luke-1samuel-1-21:1",
+      projectId: "dataset:luke-1samuel-1-21",
+      revisionNumber: 1,
+    });
+    expect(revision?.detail.nodes).toHaveLength(1);
+  });
+
   it("fails closed with explicit read failure for unavailable assets", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })));
     const runtime = createBrowserFormulaIndexRuntime(exactAssets());

@@ -1,7 +1,7 @@
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import { ReviewedThemeChainError } from "../../core/reviewedThemeChain/ReviewedThemeChainErrors.js";
 import { SqliteReviewedThemeChainReader } from "../sqlite/SqliteReviewedThemeChainReader.js";
-import { reviewedThemeChainAsset } from "./reviewedThemeChainAssets.js";
+import { reviewedThemeChainAssets } from "./reviewedThemeChainAssets.js";
 
 export interface BrowserReviewedThemeChainRuntime {
   readonly reader: ReviewedThemeChainReader;
@@ -10,37 +10,69 @@ export interface BrowserReviewedThemeChainRuntime {
 
 export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeChainRuntime {
   let disposed = false;
-  let initialization: Promise<SqliteReviewedThemeChainReader> | undefined;
+  let initialization: Promise<readonly SqliteReviewedThemeChainReader[]> | undefined;
 
   function assertOpen(): void {
     if (disposed) {
-      throw new ReviewedThemeChainError("THEME_CHAIN_INTEGRITY_CHECK_FAILED", "Reviewed Theme Chain runtime is disposed.");
+      throw new ReviewedThemeChainError(
+        "THEME_CHAIN_INTEGRITY_CHECK_FAILED",
+        "Reviewed Theme Chain runtime is disposed.",
+      );
     }
   }
 
-  async function openAsset(): Promise<SqliteReviewedThemeChainReader> {
-    const manifestResponse = await fetch(reviewedThemeChainAsset.manifestUrl);
+  async function openAsset(
+    asset: (typeof reviewedThemeChainAssets)[number],
+  ): Promise<SqliteReviewedThemeChainReader> {
+    const manifestResponse = await fetch(asset.manifestUrl);
     if (!manifestResponse.ok) {
-      throw new ReviewedThemeChainError("THEME_CHAIN_MANIFEST_INVALID", `Manifest could not be loaded (HTTP ${manifestResponse.status}).`);
+      throw new ReviewedThemeChainError(
+        "THEME_CHAIN_MANIFEST_INVALID",
+        `Manifest could not be loaded (HTTP ${manifestResponse.status}).`,
+      );
     }
     let manifest: unknown;
     try {
       manifest = await manifestResponse.json();
     } catch (error) {
-      throw new ReviewedThemeChainError("THEME_CHAIN_MANIFEST_INVALID", "Manifest is not valid JSON.", { cause: error });
+      throw new ReviewedThemeChainError(
+        "THEME_CHAIN_MANIFEST_INVALID",
+        "Manifest is not valid JSON.",
+        { cause: error },
+      );
     }
 
-    const sqliteResponse = await fetch(reviewedThemeChainAsset.sqliteUrl);
+    const sqliteResponse = await fetch(asset.sqliteUrl);
     if (!sqliteResponse.ok) {
-      throw new ReviewedThemeChainError("THEME_CHAIN_ASSET_HASH_MISMATCH", `SQLite asset could not be loaded (HTTP ${sqliteResponse.status}).`);
+      throw new ReviewedThemeChainError(
+        "THEME_CHAIN_ASSET_HASH_MISMATCH",
+        `SQLite asset could not be loaded (HTTP ${sqliteResponse.status}).`,
+      );
     }
     const databaseBytes = new Uint8Array(await sqliteResponse.arrayBuffer());
     return SqliteReviewedThemeChainReader.open({ manifest, databaseBytes });
   }
 
-  function getInitialization(): Promise<SqliteReviewedThemeChainReader> {
+  function getInitialization(): Promise<readonly SqliteReviewedThemeChainReader[]> {
     if (!initialization) {
-      initialization = openAsset().catch((error: unknown) => {
+      initialization = Promise.all(reviewedThemeChainAssets.map(openAsset)).then(
+        async (opened) => {
+          const datasetIds = new Set<string>();
+          for (const reader of opened) {
+            const datasets = await reader.listDatasets();
+            for (const dataset of datasets) {
+              if (datasetIds.has(dataset.datasetId)) {
+                throw new ReviewedThemeChainError(
+                  "THEME_CHAIN_INTEGRITY_CHECK_FAILED",
+                  `Duplicate Reviewed Theme Chain datasetId: ${dataset.datasetId}`,
+                );
+              }
+              datasetIds.add(dataset.datasetId);
+            }
+          }
+          return Object.freeze([...opened]);
+        },
+      ).catch((error: unknown) => {
         initialization = undefined;
         throw error;
       });
@@ -48,30 +80,49 @@ export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeCh
     return initialization;
   }
 
+  async function findReader(
+    datasetId: string,
+  ): Promise<SqliteReviewedThemeChainReader | null> {
+    const opened = await getInitialization();
+    for (const reader of opened) {
+      const datasets = await reader.listDatasets();
+      if (datasets.some((dataset) => dataset.datasetId === datasetId)) {
+        return reader;
+      }
+    }
+    return null;
+  }
+
   const reader: ReviewedThemeChainReader = Object.freeze({
     async listDatasets() {
       assertOpen();
       const opened = await getInitialization();
       assertOpen();
-      return opened.listDatasets();
+      const datasets = [];
+      for (const assetReader of opened) {
+        datasets.push(...await assetReader.listDatasets());
+      }
+      return Object.freeze(datasets);
     },
     async loadOverview(datasetId: string) {
       assertOpen();
-      const opened = await getInitialization();
+      const assetReader = await findReader(datasetId);
       assertOpen();
-      return opened.loadOverview(datasetId);
+      return assetReader ? assetReader.loadOverview(datasetId) : null;
     },
     async loadChapter(datasetId: string, sequenceNo: number) {
       assertOpen();
-      const opened = await getInitialization();
+      const assetReader = await findReader(datasetId);
       assertOpen();
-      return opened.loadChapter(datasetId, sequenceNo);
+      return assetReader ? assetReader.loadChapter(datasetId, sequenceNo) : null;
     },
     async listNotes(datasetId: string, chapterThemeId?: string) {
       assertOpen();
-      const opened = await getInitialization();
+      const assetReader = await findReader(datasetId);
       assertOpen();
-      return opened.listNotes(datasetId, chapterThemeId);
+      return assetReader
+        ? assetReader.listNotes(datasetId, chapterThemeId)
+        : [];
     },
   });
 
@@ -80,7 +131,10 @@ export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeCh
     async dispose() {
       disposed = true;
       if (initialization) {
-        await (await initialization).dispose();
+        const opened = await initialization.catch(() => null);
+        if (opened) {
+          await Promise.all(opened.map((assetReader) => assetReader.dispose()));
+        }
       }
     },
   });
