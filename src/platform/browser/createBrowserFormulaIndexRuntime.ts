@@ -228,6 +228,17 @@ function evidenceStatusForStep(step: ReviewedThemeStep): import("../../core/form
   return "observation";
 }
 
+export function reviewedStepObservation(step: ReviewedThemeStep): string {
+  const correspondence = step.correspondence?.trim() ?? "";
+  if (correspondence) return correspondence;
+  const memberObservation = step.memberContent
+    .map((member) => member.observation?.trim() ?? "")
+    .filter((observation) => observation.length > 0)
+    .join("；");
+  if (memberObservation) return memberObservation;
+  return step.focus.trim();
+}
+
 function relationForTransition(label: string): import("../../core/formulaThemeChain/FormulaThemeChainTypes.js").ThemeChainRelation {
   if (label.includes("对比") || label.includes("冲突") || label.includes("反")) return "contrast";
   if (label.includes("回应") || label.includes("回转") || label.includes("归")) return "response";
@@ -378,6 +389,13 @@ async function synthesizeReviewedThemeRevision(
         transitionLabel: inbound?.transitionLabel ?? null,
         transitionExplanation: inbound?.explanation ?? null,
         transitionStrengthLabel: inbound?.strengthLabel ?? null,
+        memberContent: Object.freeze(chapter.memberContent.map((member) => Object.freeze({
+          memberId: member.memberId,
+          chapterMemberId: member.chapterMemberId,
+          chapterNumber: member.chapterNumber,
+          summary: member.summary,
+          actionChain: member.actionChain,
+        }))),
         steps: Object.freeze(steps),
         notes: Object.freeze(notes),
       }),
@@ -406,9 +424,7 @@ async function synthesizeReviewedThemeRevision(
         status: step.rowType === "COUNTEREVIDENCE"
           ? "contested" as const
           : "attached" as const,
-        observation: step.correspondence ??
-          step.memberContent.map((member) => member.observation).filter(Boolean).join("；") ??
-          step.focus,
+        observation: reviewedStepObservation(step),
         attachmentNote: step.interpretation,
         targetNodeId: null,
         evidenceStatus: evidenceStatusForStep(step),
@@ -447,8 +463,8 @@ async function synthesizeReviewedThemeRevision(
           sharedQuestion: step.focus,
           leftSubject: step.focus,
           rightSubject: step.focus,
-          leftAction: left.stepMember.observation ?? "",
-          rightAction: right.stepMember.observation ?? "",
+          leftAction: left.stepMember.observation?.trim() || step.focus,
+          rightAction: right.stepMember.observation?.trim() || step.focus,
           leftObject: step.correspondence ?? "",
           rightObject: step.correspondence ?? "",
           leftStateChange: left.stepMember.observation ?? "未提供状态变化",

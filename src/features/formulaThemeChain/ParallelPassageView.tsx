@@ -72,6 +72,17 @@ function Side({
   const [state, setState] = useState<PassageSideState>({ status: "idle" });
   const generation = useRef(0);
   const memberId = member?.memberId ?? null;
+  const memberContent = member
+    ? step.memberContent.find((content) => content.memberId === member.memberId) ?? null
+    : null;
+  const memberObservation =
+    step.correspondence?.trim() ||
+    memberContent?.observation?.trim() ||
+    step.memberContent
+      .map((content) => content.observation?.trim() ?? "")
+      .filter((observation) => observation.length > 0)
+      .join("；") ||
+    step.focus;
 
   const plan = useMemo<ParallelPassagePlan>(
     () => member ? planParallelPassageRequests(step, member, workCodeOverride) : { status: "none" as const, reason: "no-member" as const },
@@ -160,6 +171,15 @@ function Side({
         <p className="parallel-passage-member-meta">
           成员：{member.memberId} · Work：{workCodeOverride ?? member.workCode ?? "未登记"}
         </p>
+      )}
+      {member && (
+        <>
+          <p><strong>observation：</strong>{memberObservation}</p>
+          {memberContent?.sourceReference && (
+            <p><strong>sourceReference：</strong>{memberContent.sourceReference}</p>
+          )}
+          <p>evidenceStrength：{step.evidenceStrength} · supportAssessment：{step.supportAssessment}</p>
+        </>
       )}
       {state.status === "idle" && <p role="status">等待只读请求。</p>}
       {state.status === "loading" && <p role="status">正在读取经文…</p>}

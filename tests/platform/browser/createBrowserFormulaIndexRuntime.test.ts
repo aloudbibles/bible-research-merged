@@ -5,8 +5,12 @@ import {
   FormulaIndexInvalidDataError,
   FormulaIndexReadError,
 } from "../../../src/application/formulaThemeChain/FormulaIndexCapability.js";
-import { createBrowserFormulaIndexRuntime } from "../../../src/platform/browser/createBrowserFormulaIndexRuntime.js";
+import {
+  createBrowserFormulaIndexRuntime,
+  reviewedStepObservation,
+} from "../../../src/platform/browser/createBrowserFormulaIndexRuntime.js";
 import type { ReviewedThemeChainReader } from "../../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type { ReviewedThemeStep } from "../../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 
 const manifestUrl = "test://formula-manifest";
 const payloadUrl = "test://formula-payload";
@@ -564,5 +568,52 @@ describe("browser Formula Index runtime", () => {
     const runtime = createBrowserFormulaIndexRuntime(exactAssets());
     await expect(runtime.capability.listFormulas(allFilter))
       .rejects.toBeInstanceOf(FormulaIndexReadError);
+  });
+});
+
+describe("reviewedStepObservation", () => {
+  const baseStep: ReviewedThemeStep = {
+    themeStepId: "step-observation",
+    rowType: "STEP",
+    sourceRowType: "STEP",
+    stepNo: 1,
+    focus: "焦点回退",
+    correspondence: null,
+    strengthCode: "STRONG",
+    strengthLabel: "Strong",
+    evidenceStrength: "STRONG",
+    supportAssessment: "SUPPORTED",
+    anomaly: null,
+    interpretation: null,
+    displayOrder: 1,
+    memberContent: [],
+  };
+
+  it("falls back through non-empty member observations to focus", () => {
+    expect(reviewedStepObservation({
+      ...baseStep,
+      correspondence: " ",
+      memberContent: [{
+        stepMemberId: "member-content",
+        memberId: "member",
+        sourceReference: null,
+        observation: " ",
+        referenceKind: "NONE",
+        anchors: [],
+      }],
+    })).toBe("焦点回退");
+
+    expect(reviewedStepObservation({
+      ...baseStep,
+      correspondence: " ",
+      memberContent: [{
+        stepMemberId: "member-content",
+        memberId: "member",
+        sourceReference: null,
+        observation: "成员观察",
+        referenceKind: "VERSE",
+        anchors: [],
+      }],
+    })).toBe("成员观察");
   });
 });

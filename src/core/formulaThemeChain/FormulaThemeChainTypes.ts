@@ -117,6 +117,13 @@ export interface ThemeChainNode {
     readonly transitionLabel: string | null;
     readonly transitionExplanation: string | null;
     readonly transitionStrengthLabel: string | null;
+    readonly memberContent: readonly Readonly<{
+      readonly memberId: string;
+      readonly chapterMemberId: string;
+      readonly chapterNumber: number;
+      readonly summary: string;
+      readonly actionChain: string | null;
+    }>[];
     readonly steps: readonly Readonly<{
       readonly themeStepId: string;
       readonly rowType: string;

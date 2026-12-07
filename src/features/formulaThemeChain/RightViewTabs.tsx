@@ -8,8 +8,8 @@ export interface RightViewTabsProps {
 
 export function RightViewTabs({ value, onChange }: RightViewTabsProps) {
   const tabs: readonly { readonly id: ThemeResearchRightView; readonly label: string }[] = [
-    { id: "step-detail", label: "步骤详情" },
-    { id: "parallel-passage", label: "平行经文" },
+    { id: "step-detail", label: "经文" },
+    { id: "parallel-passage", label: "比较" },
   ];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {

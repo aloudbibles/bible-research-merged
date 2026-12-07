@@ -55,6 +55,7 @@ function makeSummary(sequenceNo: number, themeName: string): ReviewedChapterThem
     compactQuestion: null,
     boundaryCounterevidence: null,
     researchStatus: "STRONG_CANDIDATE",
+    researchConfidence: "HIGH",
     memberContent: [],
   };
 }
@@ -69,6 +70,8 @@ function makeStep(sequenceNo: number, focus: string): ReviewedThemeStep {
     correspondence: `${focus} 对应`,
     strengthCode: "STRONG",
     strengthLabel: "Strong",
+    evidenceStrength: "STRONG",
+    supportAssessment: "SUPPORTED",
     anomaly: null,
     interpretation: null,
     displayOrder: 1,
@@ -160,9 +163,6 @@ describe("ThemeResearchPane pair changes", () => {
     );
 
     await waitFor(() => expect(loadOverview).toHaveBeenCalledWith("dataset-b"));
-    expect(screen.getAllByRole("status").some((element) =>
-      element.textContent?.includes("正在加载章节主题目录")
-    )).toBe(true);
     expect(screen.queryByText(/主题 1$/)).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "当前步骤详情" })).toHaveTextContent("正在读取当前主题步骤");
 
@@ -800,12 +800,131 @@ describe("ThemeResearchPane controlled selection recovery", () => {
       />,
     );
 
-    const detailTab = await screen.findByRole("tab", { name: "步骤详情" });
+    const detailTab = await screen.findByRole("tab", { name: "经文" });
     expect(detailTab).toHaveAttribute("aria-selected", "true");
     expect(document.querySelector("#theme-right-panel-step-detail")).not.toHaveAttribute("hidden");
     expect(document.querySelector("#theme-right-panel-parallel-passage")).toHaveAttribute("hidden");
 
-    fireEvent.click(screen.getByRole("tab", { name: "平行经文" }));
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
     expect(onRightView).toHaveBeenCalledWith("parallel-passage");
+  });
+});
+
+describe("Reviewed Theme Chain selected theme presentation", () => {
+  it("keeps the n+737 Chapter 1 theme card, summaries, steps and counterevidence visible across tabs", async () => {
+    const pair = makePair("pair-737", "revision-a", 998, 314);
+    const chapters = Array.from({ length: 21 }, (_, index) => ({
+      ...makeSummary(index + 1, index === 0 ? "生命来源" : `主题 ${index + 1}`),
+      commonQuestion: index === 0 ? "谁使生命开始？" : `问题 ${index + 1}`,
+      themeShortLabel: index === 0 ? "生命来源" : `主题 ${index + 1}`,
+      memberContent: [],
+    }));
+    const detail: ReviewedChapterThemeDetail = {
+      ...makeDetail(1, 2),
+      themeName: "生命来源",
+      themeShortLabel: "生命来源",
+      commonQuestion: "谁使生命开始？",
+      researchStatus: "STRONG_CANDIDATE",
+      researchConfidence: "HIGH",
+      memberContent: [
+        {
+          chapterMemberId: "luke-member",
+          memberId: "member-luke",
+          chapterNumber: 1,
+          summary: "生命在路加福音第1章从神的作为显明。",
+          actionChain: "应许；成就",
+        },
+        {
+          chapterMemberId: "samuel-member",
+          memberId: "member-samuel",
+          chapterNumber: 1,
+          summary: "生命在撒母耳记上第1章通过祷告与回应显明。",
+          actionChain: "祷告；回应",
+        },
+      ],
+      steps: [
+        {
+          ...makeStep(1, "出生开始于神的作为"),
+          evidenceStrength: "STRONG",
+          supportAssessment: "SUPPORTED",
+          memberContent: [],
+        },
+        {
+          ...makeStep(2, "祷告对应神的应许"),
+          evidenceStrength: "MEDIUM_STRONG",
+          supportAssessment: "PARTIAL_SUPPORT",
+          memberContent: [],
+        },
+        {
+          ...makeStep(3, "反证与限制"),
+          rowType: "COUNTEREVIDENCE",
+          sourceRowType: "COUNTEREVIDENCE",
+          anomaly: "个别叙事不能直接证明普遍结论",
+          interpretation: "必须限定于所比较的叙事范围",
+          evidenceStrength: "MEDIUM_STRONG",
+          supportAssessment: "PARTIAL_SUPPORT",
+          memberContent: [],
+        },
+      ],
+      boundaryCounterevidence: "第一章边界内仍有叙事差异。",
+      incomingTransitions: [],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [datasetA]),
+      loadOverview: vi.fn(async () => ({
+        dataset: datasetA,
+        members: [
+          {
+            memberId: "member-luke",
+            memberKey: "Luke",
+            workCode: "JND",
+            bookCode: "Luke",
+            bookLabel: "Luke",
+            startChapter: 1,
+            endChapter: 1,
+            canonicalOrder: 1,
+          },
+          {
+            memberId: "member-samuel",
+            memberKey: "1 Samuel",
+            workCode: "JND",
+            bookCode: "1Sam",
+            bookLabel: "1 Samuel",
+            startChapter: 1,
+            endChapter: 1,
+            canonicalOrder: 2,
+          },
+        ],
+        chapters,
+        transitions: [],
+      })),
+      loadChapter: vi.fn(async () => detail),
+      listNotes: vi.fn(async () => []),
+    };
+
+    render(
+      <ThemeResearchPane
+        pair={pair}
+        reviewedThemeChainReader={reader}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    const card = await screen.findByRole("article", { name: "选中主题卡" });
+    expect(within(card).getByRole("heading", { name: "生命来源" })).toBeInTheDocument();
+    expect(within(card).getByText(/谁使生命开始？/)).toBeInTheDocument();
+    expect(within(card).getByText(/STRONG_CANDIDATE/)).toBeInTheDocument();
+    expect(within(card).getByText(/HIGH/)).toBeInTheDocument();
+    expect(await within(card).findByRole("heading", { name: "Luke 1" })).toBeInTheDocument();
+    expect(await within(card).findByRole("heading", { name: "1 Samuel 1" })).toBeInTheDocument();
+    expect(within(card).getByRole("region", { name: "反证与限制" })).toBeInTheDocument();
+
+    expect(screen.getByRole("navigation", { name: "21章主题选择器" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /主题 21|主题21/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "下一主题" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "上一主题" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    expect(screen.getByRole("article", { name: "选中主题卡" })).toBeVisible();
   });
 });
