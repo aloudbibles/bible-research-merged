@@ -168,6 +168,7 @@ export function ReviewedThemeChainFormulaView({
     datasetId,
     chapterThemeId: "",
   });
+  const [chapterRetryToken, setChapterRetryToken] = useState(0);
   const [notesRetryToken, setNotesRetryToken] = useState(0);
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
@@ -175,6 +176,7 @@ export function ReviewedThemeChainFormulaView({
   const overviewGeneration = useRef(0);
   const chapterGeneration = useRef(0);
   const notesGeneration = useRef(0);
+  const retryingChapterIdentity = useRef<{ datasetId: string; chapterThemeId: string } | null>(null);
   const retryingNotesIdentity = useRef<{ datasetId: string; chapterThemeId: string } | null>(null);
 
   useEffect(() => {
@@ -233,13 +235,18 @@ export function ReviewedThemeChainFormulaView({
     const generation = ++chapterGeneration.current;
     retryingNotesIdentity.current = null;
     if (!overview || !selectedTheme) {
+      retryingChapterIdentity.current = null;
       setChapterState({ status: "loading", datasetId, chapterThemeId: null });
       setSelectedStepId(null);
     } else {
+      const chapterThemeId = selectedTheme.chapterThemeId;
+      const isRetry = retryingChapterIdentity.current?.datasetId === datasetId &&
+        retryingChapterIdentity.current.chapterThemeId === chapterThemeId;
+      if (!isRetry) retryingChapterIdentity.current = null;
       setChapterState({
         status: "loading",
         datasetId,
-        chapterThemeId: selectedTheme.chapterThemeId,
+        chapterThemeId,
       });
       setSelectedStepId(null);
       void (async () => {
@@ -247,27 +254,30 @@ export function ReviewedThemeChainFormulaView({
           const loadedChapter = await reader.loadChapter(datasetId, selectedTheme.sequenceNo);
           if (generation !== chapterGeneration.current) return;
           if (!loadedChapter) {
+            retryingChapterIdentity.current = null;
             setChapterState({
               status: "error",
               datasetId,
-              chapterThemeId: selectedTheme.chapterThemeId,
+              chapterThemeId,
               message: "当前章节主题不存在。",
             });
             return;
           }
           if (loadedChapter.sequenceNo !== selectedTheme.sequenceNo) {
+            retryingChapterIdentity.current = null;
             setChapterState({
               status: "error",
               datasetId,
-              chapterThemeId: selectedTheme.chapterThemeId,
+              chapterThemeId,
               message: "读取的章节主题与当前选择不一致。",
             });
             return;
           }
+          retryingChapterIdentity.current = null;
           setChapterState({
             status: "ready",
             datasetId,
-            chapterThemeId: selectedTheme.chapterThemeId,
+            chapterThemeId,
             chapter: loadedChapter,
           });
           const steps = [...loadedChapter.steps].sort(
@@ -277,14 +287,13 @@ export function ReviewedThemeChainFormulaView({
           setSelectedStepId(firstOrdinary?.themeStepId ?? null);
         } catch (error: unknown) {
           if (generation !== chapterGeneration.current) return;
+          retryingChapterIdentity.current = null;
           setSelectedStepId(null);
           setChapterState({
             status: "error",
             datasetId,
-            chapterThemeId: selectedTheme.chapterThemeId,
-            message: error instanceof Error
-              ? error.message
-              : "当前章节主题加载失败。",
+            chapterThemeId,
+            message: error instanceof Error ? error.message : "未知错误",
           });
         }
       })();
@@ -294,7 +303,14 @@ export function ReviewedThemeChainFormulaView({
         chapterGeneration.current += 1;
       }
     };
-  }, [datasetId, reader, overview, selectedTheme?.chapterThemeId, selectedTheme?.sequenceNo]);
+  }, [
+    datasetId,
+    reader,
+    overview,
+    selectedTheme?.chapterThemeId,
+    selectedTheme?.sequenceNo,
+    chapterRetryToken,
+  ]);
 
   useEffect(() => {
     if (!overview || !selectedTheme) return;
@@ -342,6 +358,10 @@ export function ReviewedThemeChainFormulaView({
       ? chapterState
       : { status: "loading", datasetId, chapterThemeId: selectedTheme?.chapterThemeId ?? null };
   const chapter = currentChapterState.status === "ready" ? currentChapterState.chapter : null;
+  const isRetryingChapter =
+    currentChapterState.status === "loading" &&
+    retryingChapterIdentity.current?.datasetId === datasetId &&
+    retryingChapterIdentity.current.chapterThemeId === selectedTheme?.chapterThemeId;
   const currentNotesState =
     selectedTheme &&
     notesState.datasetId === datasetId &&
@@ -378,9 +398,39 @@ export function ReviewedThemeChainFormulaView({
   const incoming = chapter?.incomingTransitions ?? [];
   const chapterStatus = currentChapterState.status === "loading"
     ? <p role="status">正在读取当前章节主题…</p>
-    : currentChapterState.status === "error"
-      ? <p role="alert">{currentChapterState.message}</p>
-      : null;
+    : null;
+  const chapterRightStatus = currentChapterState.status === "error"
+    ? <p role="status">当前章节主题未读取，无法显示此Step。</p>
+    : chapterStatus;
+  const chapterCenterStatus = currentChapterState.status === "error"
+    ? <div role="alert">
+        <p>当前章节主题读取失败：{currentChapterState.message}</p>
+        <button
+          type="button"
+          onClick={() => {
+            if (currentChapterState.status !== "error" || !selectedTheme) return;
+            retryingChapterIdentity.current = {
+              datasetId,
+              chapterThemeId: selectedTheme.chapterThemeId,
+            };
+            setChapterState({
+              status: "loading",
+              datasetId,
+              chapterThemeId: selectedTheme.chapterThemeId,
+            });
+            setSelectedStepId(null);
+            setChapterRetryToken((value) => value + 1);
+          }}
+        >
+          重试当前章节
+        </button>
+      </div>
+    : isRetryingChapter
+      ? <div role="status" aria-live="polite">
+          <p aria-live="polite">正在重试当前章节…</p>
+          <button type="button" disabled>正在重试当前章节…</button>
+        </div>
+      : chapterStatus;
   const leftMember = overview.members[0] ?? null;
   const rightMember = overview.members[1] ?? null;
   const unavailableStep = <p role="status">此章节主题没有普通 Step。</p>;
@@ -449,7 +499,7 @@ export function ReviewedThemeChainFormulaView({
               extras: `证据强度：${safeText(step.strengthLabel ?? step.evidenceStrength)} · 支持判定：${safeText(step.supportAssessment)}`,
               onSelect: () => setSelectedStepId(step.themeStepId),
             }))}
-            status={chapterStatus ?? (chapter && ordinarySteps.length === 0 ? unavailableStep : null)}
+            status={chapterCenterStatus ?? (chapter && ordinarySteps.length === 0 ? unavailableStep : null)}
             extensions={<>
           {chapter && chapter.memberContent.length > 0 && (
             <details key={selectedTheme.chapterThemeId} className="theme-research-member-summaries">
@@ -587,7 +637,7 @@ export function ReviewedThemeChainFormulaView({
                 )}
               </>
             }
-            scriptureContent={rightView === "step-detail" && (chapterStatus ?? (selectedStep ? (
+            scriptureContent={rightView === "step-detail" && (chapterRightStatus ?? (selectedStep ? (
               <ReviewedStepScriptureView
                 key={`${selectedTheme.chapterThemeId}:${selectedStep.themeStepId}`}
                 step={selectedStep}
@@ -597,7 +647,7 @@ export function ReviewedThemeChainFormulaView({
                 rightWorkCode={rightMember?.workCode ?? rightWorkCode ?? null}
               />
             ) : unavailableStep))}
-            comparisonContent={rightView === "parallel-passage" && (chapterStatus ?? (selectedStep ? (
+            comparisonContent={rightView === "parallel-passage" && (chapterRightStatus ?? (selectedStep ? (
               <div className="parallel-passage-view">
                 {overview.members.map((member) => {
                   const content = selectedStep.memberContent.find((item) => item.memberId === member.memberId);
