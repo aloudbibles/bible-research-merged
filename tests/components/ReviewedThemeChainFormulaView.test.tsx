@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReviewedThemeChainFormulaView } from "../../src/features/formulaThemeChain/ReviewedThemeChainFormulaView.js";
@@ -146,7 +146,240 @@ function createNavigationReader(
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+function overviewForDataset(
+  overview: ReviewedThemeChainOverview,
+  datasetId: string,
+  title: string,
+): ReviewedThemeChainOverview {
+  return {
+    ...overview,
+    dataset: { ...overview.dataset, datasetId, title },
+    chapters: overview.chapters.map((chapter, index) => ({
+      ...chapter,
+      chapterThemeId: `${datasetId}-chapter-${index + 1}`,
+    })),
+  };
+}
+
+async function createRaceReader(
+  chapterLoads = new Map<number, Promise<ReviewedChapterThemeDetail | null>>(),
+) {
+  const reader = createNavigationReader(
+    createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+    createStepMemberContent("right", "VERSE", [
+      createNavigationAnchor({ bookCode: "Mark" }),
+    ]),
+  );
+  const baseOverview = await reader.loadOverview("race-dataset");
+  if (!baseOverview) throw new Error("Expected a test overview.");
+
+  const chapters: ReviewedChapterThemeSummary[] = [1, 2].map((sequenceNo) => ({
+    ...baseOverview.chapters[0],
+    chapterThemeId: `race-chapter-${sequenceNo}`,
+    sequenceNo,
+    themeName: `章节主题${sequenceNo}`,
+    themeShortLabel: `章节主题${sequenceNo}`,
+    commonQuestion: `章节问题${sequenceNo}`,
+  }));
+  const overview: ReviewedThemeChainOverview = {
+    ...baseOverview,
+    dataset: {
+      ...baseOverview.dataset,
+      datasetId: "race-dataset",
+      title: "竞态测试数据集",
+    },
+    chapters,
+  };
+  const details = new Map<number, ReviewedChapterThemeDetail>(
+    chapters.map((summary) => {
+      const stepCount = summary.sequenceNo === 1 ? 2 : 1;
+      const steps = Array.from({ length: stepCount }, (_, index) => {
+        const stepNumber = index + 1;
+        return {
+          themeStepId: `step-${summary.sequenceNo}-${stepNumber}`,
+          rowType: "STEP" as const,
+          sourceRowType: "STEP",
+          stepNo: stepNumber,
+          focus: `Chapter ${summary.sequenceNo} Step ${stepNumber}`,
+          correspondence: null,
+          strengthCode: "STRONG" as const,
+          strengthLabel: "强",
+          evidenceStrength: "STRONG" as const,
+          supportAssessment: "SUPPORTED" as const,
+          anomaly: null,
+          interpretation: null,
+          displayOrder: stepNumber,
+          memberContent: [
+            createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+            createStepMemberContent("right", "VERSE", [
+              createNavigationAnchor({ bookCode: "Mark" }),
+            ]),
+          ],
+        };
+      });
+      return [summary.sequenceNo, {
+        ...summary,
+        displayOrder: summary.sequenceNo,
+        sourceSheet: "test",
+        sourceRow: summary.sequenceNo,
+        steps,
+        notes: [],
+        incomingTransitions: [],
+        outgoingTransitions: [],
+        memberContent: [],
+      }];
+    }),
+  );
+
+  reader.loadOverview = vi.fn(async () => overview);
+  reader.loadChapter = vi.fn(async (_datasetId, sequenceNo) =>
+    chapterLoads.get(sequenceNo) ?? details.get(sequenceNo) ?? null
+  );
+  reader.listNotes = vi.fn(async () => []);
+  return { reader, overview, details };
+}
+
 describe("ReviewedThemeChainFormulaView", () => {
+  it("keeps the faster second chapter when the first chapter resolves late", async () => {
+    const firstChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const secondChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const { reader, details } = await createRaceReader(new Map([
+      [1, firstChapter.promise],
+      [2, secondChapter.promise],
+    ]));
+    render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+
+    await screen.findByRole("button", { name: "01 章节主题1" });
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    await screen.findAllByText("正在读取当前章节主题…");
+    await act(async () => secondChapter.resolve(details.get(2) ?? null));
+    await screen.findByRole("button", { name: /Chapter 2 Step 1/ });
+    await act(async () => firstChapter.resolve(details.get(1) ?? null));
+
+    expect(screen.getByRole("button", { name: /Chapter 2 Step 1/ })).toHaveAttribute("aria-current", "true");
+    expect(screen.queryByRole("button", { name: /Chapter 1 Step/ })).not.toBeInTheDocument();
+  });
+
+  it("does not show a late first-chapter failure after the second chapter succeeds", async () => {
+    const firstChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const secondChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const { reader, details } = await createRaceReader(new Map([
+      [1, firstChapter.promise],
+      [2, secondChapter.promise],
+    ]));
+    render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+
+    await screen.findByRole("button", { name: "01 章节主题1" });
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    await act(async () => secondChapter.resolve(details.get(2) ?? null));
+    await screen.findByRole("button", { name: /Chapter 2 Step 1/ });
+    await act(async () => firstChapter.reject(new Error("Chapter 1 failed")));
+
+    expect(screen.getByRole("button", { name: /Chapter 2 Step 1/ })).toBeInTheDocument();
+    expect(screen.queryByText("Chapter 1 failed")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chapter 1 failed")).not.toBeInTheDocument();
+  });
+
+  it("clears the previous chapter while loading and shows only the selected chapter failure", async () => {
+    const secondChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const { reader } = await createRaceReader(new Map([[2, secondChapter.promise]]));
+    render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+
+    await screen.findByRole("button", { name: /Chapter 1 Step 1/ });
+    fireEvent.click(screen.getByRole("button", { name: /Chapter 1 Step 2/ }));
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    await screen.findAllByText("正在读取当前章节主题…");
+    expect(screen.getByRole("list", { name: "章节主题目录" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Chapter 1 Step/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "在阅读与比较中打开" })).toBeDisabled();
+
+    await act(async () => secondChapter.reject(new Error("Chapter 2 failed")));
+    expect(screen.getAllByText("Chapter 2 failed")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /Chapter 1 Step/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the new dataset overview when the previous dataset resolves late", async () => {
+    const firstOverview = deferred<ReviewedThemeChainOverview | null>();
+    const { reader, overview } = await createRaceReader();
+    const datasetA = overviewForDataset(overview, "dataset-a", "Dataset A");
+    const datasetB = overviewForDataset(overview, "dataset-b", "Dataset B");
+    reader.loadOverview = vi.fn((datasetId) =>
+      datasetId === "dataset-a" ? firstOverview.promise : Promise.resolve(datasetB)
+    );
+    const view = render(<ReviewedThemeChainFormulaView datasetId="dataset-a" reader={reader} />);
+
+    view.rerender(<ReviewedThemeChainFormulaView datasetId="dataset-b" reader={reader} />);
+    await screen.findByText("Dataset B");
+    await screen.findByRole("button", { name: /Chapter 1 Step 1/ });
+    await act(async () => firstOverview.resolve(datasetA));
+
+    expect(screen.getByText("Dataset B")).toBeInTheDocument();
+    expect(screen.queryByText("Dataset A")).not.toBeInTheDocument();
+  });
+
+  it("ignores an in-flight chapter completion after unmount", async () => {
+    const chapter = deferred<ReviewedChapterThemeDetail | null>();
+    const { reader } = await createRaceReader(new Map([[1, chapter.promise]]));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const view = render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+    await screen.findByRole("button", { name: "01 章节主题1" });
+    const { container } = view;
+    view.unmount();
+    const unmountedMarkup = container.innerHTML;
+
+    await act(async () => chapter.resolve(null));
+
+    expect(container.innerHTML).toBe(unmountedMarkup);
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  it("selects the first ordinary Step of the newly loaded chapter", async () => {
+    const secondChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const { reader, details } = await createRaceReader(new Map([[2, secondChapter.promise]]));
+    render(<ReviewedThemeChainFormulaView datasetId="race-dataset" reader={reader} />);
+
+    const secondStep = await screen.findByRole("button", { name: /Chapter 1 Step 2/ });
+    fireEvent.click(secondStep);
+    expect(secondStep).toHaveAttribute("aria-current", "true");
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    await act(async () => secondChapter.resolve(details.get(2) ?? null));
+
+    const newChapterStep = await screen.findByRole("button", { name: /Chapter 2 Step 1/ });
+    expect(newChapterStep).toHaveAttribute("aria-current", "true");
+    expect(screen.queryByRole("button", { name: /Chapter 1 Step 2/ })).not.toBeInTheDocument();
+  });
+
+  it("disables navigation while a chapter loads and enables it after its anchors load", async () => {
+    const secondChapter = deferred<ReviewedChapterThemeDetail | null>();
+    const { reader, details } = await createRaceReader(new Map([[2, secondChapter.promise]]));
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="race-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    await screen.findByRole("button", { name: /Chapter 1 Step 1/ });
+    const openButton = screen.getByRole("button", { name: "在阅读与比较中打开" });
+    expect(openButton).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "02 章节主题2" }));
+    expect(openButton).toBeDisabled();
+    await act(async () => secondChapter.resolve(details.get(2) ?? null));
+    expect(await screen.findByRole("button", { name: "在阅读与比较中打开" })).toBeEnabled();
+  });
+
   it("opens the selected Step's single-verse anchors using canonical chapter coordinates", async () => {
     const onOpenReadingAndComparison = vi.fn();
     const reader = createNavigationReader(

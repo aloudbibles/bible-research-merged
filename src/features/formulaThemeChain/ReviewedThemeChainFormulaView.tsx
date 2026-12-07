@@ -27,9 +27,24 @@ interface ReviewedThemeChainFormulaViewProps {
 }
 
 type LoadState =
-  | { readonly status: "loading" }
-  | { readonly status: "ready"; readonly overview: ReviewedThemeChainOverview }
-  | { readonly status: "error"; readonly message: string };
+  | { readonly status: "loading"; readonly datasetId: string }
+  | { readonly status: "ready"; readonly datasetId: string; readonly overview: ReviewedThemeChainOverview }
+  | { readonly status: "error"; readonly datasetId: string; readonly message: string };
+
+type ChapterLoadState =
+  | { readonly status: "loading"; readonly datasetId: string; readonly chapterThemeId: string | null }
+  | {
+      readonly status: "ready";
+      readonly datasetId: string;
+      readonly chapterThemeId: string;
+      readonly chapter: ReviewedChapterThemeDetail;
+    }
+  | {
+      readonly status: "error";
+      readonly datasetId: string;
+      readonly chapterThemeId: string;
+      readonly message: string;
+    };
 
 type StepNavigationAnchor =
   | {
@@ -123,8 +138,12 @@ export function ReviewedThemeChainFormulaView({
   rightWorkCode,
   onOpenReadingAndComparison,
 }: ReviewedThemeChainFormulaViewProps) {
-  const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
-  const [chapter, setChapter] = useState<ReviewedChapterThemeDetail | null>(null);
+  const [loadState, setLoadState] = useState<LoadState>({ status: "loading", datasetId });
+  const [chapterState, setChapterState] = useState<ChapterLoadState>({
+    status: "loading",
+    datasetId,
+    chapterThemeId: null,
+  });
   const [notes, setNotes] = useState<readonly ReviewedThemeNote[]>([]);
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
@@ -135,8 +154,8 @@ export function ReviewedThemeChainFormulaView({
   useEffect(() => {
     const generation = ++overviewGeneration.current;
     ++chapterGeneration.current;
-    setLoadState({ status: "loading" });
-    setChapter(null);
+    setLoadState({ status: "loading", datasetId });
+    setChapterState({ status: "loading", datasetId, chapterThemeId: null });
     setNotes([]);
     setSelectedThemeId(null);
     setSelectedStepId(null);
@@ -146,10 +165,10 @@ export function ReviewedThemeChainFormulaView({
         const overview = await reader.loadOverview(datasetId);
         if (generation !== overviewGeneration.current) return;
         if (!overview || overview.chapters.length === 0) {
-          setLoadState({ status: "error", message: "当前没有可用章节主题。" });
+          setLoadState({ status: "error", datasetId, message: "当前没有可用章节主题。" });
           return;
         }
-        setLoadState({ status: "ready", overview });
+        setLoadState({ status: "ready", datasetId, overview });
         const first = [...overview.chapters].sort(
           (left, right) => left.sequenceNo - right.sequenceNo,
         )[0];
@@ -158,14 +177,22 @@ export function ReviewedThemeChainFormulaView({
         if (generation !== overviewGeneration.current) return;
         setLoadState({
           status: "error",
+          datasetId,
           message: error instanceof Error ? error.message : "主题目录读取失败。",
         });
       }
     })();
+    return () => {
+      if (overviewGeneration.current === generation) {
+        overviewGeneration.current += 1;
+      }
+    };
   }, [datasetId, reader]);
 
+  const activeLoadState: LoadState =
+    loadState.datasetId === datasetId ? loadState : { status: "loading", datasetId };
   const overview =
-    loadState.status === "ready" ? loadState.overview : null;
+    activeLoadState.status === "ready" ? activeLoadState.overview : null;
   const orderedThemes = useMemo(
     () => overview
       ? [...overview.chapters].sort((left, right) => left.sequenceNo - right.sequenceNo)
@@ -178,39 +205,85 @@ export function ReviewedThemeChainFormulaView({
     null;
 
   useEffect(() => {
+    const generation = ++chapterGeneration.current;
     if (!overview || !selectedTheme) {
-      setChapter(null);
+      setChapterState({ status: "loading", datasetId, chapterThemeId: null });
       setNotes([]);
       setSelectedStepId(null);
-      return;
+    } else {
+      setChapterState({
+        status: "loading",
+        datasetId,
+        chapterThemeId: selectedTheme.chapterThemeId,
+      });
+      setNotes([]);
+      setSelectedStepId(null);
+      void (async () => {
+        try {
+          const [loadedChapter, loadedNotes] = await Promise.all([
+            reader.loadChapter(datasetId, selectedTheme.sequenceNo),
+            reader.listNotes(datasetId, selectedTheme.chapterThemeId),
+          ]);
+          if (generation !== chapterGeneration.current) return;
+          if (!loadedChapter) {
+            setChapterState({
+              status: "error",
+              datasetId,
+              chapterThemeId: selectedTheme.chapterThemeId,
+              message: "当前章节主题不存在。",
+            });
+            return;
+          }
+          if (loadedChapter.sequenceNo !== selectedTheme.sequenceNo) {
+            setChapterState({
+              status: "error",
+              datasetId,
+              chapterThemeId: selectedTheme.chapterThemeId,
+              message: "读取的章节主题与当前选择不一致。",
+            });
+            return;
+          }
+          setNotes(loadedNotes);
+          setChapterState({
+            status: "ready",
+            datasetId,
+            chapterThemeId: selectedTheme.chapterThemeId,
+            chapter: loadedChapter,
+          });
+          const steps = [...loadedChapter.steps].sort(
+            (left, right) => left.displayOrder - right.displayOrder,
+          );
+          const firstOrdinary = steps.find((step) => step.rowType === "STEP");
+          setSelectedStepId(firstOrdinary?.themeStepId ?? null);
+        } catch (error: unknown) {
+          if (generation !== chapterGeneration.current) return;
+          setNotes([]);
+          setSelectedStepId(null);
+          setChapterState({
+            status: "error",
+            datasetId,
+            chapterThemeId: selectedTheme.chapterThemeId,
+            message: error instanceof Error
+              ? error.message
+              : "当前章节主题加载失败。",
+          });
+        }
+      })();
     }
-    const generation = ++chapterGeneration.current;
-    setChapter(null);
-    setNotes([]);
-    setSelectedStepId(null);
-    void (async () => {
-      try {
-        const [loadedChapter, loadedNotes] = await Promise.all([
-          reader.loadChapter(datasetId, selectedTheme.sequenceNo),
-          reader.listNotes(datasetId, selectedTheme.chapterThemeId),
-        ]);
-        if (generation !== chapterGeneration.current) return;
-        setChapter(loadedChapter);
-        setNotes(loadedNotes);
-        const steps = [...(loadedChapter?.steps ?? [])].sort(
-          (left, right) => left.displayOrder - right.displayOrder,
-        );
-        const firstOrdinary = steps.find((step) => step.rowType === "STEP");
-        setSelectedStepId(firstOrdinary?.themeStepId ?? null);
-      } catch (error: unknown) {
-        if (generation !== chapterGeneration.current) return;
-        setChapter(null);
-        setNotes([]);
-        setSelectedStepId(null);
+    return () => {
+      if (chapterGeneration.current === generation) {
+        chapterGeneration.current += 1;
       }
-    })();
+    };
   }, [datasetId, reader, overview, selectedTheme?.chapterThemeId, selectedTheme?.sequenceNo]);
 
+  const currentChapterState: ChapterLoadState =
+    selectedTheme &&
+    chapterState.datasetId === datasetId &&
+    chapterState.chapterThemeId === selectedTheme.chapterThemeId
+      ? chapterState
+      : { status: "loading", datasetId, chapterThemeId: selectedTheme?.chapterThemeId ?? null };
+  const chapter = currentChapterState.status === "ready" ? currentChapterState.chapter : null;
   const steps = useMemo(
     () => [...(chapter?.steps ?? [])].sort((left, right) => left.displayOrder - right.displayOrder),
     [chapter],
@@ -224,17 +297,22 @@ export function ReviewedThemeChainFormulaView({
     ordinarySteps.find((step) => step.themeStepId === selectedStepId) ??
     ordinarySteps[0] ??
     null;
-  if (loadState.status === "loading") {
+  if (activeLoadState.status === "loading") {
     return <p role="status" className="reviewed-theme-read-status">正在读取 Reviewed Theme Chain…</p>;
   }
-  if (loadState.status === "error") {
-    return <p role="alert" className="reviewed-theme-read-error">{loadState.message}</p>;
+  if (activeLoadState.status === "error") {
+    return <p role="alert" className="reviewed-theme-read-error">{activeLoadState.message}</p>;
   }
   if (!overview || !selectedTheme) {
     return <p role="status" className="reviewed-theme-read-status">暂无章节主题。</p>;
   }
 
   const incoming = chapter?.incomingTransitions ?? [];
+  const chapterStatus = currentChapterState.status === "loading"
+    ? <p role="status">正在读取当前章节主题…</p>
+    : currentChapterState.status === "error"
+      ? <p role="alert">{currentChapterState.message}</p>
+      : null;
   const leftMember = overview.members[0] ?? null;
   const rightMember = overview.members[1] ?? null;
   const unavailableStep = <p role="status">此章节主题没有普通 Step。</p>;
@@ -303,7 +381,7 @@ export function ReviewedThemeChainFormulaView({
               extras: `证据强度：${safeText(step.strengthLabel ?? step.evidenceStrength)} · 支持判定：${safeText(step.supportAssessment)}`,
               onSelect: () => setSelectedStepId(step.themeStepId),
             }))}
-            status={chapter && ordinarySteps.length === 0 ? unavailableStep : null}
+            status={chapterStatus ?? (chapter && ordinarySteps.length === 0 ? unavailableStep : null)}
             extensions={<>
           {chapter && chapter.memberContent.length > 0 && (
             <details key={selectedTheme.chapterThemeId} className="theme-research-member-summaries">
@@ -359,7 +437,7 @@ export function ReviewedThemeChainFormulaView({
           </section>
         )}
 
-        {notes.length > 0 && (
+        {chapter && notes.length > 0 && (
           <details className="reviewed-theme-notes">
             <summary>研究说明与限制</summary>
             {notes.map((note) => (
@@ -407,7 +485,7 @@ export function ReviewedThemeChainFormulaView({
                 )}
               </>
             }
-            scriptureContent={rightView === "step-detail" && (selectedStep ? (
+            scriptureContent={rightView === "step-detail" && (chapterStatus ?? (selectedStep ? (
               <ReviewedStepScriptureView
                 key={`${selectedTheme.chapterThemeId}:${selectedStep.themeStepId}`}
                 step={selectedStep}
@@ -416,8 +494,8 @@ export function ReviewedThemeChainFormulaView({
                 leftWorkCode={leftMember?.workCode ?? leftWorkCode ?? null}
                 rightWorkCode={rightMember?.workCode ?? rightWorkCode ?? null}
               />
-            ) : unavailableStep)}
-            comparisonContent={rightView === "parallel-passage" && (selectedStep ? (
+            ) : unavailableStep))}
+            comparisonContent={rightView === "parallel-passage" && (chapterStatus ?? (selectedStep ? (
               <div className="parallel-passage-view">
                 {overview.members.map((member) => {
                   const content = selectedStep.memberContent.find((item) => item.memberId === member.memberId);
@@ -431,7 +509,7 @@ export function ReviewedThemeChainFormulaView({
                   );
                 })}
               </div>
-            ) : unavailableStep)}
+            ) : unavailableStep))}
           />
         }
       />
