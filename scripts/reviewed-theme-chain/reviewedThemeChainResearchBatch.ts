@@ -524,6 +524,54 @@ export async function parseReviewedThemeChainResearchBatch(
   }
 
   requiredString(revisionInput.sourceFileName, "/dataset/revision/sourceFileName");
+  const rawSourceFiles = revisionInput.sourceFiles;
+  let sourceFileName = basename(sourceFile);
+  let sourceFileHash = sourceSha256;
+  let sourceIdentities;
+  if (rawSourceFiles === undefined || rawSourceFiles === null ||
+      (Array.isArray(rawSourceFiles) && rawSourceFiles.length === 0)) {
+    sourceIdentities = normalizeReviewedThemeSourceIdentities([{
+      sourceFileName,
+      sourceFileHash,
+    }]);
+  } else {
+    if (!Array.isArray(rawSourceFiles)) {
+      fail("RESEARCH_BATCH_SOURCE_FILES_INVALID", "revision.sourceFiles must be an array or null.", {
+        pointer: "/dataset/revision/sourceFiles",
+      });
+    }
+    const mappedSourceIdentities: { sourceFileName: string; sourceFileHash: string }[] = [];
+    for (let index = 0; index < rawSourceFiles.length; index += 1) {
+      const pointer = `/dataset/revision/sourceFiles/${index}`;
+      const rawSource = rawSourceFiles[index];
+      if (!isObject(rawSource)) {
+        fail("RESEARCH_BATCH_SOURCE_FILES_INVALID", "A sourceFiles entry must be an object.", { pointer });
+      }
+      const sourceIdentityFileName = requiredString(rawSource.fileName, `${pointer}/fileName`);
+      if (sourceIdentityFileName.includes("/") || sourceIdentityFileName.includes("\\") ||
+          /^[A-Za-z]:/.test(sourceIdentityFileName)) {
+        fail("RESEARCH_BATCH_SOURCE_IDENTITY_INVALID", "Source filename must be a normalized basename.", {
+          pointer: `${pointer}/fileName`,
+          sourceFileName: sourceIdentityFileName,
+        });
+      }
+      const sourceIdentityHash = requiredString(rawSource.sha256, `${pointer}/sha256`);
+      if (!/^[0-9a-f]{64}$/.test(sourceIdentityHash)) {
+        fail("RESEARCH_BATCH_SOURCE_IDENTITY_INVALID", "Source identity SHA-256 must be 64 lowercase hexadecimal characters.", {
+          pointer: `${pointer}/sha256`,
+          sourceFileName: sourceIdentityFileName,
+          sourceFileHash: sourceIdentityHash,
+        });
+      }
+      mappedSourceIdentities.push({
+        sourceFileName: sourceIdentityFileName,
+        sourceFileHash: sourceIdentityHash,
+      });
+    }
+    sourceIdentities = normalizeReviewedThemeSourceIdentities(mappedSourceIdentities);
+    sourceFileName = `${requiredString(dataset.datasetCode, "/dataset/datasetCode")}_RESEARCH_BATCH_SET_V1`;
+    sourceFileHash = aggregateReviewedThemeSourceHash(sourceIdentities);
+  }
   const revision = prepareReviewedThemeRevision({
     revisionId: requiredString(revisionInput.revisionId, "/dataset/revision/revisionId"),
     revisionNumber: positiveInteger(revisionInput.revisionNumber, "/dataset/revision/revisionNumber"),
@@ -531,8 +579,8 @@ export async function parseReviewedThemeChainResearchBatch(
     supersedesRevisionId: null,
     publicationStatus: "DRAFT",
     sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
-    sourceFileName: basename(sourceFile),
-    sourceFileHash: sourceSha256,
+    sourceFileName,
+    sourceFileHash,
     sourceProvider: normalizeSourceProvider(requiredString(revisionInput.sourceProvider, "/dataset/revision/sourceProvider")),
     importerVersion: BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1,
     createdAt: null,
@@ -540,10 +588,7 @@ export async function parseReviewedThemeChainResearchBatch(
   });
   const revisionWithSourceIdentity = {
     ...revision,
-    sourceIdentities: normalizeReviewedThemeSourceIdentities([{
-      sourceFileName: basename(sourceFile),
-      sourceFileHash: sourceSha256,
-    }]),
+    sourceIdentities,
   };
 
   const model: PreparedReviewedThemeDatasetModel = {

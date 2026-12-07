@@ -166,6 +166,99 @@ function syntheticBatch() {
 }
 
 describe("Reviewed Theme Chain Research Batch JSON V1", () => {
+  async function parseSyntheticSourceFiles(
+    sourceFiles: unknown,
+    declaredSourceFileName = "declared-container-name.json",
+  ) {
+    const directory = await mkdtemp(join(tmpdir(), "brm-theme-source-"));
+    const sourceFile = join(directory, "actual-container.json");
+    try {
+      const batch = syntheticBatch();
+      batch.dataset.datasetCode = "LUKE_1SAMUEL_01_21";
+      batch.dataset.revision.sourceFileName = declaredSourceFileName;
+      if (sourceFiles === undefined) {
+        delete (batch.dataset.revision as Record<string, unknown>).sourceFiles;
+      } else {
+        (batch.dataset.revision as Record<string, unknown>).sourceFiles = sourceFiles;
+      }
+      await writeFile(sourceFile, JSON.stringify(batch, null, 2));
+      const bytes = await readFile(sourceFile);
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      return await parseReviewedThemeChainResearchBatch(sourceFile, sha256, bytes.length);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+
+  it("preserves four merged source identities and excludes the container", async () => {
+    const sources = [
+      { fileName: "luke-1samuel-chapters-01-05.research-batch-v2.1.final.json", sha256: "98d82ac75c50e727793e3303550ab902907ef1a328f48f1a279b68036ca33641" },
+      { fileName: "luke-1samuel-chapters-06-10.research-batch-v2.1.final.json", sha256: "8ee8aa0e937d6c14ef2102e9c26d1be40f1ffa551cfb8e9283a211506cc32421" },
+      { fileName: "luke-1samuel-chapters-11-15.research-batch-v2.3.final.json", sha256: "27e034f292abcd107c874dd8274064a061fb1087f5b079b145b96b29c8008493" },
+      { fileName: "luke-1samuel-chapters-16-21.research-batch-v2.1.final.json", sha256: "49c405e6476250069dff12ba993a35636e4b4bceed2a22b966a591062908c40b" },
+    ];
+    const forward = await parseSyntheticSourceFiles(sources);
+    const reverse = await parseSyntheticSourceFiles([sources[3], sources[1], sources[0], sources[2]]);
+
+    expect(forward.model.revision.sourceIdentities).toHaveLength(4);
+    expect(forward.model.revision.sourceFileName).toBe("LUKE_1SAMUEL_01_21_RESEARCH_BATCH_SET_V1");
+    expect(forward.model.revision.sourceFileHash).toBe(
+      aggregateReviewedThemeSourceHash(forward.model.revision.sourceIdentities!),
+    );
+    expect(forward.model.revision.sourceFileHash).toBe(
+      "269edcd6723fc37f345a9f77e03ecde11de0f087933acf6207bfa21b4ffd6a81",
+    );
+    expect(forward.model.revision.sourceIdentities).toEqual(reverse.model.revision.sourceIdentities);
+    expect(forward.model.revision.sourceFileHash).toBe(reverse.model.revision.sourceFileHash);
+    expect(forward.model.revision.contentHash).toBe(reverse.model.revision.contentHash);
+    expect(forward.model.revision.sourceIdentities?.some((identity) =>
+      identity.sourceFileName === "actual-container.json",
+    )).toBe(false);
+  });
+
+  it("rejects same-name different-hash and alias source identities", async () => {
+    const base = "a".repeat(64);
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "batch.json", sha256: base },
+      { fileName: "batch.json", sha256: "b".repeat(64) },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_FILENAME_CONFLICT/u);
+
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "batch-a.json", sha256: base },
+      { fileName: "batch-b.json", sha256: base },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_HASH_ALIAS_CONFLICT/u);
+  });
+
+  it("rejects non-basename paths and invalid source hashes", async () => {
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "C:\\Users\\name\\Downloads\\batch.json", sha256: "a".repeat(64) },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_IDENTITY_INVALID/u);
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "folder/batch.json", sha256: "a".repeat(64) },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_IDENTITY_INVALID/u);
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "batch.json", sha256: "A".repeat(64) },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_IDENTITY_INVALID/u);
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "batch.json", sha256: "a".repeat(63) },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_IDENTITY_INVALID/u);
+    await expect(parseSyntheticSourceFiles([
+      { fileName: "batch.json", sha256: "z".repeat(64) },
+    ])).rejects.toThrow(/RESEARCH_BATCH_SOURCE_IDENTITY_INVALID/u);
+  });
+
+  it("keeps single-batch identity tied to the actual container bytes", async () => {
+    for (const sourceFiles of [undefined, null, []]) {
+      const parsed = await parseSyntheticSourceFiles(sourceFiles, "json-can-declare-another-name.json");
+      expect(parsed.model.revision.sourceFileName).toBe("actual-container.json");
+      expect(parsed.model.revision.sourceFileHash).toMatch(/^[0-9a-f]{64}$/u);
+      expect(parsed.model.revision.sourceIdentities).toEqual([{
+        sourceFileName: "actual-container.json",
+        sourceFileHash: parsed.model.revision.sourceFileHash,
+      }]);
+    }
+  });
+
   async function parseBatchLukeAnchor(referenceKind: "VERSE_RANGE" | "VERSE", chapter: number, startVerse: number, endVerse: number) {
     const directory = await mkdtemp(join(tmpdir(), "brm-theme-luke-boundary-"));
     const sourceFile = join(directory, "batch.json");
