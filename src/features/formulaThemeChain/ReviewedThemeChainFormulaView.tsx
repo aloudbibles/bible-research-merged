@@ -145,6 +145,7 @@ export function ReviewedThemeChainFormulaView({
     chapterThemeId: null,
   });
   const [notes, setNotes] = useState<readonly ReviewedThemeNote[]>([]);
+  const [notesError, setNotesError] = useState<string | null>(null);
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [rightView, setRightView] = useState<ThemeResearchRightView>("step-detail");
@@ -209,6 +210,7 @@ export function ReviewedThemeChainFormulaView({
     if (!overview || !selectedTheme) {
       setChapterState({ status: "loading", datasetId, chapterThemeId: null });
       setNotes([]);
+      setNotesError(null);
       setSelectedStepId(null);
     } else {
       setChapterState({
@@ -217,13 +219,11 @@ export function ReviewedThemeChainFormulaView({
         chapterThemeId: selectedTheme.chapterThemeId,
       });
       setNotes([]);
+      setNotesError(null);
       setSelectedStepId(null);
       void (async () => {
         try {
-          const [loadedChapter, loadedNotes] = await Promise.all([
-            reader.loadChapter(datasetId, selectedTheme.sequenceNo),
-            reader.listNotes(datasetId, selectedTheme.chapterThemeId),
-          ]);
+          const loadedChapter = await reader.loadChapter(datasetId, selectedTheme.sequenceNo);
           if (generation !== chapterGeneration.current) return;
           if (!loadedChapter) {
             setChapterState({
@@ -243,7 +243,6 @@ export function ReviewedThemeChainFormulaView({
             });
             return;
           }
-          setNotes(loadedNotes);
           setChapterState({
             status: "ready",
             datasetId,
@@ -267,6 +266,16 @@ export function ReviewedThemeChainFormulaView({
               ? error.message
               : "当前章节主题加载失败。",
           });
+        }
+      })();
+      void (async () => {
+        try {
+          const loadedNotes = await reader.listNotes(datasetId, selectedTheme.chapterThemeId);
+          if (generation !== chapterGeneration.current) return;
+          setNotes(loadedNotes);
+        } catch (error: unknown) {
+          if (generation !== chapterGeneration.current) return;
+          setNotesError(error instanceof Error ? error.message : "研究说明与限制读取失败。");
         }
       })();
     }
@@ -437,13 +446,22 @@ export function ReviewedThemeChainFormulaView({
           </section>
         )}
 
-        {chapter && notes.length > 0 && (
-          <details className="reviewed-theme-notes">
-            <summary>研究说明与限制</summary>
-            {notes.map((note) => (
-              <p key={note.noteId}><strong>{note.title}</strong>：{note.content}</p>
-            ))}
-          </details>
+        {chapter && (
+          <>
+            {notesError && (
+              <p role="status" className="reviewed-theme-read-error" aria-live="polite">
+                研究说明与限制读取失败：{notesError}
+              </p>
+            )}
+            {notes.length > 0 && (
+              <details className="reviewed-theme-notes">
+                <summary>研究说明与限制</summary>
+                {notes.map((note) => (
+                  <p key={note.noteId}><strong>{note.title}</strong>：{note.content}</p>
+                ))}
+              </details>
+            )}
+          </>
         )}
             </>}
           />

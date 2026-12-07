@@ -664,6 +664,75 @@ describe("ReviewedThemeChainFormulaView", () => {
     expect(screen.getByText("当前运行环境没有阅读与比较导航能力。")).toBeInTheDocument();
   });
 
+  it("keeps chapter, Step, comparison and navigation available when Notes loading fails", async () => {
+    const reader = createNavigationReader(
+      {
+        ...createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+        observation: "左侧来源观察",
+      },
+      {
+        ...createStepMemberContent("right", "VERSE", [
+          createNavigationAnchor({ bookCode: "Mark" }),
+        ]),
+        observation: "右侧来源观察",
+      },
+    );
+    reader.listNotes = vi.fn(async () => {
+      throw new Error("Notes read failed");
+    });
+    const onOpenReadingAndComparison = vi.fn();
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={onOpenReadingAndComparison}
+      />,
+    );
+
+    expect(await screen.findByText("研究说明与限制读取失败：Notes read failed")).toBeInTheDocument();
+    expect(screen.getByText("导航测试问题")).toBeInTheDocument();
+    expect(screen.getByText("Step 1 · 类型：STEP")).toBeInTheDocument();
+    expect(screen.queryByText("当前章节主题加载失败。")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    expect(await screen.findByText("左侧来源观察")).toBeInTheDocument();
+    expect(screen.getByText("右侧来源观察")).toBeInTheDocument();
+    const openButton = screen.getByRole("button", { name: "在阅读与比较中打开" });
+    expect(openButton).toBeEnabled();
+    fireEvent.click(openButton);
+    expect(onOpenReadingAndComparison).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not display Notes by themselves when the Reviewed Chapter read fails", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.loadChapter = vi.fn(async () => {
+      throw new Error("Chapter read failed");
+    });
+    reader.listNotes = vi.fn(async () => [{
+      noteId: "orphan-note",
+      chapterThemeId: "navigation-chapter",
+      noteType: "METHOD",
+      title: "孤立备注",
+      content: "不得在章节失败时显示",
+      displayOrder: 1,
+    }]);
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    expect(await screen.findAllByText("Chapter read failed")).not.toHaveLength(0);
+    expect(screen.queryByText("孤立备注")).not.toBeInTheDocument();
+    expect(screen.queryByText("不得在章节失败时显示")).not.toBeInTheDocument();
+  });
+
   it("keeps Reviewed chapters and Steps in the shared workspace while only the right panel switches", async () => {
     const chapters: ReviewedChapterThemeSummary[] = Array.from({ length: 21 }, (_, index) => ({
       chapterThemeId: `chapter-${index + 1}`,
