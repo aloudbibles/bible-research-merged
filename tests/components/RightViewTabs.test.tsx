@@ -11,8 +11,8 @@ describe("RightViewTabs", () => {
     const onChange = vi.fn();
     render(<RightViewTabs value="step-detail" onChange={onChange} />);
 
-    const detail = screen.getByRole("tab", { name: "步骤详情" });
-    const parallel = screen.getByRole("tab", { name: "平行经文" });
+    const detail = screen.getByRole("tab", { name: "经文" });
+    const parallel = screen.getByRole("tab", { name: "比较" });
     expect(detail).toHaveAttribute("aria-selected", "true");
     expect(parallel).toHaveAttribute("tabindex", "-1");
 

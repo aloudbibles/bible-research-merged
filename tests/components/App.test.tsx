@@ -3188,6 +3188,7 @@ describe("Formula Index workspace navigation", () => {
     expect((await screen.findAllByRole("button", { name: /Synthetic claim 1/ })).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: /02 Synthetic theme 2/ }));
     expect((await screen.findAllByRole("button", { name: /Theme 2 step 1/ })).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("region", { name: "Reviewed 主题链公式工作区" })).not.toBeInTheDocument();
     expect(history.saved.length).toBe(historyWritesBeforeResearch);
     expect(screen.getByRole("button", { name: /n\+644 Chapter Pair/ }))
       .toHaveAttribute("aria-current", "true");

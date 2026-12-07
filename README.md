@@ -320,6 +320,15 @@ approved content adds no Theme Chain card or message; Fingerprint Analysis
 remains available. Loading and read failures remain distinct from that absence.
 This does not change the separate Theme Chain workspace.
 
+In the Formula Index, n+644 and n+737 share the resizable three-column layout
+and the same navigation, single-column Step list, and detail tabs. Columns
+scroll independently and stack when their minimum widths cannot fit. Resized
+widths are local to the open formula. Reviewed chapter summaries follow the
+Step list, and Reviewed judgments are folded in the Step summary. Both formulas
+place the reading-and-comparison action in the detail column; the Reviewed
+action is disabled until navigation from Step anchors is supported. The two
+research flows still load their own data.
+
 Textual Step starts, boundary rules, native keyboard controls, `aria-current`
 and visible focus do not rely on color. Forced-colors uses system boundaries
 and active/focus outlines; narrow layouts wrap without reducing Scripture text.

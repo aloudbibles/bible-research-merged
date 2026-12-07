@@ -6,10 +6,6 @@ export interface FormulaReviewedThemeChainBinding {
 export const formulaReviewedThemeChainRegistry: readonly FormulaReviewedThemeChainBinding[] =
   Object.freeze([
     Object.freeze({
-      formulaCode: "n+644",
-      reviewedThemeDatasetId: "dataset:mark-2kings-1-16",
-    }),
-    Object.freeze({
       formulaCode: "n+737",
       reviewedThemeDatasetId: "dataset:luke-1samuel-1-21",
     }),

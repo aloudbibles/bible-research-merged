@@ -169,16 +169,16 @@ function Side({
       <h3>{member ? memberLabel(member) : "未登记成员"}</h3>
       {member && (
         <p className="parallel-passage-member-meta">
-          成员：{member.memberId} · Work：{workCodeOverride ?? member.workCode ?? "未登记"}
+          译本：{workCodeOverride ?? member.workCode ?? "未登记"}
         </p>
       )}
       {member && (
         <>
-          <p><strong>observation：</strong>{memberObservation}</p>
+          <p><strong>研究观察：</strong>{memberObservation}</p>
           {memberContent?.sourceReference && (
-            <p><strong>sourceReference：</strong>{memberContent.sourceReference}</p>
+            <p><strong>经文引用：</strong>{memberContent.sourceReference}</p>
           )}
-          <p>evidenceStrength：{step.evidenceStrength} · supportAssessment：{step.supportAssessment}</p>
+          <p><strong>证据强度：</strong>{step.evidenceStrength} · <strong>支持判定：</strong>{step.supportAssessment}</p>
         </>
       )}
       {state.status === "idle" && <p role="status">等待只读请求。</p>}

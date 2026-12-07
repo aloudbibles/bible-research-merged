@@ -271,8 +271,8 @@ describe("ThemeRelationResearchWorkspace", () => {
 
   it("loads the overview once, sorts 16 themes, defaults to sequence 1, and loads only chapter 1", async () => {
     const { reader, loadChapter } = renderWorkspace();
-    expect(await screen.findByRole("heading", { name: "全部既有主题链", level: 2 })).toBeInTheDocument();
-    const directory = screen.getByRole("list", { name: "章节主题目录" });
+    expect(await screen.findByRole("heading", { name: "全部章节主题", level: 2 })).toBeInTheDocument();
+    const directory = await screen.findByRole("list", { name: "章节主题目录" });
     expect(within(directory).getAllByRole("button")).toHaveLength(16);
     expect(within(directory).getAllByRole("button")[0]).toHaveTextContent("01 主题 1");
     expect(within(directory).getAllByRole("button")[0]).toHaveAttribute("aria-current", "true");
@@ -300,8 +300,8 @@ describe("ThemeRelationResearchWorkspace", () => {
   it("uses the returned step arrays and preserves counterevidence and limitations", async () => {
     renderWorkspace({ 1: 4, 2: 3, 16: 1 });
     await waitFor(() => expect(screen.getAllByRole("button", { name: /步骤 1\./ })).toHaveLength(4));
-    expect(screen.getByText("类型：COUNTEREVIDENCE")).toBeInTheDocument();
-    expect(screen.getByText("类型：LIMITATION")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /类型：COUNTEREVIDENCE/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /类型：LIMITATION/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /16 主题 16/ }));
     await waitFor(() => expect(screen.getAllByRole("button", { name: /步骤 16\./ })).toHaveLength(1));
   });
@@ -857,7 +857,7 @@ describe("ThemeRelationResearchWorkspace", () => {
       />,
     );
 
-    expect(await screen.findByText(`类型：${rowType}`)).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: new RegExp(`类型：${rowType}`) })).toBeInTheDocument();
   });
 
   it.each([

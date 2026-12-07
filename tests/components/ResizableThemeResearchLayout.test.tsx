@@ -140,4 +140,19 @@ describe("ResizableThemeResearchLayout", () => {
     expect(screen.getByLabelText("center-pane")).toHaveTextContent("center");
     expect(screen.getByLabelText("right-pane")).toHaveTextContent("right");
   });
+
+  it("stacks the same three panes without resize controls when their minimum widths cannot fit", () => {
+    renderLayout();
+    const left = screen.getByLabelText("left-pane");
+    const center = screen.getByLabelText("center-pane");
+    const right = screen.getByLabelText("right-pane");
+    resizeTo(835);
+    expect(left.closest(".theme-research-resizable-grid")).toHaveClass("is-stacked");
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("center-pane")).toBe(center);
+    expect(screen.getByLabelText("right-pane")).toBe(right);
+    resizeTo(836);
+    expect(screen.getAllByRole("separator")).toHaveLength(2);
+    expect(screen.getByLabelText("left-pane")).toBe(left);
+  });
 });

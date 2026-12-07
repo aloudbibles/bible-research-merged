@@ -66,6 +66,7 @@ import {
   type FormulaScriptureNavigationRequest,
 } from "./ThemeResearchPane.js";
 import { FormulaSwitcher } from "./FormulaSwitcher.js";
+import { ReviewedThemeChainFormulaView } from "./ReviewedThemeChainFormulaView.js";
 
 type CatalogState<T> =
   | { readonly requestKey: string | null; readonly status: "loading"; readonly items: readonly T[] }
@@ -1966,7 +1967,7 @@ export function FormulaThemeChainWorkspace({
     const pair = chapterPairs.status === "ready"
       ? chapterPairs.items.find((item) => item.id === themeChainId)
       : null;
-    if (pair) {
+    if (pair && (pair.id !== session.selectedChapterPairId || session.selectedProjectId !== null)) {
       onSessionChange({
         ...session,
         selectedChapterPairId: pair.id,
@@ -1996,16 +1997,54 @@ export function FormulaThemeChainWorkspace({
     });
   }, [onSessionChange, session]);
 
+  const isReviewedThemeChain = selectedRevision?.sourceKind === "REVIEWED_THEME_CHAIN";
+  const reviewedDatasetId = isReviewedThemeChain ? selectedRevision.reviewedThemeDatasetId : null;
+  const showNativeResearch = !isReviewedThemeChain &&
+    selectedChapterPair &&
+    selectedChapterPair.formulaId === session.selectedFormulaId &&
+    chapterPairDetail.status === "ready" &&
+    chapterPairDetail.pairId === selectedChapterPair.id &&
+    reviewedThemeChainReader;
+  const showLegacyWorkspace = !isReviewedThemeChain && !(isNarrow && showNativeResearch);
+  const openChapterPairButton = selectedChapterPair && (
+    <button
+      type="button"
+      className="formula-workspace-open-scripture"
+      onClick={() => {
+        if (onOpenReadingAndComparison) {
+          onOpenReadingAndComparison({
+            left: {
+              workCode: selectedChapterPair.left.workCode,
+              absoluteChapterNumber: selectedChapterPair.left.absoluteChapterNumber,
+              requestedVerseRange: null,
+            },
+            right: {
+              workCode: selectedChapterPair.right.workCode,
+              absoluteChapterNumber: selectedChapterPair.right.absoluteChapterNumber,
+              requestedVerseRange: null,
+            },
+          });
+        } else {
+          onOpenChapterPair?.(selectedChapterPair.left, selectedChapterPair.right);
+        }
+      }}
+    >
+      在阅读与比较中打开
+    </button>
+  );
+
   return (
     <section className="formula-theme-chain-workspace" aria-label="公式索引工作区">
-      <FormulaSwitcher
-        formulas={currentFormulas.status === "ready" ? currentFormulas.items : []}
-        activeFormulaId={session.selectedFormulaId}
-        busy={currentFormulas.status === "loading"}
-        onFormulaChange={handleFormulaChange}
-      />
+      <div className="formula-workspace-switcher-row">
+        <FormulaSwitcher
+          formulas={currentFormulas.status === "ready" ? currentFormulas.items : []}
+          activeFormulaId={session.selectedFormulaId}
+          busy={currentFormulas.status === "loading"}
+          onFormulaChange={handleFormulaChange}
+        />
+      </div>
       <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
-      <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
+      {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
         {([
           ["formula", "公式"],
           ["project", "主题链"],
@@ -2020,13 +2059,23 @@ export function FormulaThemeChainWorkspace({
             {label}
           </button>
         ))}
-      </nav>
+      </nav>}
 
-      {!isNarrow && selectedChapterPair &&
-        selectedChapterPair.formulaId === session.selectedFormulaId &&
-        chapterPairDetail.status === "ready" &&
-        reviewedThemeChainReader && (
+      {isReviewedThemeChain && (reviewedDatasetId && reviewedThemeChainReader ? (
+        <ReviewedThemeChainFormulaView
+          key={`${selectedFormula?.id ?? "formula"}:${reviewedDatasetId}:${selectedRevision?.id ?? "revision"}`}
+          datasetId={reviewedDatasetId}
+          reader={reviewedThemeChainReader}
+          repository={repository}
+          leftWorkCode={selectedChapterPair?.left.workCode ?? null}
+          rightWorkCode={selectedChapterPair?.right.workCode ?? null}
+        />
+      ) : (
+        <p className="formula-workspace-error" role="alert">Reviewed Theme Chain 数据集或读取能力不可用。</p>
+      ))}
+      {showNativeResearch && (
             <ThemeResearchPane
+              key={selectedChapterPair.formulaId}
               pair={chapterPairDetail.detail}
               reviewedThemeChainReader={reviewedThemeChainReader}
               repository={repository}
@@ -2052,12 +2101,14 @@ export function FormulaThemeChainWorkspace({
               onThemeChainChange={handleThemeChainChange}
               onThemeChange={handleThemeChange}
               onStepChange={handleStepChange}
+              openAction={openChapterPairButton}
               onRightPanelViewChange={(rightPanelView) =>
                 onSessionChange({ ...session, rightPanelView })}
             />
         )}
 
-      <div className="formula-workspace-navigation-region" aria-label="公式与章节对导航">
+      {showLegacyWorkspace && (
+        <div className="formula-workspace-navigation-region" aria-label="公式与章节对导航">
         <section
           className={`formula-workspace-column formula-workspace-directory${mobileStep === "formula" ? " mobile-active" : ""}`}
           aria-label="公式与项目目录"
@@ -2254,8 +2305,10 @@ export function FormulaThemeChainWorkspace({
           </section>
         )}
         </section>
-      </div>
+        </div>
+      )}
 
+      {showLegacyWorkspace && (
       <section
         className={`formula-workspace-column formula-workspace-evidence${mobileStep === "evidence" ? " mobile-active" : ""}`}
         aria-label="经文与比较"
@@ -2269,35 +2322,7 @@ export function FormulaThemeChainWorkspace({
             </button>
           </header>
         )}
-        {selectedChapterPair && (
-          <button
-            type="button"
-            className="formula-workspace-open-scripture"
-            onClick={() => {
-              if (onOpenReadingAndComparison) {
-                onOpenReadingAndComparison({
-                  left: {
-                    workCode: selectedChapterPair.left.workCode,
-                    absoluteChapterNumber: selectedChapterPair.left.absoluteChapterNumber,
-                    requestedVerseRange: null,
-                  },
-                  right: {
-                    workCode: selectedChapterPair.right.workCode,
-                    absoluteChapterNumber: selectedChapterPair.right.absoluteChapterNumber,
-                    requestedVerseRange: null,
-                  },
-                });
-              } else {
-                onOpenChapterPair?.(
-                  selectedChapterPair.left,
-                  selectedChapterPair.right,
-                );
-              }
-            }}
-          >
-            在阅读与比较中打开
-          </button>
-        )}
+        {!showNativeResearch && openChapterPairButton}
         {selectedChapterPair ? (
           <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
             {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
@@ -2447,6 +2472,7 @@ export function FormulaThemeChainWorkspace({
           </>
         )}
       </section>
+      )}
     </section>
   );
 }

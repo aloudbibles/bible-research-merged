@@ -110,6 +110,7 @@ export function ResizableThemeResearchLayout({
   }, []);
 
   const effective = calculateWidths(containerWidth, layoutMode);
+  const isStacked = containerWidth < LEFT_MIN + CENTER_MIN + RIGHT_MIN + SEPARATOR * 2;
   const effectiveLeft = effective.left;
   const effectiveCenter = effective.center;
   const availableWidth = containerWidth - SEPARATOR * 2;
@@ -223,13 +224,15 @@ export function ResizableThemeResearchLayout({
   return (
     <div
       ref={rootRef}
-      className="theme-research-resizable-grid"
+      className={`theme-research-resizable-grid${isStacked ? " is-stacked" : ""}`}
       style={{
-        gridTemplateColumns: `${effectiveLeft}px ${SEPARATOR}px ${effectiveCenter}px ${SEPARATOR}px minmax(${RIGHT_MIN}px, 1fr)`,
+        gridTemplateColumns: isStacked
+          ? "minmax(0, 1fr)"
+          : `${effectiveLeft}px ${SEPARATOR}px ${effectiveCenter}px ${SEPARATOR}px minmax(${RIGHT_MIN}px, 1fr)`,
       }}
     >
       <div className="theme-research-grid-pane">{left}</div>
-      <div
+      {!isStacked && <div
         {...separatorProps(1)}
         className="theme-research-resizer"
         onPointerDown={(event) => onPointerDown(1, event)}
@@ -238,9 +241,9 @@ export function ResizableThemeResearchLayout({
         onPointerCancel={(event) => endDrag(1, event)}
         onKeyDown={(event) => handleSeparatorKey(1, event)}
         onDoubleClick={restoreDefaults}
-      />
+      />}
       <div className="theme-research-grid-pane">{center}</div>
-      <div
+      {!isStacked && <div
         {...separatorProps(2)}
         className="theme-research-resizer"
         onPointerDown={(event) => onPointerDown(2, event)}
@@ -249,7 +252,7 @@ export function ResizableThemeResearchLayout({
         onPointerCancel={(event) => endDrag(2, event)}
         onKeyDown={(event) => handleSeparatorKey(2, event)}
         onDoubleClick={restoreDefaults}
-      />
+      />}
       <div className="theme-research-grid-pane">{right}</div>
     </div>
   );
