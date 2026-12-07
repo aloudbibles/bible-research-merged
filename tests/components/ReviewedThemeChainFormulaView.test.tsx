@@ -343,6 +343,204 @@ describe("ReviewedThemeChainFormulaView", () => {
     expect(screen.queryByText("Dataset A")).not.toBeInTheDocument();
   });
 
+  it("retries a failed overview without loading chapters or Notes until it succeeds", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    const loadOverview = reader.loadOverview;
+    reader.loadOverview = vi.fn<ReviewedThemeChainReader["loadOverview"]>()
+      .mockRejectedValueOnce(new Error("First overview failure"))
+      .mockImplementationOnce(() => loadOverview("navigation-dataset"));
+    render(<ReviewedThemeChainFormulaView datasetId="navigation-dataset" reader={reader} />);
+
+    expect(await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：First overview failure",
+    )).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "重试主题目录" })).toBeEnabled();
+    expect(reader.loadChapter).not.toHaveBeenCalled();
+    expect(reader.listNotes).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "重试主题目录" }));
+
+    expect(await screen.findByText("Step 1 · 类型：STEP")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "章节主题目录" })).toBeInTheDocument();
+    expect(reader.loadOverview).toHaveBeenCalledTimes(2);
+    expect(reader.loadChapter).toHaveBeenCalledTimes(1);
+    expect(reader.loadChapter).toHaveBeenCalledWith("navigation-dataset", 1);
+    expect(reader.listNotes).toHaveBeenCalledTimes(1);
+  });
+
+  it("replaces a failed overview retry error and hides all chapter content", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.loadOverview = vi.fn<ReviewedThemeChainReader["loadOverview"]>()
+      .mockRejectedValueOnce(new Error("First overview failure"))
+      .mockRejectedValueOnce(new Error("Second overview failure"));
+    render(<ReviewedThemeChainFormulaView datasetId="navigation-dataset" reader={reader} />);
+
+    expect(await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：First overview failure",
+    )).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试主题目录" }));
+
+    expect(await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：Second overview failure",
+    )).toBeInTheDocument();
+    expect(screen.queryByText(
+      "Reviewed Theme Chain主题目录读取失败：First overview failure",
+    )).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "章节主题目录" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Step 1 · 类型：STEP")).not.toBeInTheDocument();
+    expect(reader.loadChapter).not.toHaveBeenCalled();
+    expect(reader.listNotes).not.toHaveBeenCalled();
+  });
+
+  it("disables overview retry while its request is pending and prevents duplicate calls", async () => {
+    const retryOverview = deferred<ReviewedThemeChainOverview | null>();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    const loadOverview = reader.loadOverview;
+    reader.loadOverview = vi.fn<ReviewedThemeChainReader["loadOverview"]>()
+      .mockRejectedValueOnce(new Error("Initial overview failure"))
+      .mockImplementationOnce(() => retryOverview.promise);
+    render(<ReviewedThemeChainFormulaView datasetId="navigation-dataset" reader={reader} />);
+
+    await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：Initial overview failure",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "重试主题目录" }));
+
+    const retryButton = await screen.findByRole("button", {
+      name: "正在重试主题目录…",
+    });
+    expect(retryButton).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
+    expect(reader.loadOverview).toHaveBeenCalledTimes(2);
+    fireEvent.click(retryButton);
+    expect(reader.loadOverview).toHaveBeenCalledTimes(2);
+    expect(reader.loadChapter).not.toHaveBeenCalled();
+    expect(reader.listNotes).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "在阅读与比较中打开" })).not.toBeInTheDocument();
+
+    await act(async () => retryOverview.resolve(await loadOverview("navigation-dataset")));
+  });
+
+  it("does not let a late overview retry replace a newer dataset", async () => {
+    const retryOverview = deferred<ReviewedThemeChainOverview | null>();
+    const { reader, overview } = await createRaceReader();
+    const datasetA = overviewForDataset(overview, "dataset-a", "Dataset A");
+    const datasetB = overviewForDataset(overview, "dataset-b", "Dataset B");
+    let datasetACalls = 0;
+    reader.loadOverview = vi.fn((datasetId) => {
+      if (datasetId === "dataset-a") {
+        datasetACalls += 1;
+        return datasetACalls === 1
+          ? Promise.reject(new Error("Dataset A initial failure"))
+          : retryOverview.promise;
+      }
+      return Promise.resolve(datasetB);
+    });
+    const view = render(<ReviewedThemeChainFormulaView datasetId="dataset-a" reader={reader} />);
+
+    await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：Dataset A initial failure",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "重试主题目录" }));
+    await screen.findByRole("button", { name: "正在重试主题目录…" });
+    view.rerender(<ReviewedThemeChainFormulaView datasetId="dataset-b" reader={reader} />);
+    await screen.findByText("Dataset B");
+    await screen.findByRole("button", { name: /Chapter 1 Step 1/ });
+    await act(async () => retryOverview.resolve(datasetA));
+
+    expect(screen.getByText("Dataset B")).toBeInTheDocument();
+    expect(screen.queryByText("Dataset A")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Chapter 1 Step 1/ })).toBeInTheDocument();
+  });
+
+  it("allows retry after an empty overview", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    const loadOverview = reader.loadOverview;
+    const overview = await loadOverview("navigation-dataset");
+    if (!overview) throw new Error("Expected a test overview.");
+    reader.loadOverview = vi.fn<ReviewedThemeChainReader["loadOverview"]>()
+      .mockResolvedValueOnce({ ...overview, chapters: [] })
+      .mockImplementationOnce(() => loadOverview("navigation-dataset"));
+    render(<ReviewedThemeChainFormulaView datasetId="navigation-dataset" reader={reader} />);
+
+    expect(await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：当前没有可用章节主题。",
+    )).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试主题目录" }));
+
+    expect(await screen.findByText("Step 1 · 类型：STEP")).toBeInTheDocument();
+    expect(reader.loadOverview).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a stable fallback for a non-Error overview failure", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    reader.loadOverview = vi.fn<ReviewedThemeChainReader["loadOverview"]>()
+      .mockRejectedValue("failure");
+    render(<ReviewedThemeChainFormulaView datasetId="navigation-dataset" reader={reader} />);
+
+    expect(await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：未知错误",
+    )).toBeInTheDocument();
+  });
+
+  it("ignores an overview retry completion after unmount", async () => {
+    const retryOverview = deferred<ReviewedThemeChainOverview | null>();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    const loadOverview = reader.loadOverview;
+    reader.loadOverview = vi.fn<ReviewedThemeChainReader["loadOverview"]>()
+      .mockRejectedValueOnce(new Error("Initial overview failure"))
+      .mockImplementationOnce(() => retryOverview.promise);
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const view = render(<ReviewedThemeChainFormulaView datasetId="navigation-dataset" reader={reader} />);
+
+    await screen.findByText(
+      "Reviewed Theme Chain主题目录读取失败：Initial overview failure",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "重试主题目录" }));
+    await screen.findByRole("button", { name: "正在重试主题目录…" });
+    const { container } = view;
+    view.unmount();
+    const unmountedMarkup = container.innerHTML;
+
+    try {
+      await act(async () => retryOverview.resolve(await loadOverview("navigation-dataset")));
+      expect(container.innerHTML).toBe(unmountedMarkup);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("ignores an in-flight chapter completion after unmount", async () => {
     const chapter = deferred<ReviewedChapterThemeDetail | null>();
     const { reader } = await createRaceReader(new Map([[1, chapter.promise]]));

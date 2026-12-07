@@ -173,15 +173,21 @@ export function ReviewedThemeChainFormulaView({
   const [selectedThemeId, setSelectedThemeId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [rightView, setRightView] = useState<ThemeResearchRightView>("step-detail");
+  const [overviewRetryToken, setOverviewRetryToken] = useState(0);
   const overviewGeneration = useRef(0);
   const chapterGeneration = useRef(0);
   const notesGeneration = useRef(0);
+  const retryingOverviewDatasetId = useRef<string | null>(null);
   const retryingChapterIdentity = useRef<{ datasetId: string; chapterThemeId: string } | null>(null);
   const retryingNotesIdentity = useRef<{ datasetId: string; chapterThemeId: string } | null>(null);
 
   useEffect(() => {
     const generation = ++overviewGeneration.current;
+    if (retryingOverviewDatasetId.current !== datasetId) {
+      retryingOverviewDatasetId.current = null;
+    }
     ++chapterGeneration.current;
+    ++notesGeneration.current;
     setLoadState({ status: "loading", datasetId });
     setChapterState({ status: "loading", datasetId, chapterThemeId: null });
     setSelectedThemeId(null);
@@ -191,6 +197,9 @@ export function ReviewedThemeChainFormulaView({
       try {
         const overview = await reader.loadOverview(datasetId);
         if (generation !== overviewGeneration.current) return;
+        if (retryingOverviewDatasetId.current === datasetId) {
+          retryingOverviewDatasetId.current = null;
+        }
         if (!overview || overview.chapters.length === 0) {
           setLoadState({ status: "error", datasetId, message: "当前没有可用章节主题。" });
           return;
@@ -202,10 +211,13 @@ export function ReviewedThemeChainFormulaView({
         setSelectedThemeId(first?.chapterThemeId ?? null);
       } catch (error: unknown) {
         if (generation !== overviewGeneration.current) return;
+        if (retryingOverviewDatasetId.current === datasetId) {
+          retryingOverviewDatasetId.current = null;
+        }
         setLoadState({
           status: "error",
           datasetId,
-          message: error instanceof Error ? error.message : "主题目录读取失败。",
+          message: error instanceof Error ? error.message : "未知错误",
         });
       }
     })();
@@ -214,10 +226,13 @@ export function ReviewedThemeChainFormulaView({
         overviewGeneration.current += 1;
       }
     };
-  }, [datasetId, reader]);
+  }, [datasetId, reader, overviewRetryToken]);
 
   const activeLoadState: LoadState =
     loadState.datasetId === datasetId ? loadState : { status: "loading", datasetId };
+  const isRetryingOverview =
+    activeLoadState.status === "loading" &&
+    retryingOverviewDatasetId.current === datasetId;
   const overview =
     activeLoadState.status === "ready" ? activeLoadState.overview : null;
   const orderedThemes = useMemo(
@@ -386,10 +401,38 @@ export function ReviewedThemeChainFormulaView({
     ordinarySteps[0] ??
     null;
   if (activeLoadState.status === "loading") {
+    if (isRetryingOverview) {
+      return (
+        <section role="status" aria-live="polite" className="reviewed-theme-read-status">
+          <p>正在重试主题目录…</p>
+          <button type="button" disabled>正在重试主题目录…</button>
+        </section>
+      );
+    }
     return <p role="status" className="reviewed-theme-read-status">正在读取 Reviewed Theme Chain…</p>;
   }
   if (activeLoadState.status === "error") {
-    return <p role="alert" className="reviewed-theme-read-error">{activeLoadState.message}</p>;
+    return (
+      <section role="alert" className="reviewed-theme-read-error">
+        <p>Reviewed Theme Chain主题目录读取失败：{activeLoadState.message}</p>
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              activeLoadState.status !== "error" ||
+              retryingOverviewDatasetId.current === datasetId
+            ) {
+              return;
+            }
+            retryingOverviewDatasetId.current = datasetId;
+            setLoadState({ status: "loading", datasetId });
+            setOverviewRetryToken((value) => value + 1);
+          }}
+        >
+          重试主题目录
+        </button>
+      </section>
+    );
   }
   if (!overview || !selectedTheme) {
     return <p role="status" className="reviewed-theme-read-status">暂无章节主题。</p>;
