@@ -50,7 +50,7 @@ export function ReviewedStepScriptureView({
       return;
     }
 
-    const plannedRequests: ParallelPassageRequest[] = [];
+    const plannedReads: { readonly request: ParallelPassageRequest; readonly stateIndex: number }[] = [];
     const initialStates: AnchorReadState[] = [];
     for (let index = 0; index < overview.members.length; index += 1) {
       const member = overview.members[index]!;
@@ -58,8 +58,10 @@ export function ReviewedStepScriptureView({
       const memberWorkCode = member.workCode ?? fallback ?? null;
       const plan = planParallelPassageRequests(step, member, memberWorkCode);
       if (plan.status === "ready") {
-        plannedRequests.push(...plan.requests);
-        plan.requests.forEach(() => initialStates.push({ status: "loading" }));
+        plan.requests.forEach((request) => {
+          plannedReads.push({ request, stateIndex: initialStates.length });
+          initialStates.push({ status: "loading" });
+        });
       } else if (plan.status === "none") {
         initialStates.push({ status: "unmapped", message: "此成员没有可读取的经文锚点。" });
       } else if (plan.status === "unmapped") {
@@ -71,18 +73,18 @@ export function ReviewedStepScriptureView({
     setStates(initialStates);
 
     void (async () => {
-      const nextStates: AnchorReadState[] = [];
-      for (const request of plannedRequests) {
+      const nextStates = [...initialStates];
+      for (const { request, stateIndex } of plannedReads) {
         try {
           const result = await readCapability.read(request);
           if (generation.current !== currentGeneration) return;
-          nextStates.push({ status: "ready", request, result });
+          nextStates[stateIndex] = { status: "ready", request, result };
         } catch (error: unknown) {
           if (generation.current !== currentGeneration) return;
-          nextStates.push({
+          nextStates[stateIndex] = {
             status: "unmapped",
             message: error instanceof Error ? `经文读取失败：${error.message}` : "经文读取失败。",
-          });
+          };
         }
       }
       if (generation.current === currentGeneration) setStates(nextStates);
