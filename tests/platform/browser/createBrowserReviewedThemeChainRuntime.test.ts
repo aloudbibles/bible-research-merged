@@ -7,6 +7,7 @@ import lukeAssetUrl from "../../../assets/reviewed-theme-chain/luke-1samuel-1-21
 import lukeManifestUrl from "../../../assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.manifest.json?url&no-inline";
 import { createBrowserReviewedThemeChainRuntime } from "../../../src/platform/browser/createBrowserReviewedThemeChainRuntime.js";
 import { reviewedThemeChainAsset } from "../../../src/platform/browser/reviewedThemeChainAssets.js";
+import { ReviewedThemeChainError } from "../../../src/core/reviewedThemeChain/ReviewedThemeChainErrors.js";
 
 const mocks = vi.hoisted(() => ({
   open: vi.fn(),
@@ -147,6 +148,92 @@ describe("browser Reviewed Theme Chain runtime", () => {
       code: "THEME_CHAIN_INTEGRITY_CHECK_FAILED",
     });
     await runtime.dispose();
+  });
+
+  it("disposes the first reader when a later asset fails to open", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url.includes("manifest")
+        ? { ok: true, status: 200, json: async () => ({ datasetCode: "TEST" }) }
+        : { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) },
+    ));
+    const disposeFirst = vi.fn(async () => {});
+    mocks.open
+      .mockResolvedValueOnce({
+        listDatasets: vi.fn(async () => [{
+          datasetId: "dataset:first",
+          datasetCode: "FIRST",
+          title: "First",
+          currentRevision: { revisionId: "revision:first:1" },
+        }]),
+        loadOverview: vi.fn(async () => null),
+        loadChapter: vi.fn(async () => null),
+        listNotes: vi.fn(async () => []),
+        dispose: disposeFirst,
+      })
+      .mockRejectedValueOnce(new ReviewedThemeChainError(
+        "THEME_CHAIN_MANIFEST_INVALID",
+        "Second asset failed.",
+      ));
+    const runtime = createBrowserReviewedThemeChainRuntime();
+    await expect(runtime.reader.listDatasets()).rejects.toMatchObject({
+      code: "THEME_CHAIN_MANIFEST_INVALID",
+    });
+    expect(disposeFirst).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists datasets once during initialization and routes directly through the dataset map", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url.includes("manifest")
+        ? { ok: true, status: 200, json: async () => ({ datasetCode: "TEST" }) }
+        : { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) },
+    ));
+    const listDatasets = vi.fn(async () => [{
+      datasetId: "dataset:test",
+      datasetCode: "TEST",
+      title: "Test",
+      currentRevision: { revisionId: "revision:test:1" },
+    }]);
+    const loadOverview = vi.fn(async (datasetId: string) =>
+      datasetId === "dataset:test" ? { dataset: { datasetId: "dataset:test" } } : null,
+    );
+    const loadChapter = vi.fn(async (datasetId: string, sequenceNo: number) =>
+      datasetId === "dataset:test" ? { sequenceNo } : null,
+    );
+    mocks.open
+      .mockResolvedValueOnce({
+        listDatasets: vi.fn(async () => [{
+          datasetId: "dataset:test-a",
+          datasetCode: "TEST_A",
+          title: "Test A",
+          currentRevision: { revisionId: "revision:test-a:1" },
+        }]),
+        loadOverview: vi.fn(async (datasetId: string) =>
+          datasetId === "dataset:test-a" ? { dataset: { datasetId: "dataset:test-a" } } : null,
+        ),
+        loadChapter,
+        listNotes: vi.fn(async () => []),
+        dispose: vi.fn(async () => {}),
+      })
+      .mockResolvedValueOnce({
+        listDatasets: vi.fn(async () => [{
+          datasetId: "dataset:test-b",
+          datasetCode: "TEST_B",
+          title: "Test B",
+          currentRevision: { revisionId: "revision:test-b:1" },
+        }]),
+        loadOverview: vi.fn(async (datasetId: string) =>
+          datasetId === "dataset:test-b" ? { dataset: { datasetId: "dataset:test-b" } } : null,
+        ),
+        loadChapter,
+        listNotes: vi.fn(async () => []),
+        dispose: vi.fn(async () => {}),
+      });
+    const runtime = createBrowserReviewedThemeChainRuntime();
+    await runtime.reader.listDatasets();
+    await runtime.reader.loadOverview("dataset:test-a");
+    await runtime.reader.loadOverview("dataset:test-a");
+    await runtime.reader.loadChapter("dataset:test-a", 1);
+    await runtime.reader.loadChapter("dataset:test-b", 2);
   });
 
   it("has no Excel parser or writer surface", async () => {

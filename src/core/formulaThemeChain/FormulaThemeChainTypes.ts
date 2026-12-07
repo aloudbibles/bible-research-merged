@@ -14,6 +14,7 @@ export interface ScriptureReference {
   readonly absoluteChapterNumber: number;
   readonly verseStart: number;
   readonly verseEnd: number;
+  readonly wholeChapter?: true;
 }
 
 export type ThemeFormulaStatus = "proposed" | "active" | "deprecated";
@@ -83,6 +84,7 @@ export interface ThemeChainProject {
   readonly coverage: ThemeChainCoverage;
   readonly publicationStatus: ThemeChainPublicationStatus;
   readonly currentRevisionId: ThemeChainRevisionId | null;
+  readonly sourceKind?: "NATIVE_FORMULA" | "REVIEWED_THEME_CHAIN";
 }
 
 export type ThemeChainEvidenceStatus =
@@ -107,6 +109,30 @@ export interface ThemeChainNode {
   readonly references: readonly ScriptureReference[];
   readonly relationToPrevious: ThemeChainRelation | null;
   readonly evidenceStatus: ThemeChainEvidenceStatus;
+  readonly reviewedThemeChain?: Readonly<{
+    readonly sequenceNo: number;
+    readonly researchStatus: string;
+    readonly researchConfidence: string;
+    readonly boundaryCounterevidence: string | null;
+    readonly transitionLabel: string | null;
+    readonly transitionExplanation: string | null;
+    readonly transitionStrengthLabel: string | null;
+    readonly steps: readonly Readonly<{
+      readonly themeStepId: string;
+      readonly rowType: string;
+      readonly focus: string;
+      readonly correspondence: string | null;
+      readonly evidenceStrength: string;
+      readonly supportAssessment: string;
+      readonly anomaly: string | null;
+      readonly interpretation: string | null;
+    }>[];
+    readonly notes: readonly Readonly<{
+      readonly noteType: string;
+      readonly title: string;
+      readonly content: string;
+    }>[];
+  }>;
 }
 
 export type ThemeChainBranchStatus =
@@ -240,6 +266,8 @@ export interface PublishedThemeChainRevision {
   readonly attribution: readonly RevisionContributionCredit[];
   readonly review: ThemeChainReviewRecord;
   readonly contentHash: string;
+  readonly sourceKind?: "NATIVE_FORMULA" | "REVIEWED_THEME_CHAIN";
+  readonly reviewedThemeDatasetId?: string;
 }
 
 export interface ThemeChainPublishedBundle {

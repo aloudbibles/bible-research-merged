@@ -1480,6 +1480,8 @@ button {
 
 .formula-workspace-scripture-preview {
   min-height: 0;
+  min-width: 0;
+  writing-mode: horizontal-tb;
 }
 
 .formula-workspace-scripture-preview h3 {
@@ -1488,19 +1490,61 @@ button {
 }
 
 .formula-workspace-preview-verses {
-  max-height: 100%;
+  width: 100%;
+  min-width: 0;
+  height: clamp(260px, 55vh, 620px);
+  max-height: 55vh;
   overflow: auto;
   overscroll-behavior: contain;
+  writing-mode: horizontal-tb;
+  direction: ltr;
 }
 
 .formula-workspace-preview-verse {
   display: grid;
-  grid-template-columns: 34px 58px minmax(0, 1fr);
+  grid-template-columns: 34px minmax(58px, 70px) minmax(0, 1fr);
   gap: 6px;
+  min-width: 0;
   margin: 0;
   padding: 7px 6px;
   border-left: 3px solid transparent;
   line-height: 1.55;
+  writing-mode: horizontal-tb;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-preview-verse > span:last-child {
+  min-width: 0;
+  writing-mode: horizontal-tb;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.formula-workspace-reviewed-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0;
+}
+
+.formula-workspace-reviewed-badges span {
+  padding: 2px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  font-size: 0.78rem;
+}
+
+.formula-workspace-counterevidence,
+.formula-workspace-reviewed-judgments {
+  color: #7f1d1d;
+}
+
+.formula-workspace-reviewed-notes {
+  margin-top: 6px;
 }
 
 .formula-workspace-preview-verse.highlighted {

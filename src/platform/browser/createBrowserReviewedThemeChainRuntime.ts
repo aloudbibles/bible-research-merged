@@ -10,7 +10,13 @@ export interface BrowserReviewedThemeChainRuntime {
 
 export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeChainRuntime {
   let disposed = false;
-  let initialization: Promise<readonly SqliteReviewedThemeChainReader[]> | undefined;
+  let initialization:
+    | Promise<{
+        readonly readers: readonly SqliteReviewedThemeChainReader[];
+        readonly datasets: readonly import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeDatasetSummary[];
+        readonly readersByDatasetId: ReadonlyMap<string, SqliteReviewedThemeChainReader>;
+      }>
+    | undefined;
 
   function assertOpen(): void {
     if (disposed) {
@@ -53,26 +59,44 @@ export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeCh
     return SqliteReviewedThemeChainReader.open({ manifest, databaseBytes });
   }
 
-  function getInitialization(): Promise<readonly SqliteReviewedThemeChainReader[]> {
+  async function disposeReaders(
+    readers: readonly SqliteReviewedThemeChainReader[],
+  ): Promise<void> {
+    await Promise.allSettled(readers.map((reader) => reader.dispose()));
+  }
+
+  function getInitialization() {
     if (!initialization) {
-      initialization = Promise.all(reviewedThemeChainAssets.map(openAsset)).then(
-        async (opened) => {
-          const datasetIds = new Set<string>();
-          for (const reader of opened) {
-            const datasets = await reader.listDatasets();
-            for (const dataset of datasets) {
-              if (datasetIds.has(dataset.datasetId)) {
+      initialization = (async () => {
+        const opened: SqliteReviewedThemeChainReader[] = [];
+        const readersByDatasetId = new Map<string, SqliteReviewedThemeChainReader>();
+        const datasets: import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeDatasetSummary[] = [];
+        try {
+          for (const asset of reviewedThemeChainAssets) {
+            const reader = await openAsset(asset);
+            opened.push(reader);
+            const assetDatasets = await reader.listDatasets();
+            for (const dataset of assetDatasets) {
+              if (readersByDatasetId.has(dataset.datasetId)) {
                 throw new ReviewedThemeChainError(
                   "THEME_CHAIN_INTEGRITY_CHECK_FAILED",
                   `Duplicate Reviewed Theme Chain datasetId: ${dataset.datasetId}`,
                 );
               }
-              datasetIds.add(dataset.datasetId);
+              readersByDatasetId.set(dataset.datasetId, reader);
+              datasets.push(dataset);
             }
           }
-          return Object.freeze([...opened]);
-        },
-      ).catch((error: unknown) => {
+          return Object.freeze({
+            readers: Object.freeze([...opened]),
+            datasets: Object.freeze([...datasets]),
+            readersByDatasetId: new Map(readersByDatasetId),
+          });
+        } catch (error) {
+          await disposeReaders(opened);
+          throw error;
+        }
+      })().catch((error: unknown) => {
         initialization = undefined;
         throw error;
       });
@@ -80,45 +104,31 @@ export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeCh
     return initialization;
   }
 
-  async function findReader(
-    datasetId: string,
-  ): Promise<SqliteReviewedThemeChainReader | null> {
-    const opened = await getInitialization();
-    for (const reader of opened) {
-      const datasets = await reader.listDatasets();
-      if (datasets.some((dataset) => dataset.datasetId === datasetId)) {
-        return reader;
-      }
-    }
-    return null;
-  }
-
   const reader: ReviewedThemeChainReader = Object.freeze({
     async listDatasets() {
       assertOpen();
       const opened = await getInitialization();
       assertOpen();
-      const datasets = [];
-      for (const assetReader of opened) {
-        datasets.push(...await assetReader.listDatasets());
-      }
-      return Object.freeze(datasets);
+      return opened.datasets;
     },
     async loadOverview(datasetId: string) {
       assertOpen();
-      const assetReader = await findReader(datasetId);
+      const opened = await getInitialization();
+      const assetReader = opened.readersByDatasetId.get(datasetId) ?? null;
       assertOpen();
       return assetReader ? assetReader.loadOverview(datasetId) : null;
     },
     async loadChapter(datasetId: string, sequenceNo: number) {
       assertOpen();
-      const assetReader = await findReader(datasetId);
+      const opened = await getInitialization();
+      const assetReader = opened.readersByDatasetId.get(datasetId) ?? null;
       assertOpen();
       return assetReader ? assetReader.loadChapter(datasetId, sequenceNo) : null;
     },
     async listNotes(datasetId: string, chapterThemeId?: string) {
       assertOpen();
-      const assetReader = await findReader(datasetId);
+      const opened = await getInitialization();
+      const assetReader = opened.readersByDatasetId.get(datasetId) ?? null;
       assertOpen();
       return assetReader
         ? assetReader.listNotes(datasetId, chapterThemeId)
@@ -133,7 +143,7 @@ export function createBrowserReviewedThemeChainRuntime(): BrowserReviewedThemeCh
       if (initialization) {
         const opened = await initialization.catch(() => null);
         if (opened) {
-          await Promise.all(opened.map((assetReader) => assetReader.dispose()));
+          await disposeReaders(opened.readers);
         }
       }
     },

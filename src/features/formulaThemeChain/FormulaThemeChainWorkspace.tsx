@@ -1431,6 +1431,14 @@ export function FormulaThemeChainWorkspace({
     return (
       <>
         <p>已发布 Revision {currentRevision.revision.revisionNumber}</p>
+        {currentRevision.revision.sourceKind === "REVIEWED_THEME_CHAIN" && (
+          <p role="status">
+            来源：已发布 Reviewed Theme Chain
+            {currentRevision.revision.reviewedThemeDatasetId
+              ? ` · ${currentRevision.revision.reviewedThemeDatasetId}`
+              : ""}
+          </p>
+        )}
         <p>贡献者：{contributors.length > 0 ? contributors.join("、") : "未提供"}</p>
         {unassociatedBranches.length > 0 && (
           <div className="formula-workspace-error" role="alert">
@@ -1482,6 +1490,62 @@ export function FormulaThemeChainWorkspace({
                         : neutralReferenceLabel(reference)}</p>
                     )}
                     {node.explanation && <p>{node.explanation}</p>}
+                    {node.reviewedThemeChain && (
+                      <div className="formula-workspace-reviewed-badges">
+                        <span>研究状态：{node.reviewedThemeChain.researchStatus}</span>
+                        <span>研究置信度：{node.reviewedThemeChain.researchConfidence}</span>
+                        {node.reviewedThemeChain.transitionLabel && (
+                          <span>
+                            推进：{node.reviewedThemeChain.transitionLabel}
+                            {node.reviewedThemeChain.transitionStrengthLabel
+                              ? ` · ${node.reviewedThemeChain.transitionStrengthLabel}`
+                              : ""}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {node.reviewedThemeChain?.transitionExplanation && (
+                      <p>{node.reviewedThemeChain.transitionExplanation}</p>
+                    )}
+                    {node.reviewedThemeChain?.boundaryCounterevidence && (
+                      <p className="formula-workspace-counterevidence">
+                        边界反证：{node.reviewedThemeChain.boundaryCounterevidence}
+                      </p>
+                    )}
+                    {node.reviewedThemeChain?.steps.some((step) =>
+                      step.supportAssessment !== "SUPPORTED"
+                    ) && (
+                      <ul className="formula-workspace-reviewed-judgments" aria-label="Step研究判断">
+                        {node.reviewedThemeChain.steps
+                          .filter((step) =>
+                            step.supportAssessment !== "SUPPORTED" ||
+                            step.rowType === "COUNTEREVIDENCE",
+                          )
+                          .map((step) => (
+                            <li key={step.themeStepId}>
+                              {step.rowType === "COUNTEREVIDENCE" ? "反证" : "部分或未分类"}
+                              {" · "}
+                              {step.supportAssessment}
+                              {" · "}
+                              {step.evidenceStrength}
+                              {" · "}
+                              {step.focus}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                    {node.reviewedThemeChain?.notes &&
+                      node.reviewedThemeChain.notes.length > 0 && (
+                      <details className="formula-workspace-reviewed-notes">
+                        <summary>章节注释</summary>
+                        {node.reviewedThemeChain!.notes.map((note, noteIndex) => (
+                          <p key={`${note.noteType}:${note.title}:${noteIndex}`}>
+                            <strong>{note.title}</strong> · {note.noteType}<br />
+                            {note.content}
+                          </p>
+                        ))}
+                      </details>
+                    )}
                     <button
                       type="button"
                       className="formula-workspace-research-toggle"

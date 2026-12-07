@@ -880,6 +880,21 @@ export function createFormulaScripturePreviewCapability(
         signal,
       );
       assertSignalActive(signal);
+      if (reference.wholeChapter === true) {
+        const lastVerse = chapter.verses.reduce(
+          (maximum, verse) => Math.max(maximum, verse.verseNumber),
+          0,
+        );
+        if (lastVerse < 1) {
+          throw invalidData([consistencyIssue(
+            "preview.range.wholeChapterEmpty",
+            "verses",
+            "reference.verseEnd",
+            "Whole-Chapter reference could not determine its real final Verse.",
+          )]);
+        }
+        return createPreview(chapter, 1, lastVerse);
+      }
       validateRequestedRange(chapter, request.verseStart, request.verseEnd);
       return createPreview(chapter, request.verseStart, request.verseEnd);
     },

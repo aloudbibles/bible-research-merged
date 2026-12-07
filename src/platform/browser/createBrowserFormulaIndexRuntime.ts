@@ -13,6 +13,10 @@ import {
   type PublishedThemeChainRevision,
   type ThemeChainProjectId,
   type ThemeFormulaId,
+  type ThemeChainNode,
+  type ThemeChainBranch,
+  type ThemeChainParallelComparison,
+  type ScriptureReference,
 } from "../../core/formulaThemeChain/index.js";
 import { WebCryptoSha256Provider } from "../crypto/WebCryptoSha256Provider.js";
 import {
@@ -30,7 +34,9 @@ import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaT
 import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 import { bookChapterToAbsoluteChapter } from "../../core/scripture/chapterCoordinates.js";
 import type {
+  ReviewedChapterThemeDetail,
   ReviewedThemeChainOverview,
+  ReviewedThemeStep,
 } from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 
 const ASSET_ID = "brm-formula-discovery-register-v1";
@@ -122,6 +128,7 @@ function synthesizeReviewedThemeProject(
   return Object.freeze({
     id: overview.dataset.datasetId,
     formulaId,
+    sourceKind: "REVIEWED_THEME_CHAIN",
     title: overview.dataset.title,
     summary: `${overview.chapters.length} reviewed chapters published in ${overview.dataset.datasetCode}.`,
     declaredScopes: Object.freeze(scopes),
@@ -135,47 +142,335 @@ function synthesizeReviewedThemeProject(
   });
 }
 
-function synthesizeReviewedThemeRevision(
+function memberBook(
+  overview: ReviewedThemeChainOverview,
+  memberId: string,
+) {
+  const member = overview.members.find((candidate) => candidate.memberId === memberId);
+  if (!member) return null;
+  const book = CANONICAL_BOOKS.find((candidate) =>
+    candidate.osisId === member.bookCode ||
+    candidate.abbreviation === member.bookCode,
+  );
+  return book ? Object.freeze({ member, book }) : null;
+}
+
+function mapAnchorReference(
+  overview: ReviewedThemeChainOverview,
+  stepMember: import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeStepMemberContent,
+  anchor: import("../../core/reviewedThemeChain/ReviewedThemeChainTypes.js").ReviewedThemeAnchor,
+) {
+  const member = memberBook(overview, stepMember.memberId);
+  if (!member) return null;
+  const absolute = bookChapterToAbsoluteChapter(member.book.bookNumber, anchor.startChapter);
+  if (!absolute.valid) return null;
+
+  if (stepMember.referenceKind === "MULTI_RANGE") {
+    // Each anchor is retained separately; callers do not merge non-contiguous ranges.
+  }
+  if (stepMember.referenceKind === "WHOLE_CHAPTER") {
+    return Object.freeze({
+      workCode: anchor.workCode ?? member.member.workCode ?? "CUVS",
+      bookNumber: member.book.bookNumber,
+      chapterNumber: anchor.startChapter,
+      absoluteChapterNumber: absolute.value,
+      verseStart: 1,
+      verseEnd: 1,
+      wholeChapter: true as const,
+    });
+  }
+  if (stepMember.referenceKind === "VERSE") {
+    if (anchor.startVerse === null) return null;
+    return Object.freeze({
+      workCode: anchor.workCode ?? member.member.workCode ?? "CUVS",
+      bookNumber: member.book.bookNumber,
+      chapterNumber: anchor.startChapter,
+      absoluteChapterNumber: absolute.value,
+      verseStart: anchor.startVerse,
+      verseEnd: anchor.startVerse,
+    });
+  }
+  if (stepMember.referenceKind === "VERSE_RANGE" || stepMember.referenceKind === "MULTI_RANGE") {
+    if (anchor.startVerse === null || anchor.endVerse === null) return null;
+    return Object.freeze({
+      workCode: anchor.workCode ?? member.member.workCode ?? "CUVS",
+      bookNumber: member.book.bookNumber,
+      chapterNumber: anchor.startChapter,
+      absoluteChapterNumber: absolute.value,
+      verseStart: anchor.startVerse,
+      verseEnd: anchor.endVerse,
+    });
+  }
+  return null;
+}
+
+function stepReferences(
+  overview: ReviewedThemeChainOverview,
+  step: ReviewedThemeStep,
+): readonly ScriptureReference[] {
+  const references: ScriptureReference[] = [];
+  for (const stepMember of step.memberContent) {
+    for (const anchor of stepMember.anchors) {
+      const reference = mapAnchorReference(overview, stepMember, anchor);
+      if (reference) references.push(reference);
+    }
+  }
+  return Object.freeze(references);
+}
+
+function evidenceStatusForStep(step: ReviewedThemeStep): import("../../core/formulaThemeChain/FormulaThemeChainTypes.js").ThemeChainEvidenceStatus {
+  if (step.rowType === "COUNTEREVIDENCE") return "contested";
+  if (step.supportAssessment === "PARTIAL_SUPPORT") return "observation";
+  if (step.supportAssessment === "CONFLICT") return "contested";
+  if (step.supportAssessment === "INSUFFICIENT_EVIDENCE" ||
+      step.supportAssessment === "UNCLASSIFIED") return "unresolved";
+  if (step.supportAssessment === "SUPPORTED") return "supported";
+  return "observation";
+}
+
+function relationForTransition(label: string): import("../../core/formulaThemeChain/FormulaThemeChainTypes.js").ThemeChainRelation {
+  if (label.includes("对比") || label.includes("冲突") || label.includes("反")) return "contrast";
+  if (label.includes("回应") || label.includes("回转") || label.includes("归")) return "response";
+  if (label.includes("转向") || label.includes("冲突") || label.includes("检验")) return "turning-point";
+  if (label.includes("实现") || label.includes("最终") || label.includes("完全")) return "fulfillment";
+  if (label.includes("来源") || label.includes("开始") || label.includes("起")) return "origin";
+  return "development";
+}
+
+async function synthesizeReviewedThemeRevision(
   formulaId: ThemeFormulaId,
   overview: ReviewedThemeChainOverview,
-): PublishedThemeChainRevision {
+  reader: ReviewedThemeChainReader,
+): Promise<PublishedThemeChainRevision> {
   const project = synthesizeReviewedThemeProject(formulaId, overview);
-  const nodes = overview.chapters
+  const orderedChapters = overview.chapters
     .slice()
-    .sort((left, right) => left.sequenceNo - right.sequenceNo)
-    .map((chapter, index) => {
-      const references = chapter.memberContent.flatMap((content) => {
-        const member = overview.members.find((candidate) =>
-          candidate.memberId === content.memberId
-        );
+    .sort((left, right) => left.sequenceNo - right.sequenceNo);
+  const orderedDetails: ReviewedChapterThemeDetail[] = [];
+  for (const chapter of orderedChapters) {
+    const detail = await reader.loadChapter(overview.dataset.datasetId, chapter.sequenceNo);
+    if (!detail) {
+      throw invalidData(
+        `Reviewed Theme Chain Chapter ${chapter.sequenceNo} could not be loaded.`,
+        "reviewedTheme.chapterMissing",
+        `chapter.${chapter.sequenceNo}`,
+      );
+    }
+    if (detail.sequenceNo !== chapter.sequenceNo) {
+      throw invalidData(
+        "Reviewed Theme Chain Chapter sequence changed unexpectedly.",
+        "reviewedTheme.chapterSequenceMismatch",
+        `chapter.${chapter.sequenceNo}`,
+      );
+    }
+    orderedDetails.push(detail);
+  }
+
+  const transitionsByToSequence = new Map<number, typeof overview.transitions[number]>();
+  for (const transition of overview.transitions) {
+    if (transition.fromSequenceNo < 1 ||
+        transition.toSequenceNo !== transition.fromSequenceNo + 1 ||
+        transition.fromSequenceNo >= orderedChapters.length ||
+        transition.toSequenceNo > orderedChapters.length) {
+      throw invalidData(
+        "Reviewed Theme Chain Transition direction is invalid.",
+        "reviewedTheme.transition.direction",
+        `transition.${transition.transitionId}`,
+      );
+    }
+    if (transitionsByToSequence.has(transition.toSequenceNo)) {
+      throw invalidData(
+        "Reviewed Theme Chain has duplicate inbound Transitions.",
+        "reviewedTheme.transition.duplicate",
+        `transition.${transition.transitionId}`,
+      );
+    }
+    transitionsByToSequence.set(transition.toSequenceNo, transition);
+  }
+  for (let sequenceNo = 2; sequenceNo <= orderedChapters.length; sequenceNo += 1) {
+    if (!transitionsByToSequence.has(sequenceNo)) {
+      throw invalidData(
+        `Reviewed Theme Chain Transition ${sequenceNo - 1} to ${sequenceNo} is missing.`,
+        "reviewedTheme.transition.missing",
+        `transition.${sequenceNo - 1}:${sequenceNo}`,
+      );
+    }
+  }
+
+  const nodes: ThemeChainNode[] = orderedDetails.map((chapter, index) => {
+    const ordinarySteps = chapter.steps.filter((step) =>
+      step.rowType === "STEP",
+    );
+    let references = ordinarySteps.flatMap((step) => [...stepReferences(overview, step)]);
+    if (references.length === 0) {
+      references = chapter.memberContent.flatMap((content) => {
+        const member = memberBook(overview, content.memberId);
         if (!member) return [];
-        const book = CANONICAL_BOOKS.find(
-          (candidate) =>
-            candidate.osisId === member.bookCode ||
-            candidate.abbreviation === member.bookCode,
+        const absolute = bookChapterToAbsoluteChapter(
+          member.book.bookNumber,
+          content.chapterNumber,
         );
-        if (!book) return [];
-        const absolute = bookChapterToAbsoluteChapter(book.bookNumber, content.chapterNumber);
         if (!absolute.valid) return [];
         return [Object.freeze({
-          workCode: member.workCode ?? "CUVS",
-          bookNumber: book.bookNumber,
+          workCode: member.member.workCode ?? "CUVS",
+          bookNumber: member.book.bookNumber,
           chapterNumber: content.chapterNumber,
           absoluteChapterNumber: absolute.value,
           verseStart: 1,
           verseEnd: 1,
+          wholeChapter: true as const,
         })];
       });
-      return Object.freeze({
-        id: chapter.chapterThemeId,
-        order: index + 1,
-        title: chapter.themeName,
-        explanation: chapter.commonQuestion,
-        references: Object.freeze(references),
-        relationToPrevious: null,
-        evidenceStatus: "supported" as const,
-      });
+    }
+    const worstStep = [...chapter.steps].sort((left, right) => {
+      const rank = (step: ReviewedThemeStep) =>
+        step.supportAssessment === "PARTIAL_SUPPORT" ||
+        step.supportAssessment === "CONFLICT" ||
+        step.supportAssessment === "INSUFFICIENT_EVIDENCE"
+          ? 0
+          : step.supportAssessment === "UNCLASSIFIED" ? 1 : 2;
+      return rank(left) - rank(right);
+    })[0];
+    const evidenceStatus =
+      chapter.researchStatus === "NEEDS_REFINEMENT" ||
+      chapter.researchStatus === "DRAFT"
+        ? "observation" as const
+        : worstStep
+          ? evidenceStatusForStep(worstStep)
+          : chapter.researchStatus === "FROZEN" ||
+            chapter.researchStatus === "FROZEN_CANDIDATE"
+            ? "supported" as const
+            : "observation" as const;
+    const inbound = chapter.sequenceNo >= 2
+      ? transitionsByToSequence.get(chapter.sequenceNo) ?? null
+      : null;
+    const notes = chapter.notes.map((note) => Object.freeze({
+      noteType: note.noteType,
+      title: note.title,
+      content: note.content,
+    }));
+    const steps = chapter.steps.map((step) => Object.freeze({
+      themeStepId: step.themeStepId,
+      rowType: step.rowType,
+      focus: step.focus,
+      correspondence: step.correspondence,
+      evidenceStrength: step.evidenceStrength,
+      supportAssessment: step.supportAssessment,
+      anomaly: step.anomaly,
+      interpretation: step.interpretation,
+    }));
+
+    return Object.freeze({
+      id: chapter.chapterThemeId,
+      order: index + 1,
+      title: chapter.themeName,
+      explanation: chapter.commonQuestion,
+      references: Object.freeze(references),
+      relationToPrevious: inbound
+        ? relationForTransition(inbound.transitionLabel)
+        : null,
+      evidenceStatus,
+      reviewedThemeChain: Object.freeze({
+        sequenceNo: chapter.sequenceNo,
+        researchStatus: chapter.researchStatus,
+        researchConfidence: chapter.researchConfidence,
+        boundaryCounterevidence: chapter.boundaryCounterevidence,
+        transitionLabel: inbound?.transitionLabel ?? null,
+        transitionExplanation: inbound?.explanation ?? null,
+        transitionStrengthLabel: inbound?.strengthLabel ?? null,
+        steps: Object.freeze(steps),
+        notes: Object.freeze(notes),
+      }),
     });
+  });
+
+  const branches: ThemeChainBranch[] = [];
+  for (const chapter of orderedDetails) {
+    for (const step of chapter.steps) {
+      if (step.rowType !== "COUNTEREVIDENCE" &&
+          step.rowType !== "LIMITATION" &&
+          step.rowType !== "ENHANCEMENT" &&
+          step.rowType !== "PROGRESSION") continue;
+      branches.push(Object.freeze({
+        id: step.themeStepId,
+        parentNodeId: chapter.chapterThemeId,
+        title: step.focus,
+        references: stepReferences(overview, step),
+        kind: step.rowType === "COUNTEREVIDENCE"
+          ? "counterevidence" as const
+          : step.rowType === "LIMITATION"
+            ? "unclassified" as const
+            : step.rowType === "PROGRESSION"
+              ? "branch" as const
+              : "bridge" as const,
+        status: step.rowType === "COUNTEREVIDENCE"
+          ? "contested" as const
+          : "attached" as const,
+        observation: step.correspondence ??
+          step.memberContent.map((member) => member.observation).filter(Boolean).join("；") ??
+          step.focus,
+        attachmentNote: step.interpretation,
+        targetNodeId: null,
+        evidenceStatus: evidenceStatusForStep(step),
+        comparisonId: null,
+      }));
+    }
+  }
+
+  const comparisons: ThemeChainParallelComparison[] = [];
+  for (const chapter of orderedDetails) {
+    for (const step of chapter.steps) {
+      if (step.rowType !== "STEP") continue;
+      const members = step.memberContent
+        .map((stepMember) => Object.freeze({
+          stepMember,
+          references: stepMember.anchors
+            .map((anchor) => mapAnchorReference(overview, stepMember, anchor))
+            .filter((reference): reference is ScriptureReference => reference !== null),
+        }))
+        .filter((entry) => entry.references.length > 0);
+      if (members.length < 2) continue;
+      const left = members[0]!;
+      const right = members[1]!;
+      comparisons.push(Object.freeze({
+        id: `comparison:${step.themeStepId}`,
+        subject: Object.freeze({ kind: "node" as const, nodeId: chapter.chapterThemeId }),
+        left: Object.freeze({
+          label: left.stepMember.sourceReference ?? left.stepMember.memberId,
+          references: Object.freeze(left.references),
+        }),
+        right: Object.freeze({
+          label: right.stepMember.sourceReference ?? right.stepMember.memberId,
+          references: Object.freeze(right.references),
+        }),
+        detail: Object.freeze({
+          sharedQuestion: step.focus,
+          leftSubject: step.focus,
+          rightSubject: step.focus,
+          leftAction: left.stepMember.observation ?? "",
+          rightAction: right.stepMember.observation ?? "",
+          leftObject: step.correspondence ?? "",
+          rightObject: step.correspondence ?? "",
+          leftStateChange: left.stepMember.observation ?? "未提供状态变化",
+          rightStateChange: right.stepMember.observation ?? "未提供状态变化",
+          leftGodRelationshipChange: null,
+          rightGodRelationshipChange: null,
+          relationship: "partial" as const,
+          conclusion: step.interpretation ?? step.correspondence ?? "",
+        }),
+        assessment: step.supportAssessment === "SUPPORTED"
+          ? "supported" as const
+          : step.supportAssessment === "PARTIAL_SUPPORT"
+            ? "partially-supported" as const
+            : step.supportAssessment === "CONFLICT"
+              ? "counterevidence" as const
+              : step.supportAssessment === "INSUFFICIENT_EVIDENCE"
+                ? "insufficient-evidence" as const
+                : "unresolved" as const,
+        evidenceStatus: evidenceStatusForStep(step),
+      }));
+    }
+  }
 
   return Object.freeze({
     id: overview.dataset.currentRevision.revisionId,
@@ -186,8 +481,8 @@ function synthesizeReviewedThemeRevision(
       title: project.title,
       summary: project.summary,
       nodes: Object.freeze(nodes),
-      branches: Object.freeze([]),
-      comparisons: Object.freeze([]),
+      branches: Object.freeze(branches),
+      comparisons: Object.freeze(comparisons),
     }),
     coverage: project.coverage,
     attribution: Object.freeze([]),
@@ -195,9 +490,11 @@ function synthesizeReviewedThemeRevision(
       structuralReviewPassed: true,
       editorialReviewPassed: true,
       decision: "accepted-as-partial" as const,
-      note: "Loaded from published Reviewed Theme Chain asset.",
+      note: "Adapted read-only from the published Reviewed Theme Chain asset.",
     }),
     contentHash: overview.dataset.currentRevision.contentHash,
+    sourceKind: "REVIEWED_THEME_CHAIN",
+    reviewedThemeDatasetId: overview.dataset.datasetId,
   });
 }
 
@@ -533,7 +830,7 @@ export function createBrowserFormulaIndexRuntime(
           candidate.projectIds.includes(projectId)
         );
         if (!formula) return null;
-        return synthesizeReviewedThemeRevision(formula.id, overview);
+        return synthesizeReviewedThemeRevision(formula.id, overview, reviewedThemeChainReader);
       },
     });
 
