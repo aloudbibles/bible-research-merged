@@ -38,7 +38,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 export const BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1 = "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1";
 
 const LUKE_VERSE_COUNTS: readonly number[] = [
-  80, 52, 38, 44, 50, 49, 50, 56, 62, 42, 54, 59, 35, 35, 32, 31, 37, 43, 36, 47, 38, 24,
+  80, 52, 38, 44, 39, 49, 50, 56, 62, 42, 54, 59, 35, 35, 32, 31, 37, 43, 48, 47, 38,
 ];
 const FIRST_SAMUEL_VERSE_COUNTS: readonly number[] = [
   28, 36, 21, 22, 12, 21, 17, 22, 27, 27, 15, 25, 23, 52, 35, 23, 58, 30, 24, 42, 15,

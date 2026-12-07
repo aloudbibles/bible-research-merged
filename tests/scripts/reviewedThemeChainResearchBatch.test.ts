@@ -166,6 +166,76 @@ function syntheticBatch() {
 }
 
 describe("Reviewed Theme Chain Research Batch JSON V1", () => {
+  async function parseBatchLukeAnchor(referenceKind: "VERSE_RANGE" | "VERSE", chapter: number, startVerse: number, endVerse: number) {
+    const directory = await mkdtemp(join(tmpdir(), "brm-theme-luke-boundary-"));
+    const sourceFile = join(directory, "batch.json");
+    try {
+      const batch = syntheticBatch();
+      batch.batch = { fromSequenceNo: chapter, toSequenceNo: chapter };
+      batch.chapters = [batch.chapters[0]];
+      batch.transitions = [];
+      batch.chapters[0].sequenceNo = chapter;
+      batch.chapters[0].chapterThemeId = `chapter:luke-1samuel:${chapter}`;
+      batch.chapters[0].displayOrder = chapter;
+      batch.chapters[0].incomingTransitionIds = [];
+      batch.chapters[0].outgoingTransitionIds = [];
+      batch.chapters[0].memberContent.forEach((memberContent) => {
+        memberContent.chapterNumber = chapter;
+      });
+      const lukeStepMember = batch.chapters[0].steps[0].memberContent[0];
+      lukeStepMember.referenceKind = referenceKind;
+      lukeStepMember.anchors[0] = {
+        anchorId: `anchor:${chapter}:luke`,
+        anchorOrder: 1,
+        workCode: "CUVS",
+        bookCode: "Luke",
+        startChapter: chapter,
+        startVerse,
+        endChapter: chapter,
+        endVerse,
+        sourceReference: `路${chapter}:${startVerse}${startVerse === endVerse ? "" : `–${endVerse}`}`,
+      };
+      const samuelStepMember = batch.chapters[0].steps[0].memberContent[1];
+      samuelStepMember.anchors[0].startChapter = chapter;
+      samuelStepMember.anchors[0].endChapter = chapter;
+      await writeFile(sourceFile, JSON.stringify(batch, null, 2));
+      const bytes = await readFile(sourceFile);
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      return await parseReviewedThemeChainResearchBatch(sourceFile, sha256, bytes.length);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+
+  it("accepts Luke 19:1–48 and Luke 19:48", async () => {
+    const range = await parseBatchLukeAnchor("VERSE_RANGE", 19, 1, 48);
+    expect(range.model.chapters[0].steps[0].memberContent[0].anchors[0].endVerse).toBe(48);
+
+    const single = await parseBatchLukeAnchor("VERSE", 19, 48, 48);
+    expect(single.model.chapters[0].steps[0].memberContent[0].anchors[0].startVerse).toBe(48);
+    expect(single.model.chapters[0].steps[0].memberContent[0].anchors[0].endVerse).toBe(48);
+  });
+
+  it("rejects Luke 19:49 as outside the Chapter 19 verse count", async () => {
+    try {
+      await parseBatchLukeAnchor("VERSE", 19, 49, 49);
+      throw new Error("Expected Luke 19:49 to fail");
+    } catch (error) {
+      const details = JSON.parse((error as Error).message);
+      expect(details.code).toBe("RESEARCH_BATCH_ANCHOR_VERSE_LIMIT");
+      expect(details.chapter).toBe(19);
+      expect(details.verseCount).toBe(48);
+      expect(details.endVerse).toBe(49);
+    }
+  });
+
+  it("preserves adjacent Luke 18 and Luke 20 boundary values", async () => {
+    await expect(parseBatchLukeAnchor("VERSE_RANGE", 18, 1, 43)).resolves.toBeDefined();
+    await expect(parseBatchLukeAnchor("VERSE", 18, 44, 44)).rejects.toThrow(/RESEARCH_BATCH_ANCHOR_VERSE_LIMIT/u);
+    await expect(parseBatchLukeAnchor("VERSE_RANGE", 20, 1, 47)).resolves.toBeDefined();
+    await expect(parseBatchLukeAnchor("VERSE", 20, 48, 48)).rejects.toThrow(/RESEARCH_BATCH_ANCHOR_VERSE_LIMIT/u);
+  });
+
   it("normalizes a synthetic batch and creates a deterministic temporary SQLite model", async () => {
     const directory = await mkdtemp(join(tmpdir(), "brm-theme-json-"));
     const sourceFile = join(directory, "batch.json");
