@@ -2,12 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { BibleRepository } from "../../core/repository/BibleRepository.js";
+import { bookChapterToAbsoluteChapter } from "../../core/scripture/chapterCoordinates.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 import type {
   ReviewedChapterThemeDetail,
   ReviewedThemeChainOverview,
+  ReviewedThemeMember,
   ReviewedThemeNote,
+  ReviewedThemeReferenceKind,
   ReviewedThemeStep,
 } from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import type { FormulaScriptureNavigationRequest } from "./ThemeResearchPane.js";
 import { ResizableThemeResearchLayout } from "./ResizableThemeResearchLayout.js";
 import { ReviewedStepScriptureView } from "./ReviewedStepScriptureView.js";
 import { ThemeResearchDetailColumn, ThemeResearchNavigationColumn, ThemeResearchStepsColumn } from "./ThemeResearchColumns.js";
@@ -18,6 +23,7 @@ interface ReviewedThemeChainFormulaViewProps {
   readonly repository?: BibleRepository;
   readonly leftWorkCode?: string | null;
   readonly rightWorkCode?: string | null;
+  readonly onOpenReadingAndComparison?: (request: FormulaScriptureNavigationRequest) => void;
 }
 
 type LoadState =
@@ -25,8 +31,88 @@ type LoadState =
   | { readonly status: "ready"; readonly overview: ReviewedThemeChainOverview }
   | { readonly status: "error"; readonly message: string };
 
+type StepNavigationAnchor =
+  | {
+      readonly status: "ready";
+      readonly pane: FormulaScriptureNavigationRequest["left"];
+      readonly isMultiRange: boolean;
+    }
+  | { readonly status: "missing" }
+  | { readonly status: "unavailable" };
+
 function safeText(value: string | null | undefined): string {
   return value?.trim() || "未登记";
+}
+
+function isPositiveInteger(value: number | null): value is number {
+  return value !== null && Number.isSafeInteger(value) && value > 0;
+}
+
+function isNavigableReferenceKind(kind: ReviewedThemeReferenceKind): boolean {
+  return kind === "VERSE" ||
+    kind === "VERSE_RANGE" ||
+    kind === "MULTI_RANGE" ||
+    kind === "WHOLE_CHAPTER";
+}
+
+function selectStepNavigationAnchor(
+  step: ReviewedThemeStep,
+  member: ReviewedThemeMember,
+  fallbackWorkCode: string | null | undefined,
+): StepNavigationAnchor {
+  const memberContent = step.memberContent.find((item) => item.memberId === member.memberId);
+  if (!memberContent) return { status: "missing" };
+  if (memberContent.referenceKind === "NONE") return { status: "missing" };
+  if (!isNavigableReferenceKind(memberContent.referenceKind)) {
+    return { status: "unavailable" };
+  }
+  if (memberContent.anchors.length === 0) return { status: "missing" };
+
+  const anchors = [...memberContent.anchors].sort((left, right) => left.anchorOrder - right.anchorOrder);
+  for (const anchor of anchors) {
+    const workCode = anchor.workCode ?? member.workCode ?? fallbackWorkCode ?? null;
+    const book = CANONICAL_BOOKS.find((candidate) =>
+      candidate.osisId === anchor.bookCode ||
+      candidate.abbreviation === anchor.bookCode ||
+      candidate.title === anchor.bookCode
+    );
+    if (!workCode?.trim() || !book || anchor.startChapter !== anchor.endChapter) continue;
+
+    const absoluteChapter = bookChapterToAbsoluteChapter(book.bookNumber, anchor.startChapter);
+    if (!absoluteChapter.valid) continue;
+
+    let requestedVerseRange: FormulaScriptureNavigationRequest["left"]["requestedVerseRange"];
+    if (memberContent.referenceKind === "WHOLE_CHAPTER") {
+      requestedVerseRange = null;
+    } else if (memberContent.referenceKind === "VERSE") {
+      if (!isPositiveInteger(anchor.startVerse)) continue;
+      requestedVerseRange = {
+        verseStart: anchor.startVerse,
+        verseEnd: anchor.startVerse,
+      };
+    } else {
+      if (!isPositiveInteger(anchor.startVerse) ||
+          !isPositiveInteger(anchor.endVerse) ||
+          anchor.endVerse < anchor.startVerse) {
+        continue;
+      }
+      requestedVerseRange = {
+        verseStart: anchor.startVerse,
+        verseEnd: anchor.endVerse,
+      };
+    }
+
+    return {
+      status: "ready",
+      pane: {
+        workCode,
+        absoluteChapterNumber: absoluteChapter.value,
+        requestedVerseRange,
+      },
+      isMultiRange: memberContent.referenceKind === "MULTI_RANGE",
+    };
+  }
+  return { status: "unavailable" };
 }
 
 export function ReviewedThemeChainFormulaView({
@@ -35,6 +121,7 @@ export function ReviewedThemeChainFormulaView({
   repository,
   leftWorkCode,
   rightWorkCode,
+  onOpenReadingAndComparison,
 }: ReviewedThemeChainFormulaViewProps) {
   const [loadState, setLoadState] = useState<LoadState>({ status: "loading" });
   const [chapter, setChapter] = useState<ReviewedChapterThemeDetail | null>(null);
@@ -151,6 +238,38 @@ export function ReviewedThemeChainFormulaView({
   const leftMember = overview.members[0] ?? null;
   const rightMember = overview.members[1] ?? null;
   const unavailableStep = <p role="status">此章节主题没有普通 Step。</p>;
+  const leftNavigation = selectedStep && leftMember
+    ? selectStepNavigationAnchor(selectedStep, leftMember, leftWorkCode)
+    : { status: "missing" as const };
+  const rightNavigation = selectedStep && rightMember
+    ? selectStepNavigationAnchor(selectedStep, rightMember, rightWorkCode)
+    : { status: "missing" as const };
+  const navigationRequest =
+    leftNavigation.status === "ready" && rightNavigation.status === "ready"
+      ? { left: leftNavigation.pane, right: rightNavigation.pane }
+      : null;
+  const navigationReasons: string[] = [];
+  if (!leftMember || !rightMember ||
+      leftNavigation.status === "missing" ||
+      rightNavigation.status === "missing") {
+    navigationReasons.push("当前Step没有两侧正式Anchor。");
+  }
+  if (leftNavigation.status === "unavailable") {
+    navigationReasons.push("左侧Anchor不可导航。");
+  }
+  if (rightNavigation.status === "unavailable") {
+    navigationReasons.push("右侧Anchor不可导航。");
+  }
+  if (!onOpenReadingAndComparison) {
+    navigationReasons.push("当前运行环境没有阅读与比较导航能力。");
+  }
+  const hasMultiRange =
+    leftNavigation.status === "ready" && leftNavigation.isMultiRange ||
+    rightNavigation.status === "ready" && rightNavigation.isMultiRange;
+  const navigationDescriptionIds = [
+    navigationReasons.length > 0 ? "reviewed-open-scripture-reason" : null,
+    hasMultiRange ? "reviewed-open-scripture-multirange" : null,
+  ].filter((id): id is string => id !== null);
 
   return (
     <section className="theme-research-pane" aria-label="Reviewed 主题链公式工作区">
@@ -267,10 +386,25 @@ export function ReviewedThemeChainFormulaView({
             </>}
             openAction={
               <>
-                <button type="button" className="formula-workspace-open-scripture" disabled aria-describedby="reviewed-open-scripture-reason">
+                <button
+                  type="button"
+                  className="formula-workspace-open-scripture"
+                  disabled={!navigationRequest || !onOpenReadingAndComparison}
+                  aria-describedby={navigationDescriptionIds.length > 0
+                    ? navigationDescriptionIds.join(" ")
+                    : undefined}
+                  onClick={() => {
+                    if (navigationRequest) onOpenReadingAndComparison?.(navigationRequest);
+                  }}
+                >
                   在阅读与比较中打开
                 </button>
-                <small id="reviewed-open-scripture-reason">尚不支持从 Reviewed Step 引用锚点跳转。</small>
+                {navigationReasons.length > 0 && (
+                  <small id="reviewed-open-scripture-reason">{navigationReasons.join(" ")}</small>
+                )}
+                {hasMultiRange && (
+                  <small id="reviewed-open-scripture-multirange">多段引用默认打开第一段。</small>
+                )}
               </>
             }
             scriptureContent={rightView === "step-detail" && (selectedStep ? (

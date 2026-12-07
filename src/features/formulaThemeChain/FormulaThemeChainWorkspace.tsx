@@ -2069,6 +2069,7 @@ export function FormulaThemeChainWorkspace({
           repository={repository}
           leftWorkCode={selectedChapterPair?.left.workCode ?? null}
           rightWorkCode={selectedChapterPair?.right.workCode ?? null}
+          onOpenReadingAndComparison={onOpenReadingAndComparison}
         />
       ) : (
         <p className="formula-workspace-error" role="alert">Reviewed Theme Chain 数据集或读取能力不可用。</p>

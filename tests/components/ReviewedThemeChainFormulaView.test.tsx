@@ -1,12 +1,436 @@
 // @vitest-environment jsdom
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReviewedThemeChainFormulaView } from "../../src/features/formulaThemeChain/ReviewedThemeChainFormulaView.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
-import type { ReviewedChapterThemeSummary } from "../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import type {
+  ReviewedChapterThemeDetail,
+  ReviewedChapterThemeSummary,
+  ReviewedThemeAnchor,
+  ReviewedThemeChainOverview,
+  ReviewedThemeStepMemberContent,
+} from "../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+
+afterEach(cleanup);
+
+async function findNavigationButton(): Promise<HTMLElement> {
+  await screen.findByText("Step 1 · 类型：STEP");
+  return screen.getByRole("button", { name: "在阅读与比较中打开" });
+}
+
+function createNavigationAnchor(
+  overrides: Partial<ReviewedThemeAnchor> = {},
+): ReviewedThemeAnchor {
+  return {
+    anchorId: "anchor",
+    anchorOrder: 1,
+    workCode: null,
+    bookCode: "Luke",
+    startChapter: 1,
+    startVerse: 1,
+    endChapter: 1,
+    endVerse: 1,
+    sourceReference: "此字段不用于解析导航范围",
+    ...overrides,
+  };
+}
+
+function createStepMemberContent(
+  memberId: string,
+  referenceKind: ReviewedThemeStepMemberContent["referenceKind"],
+  anchors: readonly ReviewedThemeAnchor[],
+): ReviewedThemeStepMemberContent {
+  return {
+    stepMemberId: `${memberId}-content`,
+    memberId,
+    sourceReference: "此字段不用于解析导航范围",
+    observation: null,
+    referenceKind,
+    anchors,
+  };
+}
+
+function createNavigationReader(
+  leftContent: ReviewedThemeStepMemberContent,
+  rightContent: ReviewedThemeStepMemberContent,
+  memberWorkCodes: readonly [string | null, string | null] = ["MEMBER_LEFT", "MEMBER_RIGHT"],
+): ReviewedThemeChainReader {
+  const chapterSummary: ReviewedChapterThemeSummary = {
+    chapterThemeId: "navigation-chapter",
+    sequenceNo: 1,
+    themeName: "导航测试主题",
+    themeShortLabel: "导航测试主题",
+    commonQuestion: "导航测试问题",
+    compactQuestion: null,
+    boundaryCounterevidence: null,
+    researchStatus: "CANDIDATE",
+    researchConfidence: "HIGH",
+    memberContent: [],
+  };
+  const overview: ReviewedThemeChainOverview = {
+    dataset: {
+      datasetId: "navigation-dataset",
+      datasetCode: "NAVIGATION",
+      title: "导航测试",
+      currentRevision: {
+        revisionId: "navigation-revision",
+        revisionNumber: 1,
+        publicationStatus: "PUBLISHED",
+        sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+        sourceFileName: "navigation.txt",
+        sourceFileHash: "0".repeat(64),
+        sourceProvider: "test",
+        importerVersion: "test",
+        contentHash: "1".repeat(64),
+        parentRevisionId: null,
+        supersedesRevisionId: null,
+      },
+    },
+    members: [
+      {
+        memberId: "left",
+        memberKey: "Left",
+        workCode: memberWorkCodes[0],
+        bookCode: "Luke",
+        bookLabel: "左侧",
+        startChapter: 1,
+        endChapter: 24,
+        canonicalOrder: 1,
+      },
+      {
+        memberId: "right",
+        memberKey: "Right",
+        workCode: memberWorkCodes[1],
+        bookCode: "Mark",
+        bookLabel: "右侧",
+        startChapter: 1,
+        endChapter: 16,
+        canonicalOrder: 2,
+      },
+    ],
+    chapters: [chapterSummary],
+    transitions: [],
+  };
+  const step = {
+    themeStepId: "navigation-step",
+    rowType: "STEP" as const,
+    sourceRowType: "STEP",
+    stepNo: 1,
+    focus: "导航测试 Step",
+    correspondence: null,
+    strengthCode: "STRONG" as const,
+    strengthLabel: "强",
+    evidenceStrength: "STRONG" as const,
+    supportAssessment: "SUPPORTED" as const,
+    anomaly: null,
+    interpretation: null,
+    displayOrder: 1,
+    memberContent: [leftContent, rightContent],
+  };
+  const chapter: ReviewedChapterThemeDetail = {
+    ...chapterSummary,
+    displayOrder: 1,
+    sourceSheet: "test",
+    sourceRow: 1,
+    steps: [step],
+    notes: [],
+    incomingTransitions: [],
+    outgoingTransitions: [],
+  };
+  return {
+    listDatasets: vi.fn(async () => []),
+    loadOverview: vi.fn(async () => overview),
+    loadChapter: vi.fn(async () => chapter),
+    listNotes: vi.fn(async () => []),
+  };
+}
 
 describe("ReviewedThemeChainFormulaView", () => {
+  it("opens the selected Step's single-verse anchors using canonical chapter coordinates", async () => {
+    const onOpenReadingAndComparison = vi.fn();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [
+        createNavigationAnchor({
+          workCode: "ANCHOR_LEFT",
+          bookCode: "Luke",
+          startChapter: 1,
+          startVerse: 9,
+          endVerse: 9,
+        }),
+      ]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({
+          bookCode: "Mark",
+          startChapter: 1,
+          startVerse: 4,
+          endVerse: 4,
+        }),
+      ]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        leftWorkCode="FALLBACK_LEFT"
+        rightWorkCode="FALLBACK_RIGHT"
+        onOpenReadingAndComparison={onOpenReadingAndComparison}
+      />,
+    );
+
+    const openButton = await findNavigationButton();
+    expect(openButton).toBeEnabled();
+    fireEvent.click(openButton);
+    expect(onOpenReadingAndComparison).toHaveBeenCalledWith({
+      left: {
+        workCode: "ANCHOR_LEFT",
+        absoluteChapterNumber: 974,
+        requestedVerseRange: { verseStart: 9, verseEnd: 9 },
+      },
+      right: {
+        workCode: "MEMBER_RIGHT",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: { verseStart: 4, verseEnd: 4 },
+      },
+    });
+  });
+
+  it("opens VERSE_RANGE anchors with their inclusive start and end", async () => {
+    const onOpenReadingAndComparison = vi.fn();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE_RANGE", [
+        createNavigationAnchor({ startVerse: 3, endVerse: 8 }),
+      ]),
+      createStepMemberContent("right", "VERSE_RANGE", [
+        createNavigationAnchor({
+          bookCode: "Mark",
+          startVerse: 10,
+          endVerse: 14,
+        }),
+      ]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={onOpenReadingAndComparison}
+      />,
+    );
+
+    fireEvent.click(await findNavigationButton());
+    expect(onOpenReadingAndComparison).toHaveBeenCalledWith({
+      left: {
+        workCode: "MEMBER_LEFT",
+        absoluteChapterNumber: 974,
+        requestedVerseRange: { verseStart: 3, verseEnd: 8 },
+      },
+      right: {
+        workCode: "MEMBER_RIGHT",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: { verseStart: 10, verseEnd: 14 },
+      },
+    });
+  });
+
+  it("opens WHOLE_CHAPTER anchors without a requested verse range", async () => {
+    const onOpenReadingAndComparison = vi.fn();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "WHOLE_CHAPTER", [
+        createNavigationAnchor({ startVerse: null, endVerse: null }),
+      ]),
+      createStepMemberContent("right", "WHOLE_CHAPTER", [
+        createNavigationAnchor({
+          bookCode: "Mark",
+          startVerse: null,
+          endVerse: null,
+        }),
+      ]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={onOpenReadingAndComparison}
+      />,
+    );
+
+    fireEvent.click(await findNavigationButton());
+    expect(onOpenReadingAndComparison).toHaveBeenCalledWith({
+      left: {
+        workCode: "MEMBER_LEFT",
+        absoluteChapterNumber: 974,
+        requestedVerseRange: null,
+      },
+      right: {
+        workCode: "MEMBER_RIGHT",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: null,
+      },
+    });
+  });
+
+  it("uses the supplied pane WorkCodes only when neither anchor nor member has one", async () => {
+    const onOpenReadingAndComparison = vi.fn();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [
+        createNavigationAnchor({ workCode: null }),
+      ]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ workCode: null, bookCode: "Mark" }),
+      ]),
+      [null, null],
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        leftWorkCode="FALLBACK_LEFT"
+        rightWorkCode="FALLBACK_RIGHT"
+        onOpenReadingAndComparison={onOpenReadingAndComparison}
+      />,
+    );
+
+    fireEvent.click(await findNavigationButton());
+    expect(onOpenReadingAndComparison).toHaveBeenCalledWith({
+      left: {
+        workCode: "FALLBACK_LEFT",
+        absoluteChapterNumber: 974,
+        requestedVerseRange: { verseStart: 1, verseEnd: 1 },
+      },
+      right: {
+        workCode: "FALLBACK_RIGHT",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: { verseStart: 1, verseEnd: 1 },
+      },
+    });
+  });
+
+  it("uses the lowest anchorOrder segment for MULTI_RANGE and explains the first-segment behavior", async () => {
+    const onOpenReadingAndComparison = vi.fn();
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "MULTI_RANGE", [
+        createNavigationAnchor({
+          anchorId: "later-segment",
+          anchorOrder: 2,
+          startVerse: 20,
+          endVerse: 22,
+        }),
+        createNavigationAnchor({
+          anchorId: "first-segment",
+          anchorOrder: 1,
+          startVerse: 5,
+          endVerse: 7,
+        }),
+      ]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({
+          bookCode: "Mark",
+          startVerse: 2,
+          endVerse: 2,
+        }),
+      ]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={onOpenReadingAndComparison}
+      />,
+    );
+
+    await findNavigationButton();
+    expect(screen.getByText("多段引用默认打开第一段。")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
+    expect(onOpenReadingAndComparison).toHaveBeenCalledWith({
+      left: {
+        workCode: "MEMBER_LEFT",
+        absoluteChapterNumber: 974,
+        requestedVerseRange: { verseStart: 5, verseEnd: 7 },
+      },
+      right: {
+        workCode: "MEMBER_RIGHT",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: { verseStart: 2, verseEnd: 2 },
+      },
+    });
+  });
+
+  it("disables navigation with a specific reason when one side has no formal anchor", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", []),
+      createStepMemberContent("right", "VERSE", [createNavigationAnchor()]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    expect(await findNavigationButton()).toBeDisabled();
+    expect(screen.getByText("当前Step没有两侧正式Anchor。")).toBeInTheDocument();
+  });
+
+  it("disables navigation when one side has an UNPARSEABLE reference", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "UNPARSEABLE", []),
+      createStepMemberContent("right", "VERSE", [createNavigationAnchor()]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+        onOpenReadingAndComparison={vi.fn()}
+      />,
+    );
+
+    expect(await findNavigationButton()).toBeDisabled();
+    expect(screen.getByText("左侧Anchor不可导航。")).toBeInTheDocument();
+  });
+
+  it.each(["NONE", "NARRATIVE_SCOPE"] as const)(
+    "does not navigate a %s reference",
+    async (referenceKind) => {
+      const reader = createNavigationReader(
+        createStepMemberContent("left", referenceKind, [createNavigationAnchor()]),
+        createStepMemberContent("right", "VERSE", [
+          createNavigationAnchor({ bookCode: "Mark" }),
+        ]),
+      );
+      render(
+        <ReviewedThemeChainFormulaView
+          datasetId="navigation-dataset"
+          reader={reader}
+          onOpenReadingAndComparison={vi.fn()}
+        />,
+      );
+
+      expect(await findNavigationButton()).toBeDisabled();
+      expect(screen.getByText(referenceKind === "NONE"
+        ? "当前Step没有两侧正式Anchor。"
+        : "左侧Anchor不可导航。")).toBeInTheDocument();
+    },
+  );
+
+  it("disables navigation and reports when the callback capability is absent", async () => {
+    const reader = createNavigationReader(
+      createStepMemberContent("left", "VERSE", [createNavigationAnchor()]),
+      createStepMemberContent("right", "VERSE", [
+        createNavigationAnchor({ bookCode: "Mark" }),
+      ]),
+    );
+    render(
+      <ReviewedThemeChainFormulaView
+        datasetId="navigation-dataset"
+        reader={reader}
+      />,
+    );
+
+    expect(await findNavigationButton()).toBeDisabled();
+    expect(screen.getByText("当前运行环境没有阅读与比较导航能力。")).toBeInTheDocument();
+  });
+
   it("keeps Reviewed chapters and Steps in the shared workspace while only the right panel switches", async () => {
     const chapters: ReviewedChapterThemeSummary[] = Array.from({ length: 21 }, (_, index) => ({
       chapterThemeId: `chapter-${index + 1}`,
@@ -203,7 +627,9 @@ describe("ReviewedThemeChainFormulaView", () => {
     expect(within(right).getByText("研究判断").closest("details")).not.toHaveAttribute("open");
     expect(within(right).getByRole("button", { name: "在阅读与比较中打开" })).toBeDisabled();
     expect(within(right).getByRole("button", { name: "在阅读与比较中打开" }))
-      .toHaveAccessibleDescription("尚不支持从 Reviewed Step 引用锚点跳转。");
+      .toHaveAccessibleDescription(
+        "当前Step没有两侧正式Anchor。 当前运行环境没有阅读与比较导航能力。",
+      );
     const tabs = within(right).getByRole("tablist", { name: "步骤右栏视图" });
     const scriptureTab = within(tabs).getByRole("tab", { name: "经文" });
     const comparisonTab = within(tabs).getByRole("tab", { name: "比较" });
