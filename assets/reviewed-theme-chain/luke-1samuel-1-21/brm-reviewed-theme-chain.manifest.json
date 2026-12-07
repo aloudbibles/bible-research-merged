@@ -1,0 +1,73 @@
+{
+  "assetType": "BRM_REVIEWED_THEME_CHAIN",
+  "schemaVersion": 3,
+  "applicationId": 1112691779,
+  "userVersion": 2,
+  "datasetCode": "LUKE_1SAMUEL_01_21",
+  "revisionNumber": 1,
+  "currentRevisionNumber": 1,
+  "currentRevisionId": "revision:luke-1samuel-1-21:1",
+  "revisionCount": 1,
+  "revisions": [
+    {
+      "revisionId": "revision:luke-1samuel-1-21:1",
+      "revisionNumber": 1,
+      "publicationStatus": "PUBLISHED",
+      "sourceLockStatus": "FROZEN_FOR_DEVELOPMENT",
+      "parentRevisionId": null,
+      "supersedesRevisionId": null,
+      "sourceFileSha256": "269edcd6723fc37f345a9f77e03ecde11de0f087933acf6207bfa21b4ffd6a81",
+      "sourceProvider": "AloudBibles",
+      "importerVersion": "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+      "preparedContentSha256": "9df46d9811bdba9313894fc770570d9b31263508727288948c03df8cce9c31fc"
+    }
+  ],
+  "parentRevisionId": null,
+  "supersedesRevisionId": null,
+  "publicationStatus": "PUBLISHED",
+  "sourceLockStatus": "FROZEN_FOR_DEVELOPMENT",
+  "sourceFileName": "LUKE_1SAMUEL_01_21_RESEARCH_BATCH_SET_V1",
+  "sourceFileSha256": "269edcd6723fc37f345a9f77e03ecde11de0f087933acf6207bfa21b4ffd6a81",
+  "sourceIdentities": [
+    {
+      "sourceFileName": "luke-1samuel-chapters-01-05.research-batch-v2.1.final.json",
+      "sourceFileHash": "98d82ac75c50e727793e3303550ab902907ef1a328f48f1a279b68036ca33641"
+    },
+    {
+      "sourceFileName": "luke-1samuel-chapters-06-10.research-batch-v2.1.final.json",
+      "sourceFileHash": "8ee8aa0e937d6c14ef2102e9c26d1be40f1ffa551cfb8e9283a211506cc32421"
+    },
+    {
+      "sourceFileName": "luke-1samuel-chapters-11-15.research-batch-v2.3.final.json",
+      "sourceFileHash": "27e034f292abcd107c874dd8274064a061fb1087f5b079b145b96b29c8008493"
+    },
+    {
+      "sourceFileName": "luke-1samuel-chapters-16-21.research-batch-v2.1.final.json",
+      "sourceFileHash": "49c405e6476250069dff12ba993a35636e4b4bceed2a22b966a591062908c40b"
+    }
+  ],
+  "sourceProvider": "AloudBibles",
+  "importerVersion": "BRM_REVIEWED_THEME_CHAIN_JSON_IMPORTER_V1",
+  "preparedContentSha256": "9df46d9811bdba9313894fc770570d9b31263508727288948c03df8cce9c31fc",
+  "sqliteSha256": "cd2493fcb55de754bf8a999dde5b12e699d6b122ce13cf80f6b52f1558b285f1",
+  "memberCount": 2,
+  "chapterThemeCount": 21,
+  "chapterMemberCount": 42,
+  "stepCount": 149,
+  "stepMemberCount": 298,
+  "anchorCount": 301,
+  "transitionCount": 20,
+  "noteCount": 24,
+  "tableRangeMismatchCount": 0,
+  "populatedBusinessRowCount": 1398,
+  "importedBusinessRowCount": 1398,
+  "wholeChapterReferenceCount": 70,
+  "narrativeScopeCount": 0,
+  "unparseableReferenceCount": 0,
+  "referenceKindCounts": {
+    "WHOLE_CHAPTER": 70,
+    "VERSE_RANGE": 225,
+    "MULTI_RANGE": 3
+  },
+  "generatedAt": "2026-12-07T01:52:17.000Z"
+}
