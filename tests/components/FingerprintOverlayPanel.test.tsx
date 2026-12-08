@@ -18,6 +18,7 @@ describe("compact structure preview controls and details", () => {
         selectedStepId={null} provenance={preview.provenance} onModeChange={onModeChange} />
     );
     const { rerender } = render(panel("SUBTLE"));
+    expect(screen.getByRole("group", { name: "结构预览" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "left overlay SUBTLE" })).toBeChecked();
     for (const mode of ["OFF", "FOCUS", "SUBTLE"] as const) {
       const radio = screen.getByRole("radio", { name: `left overlay ${mode}` });
@@ -48,6 +49,12 @@ describe("compact structure preview controls and details", () => {
   it("explains unsupported chapter context instead of showing stale details", () => {
     render(<FingerprintOverlayPanel side="right" passage={undefined} mode="SUBTLE"
       selectedStepId={preview.passages[0].steps[0].stepId} provenance={preview.provenance} onModeChange={vi.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent("independent visual fixtures, not a parallel pair");
+    expect(screen.getByRole("status")).toHaveTextContent("Preview is available for CUVS Luke 15 and 1 Samuel 24.");
+    expect(screen.getByRole("status")).toHaveTextContent("AI structure cue · historical preview · MY");
+    const previewHelp = screen.getByText("预览范围与说明");
+    expect(previewHelp.closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByText(/independent visual fixtures, not a parallel pair/)).not.toBeVisible();
+    fireEvent.click(previewHelp);
+    expect(screen.getByText(/independent visual fixtures, not a parallel pair/)).toBeVisible();
   });
 });

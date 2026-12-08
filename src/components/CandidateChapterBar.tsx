@@ -84,9 +84,12 @@ export function CandidateChapterBar({
           </button>
         </div>
         <div className="candidate-custom-guidance">
-          <p id="custom-candidate-help" className="candidate-custom-hint">
-            n 是基准绝对章号。支持 n、n±整数、整数±n 或 ±整数（如 +10）；结果在 1–1189 章内循环，最多添加 6 条自定义路线。
-          </p>
+          <details className="candidate-custom-guidance">
+            <summary>格式帮助</summary>
+            <p id="custom-candidate-help" className="candidate-custom-hint">
+              n 是基准绝对章号。支持 n、n±整数、整数±n 或 ±整数（如 +10）；结果在 1–1189 章内循环，最多添加 6 条自定义路线。
+            </p>
+          </details>
           <p id="custom-candidate-feedback" className="candidate-custom-error" role="status">
             {customError}
           </p>
@@ -167,9 +170,12 @@ export function CandidateChapterBar({
         })}
       </div>
       {candidates.some((candidate) => candidate.custom) && (
-        <p className="candidate-history-note" role="status">
-          自定义公式由本地存储恢复；Back/Forward 不恢复选中关系，也不会写入 History schema。
-        </p>
+        <details className="candidate-history-help">
+          <summary>自定义路线与 History</summary>
+          <p className="candidate-history-note">
+            自定义公式由本地存储恢复；Back/Forward 不恢复选中关系，也不会写入 History schema。
+          </p>
+        </details>
       )}
     </section>
   );

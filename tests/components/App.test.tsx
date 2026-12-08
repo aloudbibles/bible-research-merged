@@ -4086,9 +4086,14 @@ describe("custom candidate route persistence", () => {
     await waitForInitialVerses();
     const input = screen.getByRole("textbox", { name: "自定义公式" });
     const help = screen.getByText(/n 是基准绝对章号/);
+    const formatHelp = screen.getByText("格式帮助");
+    expect(formatHelp.closest("details")).not.toHaveAttribute("open");
+    expect(help).not.toBeVisible();
     expect(input).toHaveAccessibleDescription(help.textContent);
     expect(screen.queryByRole("button", { name: /删除自定义公式/ })).not.toBeInTheDocument();
 
+    fireEvent.click(formatHelp);
+    expect(help).toBeVisible();
     fireEvent.change(input, { target: { value: "n*2" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input).toHaveAttribute("aria-invalid", "true");
@@ -4106,6 +4111,12 @@ describe("custom candidate route persistence", () => {
       })).toBeInTheDocument(),
     );
     expect(store.save).toHaveBeenCalledWith(["n+10"]);
+    const historyHelp = screen.getByText("自定义路线与 History");
+    expect(historyHelp.closest("details")).not.toHaveAttribute("open");
+    const historyNote = screen.getByText(/自定义公式由本地存储恢复/);
+    expect(historyNote).not.toBeVisible();
+    fireEvent.click(historyHelp);
+    expect(historyNote).toBeVisible();
 
     const deleteButton = screen.getByRole("button", {
       name: "删除自定义公式 n+10",
@@ -4118,6 +4129,7 @@ describe("custom candidate route persistence", () => {
         name: /自定义公式：n\+10/,
       })).not.toBeInTheDocument(),
     );
+    expect(screen.queryByText("自定义路线与 History")).not.toBeInTheDocument();
     expect(store.save).toHaveBeenLastCalledWith([]);
     expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
 

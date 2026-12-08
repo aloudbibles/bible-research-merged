@@ -18,7 +18,7 @@ export function FingerprintOverlayPanel({
   return (
     <section className="fp-panel" aria-label={`${side} Fingerprint preview`}>
       <fieldset>
-        <legend>{side === "left" ? "Left" : "Right"} structure preview</legend>
+        <legend>结构预览</legend>
         <div className="fp-modes">
           {(["OFF", "SUBTLE", "FOCUS"] as const).map((value) => (
             <label key={value}>
@@ -45,9 +45,17 @@ export function FingerprintOverlayPanel({
           ) : (
             <p>{passage
               ? "Select a verse to inspect its Step. Color is temporary presentation identity."
-              : "Navigate to CUVS Luke 15 or 1 Samuel 24. These are independent visual fixtures, not a parallel pair."}</p>
+              : "Preview is available for CUVS Luke 15 and 1 Samuel 24."}</p>
           )}
         </div>
+      )}
+      {mode !== "OFF" && !passage && (
+        <details className="fp-preview-help">
+          <summary>预览范围与说明</summary>
+          <p>
+            Navigate to CUVS Luke 15 or 1 Samuel 24. These are independent visual fixtures, not a parallel pair.
+          </p>
+        </details>
       )}
     </section>
   );

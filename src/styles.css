@@ -2677,8 +2677,26 @@ aside label {
 }
 
 .candidate-custom-guidance {
-  flex: 1 1 320px;
+  flex: 0 1 auto;
   min-width: 0;
+}
+
+.candidate-custom-guidance[open] {
+  flex-basis: 100%;
+}
+
+.candidate-custom-guidance summary,
+.candidate-history-help summary,
+.fp-preview-help summary {
+  color: #64748b;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.candidate-custom-guidance p,
+.candidate-history-help p,
+.fp-preview-help p {
+  margin: 4px 0 0;
 }
 
 .candidate-custom-form > .candidate-custom-error {
@@ -2976,6 +2994,10 @@ article pre {
   .fp-provenance {
     color: #64748b;
     font-size: 0.7rem;
+  }
+
+  .fp-preview-help {
+    margin-top: 4px;
   }
 
   .fp-token-a-0 { --fp-fill: #edf2f6; --fp-focus-fill: #e2eaf1; }
