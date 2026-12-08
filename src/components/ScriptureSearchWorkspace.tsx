@@ -49,6 +49,7 @@ export interface ScriptureSearchSession {
   readonly caseSensitive: boolean;
   readonly regexFlags: string;
   readonly results: readonly ScriptureSearchResult[];
+  readonly viewPreference?: SearchResultViewPreference;
   readonly selectedResultKey: string | null;
   readonly previewCacheKey?: string | null;
   readonly previewVerses?: readonly Verse[];
@@ -93,7 +94,9 @@ export function ScriptureSearchWorkspace({
   const [regexFlags, setRegexFlags] = useState(session?.regexFlags ?? "");
   const [results, setResults] = useState<readonly ScriptureSearchResult[]>(session?.results ?? []);
   const [viewPreference, setViewPreference] =
-    useState<SearchResultViewPreference>({ kind: "automatic" });
+    useState<SearchResultViewPreference>(
+      session?.viewPreference ?? { kind: "automatic" },
+    );
   const [selectedResultKey, setSelectedResultKey] = useState<string | null>(
     session?.selectedResultKey ?? null,
   );
@@ -143,6 +146,7 @@ export function ScriptureSearchWorkspace({
       caseSensitive,
       regexFlags,
       results,
+      viewPreference,
       selectedResultKey,
       previewCacheKey,
       previewVerses,
@@ -157,6 +161,7 @@ export function ScriptureSearchWorkspace({
     caseSensitive,
     regexFlags,
     results,
+    viewPreference,
     selectedResultKey,
     previewCacheKey,
     previewVerses,

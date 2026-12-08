@@ -4069,6 +4069,16 @@ describe("Scripture Search workspace round trip", () => {
     });
     fireEvent.click(resultButtons[0]);
 
+    fireEvent.click(screen.getByRole("radio", { name: "表格" }));
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
+    fireEvent.click(screen.getByRole("button", { name: "阅读与比较" }));
+    fireEvent.click(screen.getByRole("button", { name: "全书搜索" }));
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: /在右侧打开/ }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "经文双栏比较" })).toBeInTheDocument();
@@ -4080,8 +4090,10 @@ describe("Scripture Search workspace round trip", () => {
     fireEvent.click(screen.getByRole("button", { name: "全书搜索" }));
     await waitFor(() => {
       expect(screen.getByLabelText("搜索内容")).toHaveValue("ONE");
-      expect(document.querySelectorAll(".search-results > li")).toHaveLength(2);
+      expect(document.querySelectorAll(".search-result-table tbody tr")).toHaveLength(2);
     });
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+    expect(screen.getByRole("table")).toBeInTheDocument();
     expect(search).toHaveBeenCalledTimes(1);
     expect(
       repository.verseReadCalls.filter((call) => call === "ONE-43-1").length,

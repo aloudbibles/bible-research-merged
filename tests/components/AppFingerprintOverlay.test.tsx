@@ -465,7 +465,7 @@ describe("Scripture-first A/B development overlay integration", () => {
     expect(row("left", 28)).toHaveClass("active", "fp-focus");
     mode("left", "OFF");
     expect(row("left", 28)).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByLabelText("left Fingerprint preview")).not.toHaveTextContent(preview.passages[0].steps[5].sourceSummary);
+    expect(screen.queryByLabelText("left Fingerprint preview")).not.toBeInTheDocument();
   });
   it("overlay-only changes preserve scroll, History, selected verse and all Repository calls", async () => {
     const context = await setup();
@@ -475,15 +475,15 @@ describe("Scripture-first A/B development overlay integration", () => {
     await waitFor(() => expect(screen.queryByText("Saving comparison History…")).not.toBeInTheDocument());
     const calls = [context.getVerses, context.getChapter, context.getBooks, context.resolveVerse, context.history.save];
     const before = calls.map((spy) => vi.mocked(spy).mock.calls.length);
-    const leftPreview = within(screen.getByRole("region", { name: "left Fingerprint preview" }));
-    const rightPreview = within(screen.getByRole("region", { name: "right Fingerprint preview" }));
-    expect(passage("left").closest(".pane")).toContainElement(leftPreview.getByRole("radio", { name: "left overlay OFF" }));
-    expect(passage("right").closest(".pane")).toContainElement(rightPreview.getByRole("radio", { name: "right overlay OFF" }));
+    const leftPane = passage("left").closest(".pane")!;
+    const rightPane = passage("right").closest(".pane")!;
+    expect(leftPane).toContainElement(screen.getByRole("radio", { name: "left overlay OFF" }));
+    expect(rightPane).toContainElement(screen.getByRole("radio", { name: "right overlay OFF" }));
     passage("left").scrollTop = 137;
     for (const value of ["FOCUS", "OFF", "SUBTLE"]) {
       mode("left", value);
       expect(passage("left").scrollTop).toBe(137);
-      expect(rightPreview.getByRole("radio", { name: "right overlay SUBTLE" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "right overlay SUBTLE" })).toBeChecked();
     }
     fireEvent.mouseEnter(row("left", 28));
     fireEvent.mouseLeave(row("left", 28));
