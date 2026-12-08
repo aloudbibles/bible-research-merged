@@ -457,6 +457,16 @@ function findSection(
     .find((section) => section.title === title);
 }
 
+function expectProvenanceError(
+  input: unknown,
+  code: string,
+  path: string,
+): void {
+  expect(() => validateThemeChainPresentation(input)).toThrowError(
+    expect.objectContaining({ code, path }),
+  );
+}
+
 describe("Theme Chain Presentation adapters", () => {
   it("maps unbound Native Formula data without inventing Reviewed judgments", () => {
     const model = presentNativeThemeChain(nativeInput());
@@ -521,6 +531,7 @@ describe("Theme Chain Presentation adapters", () => {
       revisionId: reviewedRevisionId,
       datasetId,
     });
+    expect(bound.summary.provenance).toEqual(direct.summary.provenance);
     expect(bound.summary.metadata.find((item) => item.label === "Native Formula entry")?.provenance)
       .toMatchObject({ authority: "NATIVE", sourceId: "project:native" });
     expect(bound.navigationItems[0]!.steps[0]!.badges.every(
@@ -596,7 +607,10 @@ describe("Theme Chain Presentation adapters", () => {
             }
           : item,
       ),
-    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }));
+    })).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_REVISION_CONFLICT",
+      path: "$.disclosures[2].provenance",
+    }));
   });
 
   it("rejects stale Chapter Pair detail generations and mismatched Chapter identities", () => {
@@ -827,6 +841,170 @@ describe("Theme Chain Presentation adapters", () => {
       ...model,
       summary: { ...model.summary, title: () => "not data" },
     })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("rejects cross-authority provenance at deeply nested Presentation locations", () => {
+    const boundInput = withReviewedSnapshot(nativeInput());
+    const bound = presentNativeThemeChain({
+      ...boundInput,
+      reviewedBinding: {
+        expectedDatasetId: datasetId,
+        expectedRevisionId: reviewedRevisionId,
+        chapterDetailsRevisionId: reviewedRevisionId,
+        overview,
+        chapters: [firstChapterDetail, secondChapterDetail],
+      },
+    });
+    const native = presentNativeThemeChain(nativeInput());
+    const reviewed = presentReviewedThemeChain(reviewedInput());
+
+    expectProvenanceError({
+      ...bound,
+      navigationItems: bound.navigationItems.map((item, itemIndex) => itemIndex === 0
+        ? {
+            ...item,
+            steps: item.steps.map((step, stepIndex) => stepIndex === 0
+              ? {
+                  ...step,
+                  provenance: {
+                    ...step.provenance,
+                    sourceId: "dataset:other",
+                    datasetId: "dataset:other",
+                  },
+                }
+              : step),
+          }
+        : item),
+    }, "THEME_CHAIN_IDENTITY_CONFLICT", "$.navigationItems[0].steps[0].provenance");
+
+    expectProvenanceError({
+      ...native,
+      navigationItems: native.navigationItems.map((item, itemIndex) => itemIndex === 0
+        ? {
+            ...item,
+            steps: item.steps.map((step) => step.id === "node:1"
+              ? {
+                  ...step,
+                  branches: step.branches.map((branch, branchIndex) => branchIndex === 0
+                    ? {
+                        ...branch,
+                        provenance: { ...branch.provenance, datasetId },
+                      }
+                    : branch),
+                }
+              : step),
+          }
+        : item),
+    }, "THEME_CHAIN_IDENTITY_CONFLICT", "$.navigationItems[0].steps[0].branches[0].provenance");
+
+    expectProvenanceError({
+      ...native,
+      navigationItems: native.navigationItems.map((item, itemIndex) => itemIndex === 0
+        ? {
+            ...item,
+            comparisons: item.comparisons.map((comparison, comparisonIndex) =>
+              comparisonIndex === 0
+                ? {
+                    ...comparison,
+                    provenance: { ...comparison.provenance, datasetId },
+                  }
+                : comparison),
+          }
+        : item),
+    }, "THEME_CHAIN_IDENTITY_CONFLICT", "$.navigationItems[0].comparisons[0].provenance");
+
+    expectProvenanceError({
+      ...reviewed,
+      navigationItems: reviewed.navigationItems.map((item, itemIndex) => itemIndex === 0
+        ? {
+            ...item,
+            steps: item.steps.map((step, stepIndex) => stepIndex === 0
+              ? {
+                  ...step,
+                  memberProjections: step.memberProjections.map((projection, projectionIndex) =>
+                    projectionIndex === 0
+                      ? {
+                          ...projection,
+                          provenance: {
+                            ...projection.provenance,
+                            sourceId: "dataset:other",
+                            datasetId: "dataset:other",
+                          },
+                        }
+                      : projection),
+                }
+              : step),
+          }
+        : item),
+    }, "THEME_CHAIN_IDENTITY_CONFLICT",
+    "$.navigationItems[0].steps[0].memberProjections[0].provenance");
+
+    expectProvenanceError({
+      ...reviewed,
+      navigationItems: reviewed.navigationItems.map((item, itemIndex) => itemIndex === 0
+        ? {
+            ...item,
+            steps: item.steps.map((step, stepIndex) => stepIndex === 0
+              ? {
+                  ...step,
+                  memberProjections: step.memberProjections.map((projection, projectionIndex) =>
+                    projectionIndex === 0
+                      ? {
+                          ...projection,
+                          scriptureGroups: projection.scriptureGroups.map((group, groupIndex) =>
+                            groupIndex === 0
+                              ? {
+                                  ...group,
+                                  passages: group.passages.map((passage, passageIndex) =>
+                                    passageIndex === 0
+                                      ? {
+                                          ...passage,
+                                          provenance: {
+                                            ...passage.provenance,
+                                            sourceId: "dataset:other",
+                                            datasetId: "dataset:other",
+                                          },
+                                        }
+                                      : passage),
+                                }
+                              : group),
+                        }
+                      : projection),
+                }
+              : step),
+          }
+        : item),
+    }, "THEME_CHAIN_IDENTITY_CONFLICT",
+    "$.navigationItems[0].steps[0].memberProjections[0].scriptureGroups[0].passages[0].provenance");
+  });
+
+  it("distinguishes missing Reviewed provenance from Native Dataset claims", () => {
+    const reviewed = presentReviewedThemeChain(reviewedInput());
+    const native = presentNativeThemeChain(nativeInput());
+
+    expectProvenanceError({
+      ...reviewed,
+      summary: {
+        ...reviewed.summary,
+        provenance: { ...reviewed.summary.provenance, revisionId: null },
+      },
+    }, "THEME_CHAIN_PRESENTATION_MAPPING_FAILED", "$.summary.provenance");
+
+    expectProvenanceError({
+      ...reviewed,
+      summary: {
+        ...reviewed.summary,
+        provenance: { ...reviewed.summary.provenance, datasetId: null },
+      },
+    }, "THEME_CHAIN_PRESENTATION_MAPPING_FAILED", "$.summary.provenance");
+
+    expectProvenanceError({
+      ...native,
+      summary: {
+        ...native.summary,
+        provenance: { ...native.summary.provenance, datasetId },
+      },
+    }, "THEME_CHAIN_IDENTITY_CONFLICT", "$.summary.provenance");
   });
 
   it("rejects cross-authority identity and provenance conflicts", () => {
