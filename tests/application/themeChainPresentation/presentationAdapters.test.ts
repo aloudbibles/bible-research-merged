@@ -459,12 +459,20 @@ function findSection(
 
 function expectProvenanceError(
   input: unknown,
-  code: string,
+  code: ThemeChainPresentationError["code"],
   path: string,
 ): void {
-  expect(() => validateThemeChainPresentation(input)).toThrowError(
-    expect.objectContaining({ code, path }),
-  );
+  let thrown: unknown;
+  try {
+    validateThemeChainPresentation(input);
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toBeInstanceOf(ThemeChainPresentationError);
+  const presentationError = thrown as ThemeChainPresentationError;
+  expect(presentationError.code).toBe(code);
+  expect(presentationError.path).toBe(path);
 }
 
 describe("Theme Chain Presentation adapters", () => {
