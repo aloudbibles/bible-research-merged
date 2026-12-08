@@ -3642,25 +3642,7 @@ export default function App({
             </button>
           </nav>
           {workspaceView === "comparison" && (
-            <>
-              <h1>经文双栏比较</h1>
-              <section
-                className="comparison-summary"
-                aria-label="当前比较"
-              >
-                <span>
-                  <strong>Left</strong>
-                  {leftPane.workCode ?? "—"} · {selectedReference(leftPane)}
-                </span>
-                <span>
-                  <strong>Right</strong>
-                  {rightPane.workCode ?? "—"} · {selectedReference(rightPane)}
-                </span>
-                <span className="comparison-base">
-                  Base: {baseSide === "left" ? "Left" : "Right"}
-                </span>
-              </section>
-            </>
+            <h1>经文双栏比较</h1>
           )}
           {workspaceView === "formula-index" && <h1>公式索引</h1>}
           {workspaceView === "comparison" && themeChainOpen && themeChainStatus && (
@@ -3939,18 +3921,6 @@ export default function App({
             />
           );
         })()}
-        <div className="chapter-display-controls" role="group" aria-label="Shared chapter display">
-          <label><input type="checkbox" checked={structureEnabled}
-            onChange={(event) => {
-              setStructureEnabled(event.target.checked);
-              if (!event.target.checked) setAnalysisEnabled(false);
-            }} />Structure</label>
-          <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
-            onChange={(event) => {
-              setAnalysisEnabled(event.target.checked);
-              if (event.target.checked) setStructureEnabled(true);
-            }} />Fingerprint analysis</label>
-        </div>
         <section className="comparison-action-bar" aria-label="比较操作">
           <div className="base-side" role="group" aria-label="Physical comparison base">
             {(["left", "right"] as const).map((side) => (
@@ -3977,6 +3947,18 @@ export default function App({
             <ArrowLeftRight size={16} />
             交换
           </button>
+          <div className="comparison-display-controls" role="group" aria-label="章节显示">
+            <label><input type="checkbox" checked={structureEnabled}
+              onChange={(event) => {
+                setStructureEnabled(event.target.checked);
+                if (!event.target.checked) setAnalysisEnabled(false);
+              }} />Structure</label>
+            <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
+              onChange={(event) => {
+                setAnalysisEnabled(event.target.checked);
+                if (event.target.checked) setStructureEnabled(true);
+              }} />Fingerprint analysis</label>
+          </div>
           <button
             type="button"
             className={themeChainOpen

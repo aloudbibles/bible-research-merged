@@ -129,10 +129,10 @@ The V1 specification in `docs/architecture/BRM-MULTI-WORK-BIBLE-LIBRARY-SPEC-V1.
 
 The desktop landscape Version toolbar groups the separate left/right Work
 selectors and Manage Bible Versions. The shared comparison action bar appears
-above the Scripture panes and contains physical Comparison base, History, Swap
-and Theme Chain controls. The chapter region has one shared session-only
-Structure preference (ON by default) and one shared Fingerprint analysis
-control (OFF by default). Each pane puts compact Book, Chapter and absolute
+above the Scripture panes and contains physical Comparison base, History, Swap,
+shared Structure, shared Fingerprint analysis, and Theme Chain controls. The
+chapter region has one shared session-only Structure preference (ON by default)
+and one shared Fingerprint analysis control (OFF by default). Each pane puts compact Book, Chapter and absolute
 chapter controls immediately after its chapter heading, followed by its
 development-only structure preview when enabled. The Candidate panel does not
 own Base. Analysis ON implies Structure ON; Structure OFF closes both analyses.

@@ -469,7 +469,7 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
 
 afterEach(() => cleanup());
 
-describe("Theme Chain toggle and comparison summary", () => {
+describe("Theme Chain toggle", () => {
   it.each(["CUVS", "KJV"] as const)("keeps %s Fingerprint analysis without mounting an empty Step research card", async (code) => {
     renderApp(
       new SyntheticBibleRepository({ works: [{ ...WORKS[0]!, code }] }),
@@ -591,11 +591,9 @@ describe("Theme Chain toggle and comparison summary", () => {
     expect(screen.queryByRole("region", { name: "Reviewed Theme Chain workspace" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Candidate chapter panel" })).toBeInTheDocument();
 
-    const summary = screen.getByRole("region", { name: "当前比较" });
-    expect(summary.textContent).toContain("Left");
-    expect(summary.textContent).toContain("ONE · Work One John 1");
-    expect(summary.textContent).toContain("Right");
-    expect(within(summary).getByText("Base: Left")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "当前比较" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: "经文双栏比较" })).toBeInTheDocument();
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
@@ -673,7 +671,7 @@ describe("Theme Chain toggle and comparison summary", () => {
       expect(screen.getByRole("status")).toHaveTextContent("Approved Theme Chain analysis could not be loaded."),
     );
     await waitForInitialVerses();
-    expect(screen.getAllByText(/ONE · Work One John 1/).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("heading", { level: 2, name: "ONE — Work One John 1" })).toHaveLength(2);
   });
 
   it("reacts to an App package publication while runtime status remains READY", async () => {
@@ -888,7 +886,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitForInitialVerses();
     const toolbar = within(screen.getByRole("group", { name: "版本" }));
     const comparisonActions = within(screen.getByRole("region", { name: "比较操作" }));
-    const sharedDisplay = within(screen.getByRole("group", { name: "Shared chapter display" }));
+    const sharedDisplay = within(screen.getByRole("group", { name: "章节显示" }));
     expect(screen.queryByRole("group", { name: /^(显示|经文导航与布局)$/ })).not.toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
     for (const side of ["left", "right"]) {
@@ -909,13 +907,18 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(comparisonActions.getByRole("button", { name: "History" })).toBeInTheDocument();
     expect(comparisonActions.getByRole("button", { name: "交换" })).toBeInTheDocument();
     expect(comparisonActions.getByRole("button", { name: "Theme Chain" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.queryByRole("region", { name: "当前比较" })).not.toBeInTheDocument();
     expect(within(candidatePanel).queryByRole("button", { name: /comparison base/ })).not.toBeInTheDocument();
     const actionBar = screen.getByRole("region", { name: "比较操作" });
     const leftPane = document.getElementById("left-scripture-pane");
     expect(leftPane).not.toBeNull();
     expect(candidatePanel.compareDocumentPosition(actionBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actionBar.compareDocumentPosition(sharedDisplay.getByRole("checkbox", { name: "Structure" }))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(sharedDisplay.getByRole("checkbox", { name: "Structure" })
-      .compareDocumentPosition(actionBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      .compareDocumentPosition(comparisonActions.getByRole("button", { name: "Theme Chain" }))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(actionBar.compareDocumentPosition(leftPane!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelectorAll("[id]").length)
       .toBe(new Set([...document.querySelectorAll("[id]")].map((element) => element.id)).size);
