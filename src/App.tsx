@@ -71,7 +71,10 @@ import {
   type CandidateChapterBarItem,
 } from "./components/CandidateChapterBar.js";
 import type { BibleLibraryManagementCapability } from "./application/bible-library/bibleLibraryManagement.js";
-import { FingerprintOverlayPanel } from "./components/FingerprintOverlayPanel.js";
+import {
+  FingerprintOverlayModeControls,
+  FingerprintOverlayPanel,
+} from "./components/FingerprintOverlayPanel.js";
 import {
   PassageFingerprintPanel,
   type PassageFingerprintCapability,
@@ -663,6 +666,7 @@ function Passage({
   scrollRef,
   overlayPassage,
   overlayPreview,
+  overlayModeControls,
   overlayMode,
   selectedOverlayStepId,
   onOverlayStepSelect,
@@ -705,6 +709,7 @@ function Passage({
   readonly scrollRef: (element: HTMLDivElement | null) => void;
   readonly overlayPassage?: FingerprintOverlayPassage;
   readonly overlayPreview: ReactNode;
+  readonly overlayModeControls: ReactNode;
   readonly overlayMode: OverlayMode;
   readonly selectedOverlayStepId: string | null;
   readonly onOverlayStepSelect: (stepId: string) => void;
@@ -1056,9 +1061,9 @@ function Passage({
       data-pane-side={side}
       className={isBase ? "pane base-pane" : "pane target-pane"}
     >
-      <div className="pane-heading-row">
+      <div className="pane-heading-row passage-header">
         <h2 tabIndex={-1}>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
-        <div className="pane-heading-actions" aria-label={`${side} copy actions`}>
+        <div className="passage-header-actions" aria-label={`${side} passage actions`}>
           {copySelectionCount > 0 ? (
             <div className="selection-copy-toolbar" role="toolbar" aria-label={`${side} selection copy`}>
               <span className="selection-copy-count">
@@ -1113,6 +1118,7 @@ function Passage({
               复制本章
             </button>
           )}
+          {overlayModeControls}
         </div>
       </div>
       <div className="locator" role="group" aria-label={`${side} chapter locator`}>
@@ -1871,6 +1877,24 @@ export default function App({
   const leftScrollRef = useRef<HTMLDivElement | null>(null);
   const rightScrollRef = useRef<HTMLDivElement | null>(null);
   const overlayScroll = useRef<{ left: number; right: number } | null>(null);
+  const changeOverlayMode = (side: PaneSide, mode: OverlayMode) => {
+    overlayScroll.current = {
+      left: leftScrollRef.current?.scrollTop ?? 0,
+      right: rightScrollRef.current?.scrollTop ?? 0,
+    };
+    setOverlayModes((current) => ({ ...current, [side]: mode }));
+    if (mode === "OFF") {
+      setOverlaySelections((current) => ({ ...current, [side]: null }));
+    }
+  };
+  const renderOverlayModeControls = (side: PaneSide) =>
+    !themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview ? (
+      <FingerprintOverlayModeControls
+        side={side}
+        mode={overlayModes[side]}
+        onModeChange={(mode) => changeOverlayMode(side, mode)}
+      />
+    ) : null;
   const renderOverlayPreview = (side: PaneSide) =>
     !themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview ? (
       <FingerprintOverlayPanel
@@ -1879,16 +1903,6 @@ export default function App({
         mode={overlayModes[side]}
         selectedStepId={overlaySelections[side]}
         provenance={fingerprintOverlayPreview.provenance}
-        onModeChange={(mode) => {
-          overlayScroll.current = {
-            left: leftScrollRef.current?.scrollTop ?? 0,
-            right: rightScrollRef.current?.scrollTop ?? 0,
-          };
-          setOverlayModes((current) => ({ ...current, [side]: mode }));
-          if (mode === "OFF") {
-            setOverlaySelections((current) => ({ ...current, [side]: null }));
-          }
-        }}
       />
     ) : null;
   useLayoutEffect(() => {
@@ -4012,6 +4026,7 @@ export default function App({
           onVerseSelect={(number) => selectVerse("left", number)}
           overlayPassage={overlayPassage("left")}
           overlayPreview={renderOverlayPreview("left")}
+          overlayModeControls={renderOverlayModeControls("left")}
           overlayMode={overlayModes.left}
           selectedOverlayStepId={overlaySelections.left}
           onOverlayStepSelect={(stepId) => setOverlaySelections((current) => ({ ...current, left: stepId }))}
@@ -4065,6 +4080,7 @@ export default function App({
           onVerseSelect={(number) => selectVerse("right", number)}
           overlayPassage={overlayPassage("right")}
           overlayPreview={renderOverlayPreview("right")}
+          overlayModeControls={renderOverlayModeControls("right")}
           overlayMode={overlayModes.right}
           selectedOverlayStepId={overlaySelections.right}
           onOverlayStepSelect={(stepId) => setOverlaySelections((current) => ({ ...current, right: stepId }))}

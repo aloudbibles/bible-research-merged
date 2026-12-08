@@ -133,9 +133,10 @@ above the Scripture panes and contains physical Comparison base, History, Swap,
 shared Structure, shared Fingerprint analysis, and Theme Chain controls. The
 chapter region has one shared session-only Structure preference (ON by default)
 and one shared Fingerprint analysis control (OFF by default). Each pane puts compact Book, Chapter and absolute
-chapter controls immediately after its chapter heading, followed by its
-development-only structure preview when enabled. The Candidate panel does not
-own Base. Analysis ON implies Structure ON; Structure OFF closes both analyses.
+chapter controls after its heading; its development-only structure mode control
+sits below the chapter-copy action, with source and range guidance in a collapsed
+disclosure after the locator. The Candidate panel does not own Base. Analysis ON
+implies Structure ON; Structure OFF closes both analyses.
 Each pane retains its own Fingerprint read/result and active Step interaction;
 a Step marker opens shared Analysis at that pane's exact Step without selecting
 a Verse. Closing Analysis clears transient interaction and restores focus to

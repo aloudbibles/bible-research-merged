@@ -13,6 +13,7 @@ import {
   within,
 } from "@testing-library/react";
 import App, { type ScripturePaneNavigation } from "../../src/App.js";
+import { loadAbFingerprintOverlayPreview } from "../../src/dev/abFingerprintOverlayPreview.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { FormulaIndexCapability } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
@@ -877,6 +878,71 @@ describe("Bible library management integration", () => {
 });
 
 describe("per-physical-pane Passage Fingerprint integration", () => {
+  it("places independent preview controls under each pane's copy action without writing History or Research", async () => {
+    const repository = new SyntheticBibleRepository();
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
+    const researchService = new ResearchService(researchPersistence, () => crypto.randomUUID());
+    const preview = loadAbFingerprintOverlayPreview(true, "?fingerprintOverlay=ab");
+    if (!preview) throw new Error("Expected the development preview fixture.");
+
+    render(
+      <App
+        repository={repository}
+        historyPersistence={history}
+        researchService={researchService}
+        fingerprintOverlayPreview={preview}
+      />,
+    );
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));
+
+    const readCount = repository.verseReadCalls.length;
+    const historyWriteCount = history.save.mock.calls.length;
+    const leftPane = screen.getByLabelText("left Scripture passage").closest(".pane")!;
+    const rightPane = screen.getByLabelText("right Scripture passage").closest(".pane")!;
+
+    for (const [pane, side] of [[leftPane, "left"], [rightPane, "right"]] as const) {
+      const actions = within(pane).getByLabelText(`${side} passage actions`);
+      const copyButton = within(actions).getByRole("button", { name: /^复制 ONE .*全章$/ });
+      const controls = within(actions).getByRole("group", { name: "结构" });
+      const firstRadio = within(controls).getByRole("radio", { name: `${side} overlay SUBTLE` });
+      expect(within(pane).getAllByRole("radio")).toHaveLength(3);
+      expect(copyButton.compareDocumentPosition(firstRadio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(controls.compareDocumentPosition(within(pane).getByRole("group", {
+        name: `${side} chapter locator`,
+      })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+
+    fireEvent.click(within(leftPane).getByRole("radio", { name: "left overlay OFF" }));
+    expect(within(leftPane).getByRole("radio", { name: "left overlay OFF" })).toBeChecked();
+    expect(within(rightPane).getByRole("radio", { name: "right overlay SUBTLE" })).toBeChecked();
+    expect(repository.verseReadCalls).toHaveLength(readCount);
+    expect(history.save).toHaveBeenCalledTimes(historyWriteCount);
+    expect(researchPersistence.save).not.toHaveBeenCalled();
+  });
+
+  it("keeps Scripture read errors visible when preview guidance is collapsed", async () => {
+    const repository = new SyntheticBibleRepository();
+    vi.spyOn(repository, "getVerses").mockRejectedValue(new Error("synthetic Scripture read failure"));
+    const preview = loadAbFingerprintOverlayPreview(true, "?fingerprintOverlay=ab");
+    if (!preview) throw new Error("Expected the development preview fixture.");
+
+    render(<App
+      repository={repository}
+      historyPersistence={NO_HISTORY}
+      researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
+      fingerprintOverlayPreview={preview}
+    />);
+    const alerts = await screen.findAllByText("Scripture read failed: synthetic Scripture read failure");
+    expect(alerts).toHaveLength(2);
+    for (const alert of alerts) {
+      expect(alert).toHaveAttribute("role", "alert");
+      expect(alert).toBeVisible();
+      expect(alert.closest("details")).toBeNull();
+    }
+  });
+
   it("groups versions and layout separately from the shared chapter display controls", async () => {
     const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
     const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };

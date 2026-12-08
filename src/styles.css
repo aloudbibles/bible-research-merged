@@ -2030,8 +2030,12 @@ aside {
   overflow-wrap: anywhere;
 }
 
-.pane-heading-actions {
+.passage-header-actions {
+  display: flex;
   flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -2940,10 +2944,22 @@ article pre {
     overflow-wrap: anywhere;
   }
 
-  .fp-panel fieldset {
-    border: 1px solid #dbe1e8;
-    border-radius: 6px;
-    padding: 8px;
+  .passage-structure-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+
+  .passage-structure-controls legend {
+    float: left;
+    width: auto;
+    padding: 0;
+    color: #64748b;
+    font-size: 0.7rem;
   }
 
   .fp-modes {
@@ -2959,6 +2975,7 @@ article pre {
     margin: 0;
     font-size: 0.7rem;
     font-weight: 500;
+    white-space: nowrap;
   }
 
   .fp-provenance {
@@ -4207,8 +4224,9 @@ article pre {
     align-items: flex-start;
     flex-wrap: wrap;
   }
-  .pane-heading-actions {
+  .passage-header-actions {
     width: 100%;
+    align-items: flex-start;
     padding: 0 10px 8px;
   }
 
