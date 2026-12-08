@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScriptureSearchWorkspace } from "../../src/components/ScriptureSearchWorkspace.js";
@@ -610,6 +611,128 @@ describe("ScriptureSearchWorkspace", () => {
     await submitSearch("起初");
     expect(await screen.findByRole("table")).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+  });
+
+  it("selects table cells to update the chapter preview and open the current result", async () => {
+    const openResult = vi.fn();
+    const capability = makeCapability(2);
+    const search = capability.search;
+    capability.search = vi.fn(async (request) => {
+      const response = await search(request);
+      if (response.kind !== "success") return response;
+      return {
+        ...response,
+        results: response.results.map((result, index) =>
+          index === 1
+            ? {
+              ...result,
+              span: {
+                ...result.span,
+                bookNumber: 2,
+                chapterNumber: 1,
+                absoluteChapterNumber: 51,
+                verseNumber: 2,
+                osisId: "Exod.1.2",
+              },
+            }
+            : result
+        ),
+      };
+    });
+    const getVerses = vi.fn(async (
+      _workCode: string,
+      bookNumber: number,
+      chapterNumber: number,
+    ) => [1, 2].map((verseNumber) => ({
+      workCode: "CUVS",
+      bookNumber,
+      chapterNumber,
+      verseNumber,
+      reference: {
+        workCode: "CUVS",
+        bookNumber,
+        osisId: bookNumber === 1 ? "Gen" : "Exod",
+        chapterNumber,
+        verseNumber,
+      },
+      text: `Verse ${verseNumber} in book ${bookNumber} chapter ${chapterNumber}`,
+    })));
+
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        repository={{ getVerses } as never}
+        onOpenResult={openResult}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "表格" }));
+    await submitSearch();
+    const table = await screen.findByRole("table");
+    const rows = within(table).getAllByRole("row").slice(1);
+    const firstCells = within(rows[0]).getAllByRole("cell");
+    const secondCells = within(rows[1]).getAllByRole("cell");
+
+    fireEvent.click(secondCells[1]);
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("所选经节章预览").querySelector("h2"),
+      ).toHaveTextContent("Exodus 1");
+    });
+    expect(rows[1]).toHaveAttribute("aria-current", "true");
+    expect(rows[1]).toHaveClass("selected");
+    expect(rows[0]).not.toHaveAttribute("aria-current");
+    expect(rows[0]).not.toHaveClass("selected");
+    expect(screen.getByRole("button", { name: "出1:2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      screen.getByText("Verse 2 in book 2 chapter 1").closest("p"),
+    ).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(secondCells[0]);
+    expect(rows[1]).toHaveAttribute("aria-current", "true");
+    fireEvent.click(screen.getByRole("button", { name: "在右侧打开" }));
+    expect(openResult).toHaveBeenLastCalledWith(
+      "right",
+      expect.objectContaining({
+        span: expect.objectContaining({ absoluteChapterNumber: 51, verseNumber: 2 }),
+      }),
+    );
+
+    fireEvent.click(firstCells[0]);
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("所选经节章预览").querySelector("h2"),
+      ).toHaveTextContent("Genesis 1");
+    });
+    expect(rows[0]).toHaveAttribute("aria-current", "true");
+    expect(rows[1]).not.toHaveAttribute("aria-current");
+    expect(
+      screen.getByText("Verse 1 in book 1 chapter 1").closest("p"),
+    ).toHaveAttribute("aria-current", "true");
+    fireEvent.click(screen.getByRole("button", { name: "在左侧打开" }));
+    expect(openResult).toHaveBeenLastCalledWith(
+      "left",
+      expect.objectContaining({
+        span: expect.objectContaining({ absoluteChapterNumber: 1, verseNumber: 1 }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "树" }));
+    expect(screen.getByRole("listitem", { name: "Genesis 1:1" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "列表" }));
+    expect(screen.getByRole("button", { name: /Genesis 1:1/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 
   it("shows explicit no-Work state", () => {

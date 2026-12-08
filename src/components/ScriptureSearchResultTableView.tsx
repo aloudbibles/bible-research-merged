@@ -123,6 +123,7 @@ export function ScriptureSearchResultTableView({
                 key={key}
                 className={selected ? "selected" : undefined}
                 aria-current={selected ? "true" : undefined}
+                onClick={() => onSelectResult?.(result)}
               >
                 <th scope="row">
                   <button
@@ -130,7 +131,10 @@ export function ScriptureSearchResultTableView({
                     className="search-result-table-select"
                     aria-label={reference}
                     aria-pressed={selected}
-                    onClick={() => onSelectResult?.(result)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelectResult?.(result);
+                    }}
                   >
                     {reference}
                   </button>

@@ -3914,6 +3914,14 @@ article pre {
   white-space: normal;
 }
 
+.search-result-table tbody tr {
+  cursor: pointer;
+}
+
+.search-result-table tbody tr:hover {
+  background: #f8fafc;
+}
+
 .search-result-table tbody tr.selected {
   background: #eef4ff;
   box-shadow: inset 3px 0 #1f4d8f;
@@ -3927,6 +3935,11 @@ article pre {
   font: inherit;
   font-weight: 700;
   text-align: left;
+}
+
+.search-result-table-select:focus-visible {
+  outline: 2px solid #1f4d8f;
+  outline-offset: 2px;
 }
 
 .search-results > li.selected {

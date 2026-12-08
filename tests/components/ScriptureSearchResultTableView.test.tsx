@@ -100,4 +100,60 @@ describe("ScriptureSearchResultTableView", () => {
     expect(container.firstChild).toBeNull();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
+
+  it("selects a row from any cell while keeping the reference button as its keyboard entry", () => {
+    const results = [
+      result("CUVS", 1, 1, 1, [1]),
+      result("CUVS", 2, 1, 2, [1, 4]),
+    ];
+    const onSelectResult = vi.fn();
+    const { rerender } = render(
+      <ScriptureSearchResultTableView
+        results={results}
+        resolveBookLabel={(_workCode, bookNumber) =>
+          bookNumber === 1 ? "Genesis" : "Exodus"
+        }
+        onSelectResult={onSelectResult}
+      />,
+    );
+
+    const secondButton = screen.getByRole("button", { name: "出1:2" });
+    const secondRow = secondButton.closest("tr");
+    if (!secondRow) throw new Error("Second result row missing.");
+    const cells = within(secondRow).getAllByRole("cell");
+
+    fireEvent.click(cells[1]);
+    expect(onSelectResult).toHaveBeenLastCalledWith(results[1]);
+    fireEvent.click(cells[0]);
+    expect(onSelectResult).toHaveBeenLastCalledWith(results[1]);
+    fireEvent.click(within(secondRow).getByRole("rowheader"));
+    expect(onSelectResult).toHaveBeenLastCalledWith(results[1]);
+
+    fireEvent.click(secondButton);
+    expect(onSelectResult).toHaveBeenCalledTimes(4);
+    expect(onSelectResult).toHaveBeenLastCalledWith(results[1]);
+
+    rerender(
+      <ScriptureSearchResultTableView
+        results={results}
+        resolveBookLabel={(_workCode, bookNumber) =>
+          bookNumber === 1 ? "Genesis" : "Exodus"
+        }
+        selectedResultKey={`CUVS-${CANONICAL_BOOKS[1].chaptersOffset + 1}-2`}
+        onSelectResult={onSelectResult}
+      />,
+    );
+
+    const firstRow = screen.getByRole("button", { name: "创1:1" }).closest("tr");
+    expect(secondRow).toHaveAttribute("aria-current", "true");
+    expect(secondRow).toHaveClass("selected");
+    expect(secondButton).toHaveAttribute("aria-pressed", "true");
+    expect(firstRow).not.toHaveAttribute("aria-current");
+    expect(firstRow).not.toHaveClass("selected");
+
+    secondButton.focus();
+    expect(secondButton).toHaveFocus();
+    expect(secondButton).not.toHaveAttribute("tabindex");
+    expect(secondRow).not.toHaveAttribute("role");
+  });
 });
