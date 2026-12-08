@@ -886,9 +886,10 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       new ResearchService(researchPersistence, () => crypto.randomUUID()),
       { getForPassage: async (query) => structuredAppModel(query) });
     await waitForInitialVerses();
-    const toolbar = within(screen.getByRole("group", { name: "版本与布局" }));
+    const toolbar = within(screen.getByRole("group", { name: "版本" }));
+    const comparisonActions = within(screen.getByRole("region", { name: "比较操作" }));
     const sharedDisplay = within(screen.getByRole("group", { name: "Shared chapter display" }));
-    expect(screen.queryByRole("group", { name: /^(版本|显示|经文导航与布局)$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /^(显示|经文导航与布局)$/ })).not.toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
     for (const side of ["left", "right"]) {
       expect(toolbar.getByRole("combobox", { name: `${side} Work` })).toBeInTheDocument();
@@ -899,11 +900,23 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     }
     expect(sharedDisplay.getByRole("checkbox", { name: "Structure" })).toBeChecked();
     expect(sharedDisplay.getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
-    expect(toolbar.getByRole("button", { name: "left comparison base" })).toHaveAttribute("aria-pressed", "true");
-    expect(toolbar.getByRole("button", { name: "History" })).toBeInTheDocument();
-    expect(toolbar.getByRole("button", { name: "交换" })).toBeInTheDocument();
-    expect(toolbar.getByRole("button", { name: "Theme Chain" })).toBeInTheDocument();
+    expect(toolbar.queryByRole("button", { name: "left comparison base" })).not.toBeInTheDocument();
+    expect(toolbar.queryByRole("button", { name: "History" })).not.toBeInTheDocument();
+    expect(comparisonActions.getByRole("button", { name: "left comparison base" }))
+      .toHaveAttribute("aria-pressed", "true");
+    expect(comparisonActions.getByRole("button", { name: "Back in comparison history" })).toBeDisabled();
+    expect(comparisonActions.getByRole("button", { name: "Forward in comparison history" })).toBeDisabled();
+    expect(comparisonActions.getByRole("button", { name: "History" })).toBeInTheDocument();
+    expect(comparisonActions.getByRole("button", { name: "交换" })).toBeInTheDocument();
+    expect(comparisonActions.getByRole("button", { name: "Theme Chain" })).toBeInTheDocument();
     expect(within(candidatePanel).queryByRole("button", { name: /comparison base/ })).not.toBeInTheDocument();
+    const actionBar = screen.getByRole("region", { name: "比较操作" });
+    const leftPane = document.getElementById("left-scripture-pane");
+    expect(leftPane).not.toBeNull();
+    expect(candidatePanel.compareDocumentPosition(actionBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sharedDisplay.getByRole("checkbox", { name: "Structure" })
+      .compareDocumentPosition(actionBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(actionBar.compareDocumentPosition(leftPane!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelectorAll("[id]").length)
       .toBe(new Set([...document.querySelectorAll("[id]")].map((element) => element.id)).size);
     await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));

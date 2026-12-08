@@ -3681,8 +3681,8 @@ export default function App({
           aria-label="Comparison controls"
           style={workspaceView !== "comparison" ? { display: "none" } : undefined}
         >
-          <fieldset className="toolbar-group toolbar-version-layout">
-            <legend>版本与布局</legend>
+          <fieldset className="toolbar-group toolbar-version-controls">
+            <legend>版本</legend>
             {(["left", "right"] as const).map((side) => (
               <label key={side}>
                 {side === "left" ? "Left version" : "Right version"}
@@ -3701,41 +3701,6 @@ export default function App({
               rightWorkCode={rightPane.workCode}
               onMutation={refreshAfterLibraryMutation}
             />}
-            <div className="base-side" role="group" aria-label="Physical comparison base">
-              {(["left", "right"] as const).map((side) => (
-                <button key={side} type="button"
-                  aria-label={`${side} comparison base`}
-                  aria-pressed={baseSide === side}
-                  onClick={() => changeBaseSide(side)}>
-                  {side === "left" ? "Left" : "Right"}
-                </button>
-              ))}
-            </div>
-            <ComparisonHistoryControls
-              timeline={historyTimeline}
-              labels={historyTimeline.entries.map((entry) =>
-                historyLabel(entry, works),
-              )}
-              replaying={replaying}
-              disabled={historyDisabled}
-              onBack={() => moveHistory("back")}
-              onForward={() => moveHistory("forward")}
-              onSelect={selectHistoryEntry}
-            />
-            <button type="button" onClick={swap}>
-              <ArrowLeftRight size={16} />
-              交换
-            </button>
-            <button
-              type="button"
-              className={themeChainOpen ? "toolbar-toggle active" : "toolbar-toggle"}
-              aria-expanded={themeChainOpen}
-              aria-controls="theme-chain-sidebar"
-              aria-pressed={themeChainOpen}
-              onClick={toggleThemeChain}
-            >
-              Theme Chain
-            </button>
           </fieldset>
         </div>
       </header>
@@ -3986,6 +3951,45 @@ export default function App({
               if (event.target.checked) setStructureEnabled(true);
             }} />Fingerprint analysis</label>
         </div>
+        <section className="comparison-action-bar" aria-label="比较操作">
+          <div className="base-side" role="group" aria-label="Physical comparison base">
+            {(["left", "right"] as const).map((side) => (
+              <button key={side} type="button"
+                aria-label={`${side} comparison base`}
+                aria-pressed={baseSide === side}
+                onClick={() => changeBaseSide(side)}>
+                {side === "left" ? "Left" : "Right"}
+              </button>
+            ))}
+          </div>
+          <ComparisonHistoryControls
+            timeline={historyTimeline}
+            labels={historyTimeline.entries.map((entry) =>
+              historyLabel(entry, works),
+            )}
+            replaying={replaying}
+            disabled={historyDisabled}
+            onBack={() => moveHistory("back")}
+            onForward={() => moveHistory("forward")}
+            onSelect={selectHistoryEntry}
+          />
+          <button type="button" onClick={swap}>
+            <ArrowLeftRight size={16} />
+            交换
+          </button>
+          <button
+            type="button"
+            className={themeChainOpen
+              ? "toolbar-toggle theme-chain-button active"
+              : "toolbar-toggle theme-chain-button"}
+            aria-expanded={themeChainOpen}
+            aria-controls="theme-chain-sidebar"
+            aria-pressed={themeChainOpen}
+            onClick={toggleThemeChain}
+          >
+            Theme Chain
+          </button>
+        </section>
         <Passage
           pane={leftPane}
           side="left"

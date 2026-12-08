@@ -165,6 +165,22 @@ header {
   position: relative;
 }
 
+.comparison-action-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 8px;
+  border-block: 1px solid #dfe5ec;
+  background: #fff;
+}
+
+.comparison-action-bar .theme-chain-button {
+  margin-left: auto;
+}
+
 .toolbar-group {
   display: flex;
   align-items: center;
@@ -186,7 +202,7 @@ header {
   font-weight: 800;
 }
 
-.toolbar-version-layout > label {
+.toolbar-version-controls > label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -194,7 +210,7 @@ header {
   font-weight: 700;
 }
 
-.toolbar-version-layout select {
+.toolbar-version-controls select {
   max-width: 155px;
   min-width: 90px;
   width: 100%;
@@ -257,7 +273,7 @@ header {
   opacity: 0.55;
 }
 
-.toolbar-version-layout .base-side button {
+.comparison-action-bar .base-side button {
   flex: none;
 }
 
@@ -304,7 +320,7 @@ button:disabled {
 }
 
 .bible-version-manager :focus-visible,
-.toolbar-version-layout > button:focus-visible {
+.toolbar-version-controls > button:focus-visible {
   outline: 3px solid #464feb;
   outline-offset: 2px;
 }
@@ -313,10 +329,6 @@ button:disabled {
   display: flex;
   position: relative;
   gap: 6px;
-}
-
-.toolbar-version-layout .comparison-history-controls {
-  position: static;
 }
 
 .comparison-history-list {
@@ -1858,13 +1870,17 @@ button {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.comparison-layout:has(> .candidate-bar, > .candidate-bar-status) {
-  grid-template-rows: auto auto minmax(0, 1fr);
+.comparison-layout:has(> .candidate-bar, > .candidate-bar-status, > .comparison-action-bar) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 
 .comparison-layout > .candidate-bar,
 .comparison-layout > .candidate-bar-status {
   grid-column: 1 / -1;
+}
+
+.theme-chain-layout:has(> .comparison-action-bar) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 
 .theme-chain-layout {
@@ -4233,11 +4249,11 @@ article pre {
     width: 100%;
   }
 
-  .toolbar-version-layout > label {
+  .toolbar-version-controls > label {
     flex: 1 1 130px;
   }
 
-  .toolbar-version-layout select {
+  .toolbar-version-controls select {
     max-width: none;
   }
 

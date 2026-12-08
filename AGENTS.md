@@ -127,19 +127,21 @@ The V1 specification in `docs/architecture/BRM-MULTI-WORK-BIBLE-LIBRARY-SPEC-V1.
 
 ## UI Compact Controls Pass
 
-The desktop landscape Version and layout toolbar groups the separate left/right
-Work selectors, Manage Bible Versions, physical Comparison base, History, Swap
-and Theme Chain. The chapter region has one shared session-only Structure
-preference (ON by default) and one shared Fingerprint analysis control (OFF by
-default). Each pane puts compact Book, Chapter and absolute chapter controls
-immediately after its chapter heading, followed by its development-only
-structure preview when enabled. The Candidate panel does not own Base. Analysis ON implies
-Structure ON; Structure OFF closes both analyses. Each pane retains its own
-Fingerprint read/result and active Step interaction; a Step marker opens shared
-Analysis at that pane's exact Step without selecting a Verse. Closing Analysis
-clears transient interaction and restores focus to the shared control. Presentation
-toggles never write History or Research. This pass does not add phone support,
-floating Fingerprint details, persistence or Fingerprint semantic changes.
+The desktop landscape Version toolbar groups the separate left/right Work
+selectors and Manage Bible Versions. The shared comparison action bar appears
+above the Scripture panes and contains physical Comparison base, History, Swap
+and Theme Chain controls. The chapter region has one shared session-only
+Structure preference (ON by default) and one shared Fingerprint analysis
+control (OFF by default). Each pane puts compact Book, Chapter and absolute
+chapter controls immediately after its chapter heading, followed by its
+development-only structure preview when enabled. The Candidate panel does not
+own Base. Analysis ON implies Structure ON; Structure OFF closes both analyses.
+Each pane retains its own Fingerprint read/result and active Step interaction;
+a Step marker opens shared Analysis at that pane's exact Step without selecting
+a Verse. Closing Analysis clears transient interaction and restores focus to
+the shared control. Presentation toggles never write History or Research. This
+pass does not add phone support, floating Fingerprint details, persistence or
+Fingerprint semantic changes.
 The historical per-pane preference descriptions below record earlier baselines
 and are superseded for visible controls by this pass.
 
