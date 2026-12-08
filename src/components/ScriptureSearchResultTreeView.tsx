@@ -3,9 +3,12 @@ import {
   type ScriptureSearchBookLabelResolver,
 } from "../application/scripture-search/scriptureSearchResultTree.js";
 import {
-  getScriptureSearchHighlightSegments,
   type ScriptureSearchResult,
 } from "../core/search/index.js";
+import {
+  highlightScriptureSearchResult,
+  scriptureSearchResultKey,
+} from "./scriptureSearchResultPresentation.js";
 
 interface ScriptureSearchResultTreeViewProps {
   readonly results: readonly ScriptureSearchResult[];
@@ -40,14 +43,6 @@ const CATEGORY_LABEL = {
   REVELATION: "启示录",
 } as const;
 
-function highlightVerse(verseText: string, result: ScriptureSearchResult) {
-  return getScriptureSearchHighlightSegments(verseText, result).map((segment, index) =>
-    segment.marked
-      ? <mark key={index}>{segment.text}</mark>
-      : <span key={index}>{segment.text}</span>,
-  );
-}
-
 export function ScriptureSearchResultItem({
   result,
   label,
@@ -65,7 +60,7 @@ export function ScriptureSearchResultItem({
     >
       <h3>{label}</h3>
       <p className="search-verse-text">
-        {highlightVerse(result.verseText, result)}
+        {highlightScriptureSearchResult(result)}
       </p>
     </button>
   );
@@ -113,8 +108,7 @@ export function ScriptureSearchResultTreeView({
                                 {book.verses.map((result) => {
                                   const label =
                                     `${book.bookLabel} ${result.span.chapterNumber}:${result.span.verseNumber}`;
-                                  const key =
-                                    `${result.span.workCode}-${result.span.absoluteChapterNumber}-${result.span.verseNumber}`;
+                                  const key = scriptureSearchResultKey(result);
                                   const selected = key === selectedResultKey;
                                   return (
                                     <li

@@ -85,6 +85,9 @@ describe("ScriptureSearchWorkspace", () => {
     expect(container.querySelector(".search-top-row")).toBeInTheDocument();
     expect(container.querySelector(".search-controls-panel")).toBeInTheDocument();
     expect(container.querySelector(".recent-searches")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "列表" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "树" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "表格" })).toBeInTheDocument();
   });
 
   it("uses the chapter cache and accessible selected markers within one Chapter", async () => {
@@ -522,6 +525,91 @@ describe("ScriptureSearchWorkspace", () => {
       expect.objectContaining({ mode: "regex", query: "起初" }),
       expect.any(AbortSignal),
     );
+  });
+
+  it("keeps a manually selected table for small and large results, clear, and query changes", async () => {
+    let resultCount = 1;
+    const capability = makeCapability();
+    capability.search = vi.fn(async () => ({
+      kind: "success",
+      results: Array.from({ length: resultCount }, (_, index) => ({
+        span: {
+          workCode: "CUVS",
+          storageId: `verse-${index + 1}`,
+          bookNumber: 1,
+          chapterNumber: 1,
+          absoluteChapterNumber: 1,
+          verseNumber: index + 1,
+          osisId: `Gen.1.${index + 1}`,
+          characterStart: 1,
+          characterLength: 2,
+        },
+        verseText: "在起初神造天地",
+        matches: [{
+          characterStart: 1,
+          characterLength: 2,
+          characterEnd: 3,
+          matchedText: "起初",
+          captureGroups: [],
+        }],
+      })),
+    }));
+    const openResult = vi.fn();
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        repository={{ getVerses: vi.fn(async () => []) } as never}
+        onOpenResult={openResult}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "表格" }));
+    await submitSearch();
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("button", { name: "创1:1" }));
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText("所选经节章预览").querySelector("h2"),
+      ).toHaveTextContent("Genesis 1");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "在右侧打开" }));
+    expect(openResult).toHaveBeenCalledWith(
+      "right",
+      expect.objectContaining({ span: expect.objectContaining({ verseNumber: 1 }) }),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "列表" }));
+    expect(screen.getByRole("radio", { name: "列表" })).toBeChecked();
+    expect(screen.getByRole("button", { name: /Genesis 1:1/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "树" }));
+    expect(screen.getByRole("listitem", { name: "Genesis 1:1" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "表格" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "清除结果" }));
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+    resultCount = 31;
+    await submitSearch();
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(32);
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Regex" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "忽略大小写" }));
+    await submitSearch("起初");
+    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "表格" })).toBeChecked();
   });
 
   it("shows explicit no-Work state", () => {

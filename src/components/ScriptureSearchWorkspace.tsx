@@ -20,13 +20,15 @@ import {
   ScriptureSearchResultItem,
   ScriptureSearchResultTreeView,
 } from "./ScriptureSearchResultTreeView.js";
+import { ScriptureSearchResultTableView } from "./ScriptureSearchResultTableView.js";
+import { scriptureSearchResultKey } from "./scriptureSearchResultPresentation.js";
 import type { PaneSide } from "./candidateChapterPanelModel.js";
 import type { BibleRepository } from "../core/repository/BibleRepository.js";
 import type { Verse } from "../core/scripture/Verse.js";
 import type { Book } from "../core/scripture/Book.js";
 import { CANONICAL_BOOKS } from "../core/scripture/standardBookStructure.js";
 
-type SearchResultView = "list" | "tree";
+type SearchResultView = "list" | "tree" | "table";
 
 type SearchResultViewPreference =
   | { readonly kind: "automatic" }
@@ -131,8 +133,7 @@ export function ScriptureSearchWorkspace({
       : new Map<string, readonly Verse[]>(),
   );
 
-  const resultKey = (result: ScriptureSearchResult) =>
-    `${result.span.workCode}-${result.span.absoluteChapterNumber}-${result.span.verseNumber}`;
+  const resultKey = scriptureSearchResultKey;
 
   useEffect(() => {
     onSessionChange?.({
@@ -537,6 +538,18 @@ export function ScriptureSearchWorkspace({
                   />
                   树
                 </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="scripture-search-result-view"
+                    value="table"
+                    checked={resolvedView === "table"}
+                    onChange={() =>
+                      setViewPreference({ kind: "manual", view: "table" })
+                    }
+                  />
+                  表格
+                </label>
               </fieldset>
             </div>
           </form>
@@ -634,13 +647,22 @@ export function ScriptureSearchWorkspace({
                   );
                 })}
               </ol>
-            ) : (
+            ) : resolvedView === "tree" ? (
               <ScriptureSearchResultTreeView
                 results={results}
                 workCode={workCode}
                 resolveBookLabel={(_workCode, canonicalBook) =>
                   bookLabel(_workCode, canonicalBook.bookNumber)
                 }
+                selectedResultKey={selectedResultKey}
+                onSelectResult={(result) =>
+                  setSelectedResultKey(resultKey(result))
+                }
+              />
+            ) : (
+              <ScriptureSearchResultTableView
+                results={results}
+                resolveBookLabel={bookLabel}
                 selectedResultKey={selectedResultKey}
                 onSelectResult={(result) =>
                   setSelectedResultKey(resultKey(result))
