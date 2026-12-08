@@ -13,7 +13,7 @@
 | Field | Value |
 |---|---|
 | Decision owner | Product and architecture review |
-| Implementation status | Phase 0 frozen; Phase 1 is limited to the read-only Presentation Model and adapter skeletons |
+| Implementation status | Phase 0 frozen; bounded read-only Phase 1 implemented and independently accepted; no Phase 2/3 or UI cutover authorization |
 | Supersedes | Product behavior that chooses materially different presentation templates solely from Theme Chain source kind |
 | Does not supersede | Reviewed Theme Chain Excel–JSON parsing, normalization, publication, SQLite, manifest, and source-fidelity contracts |
 | Primary outcome | Native and Reviewed Theme Chains use one presentation model and one shared research template without merging their authoritative domain identities |
@@ -25,9 +25,22 @@ Presentation Model, validator, structured mapping errors, and adapter
 foundations. Commit `9e4efbc9548651cc1554e15334f4f997e8d0915e` also completed
 substantial Native and Reviewed mapping. The independent implementation audit
 returned REJECTED; this scope-history discrepancy does not itself establish
-semantic correctness. Bounded remediation is implemented and is pending
-controlled independent re-audit. No UI cutover is authorized. The detailed
-record is [BRM-UNIFIED-THEME-CHAIN-PHASE1-AUDIT-REMEDIATION-DECISION-001.md](./BRM-UNIFIED-THEME-CHAIN-PHASE1-AUDIT-REMEDIATION-DECISION-001.md).
+semantic correctness. The historical [remediation decision](./BRM-UNIFIED-THEME-CHAIN-PHASE1-AUDIT-REMEDIATION-DECISION-001.md)
+records the original REJECTED verdict and the required re-audit.
+
+| Checkpoint | Commit |
+|---|---|
+| Phase 0 documentation freeze | `abe1d7ca65fdb3a9373c905435e083fea3dc2e3d` |
+| Phase 1 implementation | `9e4efbc9548651cc1554e15334f4f997e8d0915e` |
+| Bounded Phase 1 provenance remediation | `106da4bea6a6ec79195d4187aa6878a2d59e9ad8` |
+| Nested provenance test fix | `33c53433ad0f1f7ed2f3fc711017234b820ec59e` |
+| Final Error type assertion fix | `c07b6584abd937358989ff44a5bf60b792ca3988` |
+
+Final controlled independent re-audit result: **UTC-P1-REAUD-001: CLOSED**.
+Phase 1 is **IMPLEMENTED / INDEPENDENTLY ACCEPTED** at the final checkpoint
+above. This status reconciliation does not repeat the re-audit, change
+technical semantics, or authorize Phase 2, Phase 3, shared-component
+implementation, or UI cutover.
 
 ### Normative language
 
@@ -1605,6 +1618,7 @@ Errors SHOULD include a stable code, safe message, source-relative location when
 | 1.0-draft (Decision 11–12 update) | Audited draft | Approved bound Reviewed authority with field provenance for Native entry routes and approved first-class structured `ThemeChainBranch` presentation; removed former Open decisions 11–12. No product implementation is authorized by this document update. |
 | 1.0 | Approved for phased implementation | Froze Phase 0: resolved former Open decisions 1–10 compatibly, retained Decisions 11–12, and authorized Phase 1's read-only Presentation Model and pure adapter skeletons only. Product UI cutover remains out of scope. |
 | 1.0 implementation history reconciliation | Status coordination only | Records the actual Phase 1A/1B/1C delivery at `9e4efbc`, the independent REJECTED audit, and bounded remediation pending controlled independent re-audit. No technical semantics or Decision 11/12 are reopened; no UI cutover is authorized. |
+| 1.0 Phase 1 acceptance reconciliation | Status coordination only | Records independent acceptance at `c07b6584` and `UTC-P1-REAUD-001: CLOSED`. The original REJECTED verdict is preserved as history. No later phase, shared component, or UI cutover is authorized. |
 
 ---
 

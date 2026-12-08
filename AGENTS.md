@@ -146,7 +146,7 @@ Fingerprint semantic changes.
 The historical per-pane preference descriptions below record earlier baselines
 and are superseded for visible controls by this pass.
 
-## Unified Theme Chain Presentation — Phase 0 frozen / Phase 1 bounded
+## Unified Theme Chain Presentation — Phase 0 frozen / Phase 1 accepted
 
 `docs/architecture/BRM-UNIFIED-THEME-CHAIN-IMPORT-PRESENTATION-SPEC-V1.md`
 is approved for phased implementation. Phase 1 adds only an immutable,
@@ -157,13 +157,15 @@ context only. No UI cutover, persistence/schema, importer, Reader, research
 asset, History, or Research mutation is included. Existing renderers remain
 until later separately bounded cutover slices pass their regressions.
 
-Unified Theme Chain Phase 1:
-IMPLEMENTED
-INDEPENDENT IMPLEMENTATION AUDIT: REJECTED
-BOUNDED REMEDIATION IMPLEMENTED
-PENDING CONTROLLED INDEPENDENT RE-AUDIT
-NO PHASE 2/3 AUTHORITY
-NO UI CUTOVER AUTHORITY
+Unified Theme Chain Phase 1 is **IMPLEMENTED / INDEPENDENTLY ACCEPTED** at
+`c07b6584abd937358989ff44a5bf60b792ca3988`. The original independent
+implementation audit's **REJECTED** verdict remains historical; the final
+controlled independent re-audit closed **UTC-P1-REAUD-001** after bounded
+remediation. The governing specification's implementation history records
+the exact checkpoints.
+
+No Phase 2, Phase 3, shared-component implementation, or UI cutover is
+authorized by this acceptance or status reconciliation.
 
 ## Functional acceptance and Git hygiene policy
 
