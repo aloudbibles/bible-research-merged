@@ -624,14 +624,11 @@ export function ScriptureSearchWorkspace({
                         result={result}
                         label={label}
                         selected={selected}
-                        showActions={selected}
                         buttonRef={(element) => {
                           if (element) resultRefs.current.set(key, element);
                           else resultRefs.current.delete(key);
                         }}
                         onSelect={() => setSelectedResultKey(key)}
-                        onOpenLeft={() => onOpenResult("left", result)}
-                        onOpenRight={() => onOpenResult("right", result)}
                       />
                     </li>
                   );
@@ -648,8 +645,6 @@ export function ScriptureSearchWorkspace({
                 onSelectResult={(result) =>
                   setSelectedResultKey(resultKey(result))
                 }
-                onOpenLeft={(result) => onOpenResult("left", result)}
-                onOpenRight={(result) => onOpenResult("right", result)}
               />
             )}
           </section>
@@ -657,14 +652,33 @@ export function ScriptureSearchWorkspace({
           <aside className="search-chapter-preview" aria-label="所选经节章预览">
             {selectedResult ? (
               <>
-                <h2>
-                  {bookLabel(
-                    selectedResult.span.workCode,
-                    selectedResult.span.bookNumber,
-                  )}
-                  {" "}
-                  {selectedResult.span.chapterNumber}
-                </h2>
+                <header className="search-chapter-preview-header">
+                  <h2>
+                    {bookLabel(
+                      selectedResult.span.workCode,
+                      selectedResult.span.bookNumber,
+                    )}
+                    {" "}
+                    {selectedResult.span.chapterNumber}
+                  </h2>
+                  <div
+                    className="search-chapter-preview-actions"
+                    aria-label="所选搜索结果操作"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOpenResult("left", selectedResult)}
+                    >
+                      在左侧打开
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenResult("right", selectedResult)}
+                    >
+                      在右侧打开
+                    </button>
+                  </div>
+                </header>
                 {previewLoading && <p role="status">正在加载章预览…</p>}
                 {previewError && <p className="search-error" role="alert">{previewError}</p>}
                 {!previewLoading && !previewError && (

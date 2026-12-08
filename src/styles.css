@@ -3615,7 +3615,7 @@ article pre {
 
 .search-form-actions button,
 .recent-searches button,
-.search-result-actions button {
+.search-chapter-preview-actions button {
   min-height: 36px;
   border: 1px solid #94a3b8;
   border-radius: 8px;
@@ -3752,10 +3752,30 @@ article pre {
   overscroll-behavior: contain;
 }
 
-.search-chapter-preview h2 {
+.search-chapter-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.search-chapter-preview-header h2 {
+  min-width: 0;
   flex: 0 0 auto;
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 1.05rem;
+}
+
+.search-chapter-preview-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.search-chapter-preview-actions button {
+  white-space: nowrap;
 }
 
 .search-preview-verses {
@@ -3889,17 +3909,6 @@ article pre {
   background: #fde68a;
   color: inherit;
   padding: 0 1px;
-}
-
-.search-result-actions {
-  display: flex;
-  gap: 7px;
-  margin: 5px 0 0;
-}
-
-.search-result-actions button {
-  min-height: 30px;
-  padding: 4px 8px;
 }
 
 @media (max-width: 950px) {
@@ -4108,12 +4117,6 @@ article pre {
   .search-form-actions {
     flex-wrap: wrap;
   }
-  .search-result-actions {
-    flex-wrap: wrap;
-  }
-  .search-result-actions button {
-    flex: 1 1 140px;
-  }
   .pane-heading-row {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -4122,6 +4125,17 @@ article pre {
     width: 100%;
     padding: 0 10px 8px;
   }
+
+  @media (max-width: 760px) {
+    .search-chapter-preview-header {
+      align-items: stretch;
+      flex-direction: column;
+    }
+    .search-chapter-preview-actions {
+      flex-wrap: wrap;
+    }
+  }
+
   .selection-copy-toolbar {
     justify-content: flex-start;
   }

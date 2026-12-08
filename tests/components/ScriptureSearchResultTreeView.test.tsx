@@ -42,15 +42,14 @@ function result(
 }
 
 describe("ScriptureSearchResultTreeView", () => {
-  it("renders canon labels and counts, keeps testaments open, and opens leaves", () => {
+  it("renders canon labels and counts, keeps testaments open, and selects leaves", () => {
     const results = [
       result(1, 1, 1, 2),
       result(2, 1, 2),
       result(40, 1, 1),
     ];
     const unchanged = structuredClone(results);
-    const onOpenLeft = vi.fn();
-    const onOpenRight = vi.fn();
+    const onSelectResult = vi.fn();
     const resolveBookLabel = vi.fn((_workCode, book) =>
       book.bookNumber === 1 ? "创世记" :
         book.bookNumber === 2 ? "出埃及记" : "马太福音"
@@ -60,8 +59,8 @@ describe("ScriptureSearchResultTreeView", () => {
         results={results}
         workCode="KJV"
         resolveBookLabel={resolveBookLabel}
-        onOpenLeft={onOpenLeft}
-        onOpenRight={onOpenRight}
+        selectedResultKey="KJV-1-1"
+        onSelectResult={onSelectResult}
       />,
     );
 
@@ -82,14 +81,15 @@ describe("ScriptureSearchResultTreeView", () => {
     fireEvent.click(categorySummary);
     const genesisSummary = screen.getByText("创世记 · 1个经节 · 2个匹配");
     fireEvent.click(genesisSummary);
-    expect(screen.getByRole("listitem", { name: "创世记 1:1" })).toBeInTheDocument();
+    const leaf = screen.getByRole("listitem", { name: "创世记 1:1" });
+    expect(leaf).toHaveAttribute("aria-current", "true");
+    expect(leaf).toHaveClass("selected");
     expect(screen.getAllByRole("listitem", { name: /创世记/ })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "创世记 1:1，在左侧打开" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /在左侧打开/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /在右侧打开/ })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "创世记 1:1，在左侧打开" }));
-    fireEvent.click(screen.getByRole("button", { name: "创世记 1:1，在右侧打开" }));
-    expect(onOpenLeft).toHaveBeenCalledWith(results[0]);
-    expect(onOpenRight).toHaveBeenCalledWith(results[0]);
+    fireEvent.click(screen.getByRole("button", { name: /创世记 1:1/ }));
+    expect(onSelectResult).toHaveBeenCalledWith(results[0]);
 
     expect(results).toEqual(unchanged);
     expect(results[0]).toBeDefined();
@@ -113,8 +113,6 @@ describe("ScriptureSearchResultTreeView", () => {
         resolveBookLabel={(_workCode, book) =>
           book.bookNumber === 5 ? "申命记" : book.title
         }
-        onOpenLeft={vi.fn()}
-        onOpenRight={vi.fn()}
       />,
     );
 

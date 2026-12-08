@@ -169,12 +169,37 @@ describe("ScriptureSearchWorkspace", () => {
 
   it("renders literal results and opens the selected pane", async () => {
     const openResult = vi.fn();
+    const capability = makeCapability(2);
+    const search = capability.search;
+    capability.search = vi.fn(async (request) => {
+      const response = await search(request);
+      if (response.kind !== "success") return response;
+      return {
+        ...response,
+        results: response.results.map((result, index) =>
+          index === 1
+            ? {
+              ...result,
+              span: {
+                ...result.span,
+                bookNumber: 2,
+                chapterNumber: 1,
+                absoluteChapterNumber: 51,
+                verseNumber: 2,
+                osisId: "Exod.1.2",
+              },
+            }
+            : result
+        ),
+      };
+    });
     render(
       <ScriptureSearchWorkspace
-        capability={makeCapability()}
+        capability={capability}
         historyStore={historyStore}
         works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
         preferredWorkCode="CUVS"
+        repository={{ getVerses: vi.fn(async () => []) } as never}
         onOpenResult={openResult}
       />,
     );
@@ -185,11 +210,61 @@ describe("ScriptureSearchWorkspace", () => {
     await waitFor(() => {
       expect(screen.getByText("起初")).toBeTruthy();
     });
-    fireEvent.click(screen.getByRole("button", { name: /在左侧打开/ }));
+    await waitFor(() => expect(getResultRows()).toHaveLength(2));
+    expect(screen.getAllByRole("button", { name: "在左侧打开" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "在右侧打开" })).toHaveLength(1);
+    expect(getResultRows().every((row) =>
+      row.querySelector(".search-result-actions") === null
+    )).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "在左侧打开" }));
     expect(openResult).toHaveBeenCalledWith(
       "left",
       expect.objectContaining({ span: expect.objectContaining({ verseNumber: 1 }) }),
     );
+
+    const secondResultButton = getResultRows()[1].querySelector("button");
+    if (!secondResultButton) throw new Error("Second search result button missing.");
+    fireEvent.click(secondResultButton);
+    expect(
+      screen.getByLabelText("所选经节章预览").querySelector("h2"),
+    ).toHaveTextContent("Exodus 1");
+    fireEvent.click(screen.getByRole("button", { name: "在右侧打开" }));
+    expect(openResult).toHaveBeenLastCalledWith(
+      "right",
+      expect.objectContaining({
+        span: expect.objectContaining({
+          absoluteChapterNumber: 51,
+          verseNumber: 2,
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "树" }));
+    const exodusLeaf = screen.getByRole("listitem", { name: "Exodus 1:2" });
+    expect(exodusLeaf).toHaveAttribute("aria-current", "true");
+    expect(exodusLeaf).toHaveClass("selected");
+
+    fireEvent.click(screen.getByText("五经 · 2个经节 · 2个匹配"));
+    fireEvent.click(screen.getByText("Genesis · 1个经节 · 1个匹配"));
+    fireEvent.click(screen.getByRole("button", { name: /Genesis 1:1/ }));
+    const genesisLeaf = screen.getByRole("listitem", { name: "Genesis 1:1" });
+    expect(genesisLeaf).toHaveAttribute("aria-current", "true");
+    expect(genesisLeaf).toHaveClass("selected");
+    expect(
+      screen.getByLabelText("所选经节章预览").querySelector("h2"),
+    ).toHaveTextContent("Genesis 1");
+    fireEvent.click(screen.getByRole("button", { name: "在左侧打开" }));
+    expect(openResult).toHaveBeenLastCalledWith(
+      "left",
+      expect.objectContaining({
+        span: expect.objectContaining({ absoluteChapterNumber: 1, verseNumber: 1 }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "列表" }));
+    expect(getResultRows()[0]).toHaveAttribute("aria-current", "true");
+    expect(getResultRows()[1]).not.toHaveAttribute("aria-current");
   });
 
   it("renders compact mode and mode-specific query controls", () => {
@@ -381,10 +456,15 @@ describe("ScriptureSearchWorkspace", () => {
     await screen.findByLabelText("搜索结果正典树");
     fireEvent.click(screen.getByRole("button", { name: "清除结果" }));
     expect(screen.queryByLabelText("搜索结果正典树")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "在左侧打开" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "在右侧打开" })).not.toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "树" })).toBeChecked();
 
     await submitSearch();
     await screen.findByLabelText("搜索结果正典树");
+    expect(screen.getByRole("button", { name: "在左侧打开" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "在右侧打开" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "树" })).toBeChecked();
   });
 
   it("preserves manual list preference across large results and query option changes", async () => {
