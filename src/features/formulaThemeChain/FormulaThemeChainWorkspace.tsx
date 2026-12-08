@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import {
   FormulaIndexFormulaNotFoundError,
@@ -21,6 +22,7 @@ import {
 import type {
   FormulaWorkspaceSession,
   FormulaWorkspaceNarrowStep,
+  ThemeResearchRightView,
 } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 import {
   FormulaScripturePreviewBookNotFoundError,
@@ -64,9 +66,80 @@ import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import {
   ThemeResearchPane,
   type FormulaScriptureNavigationRequest,
+  type ThemeChainNavigationItem,
 } from "./ThemeResearchPane.js";
 import { FormulaSwitcher } from "./FormulaSwitcher.js";
 import { ReviewedThemeChainFormulaView } from "./ReviewedThemeChainFormulaView.js";
+import {
+  ThemeResearchDetailColumn,
+  ThemeResearchNavigationColumn,
+  ThemeResearchStepsColumn,
+} from "./ThemeResearchColumns.js";
+import {
+  ResizableThemeResearchLayout,
+  ThemeResearchLayoutStateProvider,
+} from "./ResizableThemeResearchLayout.js";
+
+function NativeThemeResearchStatusWorkspace({
+  chains,
+  activeThemeChainId,
+  onThemeChainChange,
+  rightPanelView,
+  onRightPanelViewChange,
+  status,
+  statusRole,
+  openAction,
+}: {
+  readonly chains: readonly ThemeChainNavigationItem[];
+  readonly activeThemeChainId: string | null;
+  readonly onThemeChainChange: (id: string) => void;
+  readonly rightPanelView: ThemeResearchRightView;
+  readonly onRightPanelViewChange: (view: ThemeResearchRightView) => void;
+  readonly status: ReactNode;
+  readonly statusRole: "status" | "alert";
+  readonly openAction?: ReactNode;
+}) {
+  const statusMessage = <p role={statusRole}>{status}</p>;
+  return (
+    <section className="theme-research-pane" aria-label="统一主题研究工作区">
+      <ResizableThemeResearchLayout
+        left={
+          <ThemeResearchNavigationColumn
+            chains={chains.map((chain) => ({
+              id: chain.id,
+              chainTitle: chain.title,
+              chainMetadata: [chain.context, ...(chain.revisionId ? [`Revision：${chain.revisionId}`] : [])],
+              interactiveChainHeader: {
+                selected: activeThemeChainId === chain.id,
+                onSelect: () => onThemeChainChange(chain.id),
+              },
+            }))}
+            themes={[]}
+            selectedThemeId={null}
+            onThemeChange={() => undefined}
+          />
+        }
+        center={
+          <ThemeResearchStepsColumn
+            theme={null}
+            steps={[]}
+            status={statusMessage}
+          />
+        }
+        right={
+          <ThemeResearchDetailColumn
+            view={rightPanelView}
+            onViewChange={onRightPanelViewChange}
+            step={null}
+            scriptureContent={null}
+            comparisonContent={null}
+            openAction={openAction}
+          />
+        }
+      />
+    </section>
+  );
+}
 
 type CatalogState<T> =
   | { readonly requestKey: string | null; readonly status: "loading"; readonly items: readonly T[] }
@@ -867,7 +940,7 @@ export function FormulaThemeChainWorkspace({
       activeThemeChainId: nextThemeChainId,
       activeThemeId: null,
       activeStepId: null,
-      rightPanelView: "step-detail",
+      rightPanelView: session.rightPanelView ?? "step-detail",
       selectedSubject: null,
       previewKey: null,
     });
@@ -1263,7 +1336,7 @@ export function FormulaThemeChainWorkspace({
           activeThemeChainId: null,
           activeThemeId: null,
           activeStepId: null,
-          rightPanelView: "step-detail",
+          rightPanelView: session.rightPanelView ?? "step-detail",
           selectedSubject: null,
           previewKey: null,
         })}
@@ -1940,7 +2013,6 @@ export function FormulaThemeChainWorkspace({
       activeThemeChainId: null,
       activeThemeId: null,
       activeStepId: null,
-      rightPanelView: "step-detail",
       selectedSubject: null,
       previewKey: null,
     });
@@ -1999,14 +2071,56 @@ export function FormulaThemeChainWorkspace({
 
   const isReviewedThemeChain = selectedRevision?.sourceKind === "REVIEWED_THEME_CHAIN";
   const reviewedDatasetId = isReviewedThemeChain ? selectedRevision.reviewedThemeDatasetId : null;
-  const showNativeResearch = !isReviewedThemeChain &&
-    selectedChapterPair &&
-    selectedChapterPair.formulaId === session.selectedFormulaId &&
+  const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
+    ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
+    : null;
+  const showNativeResearchWorkspace =
+    !isReviewedThemeChain &&
+    session.selectedProjectId === null &&
+    session.selectedChapterPairId !== null;
+  const nativeReadyPairDetail =
+    showNativeResearchWorkspace &&
+    nativeSelectedChapterPair?.formulaId === session.selectedFormulaId &&
     chapterPairDetail.status === "ready" &&
-    chapterPairDetail.pairId === selectedChapterPair.id &&
-    reviewedThemeChainReader;
-  const showLegacyWorkspace = !isReviewedThemeChain && !(isNarrow && showNativeResearch);
-  const openChapterPairButton = selectedChapterPair && (
+    chapterPairDetail.pairId === nativeSelectedChapterPair.id
+      ? chapterPairDetail.detail
+      : null;
+  const showLegacyWorkspace = !isReviewedThemeChain && !showNativeResearchWorkspace;
+  const nativeThemeChains: readonly ThemeChainNavigationItem[] =
+    chapterPairs.status === "ready"
+      ? chapterPairs.items
+        .filter((pair) => pair.formulaId === session.selectedFormulaId)
+        .map((pair) => ({
+          id: pair.id,
+          title: `${formatChapterPairBook(pair.left)} ↔ ${formatChapterPairBook(pair.right)}`,
+          context: `绝对章 ${pair.left.absoluteChapterNumber} ↔ ${pair.right.absoluteChapterNumber} · ${pair.left.workCode} ↔ ${pair.right.workCode}`,
+          revisionId: pair.sourceThemeChainRevisionId,
+        }))
+      : [];
+  const nativeResearchStatus = !reviewedThemeChainReader
+    ? { role: "alert" as const, message: "Reviewed Theme Chain读取能力尚不可用。" }
+    : chapterPairs.status === "loading"
+      ? { role: "status" as const, message: "正在读取所选章节对目录…" }
+      : chapterPairs.status === "error"
+        ? { role: "alert" as const, message: `章节对目录读取失败：${chapterPairs.message}` }
+        : chapterPairs.status === "unavailable"
+          ? { role: "alert" as const, message: "章节对目录读取能力尚不可用。" }
+          : !nativeSelectedChapterPair ||
+              nativeSelectedChapterPair.formulaId !== session.selectedFormulaId
+            ? { role: "status" as const, message: "所选章节对不存在或当前没有可用章节对。" }
+            : chapterPairDetail.status === "loading" ||
+                (chapterPairDetail.status !== "idle" &&
+                  chapterPairDetail.pairId !== nativeSelectedChapterPair.id)
+              ? { role: "status" as const, message: "正在读取所选章节对的主题详情…" }
+              : chapterPairDetail.status === "error"
+                ? { role: "alert" as const, message: `章节对主题详情读取失败：${chapterPairDetail.message}` }
+                : chapterPairDetail.status === "unavailable"
+                  ? { role: "alert" as const, message: "章节对主题详情读取能力尚不可用。" }
+                  : { role: "status" as const, message: "所选章节对暂无可用主题详情。" };
+  const openActionPair = session.selectedChapterPairId === null
+    ? selectedChapterPair
+    : nativeSelectedChapterPair;
+  const openChapterPairButton = openActionPair && (
     <button
       type="button"
       className="formula-workspace-open-scripture"
@@ -2014,18 +2128,18 @@ export function FormulaThemeChainWorkspace({
         if (onOpenReadingAndComparison) {
           onOpenReadingAndComparison({
             left: {
-              workCode: selectedChapterPair.left.workCode,
-              absoluteChapterNumber: selectedChapterPair.left.absoluteChapterNumber,
+              workCode: openActionPair.left.workCode,
+              absoluteChapterNumber: openActionPair.left.absoluteChapterNumber,
               requestedVerseRange: null,
             },
             right: {
-              workCode: selectedChapterPair.right.workCode,
-              absoluteChapterNumber: selectedChapterPair.right.absoluteChapterNumber,
+              workCode: openActionPair.right.workCode,
+              absoluteChapterNumber: openActionPair.right.absoluteChapterNumber,
               requestedVerseRange: null,
             },
           });
         } else {
-          onOpenChapterPair?.(selectedChapterPair.left, selectedChapterPair.right);
+          onOpenChapterPair?.(openActionPair.left, openActionPair.right);
         }
       }}
     >
@@ -2061,6 +2175,11 @@ export function FormulaThemeChainWorkspace({
         ))}
       </nav>}
 
+      <ThemeResearchLayoutStateProvider
+        rightPanelView={session.rightPanelView ?? "step-detail"}
+        onRightPanelViewChange={(rightPanelView) =>
+          onSessionChange({ ...session, rightPanelView })}
+      >
       {isReviewedThemeChain && (reviewedDatasetId && reviewedThemeChainReader ? (
         <ReviewedThemeChainFormulaView
           key={`${selectedFormula?.id ?? "formula"}:${reviewedDatasetId}:${selectedRevision?.id ?? "revision"}`}
@@ -2074,27 +2193,14 @@ export function FormulaThemeChainWorkspace({
       ) : (
         <p className="formula-workspace-error" role="alert">Reviewed Theme Chain 数据集或读取能力不可用。</p>
       ))}
-      {showNativeResearch && (
+      {showNativeResearchWorkspace && (
+        nativeReadyPairDetail && reviewedThemeChainReader ? (
             <ThemeResearchPane
-              key={selectedChapterPair.formulaId}
-              pair={chapterPairDetail.detail}
+              key={nativeReadyPairDetail.evaluation.formulaId}
+              pair={nativeReadyPairDetail}
               reviewedThemeChainReader={reviewedThemeChainReader}
               repository={repository}
-              themeChains={
-                chapterPairs.status === "ready"
-                  ? chapterPairs.items
-                    .filter((pair) =>
-                      pair.formulaId === session.selectedFormulaId &&
-                      pair.id === session.selectedChapterPairId
-                    )
-                    .map((pair) => ({
-                      id: pair.id,
-                      title: `主题链项目 ${pair.id}`,
-                      context: `绝对章 ${pair.left.absoluteChapterNumber} ↔ ${pair.right.absoluteChapterNumber} · ${pair.left.workCode} ↔ ${pair.right.workCode}`,
-                      revisionId: pair.sourceThemeChainRevisionId,
-                    }))
-                  : []
-              }
+              themeChains={nativeThemeChains}
               activeThemeChainId={session.activeThemeChainId ?? session.selectedProjectId ?? session.selectedChapterPairId}
               activeThemeId={session.activeThemeId}
               activeStepId={session.activeStepId}
@@ -2103,10 +2209,21 @@ export function FormulaThemeChainWorkspace({
               onThemeChange={handleThemeChange}
               onStepChange={handleStepChange}
               openAction={openChapterPairButton}
-              onRightPanelViewChange={(rightPanelView) =>
-                onSessionChange({ ...session, rightPanelView })}
             />
-        )}
+        ) : (
+          <NativeThemeResearchStatusWorkspace
+            chains={nativeThemeChains}
+            activeThemeChainId={session.activeThemeChainId ?? session.selectedChapterPairId}
+            onThemeChainChange={handleThemeChainChange}
+            rightPanelView={session.rightPanelView ?? "step-detail"}
+            onRightPanelViewChange={(rightPanelView) =>
+              onSessionChange({ ...session, rightPanelView })}
+            status={nativeResearchStatus.message}
+            statusRole={nativeResearchStatus.role}
+            openAction={openChapterPairButton}
+          />
+        )
+      )}
 
       {showLegacyWorkspace && (
         <div className="formula-workspace-navigation-region" aria-label="公式与章节对导航">
@@ -2323,7 +2440,7 @@ export function FormulaThemeChainWorkspace({
             </button>
           </header>
         )}
-        {!showNativeResearch && openChapterPairButton}
+        {openChapterPairButton}
         {selectedChapterPair ? (
           <div className="formula-workspace-chapter-pair-evidence" aria-label="章节对主题证据">
             {chapterPairDetail.status === "loading" && <p role="status">正在读取主题证据…</p>}
@@ -2474,6 +2591,7 @@ export function FormulaThemeChainWorkspace({
         )}
       </section>
       )}
+      </ThemeResearchLayoutStateProvider>
     </section>
   );
 }

@@ -3287,8 +3287,9 @@ describe("Formula Index workspace navigation", () => {
 
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
     fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
-    fireEvent.click(await screen.findByRole("button", { name: /n\+644 Chapter Pair/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /列王记下 1.*马可福音 1/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: "n+644" }));
+    const themeChains = within(await screen.findByRole("region", { name: "Theme Chain 列表" }));
+    fireEvent.click(await themeChains.findByRole("button", { name: /列王记下 1.*马可福音 1/ }));
     const historyWritesBeforeResearch = history.saved.length;
     expect(screen.queryByRole("button", { name: "打开主题关系研究" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "返回公式索引" })).not.toBeInTheDocument();
@@ -3301,9 +3302,9 @@ describe("Formula Index workspace navigation", () => {
     expect((await screen.findAllByRole("button", { name: /Theme 2 step 1/ })).length).toBeGreaterThan(0);
     expect(screen.queryByRole("region", { name: "Reviewed 主题链公式工作区" })).not.toBeInTheDocument();
     expect(history.saved.length).toBe(historyWritesBeforeResearch);
-    expect(screen.getByRole("button", { name: /n\+644 Chapter Pair/ }))
-      .toHaveAttribute("aria-current", "true");
-    expect(await screen.findByRole("button", { name: /列王记下 1.*马可福音 1/ }))
+    expect(screen.getByRole("radio", { name: "n+644" }))
+      .toHaveAttribute("aria-checked", "true");
+    expect(await themeChains.findByRole("button", { name: /列王记下 1.*马可福音 1/ }))
       .toHaveAttribute("aria-current", "true");
     expect(history.saved.length).toBe(historyWritesBeforeResearch);
 

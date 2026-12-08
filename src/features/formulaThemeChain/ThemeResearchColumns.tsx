@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 import { RightViewTabs } from "./RightViewTabs.js";
+import { useThemeResearchLayoutState } from "./ResizableThemeResearchLayout.js";
 
 interface ChainSummary {
   readonly chainTitle: string;
@@ -137,10 +138,13 @@ interface DetailColumnProps {
 export function ThemeResearchDetailColumn({
   view, onViewChange, step, scriptureContent, comparisonContent, stepSummaryExtras, openAction,
 }: DetailColumnProps) {
+  const sharedState = useThemeResearchLayoutState();
+  const activeView = sharedState?.rightPanelView ?? view;
+  const handleViewChange = sharedState?.onRightPanelViewChange ?? onViewChange;
   return (
     <aside className="theme-research-right-column" role="region" aria-label="当前步骤详情">
       <h2>当前步骤详情</h2>
-      <RightViewTabs value={view} onChange={onViewChange} />
+      <RightViewTabs value={activeView} onChange={handleViewChange} />
       <div className="theme-right-panel">
         {step && (
           <header className="theme-research-step-summary" key={`${step.number}:${step.type}:${step.title}`}>
@@ -155,7 +159,7 @@ export function ThemeResearchDetailColumn({
           id="theme-right-panel-step-detail"
           role="tabpanel"
           aria-labelledby="theme-right-tab-step-detail"
-          hidden={view !== "step-detail"}
+          hidden={activeView !== "step-detail"}
         >
           {scriptureContent}
         </section>
@@ -163,7 +167,7 @@ export function ThemeResearchDetailColumn({
           id="theme-right-panel-parallel-passage"
           role="tabpanel"
           aria-labelledby="theme-right-tab-parallel-passage"
-          hidden={view !== "parallel-passage"}
+          hidden={activeView !== "parallel-passage"}
         >
           {comparisonContent}
         </section>

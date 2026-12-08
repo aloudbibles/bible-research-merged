@@ -1,11 +1,16 @@
 import {
+  createContext,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type SetStateAction,
 } from "react";
+import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 
 const LEFT_MIN = 200;
 const CENTER_MIN = 260;
@@ -26,6 +31,38 @@ interface ResizableThemeResearchLayoutProps {
   readonly right: ReactNode;
 }
 
+interface ThemeResearchLayoutState {
+  readonly layoutMode: LayoutMode;
+  readonly setLayoutMode: Dispatch<SetStateAction<LayoutMode>>;
+  readonly rightPanelView: ThemeResearchRightView;
+  readonly onRightPanelViewChange: (view: ThemeResearchRightView) => void;
+}
+
+const ThemeResearchLayoutStateContext = createContext<ThemeResearchLayoutState | null>(null);
+
+export function ThemeResearchLayoutStateProvider({
+  children,
+  rightPanelView,
+  onRightPanelViewChange,
+}: {
+  readonly children: ReactNode;
+  readonly rightPanelView: ThemeResearchRightView;
+  readonly onRightPanelViewChange: (view: ThemeResearchRightView) => void;
+}) {
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>({ kind: "default" });
+  return (
+    <ThemeResearchLayoutStateContext.Provider
+      value={{ layoutMode, setLayoutMode, rightPanelView, onRightPanelViewChange }}
+    >
+      {children}
+    </ThemeResearchLayoutStateContext.Provider>
+  );
+}
+
+export function useThemeResearchLayoutState() {
+  return useContext(ThemeResearchLayoutStateContext);
+}
+
 export function ResizableThemeResearchLayout({
   left,
   center,
@@ -40,7 +77,10 @@ export function ResizableThemeResearchLayout({
     startCenter: number;
   } | null>(null);
   const [containerWidth, setContainerWidth] = useState(1280);
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>({ kind: "default" });
+  const sharedState = useThemeResearchLayoutState();
+  const [localLayoutMode, setLocalLayoutMode] = useState<LayoutMode>({ kind: "default" });
+  const layoutMode = sharedState?.layoutMode ?? localLayoutMode;
+  const setLayoutMode = sharedState?.setLayoutMode ?? setLocalLayoutMode;
 
   const calculateWidths = (
     width: number,
