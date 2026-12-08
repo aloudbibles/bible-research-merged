@@ -2917,6 +2917,35 @@ describe("Repository-backed dual-pane UI", () => {
 });
 
 describe("Formula Index workspace navigation", () => {
+  it("keeps all workspace choices in one ordered navigation with one active page", async () => {
+    renderApp();
+    await waitForInitialVerses();
+
+    const navigation = screen.getByRole("navigation", { name: "主要工作区" });
+    const workspaceButtons = within(navigation).getAllByRole("button");
+    expect(workspaceButtons.map((button) => button.textContent)).toEqual([
+      "阅读与比较",
+      "全书搜索",
+      "公式索引",
+    ]);
+
+    const expectActiveWorkspace = (name: string) => {
+      expect(
+        within(navigation).getAllByRole("button", { current: "page" }),
+      ).toHaveLength(1);
+      expect(within(navigation).getByRole("button", { name, current: "page" }))
+        .toHaveClass("active");
+    };
+
+    expectActiveWorkspace("阅读与比较");
+    fireEvent.click(workspaceButtons[1]);
+    expectActiveWorkspace("全书搜索");
+    fireEvent.click(workspaceButtons[2]);
+    expectActiveWorkspace("公式索引");
+    fireEvent.click(workspaceButtons[0]);
+    expectActiveWorkspace("阅读与比较");
+  });
+
   it("opens the Formula Index shell and restores the comparison workspace", async () => {
     renderApp();
     await waitForInitialVerses();

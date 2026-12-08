@@ -3607,7 +3607,7 @@ export default function App({
       <header className="comparison-header">
         <div className="comparison-title">
           <small>RESEARCH WORKSPACE</small>
-          <nav className="workspace-switch" aria-label="工作区">
+          <nav className="workspace-primary-nav" aria-label="主要工作区">
             <button
               type="button"
               aria-current={workspaceView === "comparison" ? "page" : undefined}
@@ -3619,7 +3619,7 @@ export default function App({
             <button
               type="button"
               aria-current={workspaceView === "search" ? "page" : undefined}
-              className={workspaceView === "search" ? "active search-title-active" : undefined}
+              className={workspaceView === "search" ? "active" : undefined}
               onClick={() => setWorkspaceView("search")}
             >
               全书搜索

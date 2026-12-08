@@ -72,37 +72,36 @@ header {
   white-space: nowrap;
 }
 
-.workspace-switch {
+.workspace-primary-nav {
   display: flex;
+  align-items: stretch;
   gap: 4px;
+  flex-wrap: wrap;
   margin: 6px 0 8px;
 }
 
-.workspace-switch button {
+.workspace-primary-nav button {
   min-height: 34px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 5px;
   background: #fff;
   color: #334155;
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.workspace-switch button.active {
+.workspace-primary-nav button.active,
+.workspace-primary-nav button[aria-current="page"] {
   border-color: #172033;
   background: #172033;
   color: #fff;
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.workspace-switch button.search-title-active {
-  min-height: 42px;
-  font-size: 22px;
-  line-height: 1;
-  padding: 8px 14px;
-}
-
-.workspace-switch button:focus-visible,
+.workspace-primary-nav button:focus-visible,
 .scripture-search-workspace button:focus-visible,
 .scripture-search-workspace input:focus-visible,
 .scripture-search-workspace select:focus-visible {
@@ -4137,10 +4136,10 @@ article pre {
   .comparison-header {
     grid-template-columns: 1fr;
   }
-  .workspace-switch {
+  .workspace-primary-nav {
     width: 100%;
   }
-  .workspace-switch button {
+  .workspace-primary-nav button {
     flex: 1;
   }
 
