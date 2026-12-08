@@ -515,6 +515,14 @@ describe("Theme Chain Presentation adapters", () => {
     expect(bound.entryContext).toMatchObject({ kind: "NATIVE_FORMULA" });
     expect(bound.navigationItems).toEqual(direct.navigationItems);
     expect(bound.summary.metadata.some((item) => item.label === "Native Formula entry")).toBe(true);
+    expect(bound.summary.provenance).toEqual({
+      authority: "REVIEWED",
+      sourceId: datasetId,
+      revisionId: reviewedRevisionId,
+      datasetId,
+    });
+    expect(bound.summary.metadata.find((item) => item.label === "Native Formula entry")?.provenance)
+      .toMatchObject({ authority: "NATIVE", sourceId: "project:native" });
     expect(bound.navigationItems[0]!.steps[0]!.badges.every(
       (badge) => badge.provenance.authority === "REVIEWED",
     )).toBe(true);
@@ -565,7 +573,30 @@ describe("Theme Chain Presentation adapters", () => {
       pairId: "pair:n644-mark-1",
     });
     expect(pairModel.navigationItems).toEqual([direct.navigationItems[0]]);
-    expect(pairModel.disclosures.some((item) => item.title === "Native Chapter Pair entry context")).toBe(true);
+    const pairDisclosure = pairModel.disclosures.find(
+      (item) => item.title === "Native Chapter Pair entry context",
+    );
+    expect(pairDisclosure).toBeDefined();
+    expect(pairDisclosure!.provenance).toEqual({
+      authority: "NATIVE",
+      sourceId: "pair:n644-mark-1",
+      revisionId: null,
+      datasetId: null,
+    });
+    expect(() => validateThemeChainPresentation({
+      ...pairModel,
+      disclosures: pairModel.disclosures.map((item) =>
+        item.title === "Native Chapter Pair entry context"
+          ? {
+              ...item,
+              provenance: {
+                ...item.provenance,
+                revisionId: reviewedRevisionId,
+              },
+            }
+          : item,
+      ),
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }));
   });
 
   it("rejects stale Chapter Pair detail generations and mismatched Chapter identities", () => {
@@ -796,6 +827,65 @@ describe("Theme Chain Presentation adapters", () => {
       ...model,
       summary: { ...model.summary, title: () => "not data" },
     })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("rejects cross-authority identity and provenance conflicts", () => {
+    const boundInput = withReviewedSnapshot(nativeInput());
+    const bound = presentNativeThemeChain({
+      ...boundInput,
+      reviewedBinding: {
+        expectedDatasetId: datasetId,
+        expectedRevisionId: reviewedRevisionId,
+        chapterDetailsRevisionId: reviewedRevisionId,
+        overview,
+        chapters: [firstChapterDetail, secondChapterDetail],
+      },
+    });
+    const reviewed = presentReviewedThemeChain(reviewedInput());
+    const native = presentNativeThemeChain(nativeInput());
+
+    expect(() => validateThemeChainPresentation({
+      ...bound,
+      summary: {
+        ...bound.summary,
+        provenance: {
+          authority: "NATIVE",
+          sourceId: bound.identity.sourceId,
+          revisionId: bound.identity.revisionId,
+          datasetId: null,
+        },
+      },
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_IDENTITY_CONFLICT" }));
+
+    expect(() => validateThemeChainPresentation({
+      ...reviewed,
+      summary: {
+        ...reviewed.summary,
+        provenance: {
+          ...reviewed.summary.provenance,
+          sourceId: "dataset:other",
+          datasetId: "dataset:other",
+        },
+      },
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_IDENTITY_CONFLICT" }));
+
+    expect(() => validateThemeChainPresentation({
+      ...bound,
+      navigationItems: bound.navigationItems.map((item, index) => index === 0
+        ? {
+            ...item,
+            provenance: {
+              ...item.provenance,
+              revisionId: "revision:other",
+            },
+          }
+        : item),
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }));
+
+    expect(() => validateThemeChainPresentation({
+      ...native,
+      identity: { ...native.identity, sourceId: "project:other" },
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_IDENTITY_CONFLICT" }));
   });
 
   it("does not substitute Reviewed data when an embedded binding has no authority identity", () => {

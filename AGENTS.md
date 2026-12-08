@@ -157,6 +157,14 @@ context only. No UI cutover, persistence/schema, importer, Reader, research
 asset, History, or Research mutation is included. Existing renderers remain
 until later separately bounded cutover slices pass their regressions.
 
+Unified Theme Chain Phase 1:
+IMPLEMENTED
+INDEPENDENT IMPLEMENTATION AUDIT: REJECTED
+BOUNDED REMEDIATION IMPLEMENTED
+PENDING CONTROLLED INDEPENDENT RE-AUDIT
+NO PHASE 2/3 AUTHORITY
+NO UI CUTOVER AUTHORITY
+
 ## Functional acceptance and Git hygiene policy
 
 Functional correctness and bounded acceptance take precedence over cosmetic

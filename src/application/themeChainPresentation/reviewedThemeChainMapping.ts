@@ -565,9 +565,6 @@ export function createReviewedThemeChainPresentation(
         ? encodeURIComponent(entryContext.projectId)
         : encodeURIComponent(entryContext.datasetId),
   ].join(":");
-  const summaryProvenance = options.nativeSource?.sourceKind === "NATIVE_FORMULA"
-    ? options.nativeSource.provenance
-    : provenance;
   const summaryMetadata: ThemeChainMetadataPresentation[] = [
     makeMetadata(`${datasetId}:dataset-code`, "Dataset code", overview.dataset.datasetCode, provenance),
     makeMetadata(`${revisionId}:revision-number`, "Revision", String(revision.revisionNumber), provenance),
@@ -599,7 +596,7 @@ export function createReviewedThemeChainPresentation(
       revisionLabel: `Revision ${revision.revisionNumber}`,
       badges: [],
       metadata: summaryMetadata,
-      provenance: summaryProvenance,
+      provenance,
     },
     navigationItems,
     disclosures,

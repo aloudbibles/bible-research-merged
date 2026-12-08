@@ -156,6 +156,141 @@ function validateProvenance(value: unknown, path: string): void {
   }
 }
 
+interface PresentationProvenance {
+  readonly path: string;
+  readonly authority: "NATIVE" | "REVIEWED";
+  readonly sourceId: string;
+  readonly revisionId: string | null;
+  readonly datasetId: string | null;
+}
+
+function collectProvenance(
+  value: JsonValue,
+  path: string,
+  result: PresentationProvenance[],
+): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => collectProvenance(item, `${path}[${index}]`, result));
+    return;
+  }
+  if (value === null || typeof value !== "object") return;
+  for (const [key, child] of Object.entries(value)) {
+    const childPath = `${path}.${key}`;
+    if (key === "provenance" && child !== null && typeof child === "object" && !Array.isArray(child)) {
+      const item = child as Record<string, JsonValue>;
+      result.push({
+        path: childPath,
+        authority: item.authority as "NATIVE" | "REVIEWED",
+        sourceId: item.sourceId as string,
+        revisionId: item.revisionId as string | null,
+        datasetId: item.datasetId as string | null,
+      });
+    } else {
+      collectProvenance(child, childPath, result);
+    }
+  }
+}
+
+function validateIdentityProvenance(
+  provenanceSource: JsonValue,
+  model: Record<string, unknown>,
+  identity: Record<string, unknown>,
+  context: Record<string, unknown>,
+  summary: Record<string, unknown>,
+): void {
+  const sourceKind = model.sourceKind;
+  const datasetId = identity.datasetId;
+  const expectedSummaryAuthority =
+    sourceKind === "REVIEWED_THEME_CHAIN" || datasetId !== null ? "REVIEWED" : "NATIVE";
+  const summaryProvenance = record(summary.provenance, "$.summary.provenance");
+  if (summaryProvenance.authority !== expectedSummaryAuthority) {
+    fail(
+      "Summary provenance does not identify the authority for its source fields.",
+      "$.summary.provenance.authority",
+      "THEME_CHAIN_IDENTITY_CONFLICT",
+    );
+  }
+
+  if (sourceKind === "NATIVE_FORMULA") {
+    if (context.kind !== "NATIVE_FORMULA" || identity.sourceId !== context.projectId) {
+      fail(
+        "Native Formula identity must match its Formula entry context.",
+        "$.identity.sourceId",
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+  }
+
+  const provenances: PresentationProvenance[] = [];
+  collectProvenance(provenanceSource, "$", provenances);
+  let reviewedRevisionId: string | null = null;
+  for (const provenance of provenances) {
+    if (provenance.authority === "REVIEWED") {
+      if (provenance.sourceId !== provenance.datasetId ||
+          datasetId === null ||
+          provenance.datasetId !== datasetId) {
+        fail(
+          "Reviewed field provenance must identify the model's bound Dataset.",
+          provenance.path,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+      if (sourceKind === "REVIEWED_THEME_CHAIN" && provenance.revisionId !== identity.revisionId) {
+        fail(
+          "Reviewed field provenance must match the model Revision.",
+          provenance.path,
+          "THEME_CHAIN_REVISION_CONFLICT",
+        );
+      }
+      if (reviewedRevisionId !== null && reviewedRevisionId !== provenance.revisionId) {
+        fail(
+          "Reviewed field provenance must use one Revision identity.",
+          provenance.path,
+          "THEME_CHAIN_REVISION_CONFLICT",
+        );
+      }
+      reviewedRevisionId = provenance.revisionId;
+      continue;
+    }
+
+    if (provenance.datasetId !== null) {
+      fail(
+        "Native field provenance cannot claim a Reviewed Dataset.",
+        provenance.path,
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+    if (context.kind === "NATIVE_FORMULA") {
+      if (provenance.sourceId !== context.projectId ||
+          provenance.revisionId !== identity.revisionId) {
+        fail(
+          "Native Formula field provenance must match the model's Formula identity.",
+          provenance.path,
+          provenance.revisionId === identity.revisionId
+            ? "THEME_CHAIN_IDENTITY_CONFLICT"
+            : "THEME_CHAIN_REVISION_CONFLICT",
+        );
+      }
+    } else if (context.kind === "NATIVE_CHAPTER_PAIR") {
+      if (provenance.sourceId !== context.pairId || provenance.revisionId !== null) {
+        fail(
+          "Native Chapter Pair provenance must identify the Pair, not a Reviewed Revision.",
+          provenance.path,
+          provenance.revisionId === null
+            ? "THEME_CHAIN_IDENTITY_CONFLICT"
+            : "THEME_CHAIN_REVISION_CONFLICT",
+        );
+      }
+    } else {
+      fail(
+        "Reviewed-only entry context cannot contain Native field provenance.",
+        provenance.path,
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+  }
+}
+
 function validateStructuredContent(value: unknown, path: string): void {
   const item = record(value, path);
   if (item.kind === "paragraphs" || item.kind === "items") {
@@ -505,6 +640,7 @@ export function validateThemeChainPresentation(
     validateProvenance(item.provenance, `${path}.provenance`);
   });
 
+  validateIdentityProvenance(cloned, model, identity, context, summary);
   freezeJson(cloned);
   return cloned as unknown as ThemeChainPresentationModel;
 }

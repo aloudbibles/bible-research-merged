@@ -18,6 +18,17 @@
 | Does not supersede | Reviewed Theme Chain Excel–JSON parsing, normalization, publication, SQLite, manifest, and source-fidelity contracts |
 | Primary outcome | Native and Reviewed Theme Chains use one presentation model and one shared research template without merging their authoritative domain identities |
 
+### Implementation history reconciliation (non-normative)
+
+The original Phase 1 authorization below was limited to the read-only
+Presentation Model, validator, structured mapping errors, and adapter
+foundations. Commit `9e4efbc9548651cc1554e15334f4f997e8d0915e` also completed
+substantial Native and Reviewed mapping. The independent implementation audit
+returned REJECTED; this scope-history discrepancy does not itself establish
+semantic correctness. Bounded remediation is implemented and is pending
+controlled independent re-audit. No UI cutover is authorized. The detailed
+record is [BRM-UNIFIED-THEME-CHAIN-PHASE1-AUDIT-REMEDIATION-DECISION-001.md](./BRM-UNIFIED-THEME-CHAIN-PHASE1-AUDIT-REMEDIATION-DECISION-001.md).
+
 ### Normative language
 
 - **MUST / MUST NOT** define mandatory acceptance boundaries.
@@ -1119,6 +1130,13 @@ source authority, Scripture coordinates, Reviewed import, or Reader contracts.
 - complete Reviewed Dataset, Revision, Chapter, Step, Member, Anchor, Note, and Transition mapping;
 - prove source wording, ordering, evidence, and provenance fidelity.
 
+The Phase 2 and Phase 3 descriptions above are the original roadmap, not
+current implementation authority. Existing Phase 1 work already includes
+Native and Reviewed mapping; future work must not duplicate those adapters and
+requires a separately bounded definition for additional completion,
+orchestration, or shared-component work. This clarification does not change
+their technical requirements or authorize a later phase.
+
 ## Phase 4: shared presentation components
 
 - introduce shared Step card, badges, metadata, details, Scripture, comparison states;
@@ -1586,6 +1604,7 @@ Errors SHOULD include a stable code, safe message, source-relative location when
 | 1.0-draft (audit pass) | Draft | Read-only verification pass: corrected Native/Reviewed terminology, added Appendix F audit findings, expanded the presentation model for chapter-scoped fields, member-keyed Step content, Transitions, and structured comparison detail, flagged the Formula↔Reviewed registry binding gap, flagged the unresolved Branch mapping, corrected the `BRM.md` repository reference, and added Open decisions 11–12. No product code, tests, data, or existing contracts were changed. |
 | 1.0-draft (Decision 11–12 update) | Audited draft | Approved bound Reviewed authority with field provenance for Native entry routes and approved first-class structured `ThemeChainBranch` presentation; removed former Open decisions 11–12. No product implementation is authorized by this document update. |
 | 1.0 | Approved for phased implementation | Froze Phase 0: resolved former Open decisions 1–10 compatibly, retained Decisions 11–12, and authorized Phase 1's read-only Presentation Model and pure adapter skeletons only. Product UI cutover remains out of scope. |
+| 1.0 implementation history reconciliation | Status coordination only | Records the actual Phase 1A/1B/1C delivery at `9e4efbc`, the independent REJECTED audit, and bounded remediation pending controlled independent re-audit. No technical semantics or Decision 11/12 are reopened; no UI cutover is authorized. |
 
 ---
 

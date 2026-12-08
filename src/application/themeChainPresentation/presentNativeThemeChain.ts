@@ -641,7 +641,7 @@ function presentNativeChapterPair(
   }
   validatePairCoordinates(evaluation);
   assertReviewedChapterBelongsToOverview(input.overview, chapterDetail);
-  const provenance = makeProvenance("NATIVE", evaluation.formulaId, evaluation.sourceThemeChainRevisionId, null);
+  const provenance = makeProvenance("NATIVE", evaluation.id, null, null);
   const pairContext = makeDisclosure(
     `${evaluation.id}:chapter-pair-context`,
     "Native Chapter Pair entry context",
