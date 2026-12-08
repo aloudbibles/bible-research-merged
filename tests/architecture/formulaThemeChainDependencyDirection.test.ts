@@ -6,6 +6,32 @@ function source(path: string): string {
 }
 
 describe("Formula Index browser dependency direction", () => {
+  it("keeps Theme Chain Presentation adapters in the pure Application boundary", () => {
+    const presentationSources = [
+      "src/application/themeChainPresentation/ThemeChainPresentationModel.ts",
+      "src/application/themeChainPresentation/ThemeChainPresentationError.ts",
+      "src/application/themeChainPresentation/validateThemeChainPresentation.ts",
+      "src/application/themeChainPresentation/presentationPrimitives.ts",
+      "src/application/themeChainPresentation/reviewedThemeChainMapping.ts",
+      "src/application/themeChainPresentation/presentNativeThemeChain.ts",
+      "src/application/themeChainPresentation/presentReviewedThemeChain.ts",
+      "src/application/themeChainPresentation/index.ts",
+    ].map(source);
+
+    for (const moduleSource of presentationSources) {
+      expect(moduleSource).not.toContain("react");
+      expect(moduleSource).not.toContain("ReactNode");
+      expect(moduleSource).not.toContain("features/");
+      expect(moduleSource).not.toContain("platform/sqlite");
+      expect(moduleSource).not.toContain("scripts/");
+      expect(moduleSource).not.toMatch(/from ["'][^"']*(?:Importer|importReviewedThemeChain)/i);
+      expect(moduleSource).not.toContain("SqliteReviewedThemeChainReader");
+      expect(moduleSource).not.toContain("IndexedDb");
+      expect(moduleSource).not.toContain("HistoryPersistence");
+      expect(moduleSource).not.toContain("ResearchPersistence");
+    }
+  });
+
   it("keeps browser runtime imports below the application and Core boundaries", () => {
     const runtime = source("src/platform/browser/createBrowserFormulaIndexRuntime.ts");
     const assets = source("src/platform/browser/formulaThemeChainAssets.ts");

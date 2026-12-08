@@ -237,14 +237,13 @@ Loading, empty, error, unavailable, and successful states MUST use the same shar
 
 ```ts
 type ThemeChainSourceKind =
-  | "REVIEWED_THEME_CHAIN"
   | "NATIVE_FORMULA"
-  | "NATIVE_CHAPTER_PAIR";
+  | "REVIEWED_THEME_CHAIN";
 ```
 
-Implementations MAY use different internal names, but the semantic distinction MUST be explicit and versioned.
-
-> **Audit note:** this code block is illustrative, not normative, pending Open decision 2 below (final source-kind enum names). It MUST NOT be read as already committing to three independent top-level values: the existing `ThemeChainProject.sourceKind` / `PublishedThemeChainRevision.sourceKind` union in [FormulaThemeChainTypes.ts](/C:/Projects/bible-research-merged/src/core/formulaThemeChain/FormulaThemeChainTypes.ts) is only `"NATIVE_FORMULA" | "REVIEWED_THEME_CHAIN"` today; "Chapter Pair" is currently a selection mode inside a Native Formula workspace (`FormulaChapterPairCapability`), not a third Revision-level `sourceKind` value. Reviewers must decide whether `NATIVE_CHAPTER_PAIR` is a new Revision-level value, a presentation-only routing distinction layered over `NATIVE_FORMULA`, or something else, before this becomes normative. See Appendix F, Finding F-7.
+These values preserve the existing Revision-level source semantics. Chapter Pair
+is a presentation entry context, not a third source kind; it is represented
+separately by `entryContext` in §12.1.
 
 ## 6.2 Runtime routing
 
@@ -400,10 +399,27 @@ interface ThemeChainPresentationModel {
   readonly version: 1;
   readonly identity: ThemeChainPresentationIdentity;
   readonly sourceKind: ThemeChainSourceKind;
+  readonly entryContext: ThemeChainPresentationEntryContext;
   readonly summary: ThemeChainSummaryPresentation;
   readonly navigationItems: readonly ThemeChainNavigationPresentation[];
   readonly disclosures: readonly ThemeChainDisclosurePresentation[];
 }
+
+type ThemeChainPresentationEntryContext =
+  | {
+      readonly kind: "NATIVE_FORMULA";
+      readonly formulaId: string;
+      readonly projectId: string;
+    }
+  | {
+      readonly kind: "NATIVE_CHAPTER_PAIR";
+      readonly formulaId: string;
+      readonly pairId: string;
+    }
+  | {
+      readonly kind: "REVIEWED_THEME_CHAIN";
+      readonly datasetId: string;
+    };
 ```
 
 ## 12.2 Identity
@@ -413,6 +429,7 @@ interface ThemeChainPresentationIdentity {
   readonly presentationKey: string;
   readonly sourceId: string;
   readonly revisionId: string | null;
+  readonly datasetId: string | null;
 }
 ```
 
@@ -443,6 +460,7 @@ interface ThemeChainSummaryPresentation {
   readonly revisionLabel: string | null;
   readonly badges: readonly ThemeChainBadgePresentation[];
   readonly metadata: readonly ThemeChainMetadataPresentation[];
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -461,7 +479,10 @@ interface ThemeChainNavigationPresentation {
   readonly incomingTransitions: readonly ThemeChainTransitionPresentation[];
   readonly outgoingTransitions: readonly ThemeChainTransitionPresentation[];
   readonly branches: readonly ThemeChainBranchPresentation[];
+  readonly comparisons: readonly ThemeChainComparisonPresentation[];
+  readonly memberProjections: readonly ThemeChainMemberProjectionPresentation[];
   readonly steps: readonly ThemeChainStepPresentation[];
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -478,6 +499,8 @@ interface ThemeChainTransitionPresentation {
   readonly toLabel: string;
   readonly label: string;
   readonly explanation: string | null;
+  readonly strengthLabel: string | null;
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -495,9 +518,11 @@ interface ThemeChainStepPresentation {
   readonly metadata: readonly ThemeChainMetadataPresentation[];
   readonly scriptureGroups: readonly ThemeChainScriptureGroupPresentation[];
   readonly detailSections: readonly ThemeChainDetailSectionPresentation[];
+  readonly disclosures: readonly ThemeChainDisclosurePresentation[];
   readonly memberProjections: readonly ThemeChainMemberProjectionPresentation[];
   readonly branches: readonly ThemeChainBranchPresentation[];
   readonly comparison: ThemeChainComparisonPresentation | null;
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -509,6 +534,7 @@ interface ThemeChainMemberProjectionPresentation {
   readonly memberLabel: string;
   readonly scriptureGroups: readonly ThemeChainScriptureGroupPresentation[];
   readonly detailSections: readonly ThemeChainDetailSectionPresentation[];
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -523,6 +549,7 @@ interface ThemeChainBadgePresentation {
   readonly id: string;
   readonly label: string;
   readonly tone: "neutral" | "positive" | "warning" | "critical";
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -533,6 +560,7 @@ interface ThemeChainMetadataPresentation {
   readonly id: string;
   readonly label: string;
   readonly value: string;
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -543,6 +571,7 @@ interface ThemeChainScriptureGroupPresentation {
   readonly id: string;
   readonly label: string | null;
   readonly passages: readonly ThemeChainPassagePresentation[];
+  readonly provenance: ThemeChainFieldProvenance;
 }
 
 interface ThemeChainPassagePresentation {
@@ -554,6 +583,7 @@ interface ThemeChainPassagePresentation {
   readonly verseStart: number | null;
   readonly verseEnd: number | null;
   readonly displayReference: string;
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -565,6 +595,7 @@ interface ThemeChainDetailSectionPresentation {
   readonly title: string;
   readonly tone: "default" | "positive" | "warning";
   readonly body: ThemeChainStructuredContent;
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -587,6 +618,7 @@ interface ThemeChainDisclosurePresentation {
   readonly title: string;
   readonly body: ThemeChainStructuredContent;
   readonly defaultOpen: boolean;
+  readonly provenance: ThemeChainFieldProvenance;
 }
 ```
 
@@ -594,10 +626,13 @@ interface ThemeChainDisclosurePresentation {
 
 ```ts
 interface ThemeChainComparisonPresentation {
+  readonly id: string;
+  readonly subjectId: string;
   readonly kind: "native-parallel" | "reviewed-comparison";
   readonly groups: readonly ThemeChainScriptureGroupPresentation[];
   readonly structuredDetail: ThemeChainComparisonDetailPresentation | null;
   readonly notes: readonly string[];
+  readonly provenance: ThemeChainFieldProvenance;
 }
 
 interface ThemeChainComparisonDetailPresentation {

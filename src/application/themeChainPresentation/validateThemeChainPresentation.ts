@@ -1,0 +1,510 @@
+import { bookChapterToAbsoluteChapter } from "../../core/scripture/chapterCoordinates.js";
+import { ThemeChainPresentationError } from "./ThemeChainPresentationError.js";
+import type {
+  ThemeChainPresentationErrorCode,
+} from "./ThemeChainPresentationError.js";
+import type {
+  ThemeChainPresentationModel,
+} from "./ThemeChainPresentationModel.js";
+
+type JsonValue = null | string | number | boolean | JsonValue[] | { [key: string]: JsonValue };
+
+function fail(
+  message: string,
+  path: string,
+  code: ThemeChainPresentationErrorCode = "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+): never {
+  throw new ThemeChainPresentationError(code, message, path);
+}
+
+function cloneJson(
+  value: unknown,
+  path: string,
+  ancestors: Set<object>,
+): JsonValue {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) fail("Non-finite numbers are not supported.", path);
+    return value;
+  }
+  if (typeof value !== "object") fail("Presentation values must be inert data.", path);
+  if (ancestors.has(value)) fail("Presentation values must not contain cycles.", path);
+
+  const prototype = Object.getPrototypeOf(value);
+  if (Array.isArray(value)) {
+    if (prototype !== Array.prototype || Object.getOwnPropertySymbols(value).length > 0) {
+      fail("Presentation arrays must be plain data arrays.", path);
+    }
+    ancestors.add(value);
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const result: JsonValue[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = descriptors[String(index)];
+      if (!descriptor || !("value" in descriptor)) {
+        fail("Presentation arrays must be dense data arrays.", `${path}[${index}]`);
+      }
+      result.push(cloneJson(descriptor.value, `${path}[${index}]`, ancestors));
+    }
+    const extraKeys = Object.keys(descriptors).filter((key) =>
+      key !== "length" && !/^(0|[1-9]\d*)$/.test(key),
+    );
+    if (extraKeys.length > 0) fail("Presentation arrays cannot have named properties.", path);
+    ancestors.delete(value);
+    return result;
+  }
+
+  if (prototype !== Object.prototype && prototype !== null) {
+    fail("Presentation records must be plain objects.", path);
+  }
+  if (Object.getOwnPropertySymbols(value).length > 0) {
+    fail("Presentation records cannot have symbol properties.", path);
+  }
+  ancestors.add(value);
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const result: { [key: string]: JsonValue } = {};
+  for (const [key, descriptor] of Object.entries(descriptors)) {
+    if (!descriptor.enumerable || !("value" in descriptor)) {
+      fail("Presentation records must contain enumerable data properties only.", `${path}.${key}`);
+    }
+    Object.defineProperty(result, key, {
+      value: cloneJson(descriptor.value, `${path}.${key}`, ancestors),
+      enumerable: true,
+      configurable: false,
+      writable: false,
+    });
+  }
+  ancestors.delete(value);
+  return result;
+}
+
+function freezeJson(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) {
+    value.forEach(freezeJson);
+  } else if (value !== null && typeof value === "object") {
+    Object.values(value).forEach(freezeJson);
+  }
+  Object.freeze(value);
+  return value;
+}
+
+function record(value: unknown, path: string): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    fail("Expected an object.", path);
+  }
+  return value as Record<string, unknown>;
+}
+
+function exactKeys(
+  value: Record<string, unknown>,
+  keys: readonly string[],
+  path: string,
+): void {
+  const actual = Object.keys(value).sort();
+  const expected = [...keys].sort();
+  if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
+    fail("Object fields do not match the Presentation contract.", path);
+  }
+}
+
+function text(value: unknown, path: string, allowEmpty = false): string {
+  if (typeof value !== "string" || (!allowEmpty && value.trim().length === 0)) {
+    fail("Expected non-empty text.", path);
+  }
+  return value;
+}
+
+function nullableText(value: unknown, path: string): string | null {
+  return value === null ? null : text(value, path);
+}
+
+function positiveInteger(value: unknown, path: string): number {
+  if (!Number.isSafeInteger(value) || (value as number) < 1) {
+    fail("Expected a positive safe integer.", path);
+  }
+  return value as number;
+}
+
+function list(value: unknown, path: string): readonly unknown[] {
+  if (!Array.isArray(value)) fail("Expected an array.", path);
+  return value;
+}
+
+function uniqueText(
+  value: unknown,
+  path: string,
+  seen: Set<string>,
+): string {
+  const id = text(value, path);
+  if (seen.has(id)) {
+    fail("Presentation identities must be unique.", path, "THEME_CHAIN_IDENTITY_CONFLICT");
+  }
+  seen.add(id);
+  return id;
+}
+
+function validateProvenance(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, ["authority", "sourceId", "revisionId", "datasetId"], path);
+  if (item.authority !== "NATIVE" && item.authority !== "REVIEWED") {
+    fail("Unknown provenance authority.", `${path}.authority`);
+  }
+  text(item.sourceId, `${path}.sourceId`);
+  nullableText(item.revisionId, `${path}.revisionId`);
+  nullableText(item.datasetId, `${path}.datasetId`);
+  if (item.authority === "REVIEWED" && (item.revisionId === null || item.datasetId === null)) {
+    fail("Reviewed provenance requires both Dataset and Revision identities.", path);
+  }
+}
+
+function validateStructuredContent(value: unknown, path: string): void {
+  const item = record(value, path);
+  if (item.kind === "paragraphs" || item.kind === "items") {
+    const key = item.kind === "paragraphs" ? "paragraphs" : "items";
+    exactKeys(item, ["kind", key], path);
+    const content = list(item[key], `${path}.${key}`);
+    if (content.length === 0) fail("Empty structured content must be omitted.", path);
+    content.forEach((entry, index) => text(entry, `${path}.${key}[${index}]`));
+    return;
+  }
+  if (item.kind === "metadata") {
+    exactKeys(item, ["kind", "items"], path);
+    const metadata = list(item.items, `${path}.items`);
+    if (metadata.length === 0) fail("Empty structured content must be omitted.", path);
+    metadata.forEach((entry, index) => validateMetadata(entry, `${path}.items[${index}]`));
+    return;
+  }
+  fail("Unknown structured content kind.", `${path}.kind`);
+}
+
+function validateMetadata(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, ["id", "label", "value", "provenance"], path);
+  text(item.id, `${path}.id`);
+  text(item.label, `${path}.label`);
+  text(item.value, `${path}.value`);
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateBadge(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, ["id", "label", "tone", "provenance"], path);
+  text(item.id, `${path}.id`);
+  text(item.label, `${path}.label`);
+  if (!["neutral", "positive", "warning", "critical"].includes(String(item.tone))) {
+    fail("Unknown badge tone.", `${path}.tone`);
+  }
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateGroup(
+  value: unknown,
+  path: string,
+  groupIds: Set<string>,
+): void {
+  const item = record(value, path);
+  exactKeys(item, ["id", "label", "passages", "provenance"], path);
+  uniqueText(item.id, `${path}.id`, groupIds);
+  if (item.label !== null) text(item.label, `${path}.label`);
+  validateProvenance(item.provenance, `${path}.provenance`);
+  const passages = list(item.passages, `${path}.passages`);
+  if (passages.length === 0) fail("Empty Scripture groups must be omitted.", path);
+  const passageIds = new Set<string>();
+  passages.forEach((passage, index) => {
+    const passagePath = `${path}.passages[${index}]`;
+    const part = record(passage, passagePath);
+    exactKeys(part, [
+      "id", "workCode", "bookNumber", "chapterNumber", "absoluteChapterNumber",
+      "verseStart", "verseEnd", "displayReference", "provenance",
+    ], passagePath);
+    uniqueText(part.id, `${passagePath}.id`, passageIds);
+    text(part.workCode, `${passagePath}.workCode`);
+    const bookNumber = positiveInteger(part.bookNumber, `${passagePath}.bookNumber`);
+    const chapterNumber = positiveInteger(part.chapterNumber, `${passagePath}.chapterNumber`);
+    const absolute = positiveInteger(part.absoluteChapterNumber, `${passagePath}.absoluteChapterNumber`);
+    const canonical = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
+    if (!canonical.valid || canonical.value !== absolute) {
+      fail(
+        "Passage coordinates do not match the canonical Chapter.",
+        passagePath,
+        "THEME_CHAIN_SCRIPTURE_RANGE_INVALID",
+      );
+    }
+    const verseStart = part.verseStart === null ? null : positiveInteger(part.verseStart, `${passagePath}.verseStart`);
+    const verseEnd = part.verseEnd === null ? null : positiveInteger(part.verseEnd, `${passagePath}.verseEnd`);
+    if (verseStart !== null && verseEnd !== null && verseEnd < verseStart) {
+      fail("Passage Verse range is inverted.", passagePath, "THEME_CHAIN_SCRIPTURE_RANGE_INVALID");
+    }
+    text(part.displayReference, `${passagePath}.displayReference`);
+    validateProvenance(part.provenance, `${passagePath}.provenance`);
+  });
+}
+
+function validateSection(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, ["id", "title", "tone", "body", "provenance"], path);
+  text(item.id, `${path}.id`);
+  text(item.title, `${path}.title`);
+  if (!["default", "positive", "warning"].includes(String(item.tone))) {
+    fail("Unknown detail-section tone.", `${path}.tone`);
+  }
+  validateStructuredContent(item.body, `${path}.body`);
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateDisclosure(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, ["id", "title", "body", "defaultOpen", "provenance"], path);
+  text(item.id, `${path}.id`);
+  text(item.title, `${path}.title`);
+  if (typeof item.defaultOpen !== "boolean") fail("Disclosure defaultOpen must be boolean.", `${path}.defaultOpen`);
+  validateStructuredContent(item.body, `${path}.body`);
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateBranch(
+  value: unknown,
+  path: string,
+  branchIds: Set<string>,
+): void {
+  const item = record(value, path);
+  exactKeys(item, [
+    "id", "kind", "order", "title", "summary", "targetNavigationItemId",
+    "targetStepId", "scriptureGroups", "detailSections", "provenance",
+  ], path);
+  uniqueText(item.id, `${path}.id`, branchIds);
+  if (!["branch", "bridge", "counterevidence", "foreshadowing", "mirror"].includes(String(item.kind))) {
+    fail(
+      "Unknown production Branch kind.",
+      `${path}.kind`,
+      "THEME_CHAIN_BRANCH_KIND_UNSUPPORTED",
+    );
+  }
+  positiveInteger(item.order, `${path}.order`);
+  text(item.title, `${path}.title`);
+  if (item.summary !== null) text(item.summary, `${path}.summary`);
+  nullableText(item.targetNavigationItemId, `${path}.targetNavigationItemId`);
+  nullableText(item.targetStepId, `${path}.targetStepId`);
+  const groupIds = new Set<string>();
+  list(item.scriptureGroups, `${path}.scriptureGroups`).forEach((group, index) =>
+    validateGroup(group, `${path}.scriptureGroups[${index}]`, groupIds),
+  );
+  list(item.detailSections, `${path}.detailSections`).forEach((section, index) =>
+    validateSection(section, `${path}.detailSections[${index}]`),
+  );
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateComparison(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, ["id", "subjectId", "kind", "groups", "structuredDetail", "notes", "provenance"], path);
+  text(item.id, `${path}.id`);
+  text(item.subjectId, `${path}.subjectId`);
+  if (item.kind !== "native-parallel" && item.kind !== "reviewed-comparison") {
+    fail("Unknown comparison kind.", `${path}.kind`);
+  }
+  const groupIds = new Set<string>();
+  list(item.groups, `${path}.groups`).forEach((group, index) =>
+    validateGroup(group, `${path}.groups[${index}]`, groupIds),
+  );
+  if (item.structuredDetail !== null) {
+    const detail = record(item.structuredDetail, `${path}.structuredDetail`);
+    const required = [
+      "sharedQuestion", "leftSubject", "rightSubject", "leftAction", "rightAction",
+      "leftObject", "rightObject", "leftStateChange", "rightStateChange",
+      "leftGodRelationshipChange", "rightGodRelationshipChange", "relationshipLabel",
+      "assessmentLabel", "conclusion",
+    ];
+    exactKeys(detail, required, `${path}.structuredDetail`);
+    required.forEach((key) => {
+      if (key === "leftGodRelationshipChange" || key === "rightGodRelationshipChange" || key === "assessmentLabel") {
+        nullableText(detail[key], `${path}.structuredDetail.${key}`);
+      } else {
+        text(detail[key], `${path}.structuredDetail.${key}`);
+      }
+    });
+  }
+  list(item.notes, `${path}.notes`).forEach((note, index) => text(note, `${path}.notes[${index}]`));
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateTransition(value: unknown, path: string): void {
+  const item = record(value, path);
+  exactKeys(item, [
+    "id", "fromLabel", "toLabel", "label", "explanation", "strengthLabel", "provenance",
+  ], path);
+  text(item.id, `${path}.id`);
+  text(item.fromLabel, `${path}.fromLabel`);
+  text(item.toLabel, `${path}.toLabel`);
+  text(item.label, `${path}.label`);
+  nullableText(item.explanation, `${path}.explanation`);
+  nullableText(item.strengthLabel, `${path}.strengthLabel`);
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+function validateStep(
+  value: unknown,
+  path: string,
+  stepIds: Set<string>,
+  branchIds: Set<string>,
+): void {
+  const item = record(value, path);
+  exactKeys(item, [
+    "id", "number", "title", "typeLabel", "badges", "metadata", "scriptureGroups",
+    "detailSections", "disclosures", "memberProjections", "branches", "comparison",
+    "provenance",
+  ], path);
+  uniqueText(item.id, `${path}.id`, stepIds);
+  if (item.number !== null) positiveInteger(item.number, `${path}.number`);
+  text(item.title, `${path}.title`);
+  nullableText(item.typeLabel, `${path}.typeLabel`);
+  list(item.badges, `${path}.badges`).forEach((badge, index) => validateBadge(badge, `${path}.badges[${index}]`));
+  list(item.metadata, `${path}.metadata`).forEach((metadata, index) => validateMetadata(metadata, `${path}.metadata[${index}]`));
+  const groupIds = new Set<string>();
+  list(item.scriptureGroups, `${path}.scriptureGroups`).forEach((group, index) =>
+    validateGroup(group, `${path}.scriptureGroups[${index}]`, groupIds),
+  );
+  list(item.detailSections, `${path}.detailSections`).forEach((section, index) =>
+    validateSection(section, `${path}.detailSections[${index}]`),
+  );
+  list(item.disclosures, `${path}.disclosures`).forEach((disclosure, index) =>
+    validateDisclosure(disclosure, `${path}.disclosures[${index}]`),
+  );
+  const memberIds = new Set<string>();
+  list(item.memberProjections, `${path}.memberProjections`).forEach((projection, index) => {
+    const memberPath = `${path}.memberProjections[${index}]`;
+    const member = record(projection, memberPath);
+    exactKeys(member, ["memberId", "memberLabel", "scriptureGroups", "detailSections", "provenance"], memberPath);
+    uniqueText(member.memberId, `${memberPath}.memberId`, memberIds);
+    text(member.memberLabel, `${memberPath}.memberLabel`);
+    const memberGroupIds = new Set<string>();
+    list(member.scriptureGroups, `${memberPath}.scriptureGroups`).forEach((group, groupIndex) =>
+      validateGroup(group, `${memberPath}.scriptureGroups[${groupIndex}]`, memberGroupIds),
+    );
+    list(member.detailSections, `${memberPath}.detailSections`).forEach((section, sectionIndex) =>
+      validateSection(section, `${memberPath}.detailSections[${sectionIndex}]`),
+    );
+    validateProvenance(member.provenance, `${memberPath}.provenance`);
+  });
+  list(item.branches, `${path}.branches`).forEach((branch, index) =>
+    validateBranch(branch, `${path}.branches[${index}]`, branchIds),
+  );
+  if (item.comparison !== null) validateComparison(item.comparison, `${path}.comparison`);
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
+export function validateThemeChainPresentation(
+  input: unknown,
+): ThemeChainPresentationModel {
+  const cloned = cloneJson(input, "$", new Set());
+  if (cloned === null || typeof cloned !== "object" || Array.isArray(cloned)) {
+    fail("Expected a ThemeChainPresentationModel.", "$");
+  }
+  const model = cloned as unknown as Record<string, unknown>;
+  exactKeys(model, [
+    "version", "identity", "sourceKind", "entryContext", "summary",
+    "navigationItems", "disclosures",
+  ], "$");
+  if (model.version !== 1) fail("Unsupported Presentation version.", "$.version");
+  if (model.sourceKind !== "NATIVE_FORMULA" && model.sourceKind !== "REVIEWED_THEME_CHAIN") {
+    fail("Unsupported Revision-level source kind.", "$.sourceKind", "THEME_CHAIN_SOURCE_UNSUPPORTED");
+  }
+
+  const identity = record(model.identity, "$.identity");
+  exactKeys(identity, ["presentationKey", "sourceId", "revisionId", "datasetId"], "$.identity");
+  text(identity.presentationKey, "$.identity.presentationKey");
+  text(identity.sourceId, "$.identity.sourceId");
+  nullableText(identity.revisionId, "$.identity.revisionId");
+  nullableText(identity.datasetId, "$.identity.datasetId");
+
+  const context = record(model.entryContext, "$.entryContext");
+  if (context.kind === "NATIVE_FORMULA") {
+    exactKeys(context, ["kind", "formulaId", "projectId"], "$.entryContext");
+    text(context.formulaId, "$.entryContext.formulaId");
+    text(context.projectId, "$.entryContext.projectId");
+  } else if (context.kind === "NATIVE_CHAPTER_PAIR") {
+    exactKeys(context, ["kind", "formulaId", "pairId"], "$.entryContext");
+    text(context.formulaId, "$.entryContext.formulaId");
+    text(context.pairId, "$.entryContext.pairId");
+  } else if (context.kind === "REVIEWED_THEME_CHAIN") {
+    exactKeys(context, ["kind", "datasetId"], "$.entryContext");
+    text(context.datasetId, "$.entryContext.datasetId");
+  } else {
+    fail("Unsupported Presentation entry context.", "$.entryContext.kind");
+  }
+  if (context.kind === "NATIVE_CHAPTER_PAIR" && model.sourceKind !== "REVIEWED_THEME_CHAIN") {
+    fail("Chapter Pair is an entry context, not a Revision-level source kind.", "$.sourceKind");
+  }
+  if (context.kind === "REVIEWED_THEME_CHAIN" && model.sourceKind !== "REVIEWED_THEME_CHAIN") {
+    fail("Reviewed entry context requires Reviewed Revision authority.", "$.sourceKind");
+  }
+  if (model.sourceKind === "REVIEWED_THEME_CHAIN" &&
+      (identity.datasetId === null || identity.revisionId === null || identity.sourceId !== identity.datasetId)) {
+    fail("Reviewed source identity must retain its Dataset and Revision.", "$.identity");
+  }
+  if (context.kind === "REVIEWED_THEME_CHAIN" && context.datasetId !== identity.datasetId) {
+    fail("Reviewed entry Dataset does not match the model identity.", "$.entryContext.datasetId");
+  }
+
+  const summary = record(model.summary, "$.summary");
+  exactKeys(summary, [
+    "title", "subtitle", "sourceLabel", "revisionLabel", "badges", "metadata", "provenance",
+  ], "$.summary");
+  text(summary.title, "$.summary.title");
+  nullableText(summary.subtitle, "$.summary.subtitle");
+  text(summary.sourceLabel, "$.summary.sourceLabel");
+  nullableText(summary.revisionLabel, "$.summary.revisionLabel");
+  list(summary.badges, "$.summary.badges").forEach((badge, index) => validateBadge(badge, `$.summary.badges[${index}]`));
+  list(summary.metadata, "$.summary.metadata").forEach((metadata, index) => validateMetadata(metadata, `$.summary.metadata[${index}]`));
+  validateProvenance(summary.provenance, "$.summary.provenance");
+
+  list(model.disclosures, "$.disclosures").forEach((disclosure, index) =>
+    validateDisclosure(disclosure, `$.disclosures[${index}]`),
+  );
+
+  const navigationIds = new Set<string>();
+  const stepIds = new Set<string>();
+  const branchIds = new Set<string>();
+  const navigationItems = list(model.navigationItems, "$.navigationItems");
+  navigationItems.forEach((navigation, index) => {
+    const path = `$.navigationItems[${index}]`;
+    const item = record(navigation, path);
+    exactKeys(item, [
+      "id", "order", "title", "subtitle", "badges", "metadata", "detailSections",
+      "disclosures", "incomingTransitions", "outgoingTransitions", "branches",
+      "comparisons", "memberProjections", "steps", "provenance",
+    ], path);
+    uniqueText(item.id, `${path}.id`, navigationIds);
+    positiveInteger(item.order, `${path}.order`);
+    text(item.title, `${path}.title`);
+    nullableText(item.subtitle, `${path}.subtitle`);
+    list(item.badges, `${path}.badges`).forEach((badge, badgeIndex) => validateBadge(badge, `${path}.badges[${badgeIndex}]`));
+    list(item.metadata, `${path}.metadata`).forEach((metadata, metadataIndex) => validateMetadata(metadata, `${path}.metadata[${metadataIndex}]`));
+    list(item.detailSections, `${path}.detailSections`).forEach((section, sectionIndex) => validateSection(section, `${path}.detailSections[${sectionIndex}]`));
+    list(item.disclosures, `${path}.disclosures`).forEach((disclosure, disclosureIndex) => validateDisclosure(disclosure, `${path}.disclosures[${disclosureIndex}]`));
+    list(item.incomingTransitions, `${path}.incomingTransitions`).forEach((transition, transitionIndex) => validateTransition(transition, `${path}.incomingTransitions[${transitionIndex}]`));
+    list(item.outgoingTransitions, `${path}.outgoingTransitions`).forEach((transition, transitionIndex) => validateTransition(transition, `${path}.outgoingTransitions[${transitionIndex}]`));
+    list(item.branches, `${path}.branches`).forEach((branch, branchIndex) => validateBranch(branch, `${path}.branches[${branchIndex}]`, branchIds));
+    list(item.comparisons, `${path}.comparisons`).forEach((comparison, comparisonIndex) => validateComparison(comparison, `${path}.comparisons[${comparisonIndex}]`));
+    const memberIds = new Set<string>();
+    list(item.memberProjections, `${path}.memberProjections`).forEach((projection, projectionIndex) => {
+      const memberPath = `${path}.memberProjections[${projectionIndex}]`;
+      const member = record(projection, memberPath);
+      exactKeys(member, ["memberId", "memberLabel", "scriptureGroups", "detailSections", "provenance"], memberPath);
+      uniqueText(member.memberId, `${memberPath}.memberId`, memberIds);
+      text(member.memberLabel, `${memberPath}.memberLabel`);
+      const memberGroupIds = new Set<string>();
+      list(member.scriptureGroups, `${memberPath}.scriptureGroups`).forEach((group, groupIndex) =>
+        validateGroup(group, `${memberPath}.scriptureGroups[${groupIndex}]`, memberGroupIds),
+      );
+      list(member.detailSections, `${memberPath}.detailSections`).forEach((section, sectionIndex) =>
+        validateSection(section, `${memberPath}.detailSections[${sectionIndex}]`),
+      );
+      validateProvenance(member.provenance, `${memberPath}.provenance`);
+    });
+    list(item.steps, `${path}.steps`).forEach((step, stepIndex) => validateStep(step, `${path}.steps[${stepIndex}]`, stepIds, branchIds));
+    validateProvenance(item.provenance, `${path}.provenance`);
+  });
+
+  freezeJson(cloned);
+  return cloned as unknown as ThemeChainPresentationModel;
+}

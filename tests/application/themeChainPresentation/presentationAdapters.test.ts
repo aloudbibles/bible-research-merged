@@ -1,0 +1,866 @@
+import { describe, expect, it } from "vitest";
+import type {
+  FormulaChapterPairDetail,
+} from "../../../src/application/formulaThemeChain/FormulaChapterPairCapability.js";
+import type {
+  ReviewedChapterThemeDetail,
+  ReviewedChapterThemeSummary,
+  ReviewedThemeAnchor,
+  ReviewedThemeChainOverview,
+  ReviewedThemeNote,
+  ReviewedThemeStep,
+} from "../../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import type {
+  PublishedThemeChainRevision,
+  ScriptureReference,
+  ThemeChainBranch,
+  ThemeChainDetail,
+  ThemeChainProject,
+  ThemeFormula,
+} from "../../../src/core/formulaThemeChain/FormulaThemeChainTypes.js";
+import { bookChapterToAbsoluteChapter } from "../../../src/core/scripture/chapterCoordinates.js";
+import {
+  presentNativeThemeChain,
+  presentReviewedThemeChain,
+  ThemeChainPresentationError,
+  validateThemeChainPresentation,
+} from "../../../src/application/themeChainPresentation/index.js";
+import type {
+  NativeThemeChainReadModel,
+  ReviewedThemeChainReadModel,
+  ThemeChainPresentationModel,
+} from "../../../src/application/themeChainPresentation/index.js";
+
+const datasetId = "dataset:theme-presentation-test";
+const reviewedRevisionId = "revision:theme-presentation-test:1";
+const members = [
+  {
+    memberId: "member:mark",
+    memberKey: "MARK",
+    workCode: "KJV",
+    bookCode: "Mark",
+    bookLabel: "Mark",
+    startChapter: 1,
+    endChapter: 16,
+    canonicalOrder: 1,
+  },
+  {
+    memberId: "member:2-kings",
+    memberKey: "2KINGS",
+    workCode: "CUVS",
+    bookCode: "2Kgs",
+    bookLabel: "2 Kings",
+    startChapter: 1,
+    endChapter: 25,
+    canonicalOrder: 2,
+  },
+] as const;
+
+const chapterMemberContent = [
+  {
+    memberId: "member:mark",
+    chapterMemberId: "chapter-member:mark",
+    chapterNumber: 1,
+    summary: "Mark chapter observation.",
+    actionChain: "Mark action chain.",
+  },
+  {
+    memberId: "member:2-kings",
+    chapterMemberId: "chapter-member:2-kings",
+    chapterNumber: 1,
+    summary: "2 Kings chapter observation.",
+    actionChain: null,
+  },
+] as const;
+
+function summary(
+  chapterThemeId: string,
+  sequenceNo: number,
+  themeName: string,
+  overrides: Partial<ReviewedChapterThemeSummary> = {},
+): ReviewedChapterThemeSummary {
+  return {
+    chapterThemeId,
+    sequenceNo,
+    themeName,
+    themeShortLabel: themeName,
+    commonQuestion: "Who holds authority?",
+    compactQuestion: "Who has authority?",
+    boundaryCounterevidence: sequenceNo === 1 ? "A stated boundary observation." : null,
+    researchStatus: "STRONG_CANDIDATE",
+    researchConfidence: "HIGH",
+    memberContent: sequenceNo === 1 ? chapterMemberContent : [],
+    ...overrides,
+  };
+}
+
+function anchor(
+  anchorId: string,
+  memberId: string,
+  workCode: string,
+  bookCode: string,
+  startVerse: number,
+  endVerse: number,
+): ReviewedThemeAnchor {
+  return {
+    anchorId,
+    anchorOrder: 1,
+    workCode,
+    bookCode,
+    startChapter: 1,
+    startVerse,
+    endChapter: 1,
+    endVerse,
+    sourceReference: `${bookCode} 1:${startVerse}-${endVerse}`,
+  };
+}
+
+function reviewedStep(
+  themeStepId: string,
+  displayOrder: number,
+  focus: string,
+  memberContent: ReviewedThemeStep["memberContent"],
+): ReviewedThemeStep {
+  return {
+    themeStepId,
+    rowType: "STEP",
+    sourceRowType: "STEP",
+    stepNo: displayOrder,
+    focus,
+    correspondence: `${focus} correspondence.`,
+    strengthCode: "STRONG",
+    strengthLabel: "Strong",
+    evidenceStrength: "STRONG",
+    supportAssessment: "SUPPORTED",
+    anomaly: null,
+    interpretation: "An authored interpretation.",
+    displayOrder,
+    memberContent,
+  };
+}
+
+const firstChapterSummary = summary("chapter:1", 1, "Authority and response");
+const secondChapterSummary = summary("chapter:2", 2, "Continuation", {
+  commonQuestion: "What follows?",
+  compactQuestion: null,
+  boundaryCounterevidence: null,
+  researchConfidence: "MODERATE",
+  memberContent: [],
+});
+
+const chapterNote: ReviewedThemeNote = {
+  noteId: "note:chapter-1",
+  chapterThemeId: "chapter:1",
+  noteType: "LIMITATION",
+  title: "Chapter limitation",
+  content: "This conclusion is bounded to the supplied passages.",
+  displayOrder: 1,
+};
+
+const datasetNote: ReviewedThemeNote = {
+  noteId: "note:dataset",
+  chapterThemeId: null,
+  noteType: "METHOD",
+  title: "Method",
+  content: "Source notes remain separate from conclusions.",
+  displayOrder: 1,
+};
+
+const overview: ReviewedThemeChainOverview = {
+  dataset: {
+    datasetId,
+    datasetCode: "THEME_PRESENTATION_TEST",
+    title: "Theme Presentation Test",
+    currentRevision: {
+      revisionId: reviewedRevisionId,
+      revisionNumber: 1,
+      publicationStatus: "PUBLISHED",
+      sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
+      sourceFileName: "fixture.xlsx",
+      sourceFileHash: "source-hash",
+      sourceProvider: "Reviewed provider",
+      importerVersion: "1",
+      contentHash: "content-hash",
+      parentRevisionId: null,
+      supersedesRevisionId: null,
+    },
+  },
+  members,
+  chapters: [firstChapterSummary, secondChapterSummary],
+  transitions: [{
+    transitionId: "transition:1-2",
+    fromChapterThemeId: "chapter:1",
+    toChapterThemeId: "chapter:2",
+    fromSequenceNo: 1,
+    toSequenceNo: 2,
+    transitionLabel: "Response to continuation",
+    explanation: "The second chapter continues the first relation.",
+    strengthLabel: "Strong",
+  }],
+};
+
+const firstChapterDetail: ReviewedChapterThemeDetail = {
+  ...firstChapterSummary,
+  displayOrder: 1,
+  sourceSheet: "Chapter 1",
+  sourceRow: 2,
+  steps: [
+    reviewedStep("step:2", 2, "Later authored step", []),
+    reviewedStep("step:1", 1, "First authored step", [
+      {
+        stepMemberId: "step-member:mark",
+        memberId: "member:mark",
+        sourceReference: "Mark 1:4-6",
+        observation: "Mark member observation.",
+        referenceKind: "VERSE_RANGE",
+        anchors: [anchor("anchor:mark", "member:mark", "KJV", "Mark", 4, 6)],
+      },
+      {
+        stepMemberId: "step-member:2-kings",
+        memberId: "member:2-kings",
+        sourceReference: "2 Kings 1:7-9",
+        observation: "2 Kings member observation.",
+        referenceKind: "VERSE_RANGE",
+        anchors: [anchor("anchor:2-kings", "member:2-kings", "CUVS", "2Kgs", 7, 9)],
+      },
+    ]),
+  ],
+  notes: [chapterNote],
+  incomingTransitions: [],
+  outgoingTransitions: [overview.transitions[0]!],
+};
+
+const secondChapterDetail: ReviewedChapterThemeDetail = {
+  ...secondChapterSummary,
+  displayOrder: 2,
+  sourceSheet: "Chapter 2",
+  sourceRow: 3,
+  steps: [],
+  notes: [],
+  incomingTransitions: [overview.transitions[0]!],
+  outgoingTransitions: [],
+};
+
+function reviewedInput(): ReviewedThemeChainReadModel {
+  return {
+    overview,
+    chapterDetailsRevisionId: reviewedRevisionId,
+    chapters: [firstChapterDetail, secondChapterDetail],
+    notes: [datasetNote, chapterNote],
+  };
+}
+
+function reference(
+  workCode: string,
+  bookNumber: number,
+  chapterNumber: number,
+  verseStart: number,
+  verseEnd: number,
+): ScriptureReference {
+  const absolute = bookChapterToAbsoluteChapter(bookNumber, chapterNumber);
+  if (!absolute.valid) throw new Error(absolute.error);
+  return {
+    workCode,
+    bookNumber,
+    chapterNumber,
+    absoluteChapterNumber: absolute.value,
+    verseStart,
+    verseEnd,
+  };
+}
+
+function nativeNode(id: string, order: number, title: string): ThemeChainDetail["nodes"][number] {
+  return {
+    id,
+    order,
+    title,
+    explanation: `${title} authored explanation.`,
+    references: [reference("CUVS", 12, 1, order, order + 1)],
+    relationToPrevious: order === 1 ? "origin" : "development",
+    evidenceStatus: "observation",
+  };
+}
+
+function nativeBranch(
+  id: string,
+  parentNodeId: string,
+  kind: ThemeChainBranch["kind"],
+  targetNodeId: string | null,
+): ThemeChainBranch {
+  return {
+    id,
+    parentNodeId,
+    title: `Title ${id}`,
+    references: [reference("CUVS", 12, 1, 3, 4)],
+    kind,
+    status: "attached",
+    observation: `Observation for ${id}.`,
+    attachmentNote: "Authored attachment note.",
+    targetNodeId,
+    evidenceStatus: "observation",
+    comparisonId: null,
+  };
+}
+
+function nativeDetail(
+  overrides: Partial<ThemeChainDetail> = {},
+): ThemeChainDetail {
+  return {
+    projectId: "project:native",
+    title: "Native Research",
+    summary: "Native summary.",
+    nodes: [nativeNode("node:2", 2, "Second node"), nativeNode("node:1", 1, "First node")],
+    branches: [
+      nativeBranch("branch:branch", "node:1", "branch", "node:2"),
+      nativeBranch("branch:bridge", "node:1", "bridge", null),
+      nativeBranch("branch:counter", "node:1", "counterevidence", "node:2"),
+      nativeBranch("branch:foreshadowing", "node:1", "foreshadowing", "node:2"),
+      nativeBranch("branch:mirror", "node:1", "mirror", "node:2"),
+    ],
+    comparisons: [{
+      id: "comparison:1",
+      subject: { kind: "node", nodeId: "node:1" },
+      left: {
+        label: "Left passage",
+        references: [reference("CUVS", 12, 1, 1, 2)],
+      },
+      right: {
+        label: "Right passage",
+        references: [reference("CUVS", 41, 1, 3, 4)],
+      },
+      detail: {
+        sharedQuestion: "What is compared?",
+        leftSubject: "Left subject",
+        rightSubject: "Right subject",
+        leftAction: "Left action",
+        rightAction: "Right action",
+        leftObject: "Left object",
+        rightObject: "Right object",
+        leftStateChange: "Left change",
+        rightStateChange: "Right change",
+        leftGodRelationshipChange: null,
+        rightGodRelationshipChange: "Right relation change",
+        relationship: "partial",
+        conclusion: "A structured comparison conclusion.",
+      },
+      assessment: "unresolved",
+      evidenceStatus: "observation",
+    }],
+    ...overrides,
+  };
+}
+
+function nativeInput(
+  detail = nativeDetail(),
+  overrides: Partial<NativeThemeChainReadModel & { readonly kind: "formula" }> = {},
+): Extract<NativeThemeChainReadModel, { readonly kind: "formula" }> {
+  const formula: ThemeFormula = {
+    id: "formula:native",
+    expression: "n+644",
+    title: "Native Formula",
+    summary: "Native Formula summary.",
+    sourceScopes: [],
+    targetScopes: [],
+    status: "active",
+    projectIds: ["project:native"],
+  };
+  const project: ThemeChainProject = {
+    id: "project:native",
+    formulaId: formula.id,
+    title: "Native Project",
+    summary: "Native Project summary.",
+    declaredScopes: [],
+    coverage: { completeness: "partial", claims: [], coverageNote: "" },
+    publicationStatus: "published-partial",
+    currentRevisionId: "revision:native:1",
+    sourceKind: "NATIVE_FORMULA",
+  };
+  const revision: PublishedThemeChainRevision = {
+    id: project.currentRevisionId!,
+    projectId: project.id,
+    revisionNumber: 1,
+    detail,
+    coverage: project.coverage,
+    attribution: [],
+    review: {
+      structuralReviewPassed: true,
+      editorialReviewPassed: true,
+      decision: "accepted",
+      note: "",
+    },
+    contentHash: "native-content-hash",
+    sourceKind: "NATIVE_FORMULA",
+  };
+  return {
+    kind: "formula",
+    formula,
+    project,
+    revision,
+    ...overrides,
+  };
+}
+
+function withReviewedSnapshot(
+  input: Extract<NativeThemeChainReadModel, { readonly kind: "formula" }>,
+): Extract<NativeThemeChainReadModel, { readonly kind: "formula" }> {
+  const revision = input.revision!;
+  const detail = {
+    ...revision.detail,
+    nodes: revision.detail.nodes.map((node) => node.id === "node:1"
+      ? {
+          ...node,
+          reviewedThemeChain: {
+            sequenceNo: firstChapterDetail.sequenceNo,
+            researchStatus: firstChapterDetail.researchStatus,
+            researchConfidence: firstChapterDetail.researchConfidence,
+            boundaryCounterevidence: firstChapterDetail.boundaryCounterevidence,
+            transitionLabel: null,
+            transitionExplanation: null,
+            transitionStrengthLabel: null,
+            memberContent: firstChapterDetail.memberContent,
+            steps: firstChapterDetail.steps.map((step) => ({
+              themeStepId: step.themeStepId,
+              rowType: step.rowType,
+              focus: step.focus,
+              correspondence: step.correspondence,
+              evidenceStrength: step.evidenceStrength,
+              supportAssessment: step.supportAssessment,
+              anomaly: step.anomaly,
+              interpretation: step.interpretation,
+            })),
+            notes: firstChapterDetail.notes.map((note) => ({
+              noteType: note.noteType,
+              title: note.title,
+              content: note.content,
+            })),
+          },
+        }
+      : node),
+  };
+  return {
+    ...input,
+    project: { ...input.project, currentRevisionId: revision.id },
+    revision: {
+      ...revision,
+      detail,
+      reviewedThemeDatasetId: datasetId,
+    },
+  };
+}
+
+function findSection(
+  model: ThemeChainPresentationModel,
+  title: string,
+) {
+  return model.navigationItems
+    .flatMap((navigation) => navigation.detailSections)
+    .find((section) => section.title === title);
+}
+
+describe("Theme Chain Presentation adapters", () => {
+  it("maps unbound Native Formula data without inventing Reviewed judgments", () => {
+    const model = presentNativeThemeChain(nativeInput());
+
+    expect(model.sourceKind).toBe("NATIVE_FORMULA");
+    expect(model.entryContext.kind).toBe("NATIVE_FORMULA");
+    expect(model.summary.sourceLabel).toBe("Native Formula");
+    expect(model.navigationItems[0]!.steps.map((step) => step.id)).toEqual(["node:1", "node:2"]);
+    expect(model.navigationItems[0]!.detailSections.map((section) => section.title))
+      .toEqual(["Project summary"]);
+    expect(JSON.stringify(model)).not.toContain("researchConfidence");
+    expect(JSON.stringify(model)).not.toContain("supportAssessment");
+    expect(JSON.stringify(model)).not.toContain("Reviewed conclusion");
+    expect(model.summary.provenance.authority).toBe("NATIVE");
+  });
+
+  it("maps direct Reviewed selection with source provenance and collapsed notes", () => {
+    const model = presentReviewedThemeChain(reviewedInput());
+
+    expect(model.sourceKind).toBe("REVIEWED_THEME_CHAIN");
+    expect(model.entryContext).toEqual({ kind: "REVIEWED_THEME_CHAIN", datasetId });
+    expect(model.identity).toMatchObject({
+      sourceId: datasetId,
+      revisionId: reviewedRevisionId,
+      datasetId,
+    });
+    expect(model.summary.sourceLabel).toBe("Reviewed Theme Chain");
+    expect(model.navigationItems.map((item) => item.id)).toEqual(["chapter:1", "chapter:2"]);
+    expect(model.navigationItems[0]!.steps.map((step) => step.id)).toEqual(["step:1", "step:2"]);
+    expect(model.disclosures.every((disclosure) => disclosure.defaultOpen === false)).toBe(true);
+    expect(model.navigationItems[0]!.disclosures[0]!.defaultOpen).toBe(false);
+    expect(findSection(model, "Research confidence")?.provenance).toEqual({
+      authority: "REVIEWED",
+      sourceId: datasetId,
+      revisionId: reviewedRevisionId,
+      datasetId,
+    });
+  });
+
+  it("uses the same Reviewed research values when reached through a valid Native binding", () => {
+    const direct = presentReviewedThemeChain(reviewedInput());
+    const native = withReviewedSnapshot(nativeInput());
+    const bound = presentNativeThemeChain({
+      ...native,
+      reviewedBinding: {
+        expectedDatasetId: datasetId,
+        expectedRevisionId: reviewedRevisionId,
+        chapterDetailsRevisionId: reviewedRevisionId,
+        overview,
+        chapters: [firstChapterDetail, secondChapterDetail],
+        notes: [datasetNote, chapterNote],
+      },
+    });
+
+    expect(bound.sourceKind).toBe("NATIVE_FORMULA");
+    expect(bound.entryContext).toMatchObject({ kind: "NATIVE_FORMULA" });
+    expect(bound.navigationItems).toEqual(direct.navigationItems);
+    expect(bound.summary.metadata.some((item) => item.label === "Native Formula entry")).toBe(true);
+    expect(bound.navigationItems[0]!.steps[0]!.badges.every(
+      (badge) => badge.provenance.authority === "REVIEWED",
+    )).toBe(true);
+    expect(bound.navigationItems[0]!.steps[0]!.provenance).toEqual({
+      authority: "REVIEWED",
+      sourceId: datasetId,
+      revisionId: reviewedRevisionId,
+      datasetId,
+    });
+  });
+
+  it("maps a Native Chapter Pair as entry context without changing Reviewed source kind", () => {
+    const pair: FormulaChapterPairDetail = {
+      evaluation: {
+        id: "pair:n644-mark-1",
+        formulaId: "formula:n644",
+        left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+        right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+        evaluationStatus: "effective",
+        sourceThemeChainRevisionId: reviewedRevisionId,
+        sourceThemeChainStatus: "STRONG_CANDIDATE",
+        reviewProvenance: "Project-owner authorization.",
+        sharedThemeCount: 1,
+      },
+      chapterDetail: firstChapterDetail,
+    };
+    const pairModel = presentNativeThemeChain({
+      kind: "chapter-pair",
+      detail: pair,
+      expectedDatasetId: datasetId,
+      expectedRevisionId: reviewedRevisionId,
+      chapterDetailRevisionId: reviewedRevisionId,
+      expectedChapterThemeId: firstChapterDetail.chapterThemeId,
+      overview,
+      datasetNotes: [datasetNote],
+    });
+    const direct = presentReviewedThemeChain({
+      overview,
+      chapterDetailsRevisionId: reviewedRevisionId,
+      chapters: [firstChapterDetail],
+      notes: [datasetNote],
+    });
+
+    expect(pairModel.sourceKind).toBe("REVIEWED_THEME_CHAIN");
+    expect(pairModel.entryContext).toEqual({
+      kind: "NATIVE_CHAPTER_PAIR",
+      formulaId: "formula:n644",
+      pairId: "pair:n644-mark-1",
+    });
+    expect(pairModel.navigationItems).toEqual([direct.navigationItems[0]]);
+    expect(pairModel.disclosures.some((item) => item.title === "Native Chapter Pair entry context")).toBe(true);
+  });
+
+  it("rejects stale Chapter Pair detail generations and mismatched Chapter identities", () => {
+    const detail: FormulaChapterPairDetail = {
+      evaluation: {
+        id: "pair:n644-mark-1",
+        formulaId: "formula:n644",
+        left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+        right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+        evaluationStatus: "effective",
+        sourceThemeChainRevisionId: reviewedRevisionId,
+        sourceThemeChainStatus: "STRONG_CANDIDATE",
+        reviewProvenance: "Project-owner authorization.",
+        sharedThemeCount: 1,
+      },
+      chapterDetail: firstChapterDetail,
+    };
+    const base = {
+      kind: "chapter-pair" as const,
+      detail,
+      expectedDatasetId: datasetId,
+      expectedRevisionId: reviewedRevisionId,
+      expectedChapterThemeId: firstChapterDetail.chapterThemeId,
+      overview,
+    };
+    expect(() => presentNativeThemeChain({
+      ...base,
+      chapterDetailRevisionId: "revision:old",
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }));
+    expect(() => presentNativeThemeChain({
+      ...base,
+      chapterDetailRevisionId: reviewedRevisionId,
+      expectedChapterThemeId: "chapter:stale",
+    })).toThrowError(expect.objectContaining({ code: "THEME_CHAIN_IDENTITY_CONFLICT" }));
+  });
+
+  it("fails closed for stale or mismatched Reviewed bindings", () => {
+    const native = withReviewedSnapshot(nativeInput());
+    const stale: Extract<NativeThemeChainReadModel, { readonly kind: "formula" }> = {
+      ...native,
+      reviewedBinding: {
+        expectedDatasetId: datasetId,
+        expectedRevisionId: "revision:old",
+        chapterDetailsRevisionId: "revision:old",
+        overview,
+        chapters: [firstChapterDetail],
+      },
+    };
+    expect(() => presentNativeThemeChain(stale)).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }),
+    );
+
+    const wrongDataset: Extract<NativeThemeChainReadModel, { readonly kind: "formula" }> = {
+      ...native,
+      reviewedBinding: {
+        expectedDatasetId: "dataset:wrong",
+        expectedRevisionId: reviewedRevisionId,
+        chapterDetailsRevisionId: reviewedRevisionId,
+        overview,
+        chapters: [firstChapterDetail],
+      },
+    };
+    expect(() => presentNativeThemeChain(wrongDataset)).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_IDENTITY_CONFLICT" }),
+    );
+    expect(() => presentReviewedThemeChain({
+      ...reviewedInput(),
+      chapterDetailsRevisionId: "revision:old",
+    })).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }),
+    );
+  });
+
+  it("preserves chapter-level Reviewed content and ordered transitions", () => {
+    const model = presentReviewedThemeChain(reviewedInput());
+    const first = model.navigationItems[0]!;
+    const second = model.navigationItems[1]!;
+
+    expect(first.detailSections.map((section) => section.title)).toContain("Research confidence");
+    expect(first.detailSections.find((section) => section.title === "Boundary counterevidence")?.tone)
+      .toBe("warning");
+    expect(first.outgoingTransitions.map((transition) => transition.id)).toEqual(["transition:1-2"]);
+    expect(second.incomingTransitions.map((transition) => transition.id)).toEqual(["transition:1-2"]);
+    expect(first.outgoingTransitions[0]!.provenance.authority).toBe("REVIEWED");
+  });
+
+  it("keeps Member projections keyed by identity so a physical Swap is reversible", () => {
+    const model = presentReviewedThemeChain(reviewedInput());
+    const chapter = model.navigationItems[0]!;
+    const step = chapter.steps[0]!;
+    const byId = new Map(step.memberProjections.map((projection) => [projection.memberId, projection]));
+    const leftId = "member:mark";
+    const rightId = "member:2-kings";
+    const original = [byId.get(leftId)!, byId.get(rightId)!];
+    const swapped = [byId.get(rightId)!, byId.get(leftId)!];
+    const restored = [swapped[1]!, swapped[0]!];
+
+    expect(original.map((projection) => projection.memberId)).toEqual([
+      "member:mark",
+      "member:2-kings",
+    ]);
+    expect(restored).toEqual(original);
+    expect(byId.get(leftId)!.scriptureGroups[0]!.passages[0]!.workCode).toBe("KJV");
+    expect(byId.get(rightId)!.scriptureGroups[0]!.passages[0]!.workCode).toBe("CUVS");
+    expect(chapter.memberProjections.map((projection) => projection.memberId)).toEqual([
+      "member:mark",
+      "member:2-kings",
+    ]);
+  });
+
+  it("maps all five Branch kinds in source order without turning them into Steps", () => {
+    const model = presentNativeThemeChain(nativeInput());
+    const firstStep = model.navigationItems[0]!.steps[0]!;
+
+    expect(firstStep.branches.map((branch) => branch.kind)).toEqual([
+      "branch",
+      "bridge",
+      "counterevidence",
+      "foreshadowing",
+      "mirror",
+    ]);
+    expect(firstStep.branches.map((branch) => branch.id)).toEqual([
+      "branch:branch",
+      "branch:bridge",
+      "branch:counter",
+      "branch:foreshadowing",
+      "branch:mirror",
+    ]);
+    expect(firstStep.branches.map((branch) => branch.order)).toEqual([1, 2, 3, 4, 5]);
+    expect(firstStep.branches).toHaveLength(5);
+    expect(model.navigationItems[0]!.steps.map((step) => step.id)).not.toContain("branch:branch");
+    expect(firstStep.branches[2]!.detailSections[0]!.tone).toBe("warning");
+  });
+
+  it("fails explicitly for unknown Branch kinds and retains null target identities", () => {
+    const unknown = nativeBranch("branch:unknown", "node:1", "unclassified", null);
+    expect(() => presentNativeThemeChain(nativeInput(nativeDetail({ branches: [unknown] })))).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_BRANCH_KIND_UNSUPPORTED" }),
+    );
+
+    const model = presentNativeThemeChain(nativeInput());
+    const noTarget = model.navigationItems[0]!.steps[0]!.branches[1]!;
+    const hasTarget = model.navigationItems[0]!.steps[0]!.branches[0]!;
+    expect(noTarget.targetNavigationItemId).toBeNull();
+    expect(noTarget.targetStepId).toBeNull();
+    expect(hasTarget.targetStepId).toBe("node:2");
+    expect(hasTarget.targetNavigationItemId).toBeNull();
+  });
+
+  it("preserves structured SVO Comparison data", () => {
+    const comparison = presentNativeThemeChain(nativeInput()).navigationItems[0]!.comparisons[0]!;
+    expect(comparison).toMatchObject({
+      id: "comparison:1",
+      subjectId: "node:1",
+      kind: "native-parallel",
+      structuredDetail: {
+        sharedQuestion: "What is compared?",
+        leftSubject: "Left subject",
+        rightSubject: "Right subject",
+        leftAction: "Left action",
+        rightAction: "Right action",
+        leftObject: "Left object",
+        rightObject: "Right object",
+        leftStateChange: "Left change",
+        rightStateChange: "Right change",
+        rightGodRelationshipChange: "Right relation change",
+        relationshipLabel: "partial",
+        assessmentLabel: "unresolved",
+        conclusion: "A structured comparison conclusion.",
+      },
+    });
+    expect(comparison.groups.map((group) => group.label)).toEqual(["Left passage", "Right passage"]);
+  });
+
+  it("omits empty optional sections and discloses an absent Native Revision without inventing an ID", () => {
+    const emptyNative = nativeInput(nativeDetail({
+      nodes: [{ ...nativeNode("node:label-only", 1, "Label only"), explanation: "", references: [], relationToPrevious: null }],
+      branches: [],
+      comparisons: [],
+    }));
+    const noSteps = presentNativeThemeChain(emptyNative);
+    expect(noSteps.navigationItems[0]!.steps).toEqual([]);
+    expect(noSteps.navigationItems[0]!.detailSections).toEqual([
+      expect.objectContaining({ title: "Project summary" }),
+    ]);
+
+    const withoutRevision = presentNativeThemeChain({
+      ...emptyNative,
+      project: { ...emptyNative.project, currentRevisionId: null },
+      revision: null,
+    });
+    expect(withoutRevision.identity.revisionId).toBeNull();
+    expect(withoutRevision.summary.revisionLabel).toBe("Revision not provided");
+    expect(withoutRevision.navigationItems).toEqual([]);
+  });
+
+  it("rejects invalid Scripture ranges with a stable mapping error code", () => {
+    const detail = nativeDetail({
+      nodes: [{
+        ...nativeNode("node:bad-range", 1, "Bad range"),
+        references: [{ ...reference("CUVS", 12, 1, 1, 2), absoluteChapterNumber: 1 }],
+      }],
+      branches: [],
+      comparisons: [],
+    });
+    expect(() => presentNativeThemeChain(nativeInput(detail))).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_SCRIPTURE_RANGE_INVALID" }),
+    );
+  });
+
+  it("returns frozen deterministic output without mutating its read model", () => {
+    const input = nativeInput();
+    const before = JSON.stringify(input);
+    const first = presentNativeThemeChain(input);
+    const second = presentNativeThemeChain(input);
+
+    expect(JSON.stringify(input)).toBe(before);
+    expect(second).toEqual(first);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.navigationItems)).toBe(true);
+    expect(Object.isFrozen(first.navigationItems[0]!.steps[0]!.branches[0]!)).toBe(true);
+  });
+
+  it("validates detached inert models and rejects executable values", () => {
+    const model = presentReviewedThemeChain(reviewedInput());
+    expect(validateThemeChainPresentation(model)).toEqual(model);
+    expect(() => validateThemeChainPresentation({
+      ...model,
+      summary: { ...model.summary, title: () => "not data" },
+    })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("does not substitute Reviewed data when an embedded binding has no authority identity", () => {
+    const input = nativeInput();
+    const revision = input.revision!;
+    const node = {
+      ...revision.detail.nodes[0]!,
+      reviewedThemeChain: {
+        sequenceNo: 1,
+        researchStatus: "STRONG_CANDIDATE",
+        researchConfidence: "HIGH",
+        boundaryCounterevidence: null,
+        transitionLabel: null,
+        transitionExplanation: null,
+        transitionStrengthLabel: null,
+        memberContent: [],
+        steps: [],
+        notes: [],
+      },
+    };
+    const unbound: Extract<NativeThemeChainReadModel, { readonly kind: "formula" }> = {
+      ...input,
+      revision: { ...revision, detail: { ...revision.detail, nodes: [node] } },
+    };
+    expect(() => presentNativeThemeChain(unbound)).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED" }),
+    );
+  });
+
+  it("rejects Formula/Project Revision identity conflicts", () => {
+    const input = nativeInput();
+    const inconsistent: Extract<NativeThemeChainReadModel, { readonly kind: "formula" }> = {
+      ...input,
+      project: { ...input.project, currentRevisionId: "revision:other" },
+    };
+    expect(() => presentNativeThemeChain(inconsistent)).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_REVISION_CONFLICT" }),
+    );
+  });
+
+  it("maps Chapter Pair fields through the exact Reviewed Revision identity", () => {
+    const detail: FormulaChapterPairDetail = {
+      evaluation: {
+        id: "pair:invalid-coordinate",
+        formulaId: "formula:n644",
+        left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 313 },
+        right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+        evaluationStatus: "effective",
+        sourceThemeChainRevisionId: reviewedRevisionId,
+        sourceThemeChainStatus: "STRONG_CANDIDATE",
+        reviewProvenance: "Explicit authorization.",
+        sharedThemeCount: 1,
+      },
+      chapterDetail: firstChapterDetail,
+    };
+    expect(() => presentNativeThemeChain({
+      kind: "chapter-pair",
+      detail,
+      expectedDatasetId: datasetId,
+      expectedRevisionId: reviewedRevisionId,
+      chapterDetailRevisionId: reviewedRevisionId,
+      expectedChapterThemeId: firstChapterDetail.chapterThemeId,
+      overview,
+    })).toThrowError(
+      expect.objectContaining({ code: "THEME_CHAIN_SCRIPTURE_RANGE_INVALID" }),
+    );
+  });
+});
