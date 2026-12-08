@@ -146,6 +146,17 @@ Fingerprint semantic changes.
 The historical per-pane preference descriptions below record earlier baselines
 and are superseded for visible controls by this pass.
 
+## Unified Theme Chain Presentation — Phase 0 frozen / Phase 1 bounded
+
+`docs/architecture/BRM-UNIFIED-THEME-CHAIN-IMPORT-PRESENTATION-SPEC-V1.md`
+is approved for phased implementation. Phase 1 adds only an immutable,
+read-only Application Presentation Model, validator, structured mapping errors,
+and pure Native/Reviewed adapter foundations. Revision source kinds and
+authority remain unchanged; `NATIVE_CHAPTER_PAIR` is presentation entry
+context only. No UI cutover, persistence/schema, importer, Reader, research
+asset, History, or Research mutation is included. Existing renderers remain
+until later separately bounded cutover slices pass their regressions.
+
 ## Functional acceptance and Git hygiene policy
 
 Functional correctness and bounded acceptance take precedence over cosmetic
