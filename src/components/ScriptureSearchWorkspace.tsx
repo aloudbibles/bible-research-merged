@@ -14,13 +14,31 @@ import {
 } from "../application/scripture-search/ScriptureSearchHistoryStore.js";
 import {
   countScriptureSearchMatches,
-  getScriptureSearchHighlightSegments,
   type ScriptureSearchResult,
 } from "../core/search/index.js";
+import {
+  ScriptureSearchResultItem,
+  ScriptureSearchResultTreeView,
+} from "./ScriptureSearchResultTreeView.js";
 import type { PaneSide } from "./candidateChapterPanelModel.js";
 import type { BibleRepository } from "../core/repository/BibleRepository.js";
 import type { Verse } from "../core/scripture/Verse.js";
 import type { Book } from "../core/scripture/Book.js";
+import { CANONICAL_BOOKS } from "../core/scripture/standardBookStructure.js";
+
+type SearchResultView = "list" | "tree";
+
+type SearchResultViewPreference =
+  | { readonly kind: "automatic" }
+  | { readonly kind: "manual"; readonly view: SearchResultView };
+
+function resolveSearchResultView(
+  preference: SearchResultViewPreference,
+  verseCount: number,
+): SearchResultView {
+  if (preference.kind === "manual") return preference.view;
+  return verseCount > 30 ? "tree" : "list";
+}
 
 export interface ScriptureSearchSession {
   readonly workCode: string;
@@ -51,17 +69,6 @@ interface ScriptureSearchWorkspaceProps {
   ) => void;
 }
 
-function highlightVerse(
-  verseText: string,
-  result: ScriptureSearchResult,
-) {
-  return getScriptureSearchHighlightSegments(verseText, result).map((segment, index) =>
-    segment.marked
-      ? <mark key={index}>{segment.text}</mark>
-      : <span key={index}>{segment.text}</span>,
-  );
-}
-
 export function ScriptureSearchWorkspace({
   capability,
   historyStore,
@@ -83,6 +90,8 @@ export function ScriptureSearchWorkspace({
   const [caseSensitive, setCaseSensitive] = useState(session?.caseSensitive ?? true);
   const [regexFlags, setRegexFlags] = useState(session?.regexFlags ?? "");
   const [results, setResults] = useState<readonly ScriptureSearchResult[]>(session?.results ?? []);
+  const [viewPreference, setViewPreference] =
+    useState<SearchResultViewPreference>({ kind: "automatic" });
   const [selectedResultKey, setSelectedResultKey] = useState<string | null>(
     session?.selectedResultKey ?? null,
   );
@@ -321,10 +330,14 @@ export function ScriptureSearchWorkspace({
       candidate.workCode === workCodeForBook &&
       candidate.bookNumber === bookNumber
     );
-    return book?.title || book?.abbreviation || String(bookNumber);
+    return book?.title ||
+      book?.abbreviation ||
+      CANONICAL_BOOKS.find((candidate) => candidate.bookNumber === bookNumber)?.title ||
+      String(bookNumber);
   };
 
   const matchCount = countScriptureSearchMatches(results);
+  const resolvedView = resolveSearchResultView(viewPreference, results.length);
   const selectedResult =
     results.find((result) => resultKey(result) === selectedResultKey) ??
     results[0] ??
@@ -495,6 +508,36 @@ export function ScriptureSearchWorkspace({
                 {searching ? "搜索中…" : "搜索"}
               </button>
               <button type="button" onClick={clearResults}>清除结果</button>
+              <fieldset
+                className="scripture-search-result-view"
+                aria-label="搜索结果视图"
+              >
+                <legend>视图</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="scripture-search-result-view"
+                    value="list"
+                    checked={resolvedView === "list"}
+                    onChange={() =>
+                      setViewPreference({ kind: "manual", view: "list" })
+                    }
+                  />
+                  列表
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="scripture-search-result-view"
+                    value="tree"
+                    checked={resolvedView === "tree"}
+                    onChange={() =>
+                      setViewPreference({ kind: "manual", view: "tree" })
+                    }
+                  />
+                  树
+                </label>
+              </fieldset>
             </div>
           </form>
 
@@ -563,53 +606,52 @@ export function ScriptureSearchWorkspace({
             <div className="search-summary" aria-live="polite">
               {results.length} 个经节，{matchCount} 个匹配
             </div>
-            <ol className="search-results">
-              {results.map((result) => {
-                const label =
-                  `${bookLabel(result.span.workCode, result.span.bookNumber)} ${result.span.chapterNumber}:${result.span.verseNumber}`;
-                const key = resultKey(result);
-                return (
-                  <li
-                    key={key}
-                    aria-label={label}
-                    aria-current={key === selectedResultKey ? "true" : undefined}
-                    className={key === selectedResultKey ? "selected" : undefined}
-                  >
-                      <button
-                        type="button"
-                        className="search-result-select"
-                        aria-pressed={key === selectedResultKey}
-                        ref={(element) => {
+            {resolvedView === "list" ? (
+              <ol className="search-results">
+                {results.map((result) => {
+                  const label =
+                    `${bookLabel(result.span.workCode, result.span.bookNumber)} ${result.span.chapterNumber}:${result.span.verseNumber}`;
+                  const key = resultKey(result);
+                  const selected = key === selectedResultKey;
+                  return (
+                    <li
+                      key={key}
+                      aria-label={label}
+                      aria-current={selected ? "true" : undefined}
+                      className={selected ? "selected" : undefined}
+                    >
+                      <ScriptureSearchResultItem
+                        result={result}
+                        label={label}
+                        selected={selected}
+                        showActions={selected}
+                        buttonRef={(element) => {
                           if (element) resultRefs.current.set(key, element);
                           else resultRefs.current.delete(key);
                         }}
-                        onClick={() => setSelectedResultKey(key)}
-                      >
-                        <h3>{label}</h3>
-                        <p className="search-verse-text">{highlightVerse(result.verseText, result)}</p>
-                      </button>
-                      {key === selectedResultKey && (
-                        <div className="search-result-actions">
-                          <button
-                            type="button"
-                            aria-label={`${label}，在左侧打开`}
-                            onClick={() => onOpenResult("left", result)}
-                          >
-                            在左侧打开
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`${label}，在右侧打开`}
-                            onClick={() => onOpenResult("right", result)}
-                          >
-                            在右侧打开
-                          </button>
-                        </div>
-                      )}
-                  </li>
-                );
-              })}
-            </ol>
+                        onSelect={() => setSelectedResultKey(key)}
+                        onOpenLeft={() => onOpenResult("left", result)}
+                        onOpenRight={() => onOpenResult("right", result)}
+                      />
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <ScriptureSearchResultTreeView
+                results={results}
+                workCode={workCode}
+                resolveBookLabel={(_workCode, canonicalBook) =>
+                  bookLabel(_workCode, canonicalBook.bookNumber)
+                }
+                selectedResultKey={selectedResultKey}
+                onSelectResult={(result) =>
+                  setSelectedResultKey(resultKey(result))
+                }
+                onOpenLeft={(result) => onOpenResult("left", result)}
+                onOpenRight={(result) => onOpenResult("right", result)}
+              />
+            )}
           </section>
 
           <aside className="search-chapter-preview" aria-label="所选经节章预览">

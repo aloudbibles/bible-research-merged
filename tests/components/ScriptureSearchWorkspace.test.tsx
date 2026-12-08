@@ -35,33 +35,39 @@ function makeCapability(resultCount = 1): ScriptureSearchCapability {
       if (request.query === "[") {
         return { kind: "invalid-regex", message: "Invalid regular expression" };
       }
-      if (resultCount === 0) return { kind: "success", results: [] };
       return {
         kind: "success",
-        results: [{
+        results: Array.from({ length: resultCount }, (_, index) => ({
           span: {
             workCode: "CUVS",
-            storageId: "verse-1",
+            storageId: `verse-${index + 1}`,
             bookNumber: 1,
             chapterNumber: 1,
             absoluteChapterNumber: 1,
-            verseNumber: 1,
-            osisId: "Gen.1.1",
-            characterStart: 0,
+            verseNumber: index + 1,
+            osisId: `Gen.1.${index + 1}`,
+            characterStart: index,
             characterLength: 9,
           },
           verseText: "在起初神造天地",
           matches: [{
-            characterStart: 1,
+            characterStart: 1 + index,
             characterLength: 2,
-            characterEnd: 3,
+            characterEnd: 3 + index,
             matchedText: "起初",
             captureGroups: [],
           }],
-        }],
+        })),
       };
     }),
   };
+}
+
+async function submitSearch(query = "起初") {
+  fireEvent.change(screen.getByLabelText("搜索内容"), {
+    target: { value: query },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "搜索" }));
 }
 
 describe("ScriptureSearchWorkspace", () => {
@@ -263,6 +269,8 @@ describe("ScriptureSearchWorkspace", () => {
     );
     fireEvent.change(screen.getByLabelText("搜索内容"), { target: { value: "文" } });
     fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await screen.findByLabelText("搜索结果正典树");
+    fireEvent.click(screen.getByRole("radio", { name: "列表" }));
     await waitFor(() => {
       expect(getResultRows()).toHaveLength(51);
     });
@@ -310,6 +318,130 @@ describe("ScriptureSearchWorkspace", () => {
       expect(getResultRows()).toHaveLength(29);
     });
     expect(screen.queryByRole("button", { name: "显示更多" })).not.toBeInTheDocument();
+  });
+
+  it("defaults to list with no results and uses verse-count thresholds", async () => {
+    const capability = makeCapability(0);
+    const { rerender } = render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "列表" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "树" })).not.toBeChecked();
+
+    const thirty = makeCapability(30);
+    rerender(
+      <ScriptureSearchWorkspace
+        capability={thirty}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    await submitSearch();
+    await waitFor(() => {
+      expect(document.querySelectorAll(".search-results > li")).toHaveLength(30);
+    });
+    expect(screen.getByRole("radio", { name: "列表" })).toBeChecked();
+
+    const thirtyOne = makeCapability(31);
+    rerender(
+      <ScriptureSearchWorkspace
+        capability={thirtyOne}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    await submitSearch();
+    await screen.findByLabelText("搜索结果正典树");
+    expect(screen.getByRole("radio", { name: "树" })).toBeChecked();
+  });
+
+  it("preserves manual tree preference across small results and clearing", async () => {
+    const capability = makeCapability(1);
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "树" }));
+    await submitSearch();
+    await screen.findByLabelText("搜索结果正典树");
+    fireEvent.click(screen.getByRole("button", { name: "清除结果" }));
+    expect(screen.queryByLabelText("搜索结果正典树")).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "树" })).toBeChecked();
+
+    await submitSearch();
+    await screen.findByLabelText("搜索结果正典树");
+  });
+
+  it("preserves manual list preference across large results and query option changes", async () => {
+    const capability = makeCapability(31);
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={vi.fn()}
+      />,
+    );
+    await submitSearch("起初");
+    await screen.findByLabelText("搜索结果正典树");
+    fireEvent.click(screen.getByRole("radio", { name: "列表" }));
+    expect(getResultRows()).toHaveLength(31);
+
+    fireEvent.click(screen.getByRole("radio", { name: "Regex" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "忽略大小写" }));
+    expect(screen.getByRole("radio", { name: "列表" })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Literal" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "区分大小写" }));
+    expect(screen.getByRole("radio", { name: "列表" })).toBeChecked();
+  });
+
+  it("uses the same result presentation and navigation actions in both modes", async () => {
+    const capability = makeCapability(1);
+    const openResult = vi.fn();
+    render(
+      <ScriptureSearchWorkspace
+        capability={capability}
+        historyStore={historyStore}
+        works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+        preferredWorkCode="CUVS"
+        onOpenResult={openResult}
+      />,
+    );
+    await submitSearch();
+    await screen.findByRole("button", { name: /在左侧打开/ });
+    expect(screen.getByText("起初").closest("mark")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /在左侧打开/ }));
+    expect(openResult).toHaveBeenLastCalledWith("left", expect.any(Object));
+
+    fireEvent.click(screen.getByRole("radio", { name: "树" }));
+    expect(screen.getByText("起初").closest("mark")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /在右侧打开/ }));
+    expect(openResult).toHaveBeenLastCalledWith("right", expect.any(Object));
+
+    fireEvent.click(screen.getByRole("radio", { name: "Regex" }));
+    await submitSearch("起初");
+    await screen.findByLabelText("搜索结果正典树");
+    expect(capability.search).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "regex", query: "起初" }),
+      expect.any(AbortSignal),
+    );
   });
 
   it("shows explicit no-Work state", () => {
