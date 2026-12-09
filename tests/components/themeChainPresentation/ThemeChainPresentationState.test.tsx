@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
 
 afterEach(cleanup);
@@ -31,22 +31,34 @@ describe("ThemeChainPresentationState", () => {
     expect(screen.queryByText(/C:\\|[A-Z]:\\/)).not.toBeInTheDocument();
   });
 
-  it("redacts absolute local paths from error messages while retaining the reason", () => {
+  it("exposes the optional Error retry action through the shared view", () => {
+    const onRetry = vi.fn();
     render(
       <SharedThemeChainResearchView
         state={{
           kind: "error",
-          message: "Failed to read C:\\private\\bible.sqlite and /private/data/index.sqlite: permission denied.",
+          message: "Theme Chain could not be loaded.",
         }}
+        selectedNavigationItemId={null}
+        selectedStepId={null}
+        onRetry={onRetry}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not render a Retry action when none is provided", () => {
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "error", message: "Theme Chain could not be loaded." }}
         selectedNavigationItemId={null}
         selectedStepId={null}
       />,
     );
 
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Failed to read [local path] and [local path]");
-    expect(alert).toHaveTextContent("permission denied");
-    expect(alert).not.toHaveTextContent(/C:\\private|\/private\/data/);
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 });
 

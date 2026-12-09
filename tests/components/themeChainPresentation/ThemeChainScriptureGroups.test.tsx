@@ -60,7 +60,6 @@ describe("ThemeChainScriptureGroups", () => {
   it("distinguishes Passage provenance from its Scripture group's provenance", () => {
     const base = createThemeChainPresentationFixture("native-bound");
     const nativeFieldProvenance = base.summary.metadata[0]!.provenance;
-    const navigation = base.navigationItems[0]!;
     const model = validateThemeChainPresentation({
       ...base,
       navigationItems: base.navigationItems.map((item, index) => index !== 0
