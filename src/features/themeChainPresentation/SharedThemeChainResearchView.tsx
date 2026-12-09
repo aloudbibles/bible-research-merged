@@ -57,7 +57,16 @@ function NavigationDetails({
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
 }) {
-  const transitions = [...item.incomingTransitions, ...item.outgoingTransitions];
+  const transitions = [
+    ...item.incomingTransitions.map((transition) => ({
+      key: `incoming:${transition.id}`,
+      transition,
+    })),
+    ...item.outgoingTransitions.map((transition) => ({
+      key: `outgoing:${transition.id}`,
+      transition,
+    })),
+  ];
   return (
     <div className="theme-chain-presentation-navigation-details">
       <ThemeChainDetailSections sections={item.detailSections} />
@@ -68,8 +77,8 @@ function NavigationDetails({
         <section aria-label="Transitions">
           <h3>Transitions</h3>
           <ol>
-            {transitions.map((transition) => (
-              <li key={transition.id}>
+            {transitions.map(({ key, transition }) => (
+              <li key={key}>
                 <strong>{transition.fromLabel} → {transition.toLabel}: {transition.label}</strong>
                 {transition.explanation && <p>{transition.explanation}</p>}
                 {transition.strengthLabel && <p>{transition.strengthLabel}</p>}

@@ -462,12 +462,12 @@ function validateComparison(value: unknown, path: string): void {
   validateProvenance(item.provenance, `${path}.provenance`);
 }
 
-function validateTransition(value: unknown, path: string): void {
+function validateTransition(value: unknown, path: string, transitionIds: Set<string>): void {
   const item = record(value, path);
   exactKeys(item, [
     "id", "fromLabel", "toLabel", "label", "explanation", "strengthLabel", "provenance",
   ], path);
-  text(item.id, `${path}.id`);
+  uniqueText(item.id, `${path}.id`, transitionIds);
   text(item.fromLabel, `${path}.fromLabel`);
   text(item.toLabel, `${path}.toLabel`);
   text(item.label, `${path}.label`);
@@ -616,8 +616,14 @@ export function validateThemeChainPresentation(
     list(item.metadata, `${path}.metadata`).forEach((metadata, metadataIndex) => validateMetadata(metadata, `${path}.metadata[${metadataIndex}]`));
     list(item.detailSections, `${path}.detailSections`).forEach((section, sectionIndex) => validateSection(section, `${path}.detailSections[${sectionIndex}]`));
     list(item.disclosures, `${path}.disclosures`).forEach((disclosure, disclosureIndex) => validateDisclosure(disclosure, `${path}.disclosures[${disclosureIndex}]`));
-    list(item.incomingTransitions, `${path}.incomingTransitions`).forEach((transition, transitionIndex) => validateTransition(transition, `${path}.incomingTransitions[${transitionIndex}]`));
-    list(item.outgoingTransitions, `${path}.outgoingTransitions`).forEach((transition, transitionIndex) => validateTransition(transition, `${path}.outgoingTransitions[${transitionIndex}]`));
+    const incomingTransitionIds = new Set<string>();
+    list(item.incomingTransitions, `${path}.incomingTransitions`).forEach((transition, transitionIndex) =>
+      validateTransition(transition, `${path}.incomingTransitions[${transitionIndex}]`, incomingTransitionIds),
+    );
+    const outgoingTransitionIds = new Set<string>();
+    list(item.outgoingTransitions, `${path}.outgoingTransitions`).forEach((transition, transitionIndex) =>
+      validateTransition(transition, `${path}.outgoingTransitions[${transitionIndex}]`, outgoingTransitionIds),
+    );
     list(item.branches, `${path}.branches`).forEach((branch, branchIndex) => validateBranch(branch, `${path}.branches[${branchIndex}]`, branchIds));
     list(item.comparisons, `${path}.comparisons`).forEach((comparison, comparisonIndex) => validateComparison(comparison, `${path}.comparisons[${comparisonIndex}]`));
     const memberIds = new Set<string>();

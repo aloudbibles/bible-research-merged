@@ -227,6 +227,35 @@ describe("SharedThemeChainResearchView", () => {
     expect(within(detail).queryByText("Comparison note")).toBeVisible();
   });
 
+  it("renders a self-transition twice with direction-qualified React keys", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const transition = base.navigationItems[0]!.incomingTransitions[0]!;
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item, index) => index === 0
+        ? { ...item, outgoingTransitions: [transition] }
+        : item),
+    });
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      render(
+        <SharedThemeChainResearchView
+          state={{ kind: "ready", model }}
+          selectedNavigationItemId="navigation:fixture"
+          selectedStepId="step:fixture"
+        />,
+      );
+
+      const transitions = screen.getByRole("region", { name: "Transitions" });
+      expect(within(transitions).getAllByText("Earlier → Current: Incoming transition")).toHaveLength(2);
+      expect(transitions.querySelectorAll("ol > li")).toHaveLength(2);
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("preserves all Branch kinds and treats counterevidence as a warning, not an error", () => {
     const onSelectNavigationItem = vi.fn();
     const onSelectStep = vi.fn();

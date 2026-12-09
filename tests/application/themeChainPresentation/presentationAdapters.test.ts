@@ -705,6 +705,40 @@ describe("Theme Chain Presentation adapters", () => {
     expect(first.outgoingTransitions[0]!.provenance.authority).toBe("REVIEWED");
   });
 
+  it("requires transition IDs to be unique per direction while allowing a shared self-transition ID", () => {
+    const model = presentReviewedThemeChain(reviewedInput());
+    const outgoing = model.navigationItems[0]!.outgoingTransitions[0]!;
+    const selfTransitionModel = validateThemeChainPresentation({
+      ...model,
+      navigationItems: model.navigationItems.map((item, index) => index === 0
+        ? { ...item, incomingTransitions: [outgoing] }
+        : item),
+    });
+
+    expect(selfTransitionModel.navigationItems[0]!.incomingTransitions[0]!.id).toBe(outgoing.id);
+    expect(selfTransitionModel.navigationItems[0]!.outgoingTransitions[0]!.id).toBe(outgoing.id);
+
+    expect(() => validateThemeChainPresentation({
+      ...selfTransitionModel,
+      navigationItems: selfTransitionModel.navigationItems.map((item, index) => index === 0
+        ? { ...item, incomingTransitions: [outgoing, outgoing] }
+        : item),
+    })).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      path: "$.navigationItems[0].incomingTransitions[1].id",
+    }));
+
+    expect(() => validateThemeChainPresentation({
+      ...selfTransitionModel,
+      navigationItems: selfTransitionModel.navigationItems.map((item, index) => index === 0
+        ? { ...item, outgoingTransitions: [outgoing, outgoing] }
+        : item),
+    })).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      path: "$.navigationItems[0].outgoingTransitions[1].id",
+    }));
+  });
+
   it("keeps Member projections keyed by identity so a physical Swap is reversible", () => {
     const model = presentReviewedThemeChain(reviewedInput());
     const chapter = model.navigationItems[0]!;
