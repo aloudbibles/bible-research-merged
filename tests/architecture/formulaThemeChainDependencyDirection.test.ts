@@ -1,19 +1,28 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import * as ts from "typescript/unstable/ast";
 import { describe, expect, it } from "vitest";
+
+const repositoryRoot = process.cwd();
 
 function source(path: string): string {
   return readFileSync(path, "utf8");
 }
 
-function sharedComponentPaths(directory = "src/features/themeChainPresentation"): string[] {
+function sharedComponentPaths(
+  directory = join(repositoryRoot, "src", "features", "themeChainPresentation"),
+): string[] {
   return readdirSync(directory, { withFileTypes: true })
     .sort((left, right) => left.name.localeCompare(right.name))
     .flatMap((entry) => {
       const path = join(directory, entry.name);
       if (entry.isDirectory()) return sharedComponentPaths(path);
-      return entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name) ? [path] : [];
+      const isTypeScriptSource =
+        (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) &&
+        !entry.name.endsWith(".d.ts");
+      return entry.isFile() && isTypeScriptSource
+        ? [relative(repositoryRoot, path).replaceAll("\\", "/")]
+        : [];
     });
 }
 
@@ -90,8 +99,10 @@ function moduleSpecifiers(moduleSource: string, fileName = "component.tsx"): str
 }
 
 function isForbiddenSharedComponentSpecifier(specifier: string): boolean {
-  return /(?:core\/(?:formulaThemeChain|reviewedThemeChain)|platform\/|scripts\/|Importer|Reader|sqlite)/i.test(specifier) ||
-    /(?:themeChainPresentation\/(?:presentNativeThemeChain|presentReviewedThemeChain)|application\/(?:formulaThemeChain|reviewedThemeChain))/i.test(specifier);
+  const normalizedSpecifier = specifier.replaceAll("\\", "/");
+  return /(?:core\/(?:formulaThemeChain|reviewedThemeChain)|platform\/|scripts\/|Importer|Reader|sqlite)/i.test(normalizedSpecifier) ||
+    /(?:themeChainPresentation\/(?:presentNativeThemeChain|presentReviewedThemeChain)|application\/(?:formulaThemeChain|reviewedThemeChain))/i.test(normalizedSpecifier) ||
+    /(?:^|\/)(?:core\/comparison-history\/(?:HistoryTimeline|index)|application\/comparison-history\/historyPersistence|application\/research\/(?:ResearchService|researchPersistence|index|EvaluationClosureService|AssessmentCompletionService|evaluationAssessmentPersistence)|platform\/browser\/(?:IndexedDbHistoryPersistence|IndexedDbResearchPersistence|IndexedDbEvaluationAssessmentPersistence|LocalStorageScriptureSearchHistoryStore)|application\/scripture-search\/ScriptureSearchHistoryStore)(?:\.|\/|$)/i.test(normalizedSpecifier);
 }
 
 describe("Formula Index browser dependency direction", () => {
@@ -124,28 +135,50 @@ describe("Formula Index browser dependency direction", () => {
   it("keeps shared Theme Chain presentation components limited to Presentation models and UI", () => {
     const componentPaths = sharedComponentPaths();
     expect(componentPaths.length).toBeGreaterThan(0);
+    expect(componentPaths).toContain(
+      "src/features/themeChainPresentation/index.ts",
+    );
+    expect(componentPaths).toContain(
+      "src/features/themeChainPresentation/SharedThemeChainResearchView.tsx",
+    );
+    expect(componentPaths.some((file) => file.endsWith(".d.ts"))).toBe(false);
 
     for (const path of componentPaths) {
       const moduleSource = source(path);
       expect(moduleSpecifiers(moduleSource, path).filter(isForbiddenSharedComponentSpecifier)).toEqual([]);
-      expect(moduleSource).not.toMatch(/(?:HistoryPersistence|ResearchPersistence|IndexedDB|Sqlite)/);
     }
   });
 
-  it("detects forbidden static imports, re-exports, dynamic imports, and require calls", () => {
+  it("allows UI, Presentation, and read-only imports without allowing History or Research writes", () => {
+    const allowedReferences = moduleSpecifiers(`
+      import React from "react";
+      import type { ThemeChainPresentationModel } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+      import { ThemeChainBadges } from "./ThemeChainPresentationContent.js";
+      import type { ResearchHistoryReadView } from "../../application/research/ResearchHistoryReadService.js";
+    `);
+    expect(allowedReferences).toHaveLength(4);
+    expect(allowedReferences.every(isForbiddenSharedComponentSpecifier)).toBe(false);
+    expect(allowedReferences.filter(isForbiddenSharedComponentSpecifier)).toEqual([]);
+  });
+
+  it("detects History and Research write capabilities in every import form", () => {
     const references = moduleSpecifiers(`
-      import type { Formula } from "../../core/formulaThemeChain/types.js";
-      export { createReader } from "../../platform/sqlite/reader.js";
-      void import("../../scripts/readThemeChain.js");
-      require("../../application/formulaThemeChain/capability.js");
+      import { HistoryTimeline } from "../../core/comparison-history/HistoryTimeline.js";
+      import type { HistoryPersistencePort } from "../../application/comparison-history/historyPersistence.js";
+      export { IndexedDbHistoryPersistence } from "../../platform/browser/IndexedDbHistoryPersistence.js";
+      void import("../../application/research/ResearchService.js");
+      require("../../application/research/researchPersistence.js");
+      export { IndexedDbResearchPersistence } from "../../platform/browser/IndexedDbResearchPersistence.js";
+      import { EvaluationClosureService } from "../../application/research/EvaluationClosureService.js";
+      import { AssessmentCompletionService } from "../../application/research/AssessmentCompletionService.js";
+      import type { EvaluationAssessmentPersistencePort } from "../../application/research/evaluationAssessmentPersistence.js";
+      void import("../../platform/browser/IndexedDbEvaluationAssessmentPersistence.js");
+      import * as Research from "../../application/research/index.js";
+      import { ScriptureSearchHistoryStore } from "../../application/scripture-search/ScriptureSearchHistoryStore.js";
+      import { LocalStorageScriptureSearchHistoryStore } from "../../platform/browser/LocalStorageScriptureSearchHistoryStore.js";
     `);
 
-    expect(references).toEqual([
-      "../../core/formulaThemeChain/types.js",
-      "../../platform/sqlite/reader.js",
-      "../../scripts/readThemeChain.js",
-      "../../application/formulaThemeChain/capability.js",
-    ]);
+    expect(references).toHaveLength(13);
     expect(references.every(isForbiddenSharedComponentSpecifier)).toBe(true);
   });
 

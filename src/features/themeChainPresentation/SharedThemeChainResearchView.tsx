@@ -48,26 +48,6 @@ function SummaryView({
   );
 }
 
-function TransitionList({
-  transitions,
-}: {
-  readonly transitions: ThemeChainNavigationPresentation["incomingTransitions"];
-}) {
-  if (transitions.length === 0) return null;
-  return (
-    <ol>
-      {transitions.map((transition) => (
-        <li key={transition.id}>
-          <strong>{transition.fromLabel} → {transition.toLabel}: {transition.label}</strong>
-          {transition.explanation && <p>{transition.explanation}</p>}
-          {transition.strengthLabel && <p>{transition.strengthLabel}</p>}
-          <ThemeChainProvenanceDisclosure provenance={transition.provenance} />
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function NavigationDetails({
   item,
   onSelectNavigationItem,
@@ -87,7 +67,16 @@ function NavigationDetails({
       {transitions.length > 0 && (
         <section aria-label="Transitions">
           <h3>Transitions</h3>
-          <TransitionList transitions={transitions} />
+          <ol>
+            {transitions.map((transition) => (
+              <li key={transition.id}>
+                <strong>{transition.fromLabel} → {transition.toLabel}: {transition.label}</strong>
+                {transition.explanation && <p>{transition.explanation}</p>}
+                {transition.strengthLabel && <p>{transition.strengthLabel}</p>}
+                <ThemeChainProvenanceDisclosure provenance={transition.provenance} />
+              </li>
+            ))}
+          </ol>
         </section>
       )}
       {item.memberProjections.length > 0 && (

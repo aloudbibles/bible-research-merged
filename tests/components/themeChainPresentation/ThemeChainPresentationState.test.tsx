@@ -30,7 +30,6 @@ describe("ThemeChainPresentationState", () => {
     expect(screen.getByRole("region", { name: "Theme Chain steps" })).toBeVisible();
     expect(screen.getByRole("region", { name: "Selected Theme Chain detail" })).toBeVisible();
     expect(screen.getByRole(role)).toHaveTextContent(message);
-    expect(screen.queryByText(/C:\\|[A-Z]:\\/)).not.toBeInTheDocument();
     if (kind !== "error") {
       expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
     }

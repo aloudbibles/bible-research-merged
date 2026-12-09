@@ -98,6 +98,65 @@ describe("ThemeChainScriptureGroups", () => {
     expect(within(groupDetails).getByText("REVIEWED")).toBeVisible();
   });
 
+  it("omits null Revision and Dataset values from Native Passage provenance only", () => {
+    const base = createThemeChainPresentationFixture("chapter-pair");
+    const nativeProvenance = base.disclosures.find(
+      (disclosure) => disclosure.title === "Native Chapter Pair entry context",
+    )?.provenance;
+    if (!nativeProvenance) throw new Error("Native Chapter Pair provenance is missing.");
+
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item, index) => index !== 0
+        ? item
+        : {
+            ...item,
+            steps: item.steps.map((step, stepIndex) => stepIndex !== 0
+              ? step
+              : {
+                  ...step,
+                  scriptureGroups: step.scriptureGroups.map((group) => ({
+                    ...group,
+                    passages: group.passages.map((passage, passageIndex) => passageIndex !== 0
+                      ? passage
+                      : { ...passage, provenance: nativeProvenance }),
+                  })),
+                }),
+          }),
+    });
+    expect(nativeProvenance).toEqual({
+      authority: "NATIVE",
+      sourceId: "pair:fixture",
+      revisionId: null,
+      datasetId: null,
+    });
+    render(
+      <ThemeChainScriptureGroups
+        groups={model.navigationItems[0]!.steps[0]!.scriptureGroups}
+      />,
+    );
+
+    const group = screen.getByRole("region", { name: "Step references" });
+    const passage = screen.getByText("Matt.1:2–4 (source wording)").closest("li");
+    if (!passage) throw new Error("Native Passage container is missing.");
+    const passageDisclosure = within(passage).getByText("Passage provenance").closest("details");
+    const groupDisclosure = within(group).getByText("Scripture group provenance").closest("details");
+    if (!passageDisclosure || !groupDisclosure) {
+      throw new Error("Passage or Scripture group provenance disclosure is missing.");
+    }
+    expect(passageDisclosure).not.toBe(groupDisclosure);
+    fireEvent.click(within(passageDisclosure).getByText("Passage provenance"));
+    expect(within(passageDisclosure).getByText("NATIVE")).toBeVisible();
+    expect(within(passageDisclosure).getByText("pair:fixture")).toBeVisible();
+    expect(within(passageDisclosure).queryByText("Revision ID")).not.toBeInTheDocument();
+    expect(within(passageDisclosure).queryByText("Dataset ID")).not.toBeInTheDocument();
+    expect(within(passageDisclosure).queryByText(/^(null|undefined)$/i)).not.toBeInTheDocument();
+
+    fireEvent.click(within(groupDisclosure).getByText("Scripture group provenance"));
+    expect(within(groupDisclosure).getByText("REVIEWED")).toBeVisible();
+    expect(within(groupDisclosure).getByText("revision:fixture:1")).toBeVisible();
+  });
+
   it.each(["native-unbound", "native-bound", "reviewed", "chapter-pair"] as const)(
     "renders %s Scripture through the same read-only component",
     (kind) => {

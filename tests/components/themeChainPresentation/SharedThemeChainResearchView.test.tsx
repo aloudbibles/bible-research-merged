@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
 import {
   createThemeChainPresentationFixture,
@@ -97,6 +98,91 @@ describe("SharedThemeChainResearchView", () => {
     if (!metadataProvenance) throw new Error("Metadata provenance disclosure is missing.");
     fireEvent.click(within(metadataProvenance).getByText("Metadata provenance: Native Formula entry"));
     expect(within(metadataProvenance).getByText("NATIVE")).toBeVisible();
+  });
+
+  it("omits null Revision and Dataset values from a Native Badge provenance disclosure", () => {
+    const base = createThemeChainPresentationFixture("chapter-pair");
+    const nativeProvenance = base.disclosures.find(
+      (disclosure) => disclosure.title === "Native Chapter Pair entry context",
+    )?.provenance;
+    if (!nativeProvenance) throw new Error("Native Chapter Pair provenance is missing.");
+
+    const model = validateThemeChainPresentation({
+      ...base,
+      summary: {
+        ...base.summary,
+        badges: base.summary.badges.map((badge, index) => index === 0
+          ? { ...badge, label: "Native badge", provenance: nativeProvenance }
+          : badge),
+      },
+    });
+    expect(nativeProvenance).toEqual({
+      authority: "NATIVE",
+      sourceId: "pair:fixture",
+      revisionId: null,
+      datasetId: null,
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+
+    const disclosure = screen.getByText("Badge provenance: Native badge").closest("details");
+    if (!disclosure) throw new Error("Native Badge provenance disclosure is missing.");
+    fireEvent.click(within(disclosure).getByText("Badge provenance: Native badge"));
+    expect(within(disclosure).getByText("NATIVE")).toBeVisible();
+    expect(within(disclosure).getByText("pair:fixture")).toBeVisible();
+    expect(within(disclosure).queryByText("Revision ID")).not.toBeInTheDocument();
+    expect(within(disclosure).queryByText("Dataset ID")).not.toBeInTheDocument();
+    expect(within(disclosure).queryByText(/^(null|undefined)$/i)).not.toBeInTheDocument();
+  });
+
+  it("omits null Revision and Dataset values from a Native Metadata provenance disclosure", () => {
+    const base = createThemeChainPresentationFixture("chapter-pair");
+    const nativeProvenance = base.disclosures.find(
+      (disclosure) => disclosure.title === "Native Chapter Pair entry context",
+    )?.provenance;
+    if (!nativeProvenance) throw new Error("Native Chapter Pair provenance is missing.");
+
+    const model = validateThemeChainPresentation({
+      ...base,
+      summary: {
+        ...base.summary,
+        metadata: base.summary.metadata.map((item, index) => index === 0
+          ? {
+              ...item,
+              label: "Native metadata",
+              value: "Native metadata value",
+              provenance: nativeProvenance,
+            }
+          : item),
+      },
+    });
+    expect(nativeProvenance).toEqual({
+      authority: "NATIVE",
+      sourceId: "pair:fixture",
+      revisionId: null,
+      datasetId: null,
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+
+    const disclosure = screen.getByText("Metadata provenance: Native metadata").closest("details");
+    if (!disclosure) throw new Error("Native Metadata provenance disclosure is missing.");
+    fireEvent.click(within(disclosure).getByText("Metadata provenance: Native metadata"));
+    expect(within(disclosure).getByText("NATIVE")).toBeVisible();
+    expect(within(disclosure).getByText("pair:fixture")).toBeVisible();
+    expect(within(disclosure).queryByText("Revision ID")).not.toBeInTheDocument();
+    expect(within(disclosure).queryByText("Dataset ID")).not.toBeInTheDocument();
+    expect(within(disclosure).queryByText(/^(null|undefined)$/i)).not.toBeInTheDocument();
   });
 
   it("uses stable navigation and Step IDs for selection callbacks", () => {
