@@ -51,6 +51,33 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.queryByText("Native Reviewed Theme Chain")).not.toBeInTheDocument();
   });
 
+  it("passes the Error retry action through once without changing the supplied state", () => {
+    const state = Object.freeze({
+      kind: "error" as const,
+      message: "Theme Chain could not be loaded.",
+    });
+    const onRetry = vi.fn();
+    render(
+      <SharedThemeChainResearchView
+        state={state}
+        selectedNavigationItemId={null}
+        selectedStepId={null}
+        onRetry={onRetry}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(state.message);
+    const retryButton = screen.getByRole("button", { name: "Retry" });
+    expect(retryButton).toHaveAttribute("type", "button");
+    fireEvent.click(retryButton);
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(state).toEqual({
+      kind: "error",
+      message: "Theme Chain could not be loaded.",
+    });
+  });
+
   it("shows each Badge and Metadata field's own provenance", () => {
     renderReady("native-bound");
     const summaryHeading = screen.getByRole("heading", { name: "native-bound summary" });

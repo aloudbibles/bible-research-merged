@@ -16,11 +16,13 @@ describe("ThemeChainPresentationState", () => {
     const state = kind === "loading"
       ? { kind, message }
       : { kind, message };
+    const onRetry = vi.fn();
     render(
       <SharedThemeChainResearchView
         state={state}
         selectedNavigationItemId={null}
         selectedStepId={null}
+        onRetry={onRetry}
       />,
     );
 
@@ -29,24 +31,9 @@ describe("ThemeChainPresentationState", () => {
     expect(screen.getByRole("region", { name: "Selected Theme Chain detail" })).toBeVisible();
     expect(screen.getByRole(role)).toHaveTextContent(message);
     expect(screen.queryByText(/C:\\|[A-Z]:\\/)).not.toBeInTheDocument();
-  });
-
-  it("exposes the optional Error retry action through the shared view", () => {
-    const onRetry = vi.fn();
-    render(
-      <SharedThemeChainResearchView
-        state={{
-          kind: "error",
-          message: "Theme Chain could not be loaded.",
-        }}
-        selectedNavigationItemId={null}
-        selectedStepId={null}
-        onRetry={onRetry}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(onRetry).toHaveBeenCalledTimes(1);
+    if (kind !== "error") {
+      expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    }
   });
 
   it("does not render a Retry action when none is provided", () => {
