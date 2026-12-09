@@ -229,17 +229,32 @@ describe("SharedThemeChainResearchView", () => {
 
   it("renders a self-transition twice with direction-qualified React keys", () => {
     const base = createThemeChainPresentationFixture("reviewed");
-    const transition = base.navigationItems[0]!.incomingTransitions[0]!;
+    const incomingTransition = {
+      ...base.navigationItems[0]!.incomingTransitions[0]!,
+      id: "transition:self",
+      label: "Incoming transition instance",
+      explanation: "Incoming explanation",
+    };
+    const outgoingTransition = {
+      ...incomingTransition,
+      label: "Outgoing transition instance",
+      explanation: "Outgoing explanation",
+    };
+    expect(incomingTransition.id).toBe(outgoingTransition.id);
     const model = validateThemeChainPresentation({
       ...base,
       navigationItems: base.navigationItems.map((item, index) => index === 0
-        ? { ...item, outgoingTransitions: [transition] }
+        ? {
+            ...item,
+            incomingTransitions: [incomingTransition],
+            outgoingTransitions: [outgoingTransition],
+          }
         : item),
     });
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
 
     try {
-      render(
+      const { rerender } = render(
         <SharedThemeChainResearchView
           state={{ kind: "ready", model }}
           selectedNavigationItemId="navigation:fixture"
@@ -248,9 +263,32 @@ describe("SharedThemeChainResearchView", () => {
       );
 
       const transitions = screen.getByRole("region", { name: "Transitions" });
-      expect(within(transitions).getAllByText("Earlier → Current: Incoming transition")).toHaveLength(2);
-      expect(transitions.querySelectorAll("ol > li")).toHaveLength(2);
-      expect(consoleError).not.toHaveBeenCalled();
+      const items = within(transitions).getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      expect(items[0]).toHaveTextContent("Incoming transition instance");
+      expect(items[1]).toHaveTextContent("Outgoing transition instance");
+      expect(within(transitions).getByText(/Incoming transition instance/)).toBeVisible();
+      expect(within(transitions).getByText(/Outgoing transition instance/)).toBeVisible();
+
+      rerender(
+        <SharedThemeChainResearchView
+          state={{ kind: "ready", model }}
+          selectedNavigationItemId="navigation:fixture"
+          selectedStepId="step:fixture"
+        />,
+      );
+
+      const rerenderedTransitions = screen.getByRole("region", { name: "Transitions" });
+      const rerenderedItems = within(rerenderedTransitions).getAllByRole("listitem");
+      expect(rerenderedItems).toHaveLength(2);
+      expect(rerenderedItems[0]).toHaveTextContent("Incoming transition instance");
+      expect(rerenderedItems[1]).toHaveTextContent("Outgoing transition instance");
+
+      const duplicateKeyCalls = consoleError.mock.calls.filter((call) => {
+        const message = call.map((value) => String(value)).join(" ");
+        return message.includes("same key") || message.includes("Encountered two children");
+      });
+      expect(duplicateKeyCalls).toEqual([]);
     } finally {
       consoleError.mockRestore();
     }
