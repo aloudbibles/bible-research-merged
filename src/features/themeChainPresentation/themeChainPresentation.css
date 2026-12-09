@@ -1,0 +1,110 @@
+.theme-chain-presentation-workspace {
+  min-width: 0;
+}
+
+.theme-chain-presentation-columns {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.85fr) minmax(15rem, 1fr) minmax(18rem, 1.2fr);
+  gap: 1rem;
+}
+
+.theme-chain-presentation-columns > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-columns article,
+.theme-chain-presentation-summary,
+.theme-chain-presentation-columns > section,
+.theme-chain-presentation-columns > aside {
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+}
+
+.theme-chain-presentation-navigation,
+.theme-chain-presentation-steps,
+.theme-chain-presentation-branches ol {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.5rem;
+}
+
+.theme-chain-presentation-navigation button,
+.theme-chain-presentation-steps button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+}
+
+.theme-chain-presentation-navigation [aria-current="true"],
+.theme-chain-presentation-steps [aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.theme-chain-presentation-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-chain-presentation-badges li {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+}
+
+.theme-chain-presentation-badges [data-tone="warning"],
+.theme-chain-presentation-warning {
+  border-inline-start: 0.25rem solid currentColor;
+  padding-inline-start: 0.5rem;
+}
+
+.theme-chain-presentation-metadata > div,
+.theme-chain-presentation-scripture dl > div,
+.theme-chain-presentation-comparison dl > div,
+.theme-chain-presentation-disclosure dl > div {
+  display: grid;
+  grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.theme-chain-presentation-metadata dd,
+.theme-chain-presentation-scripture dd,
+.theme-chain-presentation-comparison dd,
+.theme-chain-presentation-disclosure dd {
+  margin: 0;
+}
+
+.theme-chain-presentation-scripture > section,
+.theme-chain-presentation-detail-sections > section,
+.theme-chain-presentation-branches article,
+.theme-chain-presentation-comparison > section {
+  margin-block: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid currentColor;
+}
+
+.theme-chain-presentation-disclosure {
+  margin-block: 0.5rem;
+}
+
+.theme-chain-presentation-disclosure summary,
+.theme-chain-presentation-workspace button {
+  cursor: pointer;
+}
+
+.theme-chain-presentation-state {
+  padding: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .theme-chain-presentation-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

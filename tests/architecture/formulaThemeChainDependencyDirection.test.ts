@@ -32,6 +32,31 @@ describe("Formula Index browser dependency direction", () => {
     }
   });
 
+  it("keeps shared Theme Chain presentation components limited to Presentation models and UI", () => {
+    const componentSources = [
+      "src/features/themeChainPresentation/ThemeChainPresentationContent.tsx",
+      "src/features/themeChainPresentation/ThemeChainDetailSections.tsx",
+      "src/features/themeChainPresentation/ThemeChainScriptureGroups.tsx",
+      "src/features/themeChainPresentation/ThemeChainNavigationList.tsx",
+      "src/features/themeChainPresentation/ThemeChainStepList.tsx",
+      "src/features/themeChainPresentation/ThemeChainBranchList.tsx",
+      "src/features/themeChainPresentation/ThemeChainComparisonView.tsx",
+      "src/features/themeChainPresentation/ThemeChainPresentationState.tsx",
+      "src/features/themeChainPresentation/SharedThemeChainResearchView.tsx",
+      "src/features/themeChainPresentation/index.ts",
+    ].map(source);
+
+    for (const moduleSource of componentSources) {
+      expect(moduleSource).not.toMatch(
+        /from ["'][^"']*(?:core\/(?:formulaThemeChain|reviewedThemeChain)|platform\/|scripts\/|Importer|Reader|sqlite)/i,
+      );
+      expect(moduleSource).not.toMatch(
+        /from ["'][^"']*(?:themeChainPresentation\/(?:presentNativeThemeChain|presentReviewedThemeChain)|application\/(?:formulaThemeChain|reviewedThemeChain))/i,
+      );
+      expect(moduleSource).not.toMatch(/(?:HistoryPersistence|ResearchPersistence|IndexedDB|Sqlite)/);
+    }
+  });
+
   it("keeps browser runtime imports below the application and Core boundaries", () => {
     const runtime = source("src/platform/browser/createBrowserFormulaIndexRuntime.ts");
     const assets = source("src/platform/browser/formulaThemeChainAssets.ts");
