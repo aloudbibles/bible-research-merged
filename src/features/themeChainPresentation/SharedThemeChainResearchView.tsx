@@ -47,6 +47,31 @@ function SummaryView({
   );
 }
 
+function TransitionList({
+  direction,
+  transitions,
+}: {
+  readonly direction: "Incoming" | "Outgoing";
+  readonly transitions: ThemeChainNavigationPresentation["incomingTransitions"];
+}) {
+  if (transitions.length === 0) return null;
+  return (
+    <section aria-label={`${direction} transitions`}>
+      <h4>{direction}</h4>
+      <ol>
+        {transitions.map((transition) => (
+          <li key={`${direction}:${transition.id}`}>
+            <strong>{transition.fromLabel} → {transition.toLabel}: {transition.label}</strong>
+            {transition.explanation && <p>{transition.explanation}</p>}
+            {transition.strengthLabel && <p>{transition.strengthLabel}</p>}
+            <ThemeChainProvenanceDisclosure provenance={transition.provenance} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function NavigationDetails({
   item,
   onSelectNavigationItem,
@@ -56,26 +81,18 @@ function NavigationDetails({
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
 }) {
-  const transitions = [...item.incomingTransitions, ...item.outgoingTransitions];
+  const hasTransitions = item.incomingTransitions.length > 0 || item.outgoingTransitions.length > 0;
   return (
     <div className="theme-chain-presentation-navigation-details">
       <ThemeChainDetailSections sections={item.detailSections} />
       {item.disclosures.map((disclosure) => (
         <ThemeChainDisclosureView key={disclosure.id} disclosure={disclosure} />
       ))}
-      {transitions.length > 0 && (
+      {hasTransitions && (
         <section aria-label="Transitions">
           <h3>Transitions</h3>
-          <ol>
-            {transitions.map((transition) => (
-              <li key={transition.id}>
-                <strong>{transition.fromLabel} → {transition.toLabel}: {transition.label}</strong>
-                {transition.explanation && <p>{transition.explanation}</p>}
-                {transition.strengthLabel && <p>{transition.strengthLabel}</p>}
-                <ThemeChainProvenanceDisclosure provenance={transition.provenance} />
-              </li>
-            ))}
-          </ol>
+          <TransitionList direction="Incoming" transitions={item.incomingTransitions} />
+          <TransitionList direction="Outgoing" transitions={item.outgoingTransitions} />
         </section>
       )}
       {item.memberProjections.length > 0 && (

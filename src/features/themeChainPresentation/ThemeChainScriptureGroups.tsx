@@ -28,10 +28,17 @@ export function ThemeChainScriptureGroups({
                     <div><dt>Verse end</dt><dd>{passage.verseEnd}</dd></div>
                   )}
                 </dl>
+                <ThemeChainProvenanceDisclosure
+                  provenance={passage.provenance}
+                  label="Passage provenance"
+                />
               </li>
             ))}
           </ul>
-          <ThemeChainProvenanceDisclosure provenance={group.provenance} />
+          <ThemeChainProvenanceDisclosure
+            provenance={group.provenance}
+            label="Scripture group provenance"
+          />
         </section>
       ))}
     </section>

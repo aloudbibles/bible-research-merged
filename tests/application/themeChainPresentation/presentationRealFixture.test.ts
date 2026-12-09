@@ -1,9 +1,14 @@
 /// <reference types="node" />
+// @vitest-environment jsdom
+import { createElement } from "react";
+import { cleanup, render, screen } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { presentReviewedThemeChain } from "../../../src/application/themeChainPresentation/index.js";
+import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
 import { SqliteReviewedThemeChainReader } from "../../../src/platform/sqlite/SqliteReviewedThemeChainReader.js";
 
 const root = process.cwd();
@@ -16,6 +21,8 @@ const manifestPath = resolve(
   "assets/reviewed-theme-chain/mark-2kings-1-16/brm-reviewed-theme-chain.manifest.json",
 );
 const wasmPath = resolve(root, "node_modules/sql.js/dist/sql-wasm.wasm");
+
+afterEach(cleanup);
 
 async function sha256(path: string): Promise<string> {
   const bytes = await readFile(path);
@@ -69,6 +76,16 @@ describe("Theme Chain Presentation real Reviewed fixture", () => {
       )).toBe(true);
       expect(model.disclosures.every((disclosure) => !disclosure.defaultOpen)).toBe(true);
       expect(JSON.stringify(input)).toBe(inputSnapshot);
+
+      const firstNavigation = model.navigationItems[0];
+      if (!firstNavigation) throw new Error("The real Reviewed fixture has no navigation items.");
+      render(createElement(SharedThemeChainResearchView, {
+        state: { kind: "ready", model },
+        selectedNavigationItemId: firstNavigation.id,
+        selectedStepId: firstNavigation.steps[0]?.id ?? null,
+      }));
+      expect(screen.getByRole("heading", { name: model.summary.title })).toBeVisible();
+      expect(screen.getByRole("region", { name: "Theme Chain steps" })).toBeVisible();
     } finally {
       await reader.dispose();
     }

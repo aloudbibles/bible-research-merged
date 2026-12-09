@@ -30,5 +30,23 @@ describe("ThemeChainPresentationState", () => {
     expect(screen.getByRole(role)).toHaveTextContent(message);
     expect(screen.queryByText(/C:\\|[A-Z]:\\/)).not.toBeInTheDocument();
   });
+
+  it("redacts absolute local paths from error messages while retaining the reason", () => {
+    render(
+      <SharedThemeChainResearchView
+        state={{
+          kind: "error",
+          message: "Failed to read C:\\private\\bible.sqlite and /private/data/index.sqlite: permission denied.",
+        }}
+        selectedNavigationItemId={null}
+        selectedStepId={null}
+      />,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Failed to read [local path] and [local path]");
+    expect(alert).toHaveTextContent("permission denied");
+    expect(alert).not.toHaveTextContent(/C:\\private|\/private\/data/);
+  });
 });
 

@@ -15,7 +15,13 @@ export function ThemeChainBadges({
   return (
     <ul className="theme-chain-presentation-badges" aria-label="Badges">
       {badges.map((badge) => (
-        <li key={badge.id} data-tone={badge.tone}>{badge.label}</li>
+        <li key={badge.id} data-tone={badge.tone}>
+          {badge.label}
+          <ThemeChainProvenanceDisclosure
+            provenance={badge.provenance}
+            label={`Badge provenance: ${badge.label}`}
+          />
+        </li>
       ))}
     </ul>
   );
@@ -32,7 +38,13 @@ export function ThemeChainMetadataList({
       {metadata.map((item) => (
         <div key={item.id}>
           <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+          <dd>
+            {item.value}
+            <ThemeChainProvenanceDisclosure
+              provenance={item.provenance}
+              label={`Metadata provenance: ${item.label}`}
+            />
+          </dd>
         </div>
       ))}
     </dl>

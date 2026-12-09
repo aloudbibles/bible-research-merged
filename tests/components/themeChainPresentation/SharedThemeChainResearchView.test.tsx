@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
 import {
   createThemeChainPresentationFixture,
@@ -51,6 +52,27 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.queryByText("Native Reviewed Theme Chain")).not.toBeInTheDocument();
   });
 
+  it("shows each Badge and Metadata field's own provenance", () => {
+    renderReady("native-bound");
+    const summaryHeading = screen.getByRole("heading", { name: "native-bound summary" });
+    const summary = summaryHeading.closest("header");
+    if (!summary) throw new Error("Theme Chain summary header is missing.");
+
+    const badgeProvenance = within(summary)
+      .getByText("Badge provenance: Reviewed authority")
+      .closest("details");
+    if (!badgeProvenance) throw new Error("Badge provenance disclosure is missing.");
+    fireEvent.click(within(badgeProvenance).getByText("Badge provenance: Reviewed authority"));
+    expect(within(badgeProvenance).getByText("REVIEWED")).toBeVisible();
+
+    const metadataProvenance = within(summary)
+      .getByText("Metadata provenance: Native Formula entry")
+      .closest("details");
+    if (!metadataProvenance) throw new Error("Metadata provenance disclosure is missing.");
+    fireEvent.click(within(metadataProvenance).getByText("Metadata provenance: Native Formula entry"));
+    expect(within(metadataProvenance).getByText("NATIVE")).toBeVisible();
+  });
+
   it("uses stable navigation and Step IDs for selection callbacks", () => {
     const onSelectNavigationItem = vi.fn();
     const onSelectStep = vi.fn();
@@ -91,6 +113,126 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.getByRole("region", { name: "Transitions" })).toBeVisible();
     expect(screen.getByText("Navigation authored detail.")).toBeVisible();
     expect(within(detail).queryByText("Comparison note")).toBeVisible();
+  });
+
+  it("keeps a self-transition visible in both its incoming and outgoing directions", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const navigation = base.navigationItems[0]!;
+    const transition = {
+      ...navigation.incomingTransitions[0]!,
+      fromLabel: "Current",
+      toLabel: "Current",
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: [{
+        ...navigation,
+        incomingTransitions: [transition],
+        outgoingTransitions: [transition],
+      }],
+    });
+
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={navigation.id}
+        selectedStepId="step:fixture"
+      />,
+    );
+
+    const incoming = screen.getByRole("region", { name: "Incoming transitions" });
+    const outgoing = screen.getByRole("region", { name: "Outgoing transitions" });
+    expect(within(incoming).getByText("Current → Current: Incoming transition")).toBeVisible();
+    expect(within(outgoing).getByText("Current → Current: Incoming transition")).toBeVisible();
+  });
+
+  it("passes cross-navigation branch targets through without resolving them locally", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const first = base.navigationItems[0]!;
+    const second = {
+      ...first,
+      id: "navigation:second",
+      order: 2,
+      title: "Second navigation",
+      incomingTransitions: [],
+      outgoingTransitions: [],
+      branches: [],
+      steps: first.steps.map((step) => ({
+        ...step,
+        id: "step:second",
+        branches: [],
+      })),
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: [
+        {
+          ...first,
+          branches: first.branches.map((branch, index) => index === 0
+            ? {
+                ...branch,
+                targetNavigationItemId: second.id,
+                targetStepId: second.steps[0]!.id,
+              }
+            : branch),
+        },
+        second,
+      ],
+    });
+    const onSelectNavigationItem = vi.fn();
+    const onSelectStep = vi.fn();
+
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={first.id}
+        selectedStepId="step:fixture"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+
+    const branches = screen.getByRole("region", { name: "Branches" });
+    fireEvent.click(within(branches).getByRole("button", { name: "Open navigation item navigation:second" }));
+    fireEvent.click(within(branches).getByRole("button", { name: "Open step step:second" }));
+    expect(onSelectNavigationItem).toHaveBeenCalledExactlyOnceWith("navigation:second");
+    expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("step:second");
+  });
+
+  it("passes branch targets outside the model through to their consumers", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const first = base.navigationItems[0]!;
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: [{
+        ...first,
+        branches: first.branches.map((branch, index) => index === 0
+          ? {
+              ...branch,
+              targetNavigationItemId: "navigation:not-in-model",
+              targetStepId: "step:not-in-model",
+            }
+          : branch),
+      }],
+    });
+    const onSelectNavigationItem = vi.fn();
+    const onSelectStep = vi.fn();
+
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={first.id}
+        selectedStepId="step:fixture"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+
+    const branches = screen.getByRole("region", { name: "Branches" });
+    fireEvent.click(within(branches).getByRole("button", { name: "Open navigation item navigation:not-in-model" }));
+    fireEvent.click(within(branches).getByRole("button", { name: "Open step step:not-in-model" }));
+    expect(onSelectNavigationItem).toHaveBeenCalledExactlyOnceWith("navigation:not-in-model");
+    expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("step:not-in-model");
   });
 
   it("preserves all Branch kinds and treats counterevidence as a warning, not an error", () => {

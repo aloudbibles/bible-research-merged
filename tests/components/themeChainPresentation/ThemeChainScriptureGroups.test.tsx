@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it } from "vitest";
+import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { ThemeChainScriptureGroups } from "../../../src/features/themeChainPresentation/index.js";
 import {
   createPassageWithoutVerseRangeFixture,
@@ -44,13 +45,58 @@ describe("ThemeChainScriptureGroups", () => {
     const model = createThemeChainPresentationFixture("reviewed");
     render(<ThemeChainScriptureGroups groups={model.navigationItems[0]!.steps[0]!.scriptureGroups} />);
     const passageRegion = screen.getByRole("region", { name: "Step references" });
-    const disclosure = within(passageRegion).getByText("来源与Provenance").closest("details");
+    const disclosure = within(passageRegion).getByText("Scripture group provenance").closest("details");
 
     expect(disclosure).not.toBeNull();
     expect(disclosure).not.toHaveAttribute("open");
     expect(within(disclosure!).getByText("REVIEWED")).not.toBeVisible();
+    const passageDisclosure = within(passageRegion).getByText("Passage provenance").closest("details");
+    expect(passageDisclosure).not.toBeNull();
+    expect(passageDisclosure).not.toHaveAttribute("open");
     expect(within(passageRegion).queryByText(/^Role:/)).not.toBeInTheDocument();
     expect(within(passageRegion).queryByText(/^Passage note:/)).not.toBeInTheDocument();
+  });
+
+  it("distinguishes Passage provenance from its Scripture group's provenance", () => {
+    const base = createThemeChainPresentationFixture("native-bound");
+    const nativeFieldProvenance = base.summary.metadata[0]!.provenance;
+    const navigation = base.navigationItems[0]!;
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item, index) => index !== 0
+        ? item
+        : {
+            ...item,
+            steps: item.steps.map((step, stepIndex) => stepIndex !== 0
+              ? step
+              : {
+                  ...step,
+                  scriptureGroups: step.scriptureGroups.map((group) => ({
+                    ...group,
+                    provenance: base.summary.provenance,
+                    passages: group.passages.map((passage) => ({
+                      ...passage,
+                      provenance: nativeFieldProvenance,
+                    })),
+                  })),
+                }),
+          }),
+    });
+    render(
+      <ThemeChainScriptureGroups
+        groups={model.navigationItems[0]!.steps[0]!.scriptureGroups}
+      />,
+    );
+
+    const group = screen.getByRole("region", { name: "Step references" });
+    const passageDetails = within(group).getByText("Passage provenance").closest("details");
+    const groupDetails = within(group).getByText("Scripture group provenance").closest("details");
+    if (!passageDetails || !groupDetails) throw new Error("Field-level provenance disclosures are missing.");
+    fireEvent.click(within(passageDetails).getByText("Passage provenance"));
+    fireEvent.click(within(groupDetails).getByText("Scripture group provenance"));
+
+    expect(within(passageDetails).getByText("NATIVE")).toBeVisible();
+    expect(within(groupDetails).getByText("REVIEWED")).toBeVisible();
   });
 
   it.each(["native-unbound", "native-bound", "reviewed", "chapter-pair"] as const)(
