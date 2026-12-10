@@ -51,6 +51,12 @@
 .theme-chain-presentation-steps [aria-current="true"] {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+  font-weight: 700;
+}
+
+.theme-chain-presentation-workspace :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
 }
 
 .theme-chain-presentation-badges {
@@ -112,8 +118,29 @@
   cursor: pointer;
 }
 
+.theme-chain-presentation-disclosure summary {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .theme-chain-presentation-state {
   padding: 0.75rem;
+}
+
+@media (forced-colors: active) {
+  .theme-chain-presentation-navigation [aria-current="true"],
+  .theme-chain-presentation-steps [aria-current="true"] {
+    outline-color: Highlight;
+  }
+
+  .theme-chain-presentation-detail-sections > section[data-tone="warning"],
+  .theme-chain-presentation-warning {
+    border-inline-start-color: CanvasText;
+  }
+
+  .theme-chain-presentation-workspace :focus-visible {
+    outline-color: Highlight;
+  }
 }
 
 @media (max-width: 900px) {

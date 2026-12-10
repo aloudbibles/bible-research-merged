@@ -10,10 +10,16 @@ export function ThemeChainStepList({
   readonly selectedId: string | null;
   readonly onSelect?: (id: string) => void;
 }) {
-  if (steps.length === 0) return <p>No steps are available.</p>;
+  if (steps.length === 0) {
+    return <p role="status">No steps are available.</p>;
+  }
   const selectedIndex = steps.findIndex((step) => step.id === selectedId);
   const previousStep = selectedIndex > 0 ? steps[selectedIndex - 1] : undefined;
   const nextStep = selectedIndex >= 0 ? steps[selectedIndex + 1] : undefined;
+  const selectAdjacentStep = (step: ThemeChainStepPresentation | undefined) => {
+    if (!step || !onSelect) return;
+    onSelect(step.id);
+  };
 
   return (
     <>
@@ -22,9 +28,7 @@ export function ThemeChainStepList({
           <button
             type="button"
             disabled={!previousStep}
-            onClick={() => {
-              if (previousStep) onSelect(previousStep.id);
-            }}
+            onClick={() => selectAdjacentStep(previousStep)}
           >
             Previous step
           </button>
@@ -36,9 +40,7 @@ export function ThemeChainStepList({
           <button
             type="button"
             disabled={!nextStep}
-            onClick={() => {
-              if (nextStep) onSelect(nextStep.id);
-            }}
+            onClick={() => selectAdjacentStep(nextStep)}
           >
             Next step
           </button>

@@ -173,7 +173,6 @@ export function SharedThemeChainResearchView({
     (item) => item.id === selectedNavigationItemId,
   );
   const selectedStep = selectedNavigation?.steps.find((step) => step.id === selectedStepId);
-
   return (
     <section className="theme-chain-presentation-workspace" aria-labelledby={headingId}>
       <h1 id={headingId}>Theme Chain research workspace</h1>

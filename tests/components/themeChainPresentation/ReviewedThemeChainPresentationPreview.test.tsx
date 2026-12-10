@@ -311,6 +311,8 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     expect(screen.getByRole("button", { name: /Step 3\. Reviewed Step/ }))
       .toHaveAttribute("aria-current", "true");
     expect(nextStep).toBeDisabled();
+    expect(reader.loadChapter).toHaveBeenCalledTimes(2);
+    expect(reader.listNotes).toHaveBeenCalledOnce();
   });
 
   it("preserves valid selection across Ready publications and falls back to a valid navigation", async () => {
@@ -508,6 +510,11 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     commitStates.length = 0;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(commitStates[0]).toBe("loading");
+    expect(screen.getByRole("status")).toHaveAttribute("data-state", "loading");
+    expect(screen.getByRole("heading", {
+      name: "Theme Chain research workspace",
+    })).not.toHaveFocus();
+    expect(screen.queryByRole("button", { name: /Step \d/ })).not.toBeInTheDocument();
 
     const replacementOverview = makeOverview("dataset:identity-change");
     commitStates.length = 0;

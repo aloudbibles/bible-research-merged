@@ -16,10 +16,16 @@ export function ThemeChainNavigationList({
   readonly selectedId: string | null;
   readonly onSelect?: (id: string) => void;
 }) {
-  if (items.length === 0) return <p>No navigation items are available.</p>;
+  if (items.length === 0) {
+    return <p role="status">No navigation items are available.</p>;
+  }
   const selectedIndex = items.findIndex((item) => item.id === selectedId);
   const previousItem = selectedIndex > 0 ? items[selectedIndex - 1] : undefined;
   const nextItem = selectedIndex >= 0 ? items[selectedIndex + 1] : undefined;
+  const selectAdjacentItem = (item: ThemeChainNavigationPresentation | undefined) => {
+    if (!item || !onSelect) return;
+    onSelect(item.id);
+  };
 
   return (
     <>
@@ -28,9 +34,7 @@ export function ThemeChainNavigationList({
           <button
             type="button"
             disabled={!previousItem}
-            onClick={() => {
-              if (previousItem) onSelect(previousItem.id);
-            }}
+            onClick={() => selectAdjacentItem(previousItem)}
           >
             Previous navigation item
           </button>
@@ -42,9 +46,7 @@ export function ThemeChainNavigationList({
           <button
             type="button"
             disabled={!nextItem}
-            onClick={() => {
-              if (nextItem) onSelect(nextItem.id);
-            }}
+            onClick={() => selectAdjacentItem(nextItem)}
           >
             Next navigation item
           </button>

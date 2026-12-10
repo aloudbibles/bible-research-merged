@@ -140,7 +140,10 @@ export function ThemeChainDisclosureView({
     <details className="theme-chain-presentation-disclosure" open={disclosure.defaultOpen}>
       <summary>{disclosure.title}</summary>
       <ThemeChainStructuredContentView content={disclosure.body} />
-      <ThemeChainProvenanceDisclosure provenance={disclosure.provenance} />
+      <ThemeChainProvenanceDisclosure
+        provenance={disclosure.provenance}
+        label={`${disclosure.title} provenance`}
+      />
     </details>
   );
 }

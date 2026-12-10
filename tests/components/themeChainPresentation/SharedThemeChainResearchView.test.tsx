@@ -4,6 +4,8 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
+import { ThemeChainNavigationList } from "../../../src/features/themeChainPresentation/ThemeChainNavigationList.js";
+import { ThemeChainStepList } from "../../../src/features/themeChainPresentation/ThemeChainStepList.js";
 import type { ThemeChainStepPresentation } from "../../../src/application/themeChainPresentation/ThemeChainPresentationModel.js";
 import {
   createThemeChainPresentationFixture,
@@ -246,12 +248,19 @@ describe("SharedThemeChainResearchView", () => {
     expect(within(supportRow).queryByRole("group")).not.toBeInTheDocument();
     expect(within(supportRow).queryByText(/provenance/i)).not.toBeInTheDocument();
 
-    fireEvent.click(within(provenance).getByText("Evidence Strength provenance"));
+    const summary = within(provenance).getByText("Evidence Strength provenance");
+    summary.focus();
+    expect(summary).toHaveFocus();
+    fireEvent.click(summary);
     expect(within(provenance).getByText("REVIEWED")).toBeVisible();
+    expect(provenance).toHaveAttribute("open");
     expect(screen.getByRole("button", { name: /Navigation title/ })).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("button", { name: /Step 1\. Step title/ })).toHaveAttribute("aria-current", "true");
     expect(onSelectNavigationItem).not.toHaveBeenCalled();
     expect(onSelectStep).not.toHaveBeenCalled();
+    fireEvent.click(summary);
+    expect(provenance).not.toHaveAttribute("open");
+    expect(summary).toHaveFocus();
   });
 
   it("keeps F2-A Previous/Next controls working and clears stale Step detail after navigation changes", () => {
@@ -309,7 +318,12 @@ describe("SharedThemeChainResearchView", () => {
     );
 
     expect(screen.getByRole("button", { name: "Previous step" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    const nextStepButton = screen.getByRole("button", { name: "Next step" });
+    const previousStepButton = screen.getByRole("button", { name: "Previous step" });
+    fireEvent.click(previousStepButton);
+    expect(onSelectStep).not.toHaveBeenCalled();
+    nextStepButton.focus();
+    fireEvent.click(nextStepButton);
     expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("step:second");
     rerender(
       <SharedThemeChainResearchView
@@ -322,8 +336,30 @@ describe("SharedThemeChainResearchView", () => {
     );
     expect(screen.getByRole("button", { name: "Previous step" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Next navigation item" }));
+    expect(nextStepButton).toHaveFocus();
+    previousStepButton.focus();
+    fireEvent.click(previousStepButton);
+    expect(onSelectStep).toHaveBeenCalledTimes(2);
+    expect(onSelectStep).toHaveBeenLastCalledWith("step:fixture");
+    rerender(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+    expect(previousStepButton).toHaveFocus();
+
+    const nextNavigationButton = screen.getByRole("button", { name: "Next navigation item" });
+    const previousNavigationButton = screen.getByRole("button", { name: "Previous navigation item" });
+    fireEvent.click(previousNavigationButton);
+    expect(onSelectNavigationItem).not.toHaveBeenCalled();
+    nextNavigationButton.focus();
+    fireEvent.click(nextNavigationButton);
     expect(onSelectNavigationItem).toHaveBeenCalledExactlyOnceWith("navigation:second");
+    expect(onSelectStep).toHaveBeenCalledTimes(2);
 
     rerender(
       <SharedThemeChainResearchView
@@ -334,10 +370,94 @@ describe("SharedThemeChainResearchView", () => {
         onSelectStep={onSelectStep}
       />,
     );
+    expect(nextNavigationButton).toHaveFocus();
     expect(screen.getByText("Select a step to view its details.")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Step 2. Second step" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous navigation item" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Next navigation item" })).toBeDisabled();
+  });
+
+  it("keeps Navigation and Step controls focusable and exposes selection separately from focus", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const firstNavigation = base.navigationItems[0]!;
+    const sourceStep = firstNavigation.steps[0]!;
+    const unselectedStep = {
+      ...sourceStep,
+      id: "step:unselected",
+      title: "Unselected step",
+      badges: [],
+      metadata: [],
+      scriptureGroups: [],
+      detailSections: [],
+      disclosures: [],
+      memberProjections: [],
+      branches: [],
+      comparison: null,
+    };
+    const selectedStep = {
+      ...unselectedStep,
+      id: "step:selected",
+      title: "Selected step",
+    };
+    const secondNavigation = {
+      ...firstNavigation,
+      id: "navigation:second",
+      order: 2,
+      title: "Second navigation",
+      badges: [],
+      metadata: [],
+      detailSections: [],
+      disclosures: [],
+      incomingTransitions: [],
+      outgoingTransitions: [],
+      branches: [],
+      comparisons: [],
+      memberProjections: [],
+      steps: [unselectedStep, selectedStep],
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: [
+        { ...firstNavigation, steps: [] },
+        secondNavigation,
+      ],
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:second"
+        selectedStepId="step:selected"
+        onSelectNavigationItem={vi.fn()}
+        onSelectStep={vi.fn()}
+      />,
+    );
+
+    const unselectedNavigation = screen.getByRole("button", { name: /Navigation title/ });
+    const selectedNavigation = screen.getByRole("button", { name: /Second navigation/ });
+    unselectedNavigation.focus();
+    expect(unselectedNavigation).toHaveFocus();
+    expect(unselectedNavigation).not.toHaveAttribute("aria-current");
+    expect(selectedNavigation).toHaveAttribute("aria-current", "true");
+
+    const unselectedStepButton = screen.getByRole("button", { name: /Unselected step/ });
+    const selectedStepButton = screen.getByRole("button", { name: /Selected step/ });
+    unselectedStepButton.focus();
+    expect(unselectedStepButton).toHaveFocus();
+    expect(unselectedStepButton).not.toHaveAttribute("aria-current");
+    expect(selectedStepButton).toHaveAttribute("aria-current", "true");
+  });
+
+  it("announces empty Navigation and Step lists as status", () => {
+    render(
+      <>
+        <ThemeChainNavigationList items={[]} selectedId={null} />
+        <ThemeChainStepList steps={[]} selectedId={null} />
+      </>,
+    );
+
+    const statuses = screen.getAllByRole("status");
+    expect(statuses[0]).toHaveTextContent("No navigation items are available.");
+    expect(statuses[1]).toHaveTextContent("No steps are available.");
   });
 
   it("passes the Error retry action through once without changing the supplied state", () => {
@@ -346,7 +466,7 @@ describe("SharedThemeChainResearchView", () => {
       message: "Theme Chain could not be loaded.",
     });
     const onRetry = vi.fn();
-    render(
+    const { rerender } = render(
       <SharedThemeChainResearchView
         state={state}
         selectedNavigationItemId={null}
@@ -358,9 +478,21 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(state.message);
     const retryButton = screen.getByRole("button", { name: "Retry" });
     expect(retryButton).toHaveAttribute("type", "button");
+    retryButton.focus();
     fireEvent.click(retryButton);
 
     expect(onRetry).toHaveBeenCalledTimes(1);
+    const workspaceHeading = screen.getByRole("heading", { name: "Theme Chain research workspace" });
+    expect(retryButton).toHaveFocus();
+    rerender(
+      <SharedThemeChainResearchView
+        state={{ kind: "loading", message: "Retrying…" }}
+        selectedNavigationItemId={null}
+        selectedStepId={null}
+        onRetry={onRetry}
+      />,
+    );
+    expect(workspaceHeading).not.toHaveFocus();
     expect(state).toEqual({
       kind: "error",
       message: "Theme Chain could not be loaded.",
@@ -500,13 +632,19 @@ describe("SharedThemeChainResearchView", () => {
     const navigationButton = screen.getByRole("button", { name: /Navigation title/ });
     expect(navigationButton).toHaveAttribute("data-navigation-item-id", "navigation:fixture");
     expect(navigationButton).toHaveAttribute("aria-current", "true");
+    navigationButton.focus();
+    expect(navigationButton).toHaveFocus();
     fireEvent.click(navigationButton);
+    expect(navigationButton).toHaveFocus();
     expect(onSelectNavigationItem).toHaveBeenCalledExactlyOnceWith("navigation:fixture");
 
     const stepButton = screen.getByRole("button", { name: /Step 1\. Step title/ });
     expect(stepButton).toHaveAttribute("data-step-id", "step:fixture");
     expect(stepButton).toHaveAttribute("aria-current", "true");
+    stepButton.focus();
+    expect(stepButton).toHaveFocus();
     fireEvent.click(stepButton);
+    expect(stepButton).toHaveFocus();
     expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("step:fixture");
   });
 
