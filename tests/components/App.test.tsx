@@ -654,11 +654,26 @@ describe("Theme Chain toggle", () => {
       boundaryCounterevidence: null,
       researchStatus: "CANDIDATE" as const,
       researchConfidence: "UNCLASSIFIED" as const,
-      memberContent: [],
+      memberContent: [{
+        memberId: "member:app-preview",
+        chapterMemberId: "chapter-member:app-preview",
+        chapterNumber: 1,
+        summary: "Preview member",
+        actionChain: null,
+      }],
     };
     const overview: ReviewedThemeChainOverview = {
       dataset,
-      members: [],
+      members: [{
+        memberId: "member:app-preview",
+        memberKey: "APP_PREVIEW",
+        workCode: "TWO",
+        bookCode: "John",
+        bookLabel: "John",
+        startChapter: 1,
+        endChapter: 3,
+        canonicalOrder: 1,
+      }],
       chapters: [chapter],
       transitions: [],
     };
@@ -681,7 +696,34 @@ describe("Theme Chain toggle", () => {
         anomaly: null,
         interpretation: null,
         displayOrder: 1,
-        memberContent: [],
+        memberContent: [{
+          stepMemberId: "step-member:app-preview",
+          memberId: "member:app-preview",
+          sourceReference: "Authored citation text",
+          observation: null,
+          referenceKind: "MULTI_RANGE",
+          anchors: [{
+            anchorId: "available-reference",
+            anchorOrder: 1,
+            workCode: "TWO",
+            bookCode: "John",
+            startChapter: 3,
+            endChapter: 3,
+            startVerse: 1,
+            endVerse: 2,
+            sourceReference: "Authored citation text",
+          }, {
+            anchorId: "unavailable-reference",
+            anchorOrder: 2,
+            workCode: "MISSING",
+            bookCode: "Matt",
+            startChapter: 1,
+            endChapter: 1,
+            startVerse: 2,
+            endVerse: 3,
+            sourceReference: "Another authored citation",
+          }],
+        }],
       }],
       notes: [],
       incomingTransitions: [],
@@ -717,6 +759,55 @@ describe("Theme Chain toggle", () => {
 
     expect(step).toHaveAttribute("aria-current", "true");
     expect(history.save).toHaveBeenCalledTimes(historyWritesBeforeSelection);
+    expect(researchPersistence.save).not.toHaveBeenCalled();
+
+    const readerCallsBeforeOpen = reader.loadChapter.mock.calls.length;
+    const left = within(screen.getByLabelText("left Scripture passage"));
+    const right = within(screen.getByLabelText("right Scripture passage"));
+    expect(left.queryByText(/Requested verses/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", {
+      name: "Open 43.3:1-2 in right Scripture pane",
+    }));
+
+    expect(await right.findByText("Requested verses 1–2")).toBeVisible();
+    expect(right.getByRole("button", { name: /^Verse 1: TWO .*actual text/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(left.queryByText(/Requested verses/)).not.toBeInTheDocument();
+    await waitFor(() => expect(history.save).toHaveBeenCalledTimes(historyWritesBeforeSelection + 1));
+    expect(history.save.mock.calls.at(-1)?.[0].current()).toMatchObject({
+      left: { workCode: "ONE", absoluteChapterNumber: 998, requestedVerseRange: null },
+      right: {
+        workCode: "TWO",
+        absoluteChapterNumber: 1000,
+        requestedVerseRange: { verseStart: 1, verseEnd: 2 },
+      },
+    });
+    expect(reader.loadChapter).toHaveBeenCalledTimes(readerCallsBeforeOpen);
+    expect(screen.getByRole("heading", { name: "Theme Chain research workspace" })).toBeVisible();
+    expect(step).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Open 40.1:2-3 in left Scripture pane",
+    }));
+    expect(await left.findByText("This Work is unavailable.")).toBeVisible();
+    await waitFor(() => expect(history.save).toHaveBeenCalledTimes(historyWritesBeforeSelection + 2));
+    expect(history.save.mock.calls.at(-1)?.[0].current()).toMatchObject({
+      left: {
+        workCode: "MISSING",
+        absoluteChapterNumber: 930,
+        requestedVerseRange: { verseStart: 2, verseEnd: 3 },
+      },
+      right: {
+        workCode: "TWO",
+        absoluteChapterNumber: 1000,
+        requestedVerseRange: { verseStart: 1, verseEnd: 2 },
+      },
+    });
+    expect(right.getByText("Requested verses 1–2")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Theme Chain research workspace" })).toBeVisible();
+    expect(step).toHaveAttribute("aria-current", "true");
     expect(researchPersistence.save).not.toHaveBeenCalled();
   });
 

@@ -3827,6 +3827,9 @@ export default function App({
               setThemeChainPreviewInitialization("loading");
               setThemeChainLoadAttempt((value) => value + 1);
             }}
+            onOpenScriptureReference={(side, target) => {
+              navigateScripturePane(side, target);
+            }}
           />
         ) : themeChainOpen && themeChainReader ? (
           <ReviewedThemeChainPanel

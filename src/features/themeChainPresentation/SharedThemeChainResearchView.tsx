@@ -15,7 +15,10 @@ import {
   ThemeChainProvenanceDisclosure,
   ThemeChainStepAssessmentView,
 } from "./ThemeChainPresentationContent.js";
-import { ThemeChainScriptureGroups } from "./ThemeChainScriptureGroups.js";
+import {
+  ThemeChainScriptureGroups,
+  type ThemeChainScriptureNavigationHandler,
+} from "./ThemeChainScriptureGroups.js";
 import { ThemeChainStepList } from "./ThemeChainStepList.js";
 import "./themeChainPresentation.css";
 
@@ -25,6 +28,7 @@ export interface SharedThemeChainResearchViewProps {
   readonly selectedStepId: string | null;
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
   readonly onRetry?: () => void;
 }
 
@@ -53,10 +57,12 @@ function NavigationDetails({
   item,
   onSelectNavigationItem,
   onSelectStep,
+  onOpenScriptureReference,
 }: {
   readonly item: ThemeChainNavigationPresentation;
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
   const transitions = [
     ...item.incomingTransitions.map((transition) => ({
@@ -95,7 +101,10 @@ function NavigationDetails({
           {item.memberProjections.map((projection) => (
             <section key={projection.memberId} aria-label={projection.memberLabel}>
               <h4>{projection.memberLabel}</h4>
-              <ThemeChainScriptureGroups groups={projection.scriptureGroups} />
+              <ThemeChainScriptureGroups
+                groups={projection.scriptureGroups}
+                onOpenScriptureReference={onOpenScriptureReference}
+              />
               <ThemeChainDetailSections sections={projection.detailSections} />
               <ThemeChainProvenanceDisclosure provenance={projection.provenance} />
             </section>
@@ -106,9 +115,14 @@ function NavigationDetails({
         branches={item.branches}
         onSelectNavigationItem={onSelectNavigationItem}
         onSelectStep={onSelectStep}
+        onOpenScriptureReference={onOpenScriptureReference}
       />
       {item.comparisons.map((comparison) => (
-        <ThemeChainComparisonView key={comparison.id} comparison={comparison} />
+        <ThemeChainComparisonView
+          key={comparison.id}
+          comparison={comparison}
+          onOpenScriptureReference={onOpenScriptureReference}
+        />
       ))}
     </div>
   );
@@ -118,17 +132,22 @@ function StepDetail({
   step,
   onSelectNavigationItem,
   onSelectStep,
+  onOpenScriptureReference,
 }: {
   readonly step: ThemeChainStepPresentation;
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
   return (
     <article className="theme-chain-presentation-step-detail">
       <h3>{step.number !== null ? `Step ${step.number}. ${step.title}` : step.title}</h3>
       {step.typeLabel && <p>{step.typeLabel}</p>}
       <ThemeChainBadges badges={step.badges} />
-      <ThemeChainScriptureGroups groups={step.scriptureGroups} />
+      <ThemeChainScriptureGroups
+        groups={step.scriptureGroups}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />
       <ThemeChainStepAssessmentView assessment={step.assessment} />
       <ThemeChainDetailSections sections={step.detailSections} />
       <ThemeChainMetadataList metadata={step.metadata} />
@@ -141,7 +160,10 @@ function StepDetail({
           {step.memberProjections.map((projection) => (
             <section key={projection.memberId} aria-label={projection.memberLabel}>
               <h5>{projection.memberLabel}</h5>
-              <ThemeChainScriptureGroups groups={projection.scriptureGroups} />
+              <ThemeChainScriptureGroups
+                groups={projection.scriptureGroups}
+                onOpenScriptureReference={onOpenScriptureReference}
+              />
               <ThemeChainDetailSections sections={projection.detailSections} />
               <ThemeChainProvenanceDisclosure provenance={projection.provenance} />
             </section>
@@ -165,6 +187,7 @@ export function SharedThemeChainResearchView({
   selectedStepId,
   onSelectNavigationItem,
   onSelectStep,
+  onOpenScriptureReference,
   onRetry,
 }: SharedThemeChainResearchViewProps) {
   const headingId = useId();
@@ -211,6 +234,7 @@ export function SharedThemeChainResearchView({
                   item={selectedNavigation}
                   onSelectNavigationItem={onSelectNavigationItem}
                   onSelectStep={onSelectStep}
+                  onOpenScriptureReference={onOpenScriptureReference}
                 />
               </>
             ) : <p>Select a navigation item to view its steps.</p>
@@ -225,6 +249,7 @@ export function SharedThemeChainResearchView({
               step={selectedStep}
               onSelectNavigationItem={onSelectNavigationItem}
               onSelectStep={onSelectStep}
+              onOpenScriptureReference={onOpenScriptureReference}
             />
           ) : (
             <p>Select a step to view its details.</p>

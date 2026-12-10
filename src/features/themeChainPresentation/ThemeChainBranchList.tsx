@@ -1,16 +1,21 @@
 import type { ThemeChainBranchPresentation } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 import { ThemeChainDetailSections } from "./ThemeChainDetailSections.js";
-import { ThemeChainScriptureGroups } from "./ThemeChainScriptureGroups.js";
+import {
+  ThemeChainScriptureGroups,
+  type ThemeChainScriptureNavigationHandler,
+} from "./ThemeChainScriptureGroups.js";
 import { ThemeChainProvenanceDisclosure } from "./ThemeChainPresentationContent.js";
 
 export function ThemeChainBranchList({
   branches,
   onSelectNavigationItem,
   onSelectStep,
+  onOpenScriptureReference,
 }: {
   readonly branches: readonly ThemeChainBranchPresentation[];
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
   if (branches.length === 0) return null;
   return (
@@ -43,7 +48,10 @@ export function ThemeChainBranchList({
                   </button>
                 ) : <p>Related step: {branch.targetStepId}</p>
               )}
-              <ThemeChainScriptureGroups groups={branch.scriptureGroups} />
+              <ThemeChainScriptureGroups
+                groups={branch.scriptureGroups}
+                onOpenScriptureReference={onOpenScriptureReference}
+              />
               <ThemeChainDetailSections sections={branch.detailSections} />
               <ThemeChainProvenanceDisclosure provenance={branch.provenance} />
             </article>

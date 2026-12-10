@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { ThemeChainScriptureGroups } from "../../../src/features/themeChainPresentation/index.js";
 import {
@@ -27,6 +27,91 @@ describe("ThemeChainScriptureGroups", () => {
     expect(screen.getByText("2")).toBeVisible();
     expect(screen.getByText("Verse end")).toBeVisible();
     expect(screen.getByText("4")).toBeVisible();
+  });
+
+  it("opens only supported structured references in the explicitly chosen pane", () => {
+    const model = createThemeChainPresentationFixture("reviewed");
+    const group = model.navigationItems[0]!.steps[0]!.scriptureGroups[0]!;
+    const onOpenScriptureReference = vi.fn();
+    const groups = [{
+      ...group,
+      passages: group.passages.map((passage) => ({
+        ...passage,
+        displayReference: "Label that is not the navigation address",
+      })),
+    }];
+    render(
+      <ThemeChainScriptureGroups
+        groups={groups}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+
+    const leftButton = screen.getByRole("button", {
+      name: "Open Label that is not the navigation address in left Scripture pane",
+    });
+    expect(leftButton).toHaveAttribute("type", "button");
+    leftButton.focus();
+    expect(leftButton).toHaveFocus();
+    fireEvent.click(leftButton);
+    fireEvent.click(screen.getByRole("button", {
+      name: "Open Label that is not the navigation address in right Scripture pane",
+    }));
+
+    expect(onOpenScriptureReference).toHaveBeenNthCalledWith(1, "left", {
+      workCode: "KJV",
+      absoluteChapterNumber: 930,
+      requestedVerseRange: { verseStart: 2, verseEnd: 4 },
+    });
+    expect(onOpenScriptureReference).toHaveBeenNthCalledWith(2, "right", {
+      workCode: "KJV",
+      absoluteChapterNumber: 930,
+      requestedVerseRange: { verseStart: 2, verseEnd: 4 },
+    });
+  });
+
+  it("allows chapter references and omits actions for unsupported open-ended ranges", () => {
+    const model = createPassageWithoutVerseRangeFixture();
+    const group = model.navigationItems[0]!.steps[0]!.scriptureGroups[0]!;
+    const onOpenScriptureReference = vi.fn();
+    render(
+      <ThemeChainScriptureGroups
+        groups={[group]}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Open Matt.1:2–4 (source wording) in left Scripture pane",
+    }));
+    expect(onOpenScriptureReference).toHaveBeenCalledWith("left", {
+      workCode: "KJV",
+      absoluteChapterNumber: 930,
+      requestedVerseRange: null,
+    });
+
+    const unsupported = {
+      ...group,
+      passages: group.passages.map((passage) => ({
+        ...passage,
+        verseStart: null,
+        verseEnd: 4,
+        displayReference: "Open-ended range remains visible",
+      })),
+    };
+    cleanup();
+    onOpenScriptureReference.mockClear();
+    render(
+      <ThemeChainScriptureGroups
+        groups={[unsupported]}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+    expect(screen.getByText("Open-ended range remains visible")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Open-ended range remains visible/ }))
+      .not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Passage provenance"));
+    expect(onOpenScriptureReference).not.toHaveBeenCalled();
   });
 
   it("omits an absent group label and absent Verse boundaries without empty sections", () => {

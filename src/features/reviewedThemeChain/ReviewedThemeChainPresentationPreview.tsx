@@ -10,6 +10,7 @@ import type {
   ReviewedThemeChainOverview,
 } from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedThemeChainResearchView.js";
+import type { ThemeChainScriptureNavigationHandler } from "../themeChainPresentation/ThemeChainScriptureGroups.js";
 
 export type ReviewedThemeChainPreviewInitialization =
   | "loading"
@@ -49,11 +50,13 @@ export function ReviewedThemeChainPresentationPreview({
   overview,
   initialization,
   onRetryInitialization,
+  onOpenScriptureReference,
 }: {
   readonly reader?: ReviewedThemeChainReader;
   readonly overview: ReviewedThemeChainOverview | null;
   readonly initialization: ReviewedThemeChainPreviewInitialization;
   readonly onRetryInitialization?: () => void;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [selectedNavigationItemId, setSelectedNavigationItemId] = useState<string | null>(null);
@@ -212,6 +215,7 @@ export function ReviewedThemeChainPresentationPreview({
         selectedStepId={isReady ? selectedStepId : null}
         onSelectNavigationItem={handleSelectNavigationItem}
         onSelectStep={handleSelectStep}
+        onOpenScriptureReference={onOpenScriptureReference}
         onRetry={retry}
       />
     </div>

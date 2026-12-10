@@ -1,18 +1,26 @@
 import type { ThemeChainComparisonPresentation } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
-import { ThemeChainScriptureGroups } from "./ThemeChainScriptureGroups.js";
+import {
+  ThemeChainScriptureGroups,
+  type ThemeChainScriptureNavigationHandler,
+} from "./ThemeChainScriptureGroups.js";
 import { ThemeChainProvenanceDisclosure } from "./ThemeChainPresentationContent.js";
 
 export function ThemeChainComparisonView({
   comparison,
+  onOpenScriptureReference,
 }: {
   readonly comparison: ThemeChainComparisonPresentation;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
   const detail = comparison.structuredDetail;
   return (
     <section className="theme-chain-presentation-comparison" aria-label="Comparison">
       <h3>{comparison.kind === "native-parallel" ? "Native parallel comparison" : "Reviewed comparison"}</h3>
       <p>Subject ID: {comparison.subjectId}</p>
-      <ThemeChainScriptureGroups groups={comparison.groups} />
+      <ThemeChainScriptureGroups
+        groups={comparison.groups}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />
       {detail && (
         <section aria-label="Structured comparison details">
           <h4>{detail.sharedQuestion}</h4>
