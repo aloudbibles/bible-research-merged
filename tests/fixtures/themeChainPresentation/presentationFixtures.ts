@@ -226,6 +226,12 @@ export function createThemeChainPresentationFixture(
           tone: "warning",
           provenance: fieldProvenance(primaryAuthority),
         }],
+        ...(reviewedFields ? {
+          assessment: {
+            evidenceStrength: { label: "Evidence Strength", value: "STRONG" },
+            supportAssessment: { label: "Support Assessment", value: "SUPPORTED" },
+          },
+        } : {}),
         metadata: [{
           id: "step-metadata",
           label: "Step metadata",

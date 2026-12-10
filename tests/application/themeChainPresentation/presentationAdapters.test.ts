@@ -485,6 +485,9 @@ describe("Theme Chain Presentation adapters", () => {
     expect(model.navigationItems[0]!.steps.map((step) => step.id)).toEqual(["node:1", "node:2"]);
     expect(model.navigationItems[0]!.detailSections.map((section) => section.title))
       .toEqual(["Project summary"]);
+    expect(model.navigationItems[0]!.steps[0]!.assessment).toBeUndefined();
+    expect(model.navigationItems[0]!.steps[0]!.badges.map((badge) => badge.label))
+      .toEqual(["observation"]);
     expect(JSON.stringify(model)).not.toContain("researchConfidence");
     expect(JSON.stringify(model)).not.toContain("supportAssessment");
     expect(JSON.stringify(model)).not.toContain("Reviewed conclusion");
@@ -504,6 +507,11 @@ describe("Theme Chain Presentation adapters", () => {
     expect(model.summary.sourceLabel).toBe("Reviewed Theme Chain");
     expect(model.navigationItems.map((item) => item.id)).toEqual(["chapter:1", "chapter:2"]);
     expect(model.navigationItems[0]!.steps.map((step) => step.id)).toEqual(["step:1", "step:2"]);
+    expect(model.navigationItems[0]!.steps[0]!.assessment).toEqual({
+      evidenceStrength: { label: "Evidence Strength", value: "STRONG" },
+      supportAssessment: { label: "Support Assessment", value: "SUPPORTED" },
+    });
+    expect(model.navigationItems[0]!.steps[0]!.badges).toEqual([]);
     expect(model.disclosures.every((disclosure) => disclosure.defaultOpen === false)).toBe(true);
     expect(model.navigationItems[0]!.disclosures[0]!.defaultOpen).toBe(false);
     expect(findSection(model, "Research confidence")?.provenance).toEqual({
@@ -542,9 +550,12 @@ describe("Theme Chain Presentation adapters", () => {
     expect(bound.summary.provenance).toEqual(direct.summary.provenance);
     expect(bound.summary.metadata.find((item) => item.label === "Native Formula entry")?.provenance)
       .toMatchObject({ authority: "NATIVE", sourceId: "project:native" });
-    expect(bound.navigationItems[0]!.steps[0]!.badges.every(
-      (badge) => badge.provenance.authority === "REVIEWED",
-    )).toBe(true);
+    expect(bound.navigationItems[0]!.steps[0]!.assessment).toEqual(
+      direct.navigationItems[0]!.steps[0]!.assessment,
+    );
+    expect(bound.navigationItems[0]!.steps[0]!.assessment?.evidenceStrength?.provenance).toBeUndefined();
+    expect(bound.navigationItems[0]!.steps[0]!.assessment?.supportAssessment?.provenance).toBeUndefined();
+    expect(bound.navigationItems[0]!.steps[0]!.badges).toEqual([]);
     expect(bound.navigationItems[0]!.steps[0]!.provenance).toEqual({
       authority: "REVIEWED",
       sourceId: datasetId,
@@ -883,6 +894,125 @@ describe("Theme Chain Presentation adapters", () => {
       ...model,
       summary: { ...model.summary, title: () => "not data" },
     })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("maps the independent Reviewed assessment fields without reusing Step provenance", () => {
+    const input = reviewedInput();
+    const chapters = input.chapters.map((chapter) => chapter.chapterThemeId !== "chapter:1"
+      ? chapter
+      : {
+          ...chapter,
+          steps: chapter.steps.map((step) => step.themeStepId !== "step:1"
+            ? step
+            : {
+                ...step,
+                evidenceStrength: "UNCLASSIFIED" as const,
+                supportAssessment: "PARTIAL_SUPPORT" as const,
+              }),
+        });
+    const model = presentReviewedThemeChain({ ...input, chapters });
+    const step = model.navigationItems[0]!.steps[0]!;
+
+    expect(step.assessment).toEqual({
+      evidenceStrength: { label: "Evidence Strength", value: "UNCLASSIFIED" },
+      supportAssessment: { label: "Support Assessment", value: "PARTIAL_SUPPORT" },
+    });
+    expect(step.badges).toEqual([]);
+    expect(step.provenance.authority).toBe("REVIEWED");
+    expect(step.assessment?.evidenceStrength?.provenance).toBeUndefined();
+    expect(step.assessment?.supportAssessment?.provenance).toBeUndefined();
+  });
+
+  it("validates optional Step assessment values independently and reports field paths", () => {
+    const base = presentReviewedThemeChain(reviewedInput());
+    const withStep = (update: (step: Record<string, unknown>) => Record<string, unknown>) =>
+      validateThemeChainPresentation({
+        ...base,
+        navigationItems: base.navigationItems.map((navigation, navigationIndex) =>
+          navigationIndex === 0
+            ? {
+                ...navigation,
+                steps: navigation.steps.map((step, stepIndex) =>
+                  stepIndex === 0 ? update({ ...step }) : step,
+                ),
+              }
+            : navigation,
+        ),
+      });
+
+    expect(withStep((step) => ({ ...step, assessment: {} }))).toEqual(
+      expect.objectContaining({ navigationItems: expect.any(Array) }),
+    );
+    expect(withStep((step) => ({
+      ...step,
+      assessment: {
+        evidenceStrength: { label: "Evidence Strength", value: "STRONG" },
+      },
+    }))).toEqual(expect.objectContaining({ navigationItems: expect.any(Array) }));
+    expect(withStep((step) => ({
+      ...step,
+      assessment: {
+        supportAssessment: { label: "Support Assessment", value: "UNCLASSIFIED" },
+      },
+    }))).toEqual(expect.objectContaining({ navigationItems: expect.any(Array) }));
+
+    const invalidCases: Array<{
+      readonly value: unknown;
+      readonly path: string;
+    }> = [
+      { value: "not-an-object", path: "$.navigationItems[0].steps[0].assessment" },
+      {
+        value: { evidenceStrength: { label: "", value: "STRONG" } },
+        path: "$.navigationItems[0].steps[0].assessment.evidenceStrength.label",
+      },
+      {
+        value: { evidenceStrength: { label: "Evidence Strength", value: "" } },
+        path: "$.navigationItems[0].steps[0].assessment.evidenceStrength.value",
+      },
+      {
+        value: { supportAssessment: { label: "Support Assessment", value: "SUPPORTED", tone: "unknown" } },
+        path: "$.navigationItems[0].steps[0].assessment.supportAssessment.tone",
+      },
+      {
+        value: {
+          evidenceStrength: {
+            label: "Evidence Strength",
+            value: "STRONG",
+            provenance: {
+              authority: "UNKNOWN",
+              sourceId: "source",
+              revisionId: "revision",
+              datasetId: "dataset",
+            },
+          },
+        },
+        path: "$.navigationItems[0].steps[0].assessment.evidenceStrength.provenance.authority",
+      },
+      {
+        value: { unknownField: { label: "Unknown", value: "value" } },
+        path: "$.navigationItems[0].steps[0].assessment",
+      },
+    ];
+
+    for (const invalid of invalidCases) {
+      expect(() => withStep((step) => ({ ...step, assessment: invalid.value }))).toThrowError(
+        expect.objectContaining({
+          code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+          path: invalid.path,
+        }),
+      );
+    }
+
+    expect(() => withStep((step) => ({
+      ...step,
+      assessment: {
+        evidenceStrength: { label: "Evidence Strength", value: "STRONG" },
+        supportAssessment: { label: "Support Assessment", value: "SUPPORTED" },
+        other: "not allowed",
+      },
+    }))).toThrowError(expect.objectContaining({
+      path: "$.navigationItems[0].steps[0].assessment",
+    }));
   });
 
   it("rejects cross-authority provenance at deeply nested Presentation locations", () => {

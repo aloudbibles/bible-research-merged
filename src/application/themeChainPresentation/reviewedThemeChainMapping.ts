@@ -33,6 +33,7 @@ import type {
   ThemeChainScriptureGroupPresentation,
   ThemeChainSourceKind,
   ThemeChainStepPresentation,
+  ThemeChainStepAssessmentPresentation,
   ThemeChainTransitionPresentation,
 } from "./ThemeChainPresentationModel.js";
 
@@ -302,20 +303,16 @@ function mapStep(
   if (!Number.isSafeInteger(step.displayOrder) || step.displayOrder < 1) {
     identityConflict("Step display order must be a positive stable order.", `$.chapters.${chapterId}.steps.${stepId}.displayOrder`);
   }
-  const badges: ThemeChainBadgePresentation[] = [
-    {
-      id: `${stepId}:evidence-strength`,
-      label: step.evidenceStrength,
-      tone: "neutral",
-      provenance,
+  const assessment: ThemeChainStepAssessmentPresentation = {
+    evidenceStrength: {
+      label: "Evidence Strength",
+      value: step.evidenceStrength,
     },
-    {
-      id: `${stepId}:support-assessment`,
-      label: step.supportAssessment,
-      tone: "neutral",
-      provenance,
+    supportAssessment: {
+      label: "Support Assessment",
+      value: step.supportAssessment,
     },
-  ];
+  };
   const sections: ThemeChainDetailSectionPresentation[] = [];
   const correspondence = makeSection(`${stepId}:correspondence`, "Correspondence", "default", [step.correspondence], provenance);
   if (correspondence) sections.push(correspondence);
@@ -334,7 +331,8 @@ function mapStep(
     number: step.stepNo,
     title: requiredText(step.focus, `$.chapters.${chapterId}.steps.${stepId}.focus`),
     typeLabel: nonEmpty(step.rowType),
-    badges,
+    badges: [],
+    assessment,
     metadata: [],
     scriptureGroups: [],
     detailSections: sections,

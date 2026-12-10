@@ -85,6 +85,7 @@ export interface ThemeChainStepPresentation {
   readonly title: string;
   readonly typeLabel: string | null;
   readonly badges: readonly ThemeChainBadgePresentation[];
+  readonly assessment?: ThemeChainStepAssessmentPresentation;
   readonly metadata: readonly ThemeChainMetadataPresentation[];
   readonly scriptureGroups: readonly ThemeChainScriptureGroupPresentation[];
   readonly detailSections: readonly ThemeChainDetailSectionPresentation[];
@@ -93,6 +94,18 @@ export interface ThemeChainStepPresentation {
   readonly branches: readonly ThemeChainBranchPresentation[];
   readonly comparison: ThemeChainComparisonPresentation | null;
   readonly provenance: ThemeChainFieldProvenance;
+}
+
+export interface ThemeChainStepAssessmentPresentation {
+  readonly evidenceStrength?: ThemeChainLabeledValuePresentation;
+  readonly supportAssessment?: ThemeChainLabeledValuePresentation;
+}
+
+export interface ThemeChainLabeledValuePresentation {
+  readonly label: string;
+  readonly value: string;
+  readonly tone?: ThemeChainBadgeTone;
+  readonly provenance?: ThemeChainFieldProvenance;
 }
 
 export interface ThemeChainMemberProjectionPresentation {
@@ -106,9 +119,11 @@ export interface ThemeChainMemberProjectionPresentation {
 export interface ThemeChainBadgePresentation {
   readonly id: string;
   readonly label: string;
-  readonly tone: "neutral" | "positive" | "warning" | "critical";
+  readonly tone: ThemeChainBadgeTone;
   readonly provenance: ThemeChainFieldProvenance;
 }
+
+export type ThemeChainBadgeTone = "neutral" | "positive" | "warning" | "critical";
 
 export interface ThemeChainMetadataPresentation {
   readonly id: string;

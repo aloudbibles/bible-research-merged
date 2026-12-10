@@ -2,6 +2,7 @@ import type {
   ThemeChainBadgePresentation,
   ThemeChainDisclosurePresentation,
   ThemeChainFieldProvenance,
+  ThemeChainStepAssessmentPresentation,
   ThemeChainMetadataPresentation,
   ThemeChainStructuredContent,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
@@ -47,6 +48,47 @@ export function ThemeChainMetadataList({
           </dd>
         </div>
       ))}
+    </dl>
+  );
+}
+
+export function ThemeChainStepAssessmentView({
+  assessment,
+}: {
+  readonly assessment: ThemeChainStepAssessmentPresentation | undefined;
+}) {
+  if (!assessment) return null;
+  if (!assessment.evidenceStrength && !assessment.supportAssessment) return null;
+  return (
+    <dl className="theme-chain-presentation-metadata">
+      {assessment.evidenceStrength && (
+        <div>
+          <dt>Evidence Strength</dt>
+          <dd>
+            {assessment.evidenceStrength.value}
+            {assessment.evidenceStrength.provenance && (
+              <ThemeChainProvenanceDisclosure
+                provenance={assessment.evidenceStrength.provenance}
+                label="Evidence Strength provenance"
+              />
+            )}
+          </dd>
+        </div>
+      )}
+      {assessment.supportAssessment && (
+        <div>
+          <dt>Support Assessment</dt>
+          <dd>
+            {assessment.supportAssessment.value}
+            {assessment.supportAssessment.provenance && (
+              <ThemeChainProvenanceDisclosure
+                provenance={assessment.supportAssessment.provenance}
+                label="Support Assessment provenance"
+              />
+            )}
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

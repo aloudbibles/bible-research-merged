@@ -67,6 +67,20 @@ describe("Theme Chain Presentation real Reviewed fixture", () => {
       expect(model.navigationItems.flatMap((item) => item.steps).every(
         (step) => step.provenance.authority === "REVIEWED",
       )).toBe(true);
+      const actualReviewedSteps = chapters.flatMap((chapter) => chapter.steps);
+      const presentedSteps = model.navigationItems.flatMap((item) => item.steps);
+      expect(presentedSteps.map((step) => [
+        step.assessment?.evidenceStrength?.value,
+        step.assessment?.supportAssessment?.value,
+      ])).toEqual(actualReviewedSteps.map((step) => [
+        step.evidenceStrength,
+        step.supportAssessment,
+      ]));
+      expect(presentedSteps.every((step) =>
+        step.assessment?.evidenceStrength?.provenance === undefined &&
+        step.assessment?.supportAssessment?.provenance === undefined &&
+        step.badges.length === 0,
+      )).toBe(true);
       expect(model.disclosures.every((disclosure) => !disclosure.defaultOpen)).toBe(true);
       expect(JSON.stringify(input)).toBe(inputSnapshot);
     } finally {

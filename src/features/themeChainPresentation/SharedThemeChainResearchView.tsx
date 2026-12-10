@@ -13,6 +13,7 @@ import {
   ThemeChainDisclosureView,
   ThemeChainMetadataList,
   ThemeChainProvenanceDisclosure,
+  ThemeChainStepAssessmentView,
 } from "./ThemeChainPresentationContent.js";
 import { ThemeChainScriptureGroups } from "./ThemeChainScriptureGroups.js";
 import { ThemeChainStepList } from "./ThemeChainStepList.js";
@@ -127,6 +128,7 @@ function StepDetail({
       <h3>{step.number !== null ? `Step ${step.number}. ${step.title}` : step.title}</h3>
       {step.typeLabel && <p>{step.typeLabel}</p>}
       <ThemeChainBadges badges={step.badges} />
+      <ThemeChainStepAssessmentView assessment={step.assessment} />
       <ThemeChainMetadataList metadata={step.metadata} />
       <ThemeChainScriptureGroups groups={step.scriptureGroups} />
       <ThemeChainDetailSections sections={step.detailSections} />

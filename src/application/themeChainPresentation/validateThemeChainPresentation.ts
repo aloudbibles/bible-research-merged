@@ -331,6 +331,37 @@ function validateBadge(value: unknown, path: string): void {
   validateProvenance(item.provenance, `${path}.provenance`);
 }
 
+function validateLabeledValue(value: unknown, path: string): void {
+  const item = record(value, path);
+  const keys = ["label", "value"];
+  if (Object.hasOwn(item, "tone")) keys.push("tone");
+  if (Object.hasOwn(item, "provenance")) keys.push("provenance");
+  exactKeys(item, keys, path);
+  text(item.label, `${path}.label`);
+  text(item.value, `${path}.value`);
+  if (Object.hasOwn(item, "tone") &&
+      !["neutral", "positive", "warning", "critical"].includes(String(item.tone))) {
+    fail("Unknown labeled-value tone.", `${path}.tone`);
+  }
+  if (Object.hasOwn(item, "provenance")) {
+    validateProvenance(item.provenance, `${path}.provenance`);
+  }
+}
+
+function validateStepAssessment(value: unknown, path: string): void {
+  const item = record(value, path);
+  const keys = ["evidenceStrength", "supportAssessment"];
+  if (Object.keys(item).some((key) => !keys.includes(key))) {
+    fail("Object fields do not match the Step assessment contract.", path);
+  }
+  if (Object.hasOwn(item, "evidenceStrength")) {
+    validateLabeledValue(item.evidenceStrength, `${path}.evidenceStrength`);
+  }
+  if (Object.hasOwn(item, "supportAssessment")) {
+    validateLabeledValue(item.supportAssessment, `${path}.supportAssessment`);
+  }
+}
+
 function validateGroup(
   value: unknown,
   path: string,
@@ -483,16 +514,21 @@ function validateStep(
   branchIds: Set<string>,
 ): void {
   const item = record(value, path);
-  exactKeys(item, [
+  const keys = [
     "id", "number", "title", "typeLabel", "badges", "metadata", "scriptureGroups",
     "detailSections", "disclosures", "memberProjections", "branches", "comparison",
     "provenance",
-  ], path);
+  ];
+  if (Object.hasOwn(item, "assessment")) keys.push("assessment");
+  exactKeys(item, keys, path);
   uniqueText(item.id, `${path}.id`, stepIds);
   if (item.number !== null) positiveInteger(item.number, `${path}.number`);
   text(item.title, `${path}.title`);
   nullableText(item.typeLabel, `${path}.typeLabel`);
   list(item.badges, `${path}.badges`).forEach((badge, index) => validateBadge(badge, `${path}.badges[${index}]`));
+  if (Object.hasOwn(item, "assessment")) {
+    validateStepAssessment(item.assessment, `${path}.assessment`);
+  }
   list(item.metadata, `${path}.metadata`).forEach((metadata, index) => validateMetadata(metadata, `${path}.metadata[${index}]`));
   const groupIds = new Set<string>();
   list(item.scriptureGroups, `${path}.scriptureGroups`).forEach((group, index) =>
