@@ -98,6 +98,11 @@
   border: 1px solid currentColor;
 }
 
+.theme-chain-presentation-detail-sections > section[data-tone="warning"] {
+  border-inline-start-width: 0.25rem;
+  padding-inline-start: 0.75rem;
+}
+
 .theme-chain-presentation-disclosure {
   margin-block: 0.5rem;
 }

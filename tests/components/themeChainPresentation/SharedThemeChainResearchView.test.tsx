@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
+import type { ThemeChainStepPresentation } from "../../../src/application/themeChainPresentation/ThemeChainPresentationModel.js";
 import {
   createThemeChainPresentationFixture,
 } from "../../fixtures/themeChainPresentation/presentationFixtures.js";
@@ -26,6 +27,22 @@ function renderReady(
     />,
   );
   return model;
+}
+
+function updateFixtureStep(
+  update: (step: ThemeChainStepPresentation) => ThemeChainStepPresentation,
+  kind: "native-unbound" | "native-bound" | "reviewed" | "chapter-pair" = "reviewed",
+) {
+  const base = createThemeChainPresentationFixture(kind);
+  return validateThemeChainPresentation({
+    ...base,
+    navigationItems: base.navigationItems.map((item, itemIndex) => itemIndex === 0
+      ? {
+          ...item,
+          steps: item.steps.map((step, stepIndex) => stepIndex === 0 ? update(step) : step),
+        }
+      : item),
+  });
 }
 
 describe("SharedThemeChainResearchView", () => {
@@ -72,6 +89,257 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.getAllByText("Step badge")).toHaveLength(2);
   });
 
+  it("uses each typed assessment field's own Presentation label and value", () => {
+    const model = updateFixtureStep((step) => ({
+      ...step,
+      assessment: {
+        evidenceStrength: {
+          label: "Evidence Strength (provided)",
+          value: "WEAK",
+        },
+        supportAssessment: {
+          label: "Support Assessment (provided)",
+          value: "UNSUPPORTED",
+        },
+      },
+    }));
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+
+    const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
+    const evidenceLabel = within(detail).getByText("Evidence Strength (provided)");
+    const supportLabel = within(detail).getByText("Support Assessment (provided)");
+    const evidenceRow = evidenceLabel.closest("div");
+    const supportRow = supportLabel.closest("div");
+    if (!evidenceRow || !supportRow) throw new Error("Assessment field row is missing.");
+
+    expect(within(evidenceRow).getByText("WEAK")).toBeVisible();
+    expect(within(evidenceRow).queryByText("UNSUPPORTED")).not.toBeInTheDocument();
+    expect(within(supportRow).getByText("UNSUPPORTED")).toBeVisible();
+    expect(within(supportRow).queryByText("WEAK")).not.toBeInTheDocument();
+  });
+
+  it("shows explicit unassessed values and omits absent assessment rows", () => {
+    const model = updateFixtureStep((step) => ({
+      ...step,
+      assessment: {
+        supportAssessment: {
+          label: "Support Assessment",
+          value: "NOT_ASSESSED",
+        },
+      },
+    }));
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    expect(screen.queryByText("Evidence Strength")).not.toBeInTheDocument();
+    expect(screen.getByText("Support Assessment")).toBeVisible();
+    expect(screen.getByText("NOT_ASSESSED")).toBeVisible();
+  });
+
+  it("omits the assessment list when both typed fields are absent", () => {
+    const model = updateFixtureStep((step) => {
+      const { assessment: _assessment, ...withoutAssessment } = step;
+      return withoutAssessment;
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    expect(screen.queryByText("Evidence Strength")).not.toBeInTheDocument();
+    expect(screen.queryByText("Support Assessment")).not.toBeInTheDocument();
+    expect(document.querySelector(".theme-chain-presentation-assessment")).not.toBeInTheDocument();
+  });
+
+  it("renders warning detail as structured content, not an application error", () => {
+    const withAnomaly = updateFixtureStep((step) => ({
+      ...step,
+      detailSections: [{
+        ...step.detailSections[0]!,
+        id: "step:anomaly",
+        title: "Anomaly / limitation",
+        tone: "warning",
+        body: { kind: "paragraphs", paragraphs: ["A retained limitation."] },
+      }],
+    }));
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model: withAnomaly }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    const anomaly = screen.getByText("A retained limitation.");
+    expect(anomaly.closest("section")).toHaveAttribute("data-tone", "warning");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    cleanup();
+    const withoutAnomaly = updateFixtureStep((step) => ({
+      ...step,
+      detailSections: [],
+    }));
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model: withoutAnomaly }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    expect(screen.queryByText("A retained limitation.")).not.toBeInTheDocument();
+  });
+
+  it("preserves metadata order and keeps field provenance auxiliary and field-specific", () => {
+    const onSelectNavigationItem = vi.fn();
+    const onSelectStep = vi.fn();
+    const model = updateFixtureStep((step) => ({
+      ...step,
+      assessment: {
+        evidenceStrength: {
+          label: "Evidence Strength",
+          value: "STRONG",
+          provenance: step.provenance,
+        },
+        supportAssessment: {
+          label: "Support Assessment",
+          value: "NOT_ASSESSED",
+        },
+      },
+      metadata: [
+        { ...step.metadata[0]!, id: "metadata:first", label: "First metadata" },
+        { ...step.metadata[0]!, id: "metadata:second", label: "Second metadata" },
+      ],
+    }));
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+
+    const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
+    const metadataLabels = Array.from(detail.querySelectorAll("dt"))
+      .map((label) => label.textContent)
+      .filter((label) => label === "First metadata" || label === "Second metadata");
+    expect(metadataLabels).toEqual(["First metadata", "Second metadata"]);
+
+    const evidenceLabel = within(detail).getByText("Evidence Strength");
+    const evidenceRow = evidenceLabel.closest("div");
+    const supportRow = within(detail).getByText("Support Assessment").closest("div");
+    if (!evidenceRow || !supportRow) throw new Error("Assessment field row is missing.");
+    const provenance = within(evidenceRow).getByText("Evidence Strength provenance").closest("details");
+    if (!provenance) throw new Error("Field provenance disclosure is missing.");
+    expect(within(supportRow).queryByRole("group")).not.toBeInTheDocument();
+    expect(within(supportRow).queryByText(/provenance/i)).not.toBeInTheDocument();
+
+    fireEvent.click(within(provenance).getByText("Evidence Strength provenance"));
+    expect(within(provenance).getByText("REVIEWED")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Navigation title/ })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("button", { name: /Step 1\. Step title/ })).toHaveAttribute("aria-current", "true");
+    expect(onSelectNavigationItem).not.toHaveBeenCalled();
+    expect(onSelectStep).not.toHaveBeenCalled();
+  });
+
+  it("keeps F2-A Previous/Next controls working and clears stale Step detail after navigation changes", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const firstNavigation = base.navigationItems[0]!;
+    const firstStep = firstNavigation.steps[0]!;
+    const secondStep: ThemeChainStepPresentation = {
+      ...firstStep,
+      id: "step:second",
+      number: 2,
+      title: "Second step",
+      badges: [],
+      metadata: [],
+      scriptureGroups: [],
+      detailSections: [],
+      disclosures: [],
+      memberProjections: [],
+      branches: [],
+      comparison: null,
+    };
+    const secondNavigation = {
+      ...firstNavigation,
+      id: "navigation:second",
+      order: 2,
+      title: "Next navigation",
+      subtitle: null,
+      badges: [],
+      metadata: [],
+      detailSections: [],
+      disclosures: [],
+      incomingTransitions: [],
+      outgoingTransitions: [],
+      branches: [],
+      comparisons: [],
+      memberProjections: [],
+      steps: [],
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: [
+        { ...firstNavigation, steps: [firstStep, secondStep] },
+        secondNavigation,
+      ],
+    });
+    const onSelectNavigationItem = vi.fn();
+    const onSelectStep = vi.fn();
+    const { rerender } = render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "Previous step" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next step" }));
+    expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("step:second");
+    rerender(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:second"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Previous step" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next navigation item" }));
+    expect(onSelectNavigationItem).toHaveBeenCalledExactlyOnceWith("navigation:second");
+
+    rerender(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:second"
+        selectedStepId="step:second"
+        onSelectNavigationItem={onSelectNavigationItem}
+        onSelectStep={onSelectStep}
+      />,
+    );
+    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Step 2. Second step" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous navigation item" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next navigation item" })).toBeDisabled();
+  });
+
   it("passes the Error retry action through once without changing the supplied state", () => {
     const state = Object.freeze({
       kind: "error" as const,
@@ -97,6 +365,25 @@ describe("SharedThemeChainResearchView", () => {
       kind: "error",
       message: "Theme Chain could not be loaded.",
     });
+  });
+
+  it.each([
+    ["loading", "Loading presentation…"],
+    ["empty", "No presentation is available."],
+    ["unavailable", "Presentation is unavailable."],
+  ] as const)("preserves the %s state", (kind, message) => {
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind, message }}
+        selectedNavigationItemId={null}
+        selectedStepId={null}
+      />,
+    );
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("data-state", kind);
+    expect(status).toHaveTextContent(message);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 
   it("shows each Badge and Metadata field's own provenance", () => {

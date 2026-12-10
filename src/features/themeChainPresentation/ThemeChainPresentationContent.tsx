@@ -2,6 +2,7 @@ import type {
   ThemeChainBadgePresentation,
   ThemeChainDisclosurePresentation,
   ThemeChainFieldProvenance,
+  ThemeChainLabeledValuePresentation,
   ThemeChainStepAssessmentPresentation,
   ThemeChainMetadataPresentation,
   ThemeChainStructuredContent,
@@ -60,36 +61,35 @@ export function ThemeChainStepAssessmentView({
   if (!assessment) return null;
   if (!assessment.evidenceStrength && !assessment.supportAssessment) return null;
   return (
-    <dl className="theme-chain-presentation-metadata">
+    <dl className="theme-chain-presentation-metadata theme-chain-presentation-assessment">
       {assessment.evidenceStrength && (
-        <div>
-          <dt>Evidence Strength</dt>
-          <dd>
-            {assessment.evidenceStrength.value}
-            {assessment.evidenceStrength.provenance && (
-              <ThemeChainProvenanceDisclosure
-                provenance={assessment.evidenceStrength.provenance}
-                label="Evidence Strength provenance"
-              />
-            )}
-          </dd>
-        </div>
+        <ThemeChainAssessmentField field={assessment.evidenceStrength} />
       )}
       {assessment.supportAssessment && (
-        <div>
-          <dt>Support Assessment</dt>
-          <dd>
-            {assessment.supportAssessment.value}
-            {assessment.supportAssessment.provenance && (
-              <ThemeChainProvenanceDisclosure
-                provenance={assessment.supportAssessment.provenance}
-                label="Support Assessment provenance"
-              />
-            )}
-          </dd>
-        </div>
+        <ThemeChainAssessmentField field={assessment.supportAssessment} />
       )}
     </dl>
+  );
+}
+
+function ThemeChainAssessmentField({
+  field,
+}: {
+  readonly field: ThemeChainLabeledValuePresentation;
+}) {
+  return (
+    <div data-tone={field.tone}>
+      <dt>{field.label}</dt>
+      <dd>
+        {field.value}
+        {field.provenance && (
+          <ThemeChainProvenanceDisclosure
+            provenance={field.provenance}
+            label={`${field.label} provenance`}
+          />
+        )}
+      </dd>
+    </div>
   );
 }
 
