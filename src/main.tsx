@@ -35,6 +35,7 @@ import { createBrowserScriptureSearchCapability } from "./platform/browser/Brows
 import { createFormulaScripturePreviewCapability } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import { createBrowserFormulaIndexRuntime } from "./platform/browser/createBrowserFormulaIndexRuntime.js";
 import { formulaThemeChainAsset } from "./platform/browser/formulaThemeChainAssets.js";
+import { isSharedThemeChainPresentationPreviewEnabled } from "./dev/sharedThemeChainPresentationPreviewOptIn.js";
 import {
   LocalStorageScriptureSearchHistoryStore,
   MemoryScriptureSearchHistoryStore,
@@ -42,6 +43,10 @@ import {
 import "./styles.css";
 
 const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
+const sharedThemeChainPresentationPreviewEnabled =
+  import.meta.env.DEV
+    ? isSharedThemeChainPresentationPreviewEnabled(true, window.location.search)
+    : false;
 const reviewedThemeChainRuntime = createBrowserReviewedThemeChainRuntime();
 const formulaIndexRuntime = createBrowserFormulaIndexRuntime(
   formulaThemeChainAsset,
@@ -268,6 +273,7 @@ function BrowserApplication() {
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
         themeChainReader={reviewedThemeChainRuntime.reader}
+        sharedThemeChainPresentationPreviewEnabled={sharedThemeChainPresentationPreviewEnabled}
         l2l3Pilot={ruthL2L3PilotRuntime.capability}
         l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
         approvedAnalysisRegistry={approvedAnalysisRuntime.getRegistry()}

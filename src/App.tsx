@@ -89,6 +89,10 @@ import {
 } from "./components/fingerprintOverlayModel.js";
 import type { EvidenceWorkbenchCapability } from "./components/EvidenceWorkbench.js";
 import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
+import {
+  ReviewedThemeChainPresentationPreview,
+  type ReviewedThemeChainPreviewInitialization,
+} from "./features/reviewedThemeChain/ReviewedThemeChainPresentationPreview.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import {
   resolveStructureStepResearchWithReader,
@@ -1654,6 +1658,7 @@ export default function App({
   fingerprintCapability,
   bibleLibraryManagement,
   themeChainReader,
+  sharedThemeChainPresentationPreviewEnabled,
   l2l3Pilot,
   l2l3StepAnalysis,
   approvedAnalysisRegistry,
@@ -1679,6 +1684,7 @@ export default function App({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
+  readonly sharedThemeChainPresentationPreviewEnabled?: boolean;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
   readonly approvedAnalysisRegistry?: ApprovedAnalysisPackageRegistry;
@@ -1720,6 +1726,11 @@ export default function App({
   const [structureEnabled, setStructureEnabled] = useState(true);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
   const [themeChainOpen, setThemeChainOpen] = useState(false);
+  const [themeChainPreviewInitialization, setThemeChainPreviewInitialization] =
+    useState<ReviewedThemeChainPreviewInitialization>("loading");
+  const [themeChainPreviewInitializationError, setThemeChainPreviewInitializationError] =
+    useState<string | undefined>();
+  const [themeChainLoadAttempt, setThemeChainLoadAttempt] = useState(0);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
   const [themeChainInitializationFailed, setThemeChainInitializationFailed] = useState(false);
@@ -1740,19 +1751,33 @@ export default function App({
 
   useEffect(() => {
     setThemeChainInitializationFailed(false);
-    if (!themeChainReader) return;
+    setThemeChainPreviewInitialization("loading");
+    setThemeChainPreviewInitializationError(undefined);
+    if (!themeChainReader) {
+      setThemeChainPreviewInitialization("unavailable");
+      return;
+    }
     let disposed = false;
     void themeChainReader.listDatasets()
       .then(async (datasets) => {
         if (disposed) return;
         const dataset = datasets[0];
         if (!dataset) {
-          if (!disposed) setThemeChainOverview(null);
+          if (!disposed) {
+            setThemeChainOverview(null);
+            setThemeChainStatus(null);
+            setThemeChainPreviewInitialization("empty");
+          }
           return;
         }
         const overview = await themeChainReader.loadOverview(dataset.datasetId);
         if (disposed) return;
-        if (!overview) throw new Error("The published Theme Chain dataset has no overview.");
+        if (!overview) {
+          setThemeChainOverview(null);
+          setThemeChainStatus(null);
+          setThemeChainPreviewInitialization("unavailable");
+          return;
+        }
         setThemeChainOverview(overview);
         const { dataset: summary } = overview;
         setThemeChainStatus({
@@ -1762,16 +1787,21 @@ export default function App({
           sourceProvider: summary.currentRevision.sourceProvider,
           revisionId: summary.currentRevision.revisionId,
         });
+        setThemeChainPreviewInitialization("ready");
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!disposed) {
           setThemeChainInitializationFailed(true);
           setThemeChainOverview(null);
           setThemeChainStatus(null);
+          setThemeChainPreviewInitialization("error");
+          setThemeChainPreviewInitializationError(error instanceof Error
+            ? error.message
+            : "Reviewed Theme Chain data could not be loaded.");
         }
       });
     return () => { disposed = true; };
-  }, [themeChainReader]);
+  }, [themeChainReader, themeChainLoadAttempt]);
 
   const toggleThemeChain = () => {
     setThemeChainOpen((current) => {
@@ -3788,7 +3818,15 @@ export default function App({
           />
         ) : (
           <>
-        {themeChainOpen && themeChainReader && (
+        {themeChainOpen && import.meta.env.DEV && sharedThemeChainPresentationPreviewEnabled ? (
+          <ReviewedThemeChainPresentationPreview
+            reader={themeChainReader}
+            overview={themeChainOverview}
+            initialization={themeChainPreviewInitialization}
+            initializationError={themeChainPreviewInitializationError}
+            onRetryInitialization={() => setThemeChainLoadAttempt((value) => value + 1)}
+          />
+        ) : themeChainOpen && themeChainReader ? (
           <ReviewedThemeChainPanel
             reader={themeChainReader}
             paneMemberIds={paneMemberIds}
@@ -3816,8 +3854,7 @@ export default function App({
               });
             }}
           />
-        )}
-        {themeChainOpen && !themeChainReader && (
+        ) : themeChainOpen ? (
           <aside
             id="theme-chain-sidebar"
             className="theme-chain-sidebar"
@@ -3836,7 +3873,7 @@ export default function App({
               </p>
             </div>
           </aside>
-        )}
+        ) : null}
         {!themeChainOpen && !candidateResult.valid && (
           <p className="candidate-bar-status" role="status">
             {candidateResult.error ||

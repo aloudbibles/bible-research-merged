@@ -471,6 +471,32 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
 afterEach(() => cleanup());
 
 describe("Theme Chain toggle", () => {
+  it("uses the shared Reviewed presentation only for its explicit development preview route", async () => {
+    const themeChainReader = {
+      listDatasets: vi.fn(async () => []),
+      loadOverview: vi.fn(async () => null),
+      loadChapter: vi.fn(async () => null),
+      listNotes: vi.fn(async () => []),
+    };
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={NO_HISTORY}
+        themeChainReader={themeChainReader}
+        sharedThemeChainPresentationPreviewEnabled
+      />,
+    );
+
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(await screen.findByRole("status")).toHaveAttribute("data-state", "empty");
+    expect(screen.getByRole("heading", { name: "Theme Chain research workspace" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "Reviewed Theme Chain workspace" }))
+      .not.toBeInTheDocument();
+    expect(themeChainReader.loadOverview).not.toHaveBeenCalled();
+    expect(themeChainReader.loadChapter).not.toHaveBeenCalled();
+  });
+
   it.each(["CUVS", "KJV"] as const)("keeps %s Fingerprint analysis without mounting an empty Step research card", async (code) => {
     renderApp(
       new SyntheticBibleRepository({ works: [{ ...WORKS[0]!, code }] }),
