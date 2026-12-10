@@ -380,7 +380,7 @@ function validateGroup(
     const part = record(passage, passagePath);
     exactKeys(part, [
       "id", "workCode", "bookNumber", "chapterNumber", "absoluteChapterNumber",
-      "verseStart", "verseEnd", "displayReference", "provenance",
+      "verseStart", "verseEnd", "displayReference", "navigation", "provenance",
     ], passagePath);
     uniqueText(part.id, `${passagePath}.id`, passageIds);
     text(part.workCode, `${passagePath}.workCode`);
@@ -395,12 +395,63 @@ function validateGroup(
         "THEME_CHAIN_SCRIPTURE_RANGE_INVALID",
       );
     }
-    const verseStart = part.verseStart === null ? null : positiveInteger(part.verseStart, `${passagePath}.verseStart`);
-    const verseEnd = part.verseEnd === null ? null : positiveInteger(part.verseEnd, `${passagePath}.verseEnd`);
-    if (verseStart !== null && verseEnd !== null && verseEnd < verseStart) {
-      fail("Passage Verse range is inverted.", passagePath, "THEME_CHAIN_SCRIPTURE_RANGE_INVALID");
+    const verseStart = part.verseStart;
+    const verseEnd = part.verseEnd;
+    if ((verseStart !== null && typeof verseStart !== "number") ||
+        (verseEnd !== null && typeof verseEnd !== "number")) {
+      fail("Passage Verse boundaries must be numbers or null.", passagePath);
     }
+    const validVerseStart = verseStart === null ||
+      (Number.isSafeInteger(verseStart) && verseStart > 0);
+    const validVerseEnd = verseEnd === null ||
+      (Number.isSafeInteger(verseEnd) && verseEnd > 0);
+    const validWholeChapter = verseStart === null && verseEnd === null;
+    const validClosedRange = validVerseStart && validVerseEnd &&
+      verseStart !== null && verseEnd !== null && verseEnd >= verseStart;
+    const incompleteRange = validVerseStart && validVerseEnd &&
+      ((verseStart === null) !== (verseEnd === null));
     text(part.displayReference, `${passagePath}.displayReference`);
+    const navigation = record(part.navigation, `${passagePath}.navigation`);
+    if (navigation.kind === "supported") {
+      exactKeys(navigation, ["kind", "target"], `${passagePath}.navigation`);
+      if (!validWholeChapter && !validClosedRange) {
+        fail("Supported Passage navigation requires a valid Chapter or Verse range.", `${passagePath}.navigation`);
+      }
+      const target = record(navigation.target, `${passagePath}.navigation.target`);
+      exactKeys(target, ["workCode", "absoluteChapterNumber", "requestedVerseRange"], `${passagePath}.navigation.target`);
+      if (target.workCode !== part.workCode ||
+          target.absoluteChapterNumber !== absolute) {
+        fail("Passage navigation target does not match its coordinates.", `${passagePath}.navigation.target`);
+      }
+      if (validWholeChapter) {
+        if (target.requestedVerseRange !== null) {
+          fail("Chapter navigation must not include a Verse range.", `${passagePath}.navigation.target.requestedVerseRange`);
+        }
+      } else {
+        const targetRange = record(target.requestedVerseRange, `${passagePath}.navigation.target.requestedVerseRange`);
+        exactKeys(targetRange, ["verseStart", "verseEnd"], `${passagePath}.navigation.target.requestedVerseRange`);
+        const targetVerseStart = positiveInteger(targetRange.verseStart, `${passagePath}.navigation.target.requestedVerseRange.verseStart`);
+        const targetVerseEnd = positiveInteger(targetRange.verseEnd, `${passagePath}.navigation.target.requestedVerseRange.verseEnd`);
+        if (targetVerseStart !== verseStart || targetVerseEnd !== verseEnd || targetVerseEnd < targetVerseStart) {
+          fail("Passage navigation target does not match its Verse range.", `${passagePath}.navigation.target.requestedVerseRange`);
+        }
+      }
+    } else if (navigation.kind === "unsupported") {
+      exactKeys(navigation, ["kind", "reason"], `${passagePath}.navigation`);
+      if (navigation.reason === "incomplete-range") {
+        if (!incompleteRange) {
+          fail("Incomplete-range navigation requires exactly one valid Verse boundary.", `${passagePath}.navigation.reason`);
+        }
+      } else if (navigation.reason === "invalid-range") {
+        if (validWholeChapter || validClosedRange || incompleteRange) {
+          fail("Invalid-range navigation requires an invalid Verse range.", `${passagePath}.navigation.reason`);
+        }
+      } else {
+        fail("Unknown unsupported Passage navigation reason.", `${passagePath}.navigation.reason`);
+      }
+    } else {
+      fail("Unknown Passage navigation kind.", `${passagePath}.navigation.kind`);
+    }
     validateProvenance(part.provenance, `${passagePath}.provenance`);
   });
 }

@@ -144,6 +144,7 @@ function validateAnchor(
     startVerse: anchor.startVerse,
     endVerse: anchor.endVerse,
     sourceReference: anchor.sourceReference,
+    allowUnsupportedVerseRanges: true,
   };
 }
 

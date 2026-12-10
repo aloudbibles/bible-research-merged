@@ -19,81 +19,8 @@ interface NavigationFeedbackScope {
 export const ThemeChainScriptureNavigationFeedbackContext =
   createContext<NavigationFeedbackScope | null>(null);
 
-type PassageNavigationAssessment =
-  | {
-      readonly kind: "supported";
-      readonly target: HistoryPaneSnapshot;
-      readonly verseRange: { readonly verseStart: number; readonly verseEnd: number } | null;
-    }
-  | {
-      readonly kind: "unsupported";
-      readonly message: string;
-    };
-
 function isPositiveSafeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
-}
-
-function assessPassageNavigation(
-  passage: ThemeChainScriptureGroupPresentation["passages"][number],
-): PassageNavigationAssessment {
-  if (
-    typeof passage.workCode !== "string" ||
-    passage.workCode.trim().length === 0 ||
-    !isPositiveSafeInteger(passage.bookNumber) ||
-    !isPositiveSafeInteger(passage.chapterNumber) ||
-    !isPositiveSafeInteger(passage.absoluteChapterNumber) ||
-    passage.absoluteChapterNumber > 1189
-  ) {
-    return {
-      kind: "unsupported",
-      message: "This reference cannot be opened in Scripture.",
-    };
-  }
-
-  if (passage.verseStart === null && passage.verseEnd === null) {
-    return {
-      kind: "supported",
-      target: {
-        workCode: passage.workCode,
-        absoluteChapterNumber: passage.absoluteChapterNumber,
-        requestedVerseRange: null,
-      },
-      verseRange: null,
-    };
-  }
-
-  if (passage.verseStart === null || passage.verseEnd === null) {
-    return {
-      kind: "unsupported",
-      message: "This reference cannot be opened in Scripture because the Verse range is incomplete.",
-    };
-  }
-
-  if (
-    !isPositiveSafeInteger(passage.verseStart) ||
-    !isPositiveSafeInteger(passage.verseEnd) ||
-    passage.verseEnd < passage.verseStart
-  ) {
-    return {
-      kind: "unsupported",
-      message: "This reference cannot be opened in Scripture.",
-    };
-  }
-
-  const verseRange = {
-    verseStart: passage.verseStart,
-    verseEnd: passage.verseEnd,
-  };
-  return {
-    kind: "supported",
-    target: {
-      workCode: passage.workCode,
-      absoluteChapterNumber: passage.absoluteChapterNumber,
-      requestedVerseRange: verseRange,
-    },
-    verseRange,
-  };
 }
 
 export function ThemeChainScriptureGroups({
@@ -118,21 +45,23 @@ export function ThemeChainScriptureGroups({
           {group.label && <h4>{group.label}</h4>}
           <ul>
             {group.passages.map((passage) => {
-              const assessment = assessPassageNavigation(passage);
+                const navigation = passage.navigation;
               return (
                 <li key={passage.id}>
                   <strong>{passage.displayReference}</strong>
-                  {assessment.kind === "unsupported" ? (
+                    {navigation.kind === "unsupported" ? (
                     <p className="theme-chain-presentation-scripture-unsupported">
-                      {assessment.message}
+                        {navigation.reason === "incomplete-range"
+                          ? "This reference cannot be opened in Scripture because the Verse range is incomplete."
+                          : "This reference cannot be opened in Scripture."}
                     </p>
                   ) : onOpenScriptureReference ? (
                     <>
                       <p className="theme-chain-presentation-scripture-target">
-                        Navigation target: {passage.workCode}, Book {passage.bookNumber},
-                        {" "}Chapter {passage.chapterNumber}
-                        {assessment.verseRange &&
-                          `, Verses ${assessment.verseRange.verseStart}–${assessment.verseRange.verseEnd}`}
+                          Navigation target: {navigation.target.workCode}, Book {passage.bookNumber},
+                          {" "}Chapter {passage.chapterNumber}
+                          {navigation.target.requestedVerseRange &&
+                            `, Verses ${navigation.target.requestedVerseRange.verseStart}–${navigation.target.requestedVerseRange.verseEnd}`}
                       </p>
                       <div
                         className="theme-chain-presentation-scripture-actions"
@@ -145,7 +74,7 @@ export function ThemeChainScriptureGroups({
                             type="button"
                             aria-label={`Open ${passage.displayReference} in ${side} Scripture pane`}
                             onClick={() => {
-                              onOpenScriptureReference(side, assessment.target);
+                              onOpenScriptureReference(side, navigation.target);
                               const message =
                                 `Sent ${passage.displayReference} to the ${side} Scripture pane.`;
                               if (feedbackContext) {
@@ -172,10 +101,10 @@ export function ThemeChainScriptureGroups({
                     {isPositiveSafeInteger(passage.chapterNumber) && (
                       <div><dt>Chapter</dt><dd>{passage.chapterNumber}</dd></div>
                     )}
-                    {assessment.kind === "supported" && assessment.verseRange && (
+                    {navigation.kind === "supported" && navigation.target.requestedVerseRange && (
                       <>
-                        <div><dt>Verse start</dt><dd>{passage.verseStart}</dd></div>
-                        <div><dt>Verse end</dt><dd>{passage.verseEnd}</dd></div>
+                        <div><dt>Verse start</dt><dd>{navigation.target.requestedVerseRange.verseStart}</dd></div>
+                        <div><dt>Verse end</dt><dd>{navigation.target.requestedVerseRange.verseEnd}</dd></div>
                       </>
                     )}
                   </dl>

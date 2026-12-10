@@ -114,6 +114,10 @@ describe("ThemeChainScriptureGroups", () => {
         verseStart: null,
         verseEnd: 4,
         displayReference: "Open-ended range remains visible",
+        navigation: {
+          kind: "unsupported" as const,
+          reason: "incomplete-range" as const,
+        },
       })),
     };
     cleanup();
@@ -149,6 +153,10 @@ describe("ThemeChainScriptureGroups", () => {
           displayReference: "Invalid start source reference",
           verseStart: 0,
           verseEnd: 2,
+          navigation: {
+            kind: "unsupported" as const,
+            reason: "invalid-range" as const,
+          },
         },
         {
           ...sourcePassage,
@@ -156,6 +164,10 @@ describe("ThemeChainScriptureGroups", () => {
           displayReference: "Reversed source reference",
           verseStart: 4,
           verseEnd: 2,
+          navigation: {
+            kind: "unsupported" as const,
+            reason: "invalid-range" as const,
+          },
         },
       ],
     };

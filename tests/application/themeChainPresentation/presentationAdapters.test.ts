@@ -250,6 +250,68 @@ function reviewedInput(): ReviewedThemeChainReadModel {
   };
 }
 
+function reviewedInputWithAnchorRange(
+  startVerse: number | null,
+  endVerse: number | null,
+): ReviewedThemeChainReadModel {
+  const input = reviewedInput();
+  return {
+    ...input,
+    chapters: input.chapters.map((chapter) => ({
+      ...chapter,
+      steps: chapter.steps.map((step) => ({
+        ...step,
+        memberContent: step.memberContent.map((memberContent, index) => index !== 0
+          ? memberContent
+          : {
+              ...memberContent,
+              anchors: memberContent.anchors.map((item, anchorIndex) => anchorIndex !== 0
+                ? item
+                : {
+                    ...item,
+                    startVerse,
+                    endVerse,
+                    sourceReference: `Mark 1:${startVerse ?? ""}-${endVerse ?? ""}`,
+                  }),
+            }),
+      })),
+    })),
+  };
+}
+
+function firstReviewedPassage(model: ThemeChainPresentationModel) {
+  return model.navigationItems[0]!.steps[0]!.memberProjections[0]!
+    .scriptureGroups[0]!.passages[0]!;
+}
+
+function withFirstReviewedPassageNavigation(
+  model: ThemeChainPresentationModel,
+  navigation: unknown,
+): unknown {
+  const navigationItems = model.navigationItems.map((item, itemIndex) => {
+    if (itemIndex !== 0) return item;
+    const steps = item.steps.map((step, stepIndex) => {
+      if (stepIndex !== 0) return step;
+      const memberProjections = step.memberProjections.map((projection, projectionIndex) => {
+        if (projectionIndex !== 0) return projection;
+        const scriptureGroups = projection.scriptureGroups.map((group, groupIndex) => {
+          if (groupIndex !== 0) return group;
+          const passages = group.passages.map((passage, passageIndex) =>
+            passageIndex === 0 ? { ...passage, navigation } : passage);
+          return { ...group, passages };
+        });
+        return { ...projection, scriptureGroups };
+      });
+      return { ...step, memberProjections };
+    });
+    return { ...item, steps };
+  });
+  return {
+    ...model,
+    navigationItems,
+  };
+}
+
 function reference(
   workCode: string,
   bookNumber: number,
@@ -504,6 +566,7 @@ describe("Theme Chain Presentation adapters", () => {
       revisionId: reviewedRevisionId,
       datasetId,
     });
+
     expect(model.summary.sourceLabel).toBe("Reviewed Theme Chain");
     expect(model.navigationItems.map((item) => item.id)).toEqual(["chapter:1", "chapter:2"]);
     expect(model.navigationItems[0]!.steps.map((step) => step.id)).toEqual(["step:1", "step:2"]);
@@ -520,6 +583,90 @@ describe("Theme Chain Presentation adapters", () => {
       revisionId: reviewedRevisionId,
       datasetId,
     });
+  });
+
+  it.each([
+    ["non-positive start", 0, 2, "invalid-range"],
+    ["non-positive end", 2, -1, "invalid-range"],
+    ["reversed range", 4, 2, "invalid-range"],
+    ["unsafe start", Number.MAX_SAFE_INTEGER + 1, 2, "invalid-range"],
+    ["unsafe end", 2, Number.MAX_SAFE_INTEGER + 1, "invalid-range"],
+    ["incomplete start", null, 2, "incomplete-range"],
+    ["incomplete end", 2, null, "incomplete-range"],
+  ] as const)("maps a Reviewed %s to explicit unsupported navigation", (_label, start, end, reason) => {
+    const model = presentReviewedThemeChain(reviewedInputWithAnchorRange(start, end));
+    const passage = firstReviewedPassage(model);
+
+    expect(passage.navigation).toEqual({ kind: "unsupported", reason });
+    expect(passage.navigation).not.toHaveProperty("target");
+    expect(passage.displayReference).toBe(`41.1:${start ?? ""}-${end ?? ""}`);
+    expect(model.navigationItems[0]!.steps[0]!.memberProjections[0]!.scriptureGroups[0]!.label)
+      .toBe(`Mark 1:${start ?? ""}-${end ?? ""}`);
+  });
+
+  it("keeps Reviewed Chapter and closed-range navigation supported", () => {
+    const chapter = firstReviewedPassage(
+      presentReviewedThemeChain(reviewedInputWithAnchorRange(null, null)),
+    );
+    const range = firstReviewedPassage(
+      presentReviewedThemeChain(reviewedInputWithAnchorRange(4, 6)),
+    );
+
+    expect(chapter.navigation).toEqual({
+      kind: "supported",
+      target: {
+        workCode: "KJV",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: null,
+      },
+    });
+    expect(range.navigation).toEqual({
+      kind: "supported",
+      target: {
+        workCode: "KJV",
+        absoluteChapterNumber: 958,
+        requestedVerseRange: { verseStart: 4, verseEnd: 6 },
+      },
+    });
+  });
+
+  it("validates explicit unsupported classifications and rejects invalid navigation states", () => {
+    const incompleteModel = presentReviewedThemeChain(reviewedInputWithAnchorRange(null, 2));
+    const invalidModel = presentReviewedThemeChain(reviewedInputWithAnchorRange(0, 2));
+    expect(validateThemeChainPresentation(incompleteModel)).toEqual(incompleteModel);
+    expect(validateThemeChainPresentation(invalidModel)).toEqual(invalidModel);
+
+    const validModel = presentReviewedThemeChain(reviewedInput());
+    const validTarget = firstReviewedPassage(validModel).navigation;
+    if (validTarget.kind !== "supported") throw new Error("Expected supported test navigation.");
+    expect(() => validateThemeChainPresentation(withFirstReviewedPassageNavigation(
+      validModel,
+      { kind: "unsupported", reason: "invalid-range", target: validTarget.target },
+    ))).toThrowError(ThemeChainPresentationError);
+
+    expect(() => validateThemeChainPresentation(withFirstReviewedPassageNavigation(
+      invalidModel,
+      {
+        kind: "supported",
+        target: {
+          workCode: "KJV",
+          absoluteChapterNumber: 958,
+          requestedVerseRange: { verseStart: 0, verseEnd: 2 },
+        },
+      },
+    ))).toThrowError(ThemeChainPresentationError);
+    expect(() => validateThemeChainPresentation(withFirstReviewedPassageNavigation(
+      validModel,
+      { kind: "unsupported", reason: "unknown-reason" },
+    ))).toThrowError(ThemeChainPresentationError);
+    expect(() => validateThemeChainPresentation(withFirstReviewedPassageNavigation(
+      validModel,
+      {
+        kind: "supported",
+        target: validTarget.target,
+        unexpected: true,
+      },
+    ))).toThrowError(ThemeChainPresentationError);
   });
 
   it("uses the same Reviewed research values when reached through a valid Native binding", () => {

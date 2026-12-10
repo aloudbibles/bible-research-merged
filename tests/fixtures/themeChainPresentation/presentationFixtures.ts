@@ -32,6 +32,14 @@ function passage(id: string, authority: "NATIVE" | "REVIEWED") {
     verseStart: 2,
     verseEnd: 4,
     displayReference: "Matt.1:2–4 (source wording)",
+    navigation: {
+      kind: "supported",
+      target: {
+        workCode: "KJV",
+        absoluteChapterNumber: 930,
+        requestedVerseRange: { verseStart: 2, verseEnd: 4 },
+      },
+    },
     provenance: provenance(authority),
   };
 }
@@ -298,6 +306,14 @@ export function createPassageWithoutVerseRangeFixture() {
             ...part,
             verseStart: null,
             verseEnd: null,
+            navigation: {
+              kind: "supported" as const,
+              target: {
+                workCode: part.workCode,
+                absoluteChapterNumber: part.absoluteChapterNumber,
+                requestedVerseRange: null,
+              },
+            },
           })),
         })),
       })),

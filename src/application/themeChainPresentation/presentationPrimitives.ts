@@ -114,6 +114,7 @@ export interface ScriptureRangeInput {
   readonly endVerse: number | null;
   readonly sourceReference: string;
   readonly wholeChapter?: boolean;
+  readonly allowUnsupportedVerseRanges?: boolean;
 }
 
 export function makeScriptureGroup(
@@ -136,10 +137,12 @@ export function makeScriptureGroup(
         `$.scriptureGroups.${id}[${rangeIndex}]`,
       );
     }
-    if ((range.startVerse !== null && (!Number.isSafeInteger(range.startVerse) || range.startVerse < 1)) ||
+    const invalidVerseRange =
+      (range.startVerse !== null && (!Number.isSafeInteger(range.startVerse) || range.startVerse < 1)) ||
         (range.endVerse !== null && (!Number.isSafeInteger(range.endVerse) || range.endVerse < 1)) ||
         (range.startChapter === range.endChapter && range.startVerse !== null && range.endVerse !== null &&
-          range.endVerse < range.startVerse)) {
+          range.endVerse < range.startVerse);
+    if (invalidVerseRange && !range.allowUnsupportedVerseRanges) {
       throw new ThemeChainPresentationError(
         "THEME_CHAIN_SCRIPTURE_RANGE_INVALID",
         "The Scripture verse range is invalid.",
@@ -175,6 +178,27 @@ export function makeScriptureGroup(
         : `${bookNumber}.${chapterNumber}${verseStart === null && verseEnd === null
           ? ""
           : `:${verseStart ?? ""}-${verseEnd ?? ""}`}`;
+      const endpointsAreValid =
+        (verseStart === null || (Number.isSafeInteger(verseStart) && verseStart > 0)) &&
+        (verseEnd === null || (Number.isSafeInteger(verseEnd) && verseEnd > 0));
+      const hasIncompleteRange = (verseStart === null) !== (verseEnd === null);
+      const hasInvalidRange =
+        !endpointsAreValid ||
+        (verseStart !== null && verseEnd !== null && verseEnd < verseStart);
+      const navigation = hasInvalidRange
+        ? { kind: "unsupported" as const, reason: "invalid-range" as const }
+        : hasIncompleteRange
+          ? { kind: "unsupported" as const, reason: "incomplete-range" as const }
+          : {
+              kind: "supported" as const,
+              target: {
+                workCode: range.workCode,
+                absoluteChapterNumber: location.value,
+                requestedVerseRange: verseStart === null
+                  ? null
+                  : { verseStart, verseEnd: verseEnd! },
+              },
+            };
 
       passages.push({
         id: `${range.id}:${chapterNumber}`,
@@ -185,6 +209,7 @@ export function makeScriptureGroup(
         verseStart,
         verseEnd,
         displayReference,
+        navigation,
         provenance,
       });
     }

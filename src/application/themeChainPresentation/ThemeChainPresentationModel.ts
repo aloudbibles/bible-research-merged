@@ -1,3 +1,5 @@
+import type { HistoryPaneSnapshot } from "../../core/comparison-history/HistoryTypes.js";
+
 export type ThemeChainSourceKind = "NATIVE_FORMULA" | "REVIEWED_THEME_CHAIN";
 export type ThemeChainPresentationAuthority = "NATIVE" | "REVIEWED";
 
@@ -148,6 +150,15 @@ export interface ThemeChainPassagePresentation {
   readonly verseStart: number | null;
   readonly verseEnd: number | null;
   readonly displayReference: string;
+  readonly navigation:
+    | {
+        readonly kind: "supported";
+        readonly target: HistoryPaneSnapshot;
+      }
+    | {
+        readonly kind: "unsupported";
+        readonly reason: "incomplete-range" | "invalid-range";
+      };
   readonly provenance: ThemeChainFieldProvenance;
 }
 

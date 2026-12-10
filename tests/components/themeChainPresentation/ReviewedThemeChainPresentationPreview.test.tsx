@@ -8,6 +8,7 @@ import type {
   ReviewedChapterThemeDetail,
   ReviewedChapterThemeSummary,
   ReviewedThemeChainOverview,
+  ReviewedThemeAnchor,
 } from "../../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import { ReviewedThemeChainPresentationPreview } from "../../../src/features/reviewedThemeChain/ReviewedThemeChainPresentationPreview.js";
 
@@ -87,7 +88,7 @@ function makeOverview(
       memberId: "member:preview",
       memberKey: "PREVIEW",
       workCode: "KJV",
-      bookCode: "GEN",
+      bookCode: "Genesis",
       bookLabel: "Genesis",
       startChapter: 1,
       endChapter: Math.max(...chapterSequences),
@@ -132,6 +133,39 @@ function makeDetail(
     notes: [],
     incomingTransitions: [],
     outgoingTransitions: [],
+  };
+}
+
+function makeDetailWithAnchorRange(
+  overview: ReviewedThemeChainOverview,
+  startVerse: number | null,
+  endVerse: number | null,
+): ReviewedChapterThemeDetail {
+  const detail = makeDetail(overview);
+  const anchor: ReviewedThemeAnchor = {
+    anchorId: "anchor:preview",
+    anchorOrder: 1,
+    workCode: "KJV",
+    bookCode: "Genesis",
+    startChapter: 1,
+    startVerse,
+    endChapter: 1,
+    endVerse,
+    sourceReference: `Genesis 1:${startVerse ?? ""}-${endVerse ?? ""}`,
+  };
+  return {
+    ...detail,
+    steps: detail.steps.map((step) => ({
+      ...step,
+      memberContent: [{
+        stepMemberId: "step-member:preview",
+        memberId: "member:preview",
+        sourceReference: anchor.sourceReference,
+        observation: "Reviewed member content.",
+        referenceKind: "VERSE_RANGE",
+        anchors: [anchor],
+      }],
+    })),
   };
 }
 
@@ -259,6 +293,39 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     fireEvent.click(step);
     expect(step).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("heading", { name: "Step 1. Reviewed Step" })).toBeVisible();
+  });
+
+  it.each([
+    ["invalid start", 0, 2],
+    ["reversed range", 4, 2],
+    ["unsafe start", Number.MAX_SAFE_INTEGER + 1, 2],
+    ["unsafe end", 2, Number.MAX_SAFE_INTEGER + 1],
+  ] as const)("keeps the production Reviewed Preview Ready for an %s", async (_label, start, end) => {
+    const overview = makeOverview();
+    const reader = createReader(async () => makeDetailWithAnchorRange(overview, start, end));
+    const onOpenScriptureReference = vi.fn();
+    render(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={overview}
+        initialization="ready"
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: /Step 1\. Reviewed Step/ }));
+    expect(await screen.findAllByText(`Genesis 1:${start ?? ""}-${end ?? ""}`)).not.toHaveLength(0);
+    expect(screen.getAllByText("This reference cannot be opened in Scripture.")).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: /Theme dataset:preview/ })).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open .* in (left|right) Scripture pane/ }))
+      .not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(sharedViewSelections.calls.at(-1)).toMatchObject({ stateKind: "ready" });
+    expect(reader.loadChapter).toHaveBeenCalledExactlyOnceWith("dataset:preview", 1);
+    expect(reader.listNotes).toHaveBeenCalledExactlyOnceWith("dataset:preview");
+    expect(onOpenScriptureReference).not.toHaveBeenCalled();
   });
 
   it("supports sequential navigation and Step browsing without clearing a Step on the active Navigation", async () => {
