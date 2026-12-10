@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
+import { Profiler } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReviewedThemeChainReader } from "../../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
@@ -183,6 +184,102 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     fireEvent.click(step);
     expect(step).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("heading", { name: "Step 1. Reviewed Step" })).toBeVisible();
+  });
+
+  it("preserves valid selection across Ready publications and falls back to a valid navigation", async () => {
+    const overview = makeOverview();
+    const { rerender } = render(
+      <ReviewedThemeChainPresentationPreview
+        reader={createReader()}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+
+    const navigation = await screen.findByRole("button", { name: /Theme dataset:preview/ });
+    expect(navigation).toHaveAttribute("aria-current", "true");
+    fireEvent.click(navigation);
+    const step = screen.getByRole("button", { name: /Step 1\. Reviewed Step/ });
+    fireEvent.click(step);
+
+    rerender(
+      <ReviewedThemeChainPresentationPreview
+        reader={createReader()}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+    const refreshedNavigation = await screen.findByRole("button", {
+      name: /Theme dataset:preview/,
+    });
+    const refreshedStep = await screen.findByRole("button", {
+      name: /Step 1\. Reviewed Step/,
+    });
+    expect(refreshedNavigation).toHaveAttribute("aria-current", "true");
+    expect(refreshedStep).toHaveAttribute("aria-current", "true");
+
+    const replacementOverview = makeOverview("dataset:replacement");
+    rerender(
+      <ReviewedThemeChainPresentationPreview
+        reader={createReader()}
+        overview={replacementOverview}
+        initialization="ready"
+      />,
+    );
+    const replacementNavigation = await screen.findByRole("button", {
+      name: /Theme dataset:replacement/,
+    });
+    const replacementStep = await screen.findByRole("button", {
+      name: /Step 1\. Reviewed Step/,
+    });
+    expect(replacementNavigation).toHaveAttribute("aria-current", "true");
+    expect(replacementStep).not.toHaveAttribute("aria-current", "true");
+  });
+
+  it("renders Loading on the first commit after retry and request identity changes", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const commitStates: Array<string | null> = [];
+    let rejectAttempt: ((error: Error) => void) | undefined;
+    const reader = createReader(() => new Promise((_resolve, reject) => {
+      rejectAttempt = reject;
+    }));
+    const onRender = () => {
+      commitStates.push(document.body.querySelector("[data-state]")?.getAttribute("data-state") ?? null);
+    };
+    const { rerender } = render(
+      <Profiler id="preview" onRender={onRender}>
+        <ReviewedThemeChainPresentationPreview
+          reader={reader}
+          overview={makeOverview()}
+          initialization="ready"
+        />
+      </Profiler>,
+    );
+
+    await waitFor(() => expect(rejectAttempt).toBeDefined());
+    await act(async () => {
+      rejectAttempt?.(new Error("first attempt failed"));
+      await Promise.resolve();
+    });
+    expect(await screen.findByRole("alert")).toBeVisible();
+
+    commitStates.length = 0;
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(commitStates[0]).toBe("loading");
+
+    const replacementOverview = makeOverview("dataset:identity-change");
+    commitStates.length = 0;
+    rerender(
+      <Profiler id="preview" onRender={onRender}>
+        <ReviewedThemeChainPresentationPreview
+          reader={createReader(() => new Promise(() => {}))}
+          overview={replacementOverview}
+          initialization="ready"
+        />
+      </Profiler>,
+    );
+    expect(commitStates[0]).toBe("loading");
+    expect(screen.getByRole("status")).toHaveAttribute("data-state", "loading");
   });
 
   it("shows Empty for an overview with no chapters", async () => {

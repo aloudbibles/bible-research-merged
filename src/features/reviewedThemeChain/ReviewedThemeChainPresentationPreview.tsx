@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   presentReviewedThemeChain,
   validateThemeChainPresentation,
@@ -18,6 +18,32 @@ export type ReviewedThemeChainPreviewInitialization =
   | "unavailable"
   | "error";
 
+function stateBeforeRequestEffect(
+  initialization: ReviewedThemeChainPreviewInitialization,
+  reader: ReviewedThemeChainReader | undefined,
+  overview: ReviewedThemeChainOverview | null,
+): ThemeChainPresentationViewState {
+  if (initialization === "loading") {
+    return { kind: "loading", message: "Loading Reviewed Theme Chain data…" };
+  }
+  if (initialization === "empty") {
+    return { kind: "empty", message: "No Reviewed Theme Chain dataset is available." };
+  }
+  if (initialization === "unavailable" || !reader) {
+    return { kind: "unavailable", message: "Reviewed Theme Chain data is unavailable." };
+  }
+  if (initialization === "error") {
+    return { kind: "error", message: "Reviewed Theme Chain data could not be loaded." };
+  }
+  if (!overview) {
+    return { kind: "unavailable", message: "The Reviewed Theme Chain overview is unavailable." };
+  }
+  if (overview.chapters.length === 0) {
+    return { kind: "empty", message: "The Reviewed Theme Chain dataset contains no chapters." };
+  }
+  return { kind: "loading", message: "Loading Reviewed Theme Chain details…" };
+}
+
 export function ReviewedThemeChainPresentationPreview({
   reader,
   overview,
@@ -29,67 +55,74 @@ export function ReviewedThemeChainPresentationPreview({
   readonly initialization: ReviewedThemeChainPreviewInitialization;
   readonly onRetryInitialization?: () => void;
 }) {
-  const [state, setState] = useState<ThemeChainPresentationViewState>({
-    kind: "loading",
-    message: "Loading Reviewed Theme Chain data…",
-  });
   const [attempt, setAttempt] = useState(0);
   const [selectedNavigationItemId, setSelectedNavigationItemId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
+  const requestIdentity = useMemo(
+    () => ({}),
+    [attempt, initialization, overview, reader],
+  );
+  const [storedState, setStoredState] = useState<{
+    readonly requestIdentity: object;
+    readonly state: ThemeChainPresentationViewState;
+  } | null>(null);
+  const state = storedState?.requestIdentity === requestIdentity
+    ? storedState.state
+    : stateBeforeRequestEffect(initialization, reader, overview);
   const requestGeneration = useRef(0);
 
   useEffect(() => {
     const generation = ++requestGeneration.current;
     let active = true;
     const isCurrent = () => active && requestGeneration.current === generation;
+    const publishState = (nextState: ThemeChainPresentationViewState) => {
+      setStoredState({ requestIdentity, state: nextState });
+    };
 
     if (initialization === "loading") {
-      setState({ kind: "loading", message: "Loading Reviewed Theme Chain data…" });
+      publishState(stateBeforeRequestEffect(initialization, reader, overview));
       return () => {
         active = false;
         if (requestGeneration.current === generation) requestGeneration.current += 1;
       };
     }
     if (initialization === "empty") {
-      setState({ kind: "empty", message: "No Reviewed Theme Chain dataset is available." });
+      publishState(stateBeforeRequestEffect(initialization, reader, overview));
       return () => {
         active = false;
         if (requestGeneration.current === generation) requestGeneration.current += 1;
       };
     }
     if (initialization === "unavailable" || !reader) {
-      setState({ kind: "unavailable", message: "Reviewed Theme Chain data is unavailable." });
+      publishState(stateBeforeRequestEffect(initialization, reader, overview));
       return () => {
         active = false;
         if (requestGeneration.current === generation) requestGeneration.current += 1;
       };
     }
     if (initialization === "error") {
-      setState({
-        kind: "error",
-        message: "Reviewed Theme Chain data could not be loaded.",
-      });
+      publishState(stateBeforeRequestEffect(initialization, reader, overview));
       return () => {
         active = false;
         if (requestGeneration.current === generation) requestGeneration.current += 1;
       };
     }
     if (!overview) {
-      setState({ kind: "unavailable", message: "The Reviewed Theme Chain overview is unavailable." });
+      publishState(stateBeforeRequestEffect(initialization, reader, overview));
       return () => {
         active = false;
         if (requestGeneration.current === generation) requestGeneration.current += 1;
       };
     }
     if (overview.chapters.length === 0) {
-      setState({ kind: "empty", message: "The Reviewed Theme Chain dataset contains no chapters." });
+      publishState(stateBeforeRequestEffect(initialization, reader, overview));
       return () => {
         active = false;
         if (requestGeneration.current === generation) requestGeneration.current += 1;
       };
     }
 
-    setState({ kind: "loading", message: "Loading Reviewed Theme Chain details…" });
+    publishState(stateBeforeRequestEffect(initialization, reader, overview));
     const datasetId = overview.dataset.datasetId;
     void Promise.all([
       Promise.all(overview.chapters.map((chapter) =>
@@ -99,7 +132,7 @@ export function ReviewedThemeChainPresentationPreview({
       .then(([chapters, notes]) => {
         if (!isCurrent()) return;
         if (chapters.some((chapter) => chapter === null)) {
-          setState({
+          publishState({
             kind: "unavailable",
             message: "One or more Reviewed Theme Chain chapter details are unavailable.",
           });
@@ -115,16 +148,22 @@ export function ReviewedThemeChainPresentationPreview({
           notes,
         }));
         if (!isCurrent()) return;
-        setSelectedNavigationItemId(null);
-        setSelectedStepId(null);
-        setState({ kind: "ready", model });
+        const selectedNavigation = model.navigationItems.find(
+          (item) => item.id === selectedNavigationItemId,
+        ) ?? model.navigationItems[0];
+        const selectedStep = selectedNavigation?.steps.find(
+          (step) => step.id === selectedStepId,
+        );
+        setSelectedNavigationItemId(selectedNavigation?.id ?? null);
+        setSelectedStepId(selectedStep?.id ?? null);
+        publishState({ kind: "ready", model });
       })
       .catch((error: unknown) => {
         if (!isCurrent()) return;
         if (import.meta.env.DEV) {
           console.error("Reviewed Theme Chain preview presentation failed.", error);
         }
-        setState({
+        publishState({
           kind: "error",
           message: "Reviewed Theme Chain presentation could not be created.",
         });
@@ -134,7 +173,13 @@ export function ReviewedThemeChainPresentationPreview({
       active = false;
       if (requestGeneration.current === generation) requestGeneration.current += 1;
     };
-  }, [attempt, initialization, overview, reader]);
+  }, [
+    attempt,
+    initialization,
+    overview,
+    reader,
+    requestIdentity,
+  ]);
 
   const model = state.kind === "ready" ? state.model : null;
   const handleSelectNavigationItem = (id: string) => {

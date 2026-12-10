@@ -472,9 +472,37 @@ function structuredAppModel(query: Parameters<PassageFingerprintCapability["getF
   };
 }
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe("Theme Chain toggle", () => {
+  it("keeps the legacy Reviewed panel mounted by default in development", async () => {
+    const themeChainReader = {
+      listDatasets: vi.fn(async () => []),
+      loadOverview: vi.fn(async () => null),
+      loadChapter: vi.fn(async () => null),
+      listNotes: vi.fn(async () => []),
+    };
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={NO_HISTORY}
+        themeChainReader={themeChainReader}
+      />,
+    );
+
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(await screen.findByRole("region", {
+      name: "Reviewed Theme Chain workspace",
+    })).toBeVisible();
+    expect(screen.queryByRole("heading", {
+      name: "Theme Chain research workspace",
+    })).not.toBeInTheDocument();
+  });
+
   it("uses the shared Reviewed presentation only for its explicit development preview route", async () => {
     const themeChainReader = {
       listDatasets: vi.fn(async () => []),
@@ -499,6 +527,30 @@ describe("Theme Chain toggle", () => {
       .not.toBeInTheDocument();
     expect(themeChainReader.loadOverview).not.toHaveBeenCalled();
     expect(themeChainReader.loadChapter).not.toHaveBeenCalled();
+  });
+
+  it("ignores the preview flag in production and mounts only the production fallback", async () => {
+    vi.stubEnv("DEV", false);
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={NO_HISTORY}
+        sharedThemeChainPresentationPreviewEnabled
+      />,
+    );
+
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(await screen.findByRole("complementary", { name: "Theme Chain" })).toBeVisible();
+    expect(screen.queryByRole("heading", {
+      name: "Theme Chain research workspace",
+    })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", {
+      name: "Reviewed Theme Chain workspace",
+    })).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "No approved Theme Chain analysis is available for this location.",
+    );
   });
 
   it("does not expose raw initialization errors in the preview UI", async () => {
