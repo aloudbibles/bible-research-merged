@@ -22,13 +22,11 @@ export function ReviewedThemeChainPresentationPreview({
   reader,
   overview,
   initialization,
-  initializationError,
   onRetryInitialization,
 }: {
   readonly reader?: ReviewedThemeChainReader;
   readonly overview: ReviewedThemeChainOverview | null;
   readonly initialization: ReviewedThemeChainPreviewInitialization;
-  readonly initializationError?: string;
   readonly onRetryInitialization?: () => void;
 }) {
   const [state, setState] = useState<ThemeChainPresentationViewState>({
@@ -69,7 +67,7 @@ export function ReviewedThemeChainPresentationPreview({
     if (initialization === "error") {
       setState({
         kind: "error",
-        message: initializationError ?? "Reviewed Theme Chain data could not be loaded.",
+        message: "Reviewed Theme Chain data could not be loaded.",
       });
       return () => {
         active = false;
@@ -123,11 +121,12 @@ export function ReviewedThemeChainPresentationPreview({
       })
       .catch((error: unknown) => {
         if (!isCurrent()) return;
+        if (import.meta.env.DEV) {
+          console.error("Reviewed Theme Chain preview presentation failed.", error);
+        }
         setState({
           kind: "error",
-          message: error instanceof Error
-            ? error.message
-            : "Reviewed Theme Chain presentation could not be created.",
+          message: "Reviewed Theme Chain presentation could not be created.",
         });
       });
 
@@ -135,7 +134,7 @@ export function ReviewedThemeChainPresentationPreview({
       active = false;
       if (requestGeneration.current === generation) requestGeneration.current += 1;
     };
-  }, [attempt, initialization, initializationError, overview, reader]);
+  }, [attempt, initialization, overview, reader]);
 
   const model = state.kind === "ready" ? state.model : null;
   const handleSelectNavigationItem = (id: string) => {

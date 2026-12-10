@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReviewedThemeChainReader } from "../../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type {
@@ -24,7 +24,10 @@ const revision = {
   supersedesRevisionId: null,
 };
 
-function makeOverview(datasetId = "dataset:preview"): ReviewedThemeChainOverview {
+function makeOverview(
+  datasetId = "dataset:preview",
+  revisionId = revision.revisionId,
+): ReviewedThemeChainOverview {
   const chapter: ReviewedChapterThemeSummary = {
     chapterThemeId: `chapter:${datasetId}`,
     sequenceNo: 1,
@@ -48,7 +51,7 @@ function makeOverview(datasetId = "dataset:preview"): ReviewedThemeChainOverview
       datasetId,
       datasetCode: "PREVIEW",
       title: "Reviewed Preview",
-      currentRevision: revision,
+      currentRevision: { ...revision, revisionId },
     },
     members: [{
       memberId: "member:preview",
@@ -107,7 +110,10 @@ function createReader(
   };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("ReviewedThemeChainPresentationPreview", () => {
   it("maps initialization Loading, Empty, Unavailable and Error states without retry outside Error", () => {
@@ -144,11 +150,13 @@ describe("ReviewedThemeChainPresentationPreview", () => {
         reader={createReader()}
         overview={null}
         initialization="error"
-        initializationError="Overview load failed."
         onRetryInitialization={onRetryInitialization}
       />,
     );
     expect(screen.getByRole("alert")).toHaveAttribute("data-state", "error");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Reviewed Theme Chain data could not be loaded.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetryInitialization).toHaveBeenCalledOnce();
   });
@@ -177,12 +185,31 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     expect(screen.getByRole("heading", { name: "Step 1. Reviewed Step" })).toBeVisible();
   });
 
-  it("retries presentation errors and does not let an older request replace a newer overview", async () => {
+  it("shows Empty for an overview with no chapters", async () => {
+    const overview = { ...makeOverview(), chapters: [] };
+    const reader = createReader();
+    render(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+
+    expect(await screen.findByRole("status")).toHaveAttribute("data-state", "empty");
+    expect(reader.loadChapter).not.toHaveBeenCalled();
+    expect(reader.listNotes).not.toHaveBeenCalled();
+  });
+
+  it("does not let late success or failure from an older overview replace the current one", async () => {
     const first = makeOverview("dataset:first");
     const second = makeOverview("dataset:second");
-    const pending = new Map<string, (detail: ReviewedChapterThemeDetail) => void>();
-    const reader = createReader((datasetId) => new Promise((resolve) => {
-      pending.set(datasetId, resolve);
+    const pending = new Map<string, {
+      resolve: (detail: ReviewedChapterThemeDetail) => void;
+      reject: (error: Error) => void;
+    }>();
+    const reader = createReader((datasetId) => new Promise((resolve, reject) => {
+      pending.set(datasetId, { resolve, reject });
     }));
     const { rerender } = render(
       <ReviewedThemeChainPresentationPreview
@@ -199,29 +226,106 @@ describe("ReviewedThemeChainPresentationPreview", () => {
       />,
     );
 
-    pending.get("dataset:second")?.(makeDetail(second));
+    pending.get("dataset:second")?.resolve(makeDetail(second));
     expect(await screen.findByRole("button", { name: /Theme dataset:second/ })).toBeVisible();
-    pending.get("dataset:first")?.(makeDetail(first));
+    pending.get("dataset:first")?.reject(new Error(
+      "C:\\Users\\example\\private\\reviewed.sqlite\nSELECT * FROM internal_table",
+    ));
     await Promise.resolve();
     expect(screen.getByRole("button", { name: /Theme dataset:second/ })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Theme dataset:first/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 
-    const failingReader = createReader(
-      async () => makeDetail(first),
-      vi.fn()
-        .mockRejectedValueOnce(new Error("Notes read failed."))
-        .mockResolvedValueOnce([]),
-    );
-    rerender(
+  it("does not let a pending retry replace a newer dataset revision", async () => {
+    const first = makeOverview("dataset:first", "revision:first");
+    const second = makeOverview("dataset:second", "revision:second");
+    const attempts: Array<{
+      resolve: (detail: ReviewedChapterThemeDetail) => void;
+      reject: (error: Error) => void;
+    }> = [];
+    const reader = createReader(() => new Promise((resolve, reject) => {
+      attempts.push({ resolve, reject });
+    }));
+    const { rerender } = render(
       <ReviewedThemeChainPresentationPreview
-        reader={failingReader}
+        reader={reader}
         overview={first}
         initialization="ready"
       />,
     );
-    expect(await screen.findByRole("alert")).toHaveTextContent("Notes read failed.");
+
+    attempts[0]?.reject(new Error("first load failed"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Reviewed Theme Chain presentation could not be created.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("button", { name: /Theme dataset:first/ })).toBeVisible();
+    await waitFor(() => expect(attempts).toHaveLength(2));
+    rerender(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={second}
+        initialization="ready"
+      />,
+    );
+    await waitFor(() => expect(attempts).toHaveLength(3));
+    attempts[2]?.resolve(makeDetail(second));
+    expect(await screen.findByRole("button", { name: /Theme dataset:second/ })).toBeVisible();
+    attempts[1]?.resolve(makeDetail(first));
+    await Promise.resolve();
+    expect(screen.getByRole("button", { name: /Theme dataset:second/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Theme dataset:first/ })).not.toBeInTheDocument();
+  });
+
+  it("ignores results settled after unmount", async () => {
+    const hostileError = new Error(
+      "C:\\Users\\example\\private\\reviewed.sqlite\nSELECT * FROM internal_table",
+    );
+    let rejectPending!: (error: Error) => void;
+    const pending = new Promise<ReviewedChapterThemeDetail>((_resolve, reject) => {
+      rejectPending = reject;
+    });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { unmount } = render(
+      <ReviewedThemeChainPresentationPreview
+        reader={createReader(() => pending)}
+        overview={makeOverview()}
+        initialization="ready"
+      />,
+    );
+
+    unmount();
+    rejectPending(hostileError);
+    await act(async () => { await Promise.resolve(); });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("keeps raw reader errors out of the visible error message", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const hostileMessage =
+      "C:\\Users\\example\\private\\reviewed.sqlite\nSELECT * FROM internal_table";
+    const overview = makeOverview();
+    const failingReader = createReader(
+      async () => makeDetail(overview),
+      vi.fn()
+        .mockRejectedValueOnce(new Error(hostileMessage))
+        .mockResolvedValueOnce([]),
+    );
+    render(
+      <ReviewedThemeChainPresentationPreview
+        reader={failingReader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Reviewed Theme Chain presentation could not be created.");
+    expect(alert).not.toHaveTextContent("C:\\Users");
+    expect(alert).not.toHaveTextContent("reviewed.sqlite");
+    expect(alert).not.toHaveTextContent("SELECT *");
+    expect(alert).not.toHaveTextContent("internal_table");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("button", { name: /Theme dataset:preview/ })).toBeVisible();
   });
 
   it("maps a missing chapter detail to Unavailable", async () => {
@@ -232,7 +336,9 @@ describe("ReviewedThemeChainPresentationPreview", () => {
         initialization="ready"
       />,
     );
-    expect(await screen.findByRole("status")).toHaveAttribute("data-state", "unavailable");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveAttribute("data-state", "unavailable"),
+    );
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
   });
 });

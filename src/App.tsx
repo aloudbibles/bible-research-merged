@@ -1728,8 +1728,6 @@ export default function App({
   const [themeChainOpen, setThemeChainOpen] = useState(false);
   const [themeChainPreviewInitialization, setThemeChainPreviewInitialization] =
     useState<ReviewedThemeChainPreviewInitialization>("loading");
-  const [themeChainPreviewInitializationError, setThemeChainPreviewInitializationError] =
-    useState<string | undefined>();
   const [themeChainLoadAttempt, setThemeChainLoadAttempt] = useState(0);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
@@ -1752,7 +1750,6 @@ export default function App({
   useEffect(() => {
     setThemeChainInitializationFailed(false);
     setThemeChainPreviewInitialization("loading");
-    setThemeChainPreviewInitializationError(undefined);
     if (!themeChainReader) {
       setThemeChainPreviewInitialization("unavailable");
       return;
@@ -1791,13 +1788,13 @@ export default function App({
       })
       .catch((error: unknown) => {
         if (!disposed) {
+          if (import.meta.env.DEV) {
+            console.error("Reviewed Theme Chain preview initialization failed.", error);
+          }
           setThemeChainInitializationFailed(true);
           setThemeChainOverview(null);
           setThemeChainStatus(null);
           setThemeChainPreviewInitialization("error");
-          setThemeChainPreviewInitializationError(error instanceof Error
-            ? error.message
-            : "Reviewed Theme Chain data could not be loaded.");
         }
       });
     return () => { disposed = true; };
@@ -3823,7 +3820,6 @@ export default function App({
             reader={themeChainReader}
             overview={themeChainOverview}
             initialization={themeChainPreviewInitialization}
-            initializationError={themeChainPreviewInitializationError}
             onRetryInitialization={() => setThemeChainLoadAttempt((value) => value + 1)}
           />
         ) : themeChainOpen && themeChainReader ? (

@@ -15,6 +15,10 @@ import {
 import App, { type ScripturePaneNavigation } from "../../src/App.js";
 import { loadAbFingerprintOverlayPreview } from "../../src/dev/abFingerprintOverlayPreview.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type {
+  ReviewedChapterThemeDetail,
+  ReviewedThemeChainOverview,
+} from "../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import type { FormulaIndexCapability } from "../../src/application/formulaThemeChain/FormulaIndexCapability.js";
 import type {
   FormulaChapterPairCapability,
@@ -495,6 +499,131 @@ describe("Theme Chain toggle", () => {
       .not.toBeInTheDocument();
     expect(themeChainReader.loadOverview).not.toHaveBeenCalled();
     expect(themeChainReader.loadChapter).not.toHaveBeenCalled();
+  });
+
+  it("does not expose raw initialization errors in the preview UI", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const themeChainReader = {
+      listDatasets: vi.fn().mockRejectedValue(new Error(
+        "C:\\Users\\example\\private\\reviewed.sqlite\nSELECT * FROM internal_table",
+      )),
+      loadOverview: vi.fn(),
+      loadChapter: vi.fn(),
+      listNotes: vi.fn(),
+    };
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={NO_HISTORY}
+        themeChainReader={themeChainReader}
+        sharedThemeChainPresentationPreviewEnabled
+      />,
+    );
+
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Reviewed Theme Chain data could not be loaded.");
+    expect(alert).not.toHaveTextContent("C:\\Users");
+    expect(alert).not.toHaveTextContent("reviewed.sqlite");
+    expect(alert).not.toHaveTextContent("SELECT *");
+    expect(alert).not.toHaveTextContent("internal_table");
+    error.mockRestore();
+  });
+
+  it("keeps preview navigation and Step selection isolated from History and Research writes", async () => {
+    const dataset = {
+      datasetId: "dataset:app-preview",
+      datasetCode: "APP_PREVIEW",
+      title: "App preview",
+      currentRevision: {
+        revisionId: "revision:app-preview",
+        revisionNumber: 1,
+        publicationStatus: "PUBLISHED" as const,
+        sourceLockStatus: "FROZEN_FOR_DEVELOPMENT" as const,
+        sourceFileName: "reviewed.xlsx",
+        sourceFileHash: "a".repeat(64),
+        sourceProvider: "Reviewed",
+        importerVersion: "1",
+        contentHash: "b".repeat(64),
+        parentRevisionId: null,
+        supersedesRevisionId: null,
+      },
+    };
+    const chapter = {
+      chapterThemeId: "chapter:app-preview",
+      sequenceNo: 1,
+      themeName: "App preview theme",
+      themeShortLabel: "Preview theme",
+      commonQuestion: "Question",
+      compactQuestion: null,
+      boundaryCounterevidence: null,
+      researchStatus: "CANDIDATE" as const,
+      researchConfidence: "UNCLASSIFIED" as const,
+      memberContent: [],
+    };
+    const overview: ReviewedThemeChainOverview = {
+      dataset,
+      members: [],
+      chapters: [chapter],
+      transitions: [],
+    };
+    const detail: ReviewedChapterThemeDetail = {
+      ...chapter,
+      displayOrder: 1,
+      sourceSheet: "Preview",
+      sourceRow: 1,
+      steps: [{
+        themeStepId: "step:app-preview",
+        rowType: "STEP",
+        sourceRowType: "STEP",
+        stepNo: 1,
+        focus: "App preview step",
+        correspondence: null,
+        strengthCode: null,
+        strengthLabel: null,
+        evidenceStrength: "UNCLASSIFIED",
+        supportAssessment: "UNCLASSIFIED",
+        anomaly: null,
+        interpretation: null,
+        displayOrder: 1,
+        memberContent: [],
+      }],
+      notes: [],
+      incomingTransitions: [],
+      outgoingTransitions: [],
+    };
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => [dataset]),
+      loadOverview: vi.fn(async () => overview),
+      loadChapter: vi.fn(async () => detail),
+      listNotes: vi.fn(async () => []),
+    };
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
+    const researchService = new ResearchService(researchPersistence, () => crypto.randomUUID());
+
+    render(
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={history}
+        researchService={researchService}
+        themeChainReader={reader}
+        sharedThemeChainPresentationPreviewEnabled
+      />,
+    );
+    await waitForInitialVerses();
+    await waitFor(() => expect(history.save).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    const navigation = await screen.findByRole("button", { name: /1\. App preview theme/ });
+    const historyWritesBeforeSelection = history.save.mock.calls.length;
+    fireEvent.click(navigation);
+    const step = screen.getByRole("button", { name: /Step 1\. App preview step/ });
+    fireEvent.click(step);
+
+    expect(step).toHaveAttribute("aria-current", "true");
+    expect(history.save).toHaveBeenCalledTimes(historyWritesBeforeSelection);
+    expect(researchPersistence.save).not.toHaveBeenCalled();
   });
 
   it.each(["CUVS", "KJV"] as const)("keeps %s Fingerprint analysis without mounting an empty Step research card", async (code) => {

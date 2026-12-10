@@ -167,25 +167,6 @@ the exact checkpoints.
 No Phase 2, Phase 3, shared-component implementation, or UI cutover is
 authorized by this acceptance or status reconciliation.
 
-### W1 Development-only Reviewed presentation preview
-
-The bounded W1 wiring is a development-only preview enabled at startup only
-with the exact query `?themeChainPresentation=shared-reviewed`. The existing
-Theme Chain entry routes exclusively to either the Reviewed panel or
-`SharedThemeChainResearchView`; the default and production paths remain on the
-existing Reviewed panel. The preview reuses the already-loaded authoritative
-Reviewed Overview/Dataset and its Reader, loads the corresponding chapter
-details and notes, and builds its model through `presentReviewedThemeChain`
-and `validateThemeChainPresentation`.
-
-Loading, Ready, Empty, Unavailable, and Error remain distinct; Retry is
-available only for Error. Monotonic request generations reject stale loads.
-Navigation and Step selection are preview-local. W1 does not perform Reviewed
-or Native cutover, change shared Presentation internals or Reader/model/
-validator/asset contracts, render both presentations, or write History or
-Research. This preview does not authorize Phase 2, Phase 3, or product UI
-cutover.
-
 ## Functional acceptance and Git hygiene policy
 
 Functional correctness and bounded acceptance take precedence over cosmetic
