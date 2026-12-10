@@ -183,7 +183,10 @@ export function ReviewedThemeChainPresentationPreview({
 
   const model = state.kind === "ready" ? state.model : null;
   const handleSelectNavigationItem = (id: string) => {
-    if (!model?.navigationItems.some((item) => item.id === id)) return;
+    if (
+      !model?.navigationItems.some((item) => item.id === id) ||
+      id === selectedNavigationItemId
+    ) return;
     setSelectedNavigationItemId(id);
     setSelectedStepId(null);
   };

@@ -39,6 +39,14 @@
   font: inherit;
 }
 
+.theme-chain-presentation-sequence-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
 .theme-chain-presentation-navigation [aria-current="true"],
 .theme-chain-presentation-steps [aria-current="true"] {
   outline: 2px solid currentColor;

@@ -17,34 +17,67 @@ export function ThemeChainNavigationList({
   readonly onSelect?: (id: string) => void;
 }) {
   if (items.length === 0) return <p>No navigation items are available.</p>;
+  const selectedIndex = items.findIndex((item) => item.id === selectedId);
+  const previousItem = selectedIndex > 0 ? items[selectedIndex - 1] : undefined;
+  const nextItem = selectedIndex >= 0 ? items[selectedIndex + 1] : undefined;
+
   return (
-    <ol className="theme-chain-presentation-navigation" aria-label="Theme Chain navigation">
-      {items.map((item) => (
-        <li key={item.id}>
-          <article data-selected={item.id === selectedId || undefined}>
-            {onSelect ? (
-              <button
-                type="button"
-                data-navigation-item-id={item.id}
-                aria-current={item.id === selectedId ? "true" : undefined}
-                onClick={() => onSelect(item.id)}
-              >
-                <span>{item.order}. {item.title}</span>
-                {item.subtitle && <small>{item.subtitle}</small>}
-              </button>
-            ) : (
-              <div aria-current={item.id === selectedId ? "true" : undefined}>
-                <span>{item.order}. {item.title}</span>
-                {item.subtitle && <small>{item.subtitle}</small>}
-              </div>
-            )}
-            <ThemeChainBadges badges={item.badges} />
-            <ThemeChainMetadataList metadata={item.metadata} />
-            <ThemeChainProvenanceDisclosure provenance={item.provenance} />
-          </article>
-        </li>
-      ))}
-    </ol>
+    <>
+      {onSelect && items.length > 1 && (
+        <nav className="theme-chain-presentation-sequence-controls" aria-label="Browse navigation items">
+          <button
+            type="button"
+            disabled={!previousItem}
+            onClick={() => {
+              if (previousItem) onSelect(previousItem.id);
+            }}
+          >
+            Previous navigation item
+          </button>
+          <span>
+            {selectedIndex >= 0
+              ? `Navigation ${selectedIndex + 1} of ${items.length}`
+              : "Select a navigation item"}
+          </span>
+          <button
+            type="button"
+            disabled={!nextItem}
+            onClick={() => {
+              if (nextItem) onSelect(nextItem.id);
+            }}
+          >
+            Next navigation item
+          </button>
+        </nav>
+      )}
+      <ol className="theme-chain-presentation-navigation" aria-label="Theme Chain navigation">
+        {items.map((item) => (
+          <li key={item.id}>
+            <article data-selected={item.id === selectedId || undefined}>
+              {onSelect ? (
+                <button
+                  type="button"
+                  data-navigation-item-id={item.id}
+                  aria-current={item.id === selectedId ? "true" : undefined}
+                  onClick={() => onSelect(item.id)}
+                >
+                  <span>{item.order}. {item.title}</span>
+                  {item.subtitle && <small>{item.subtitle}</small>}
+                </button>
+              ) : (
+                <div aria-current={item.id === selectedId ? "true" : undefined}>
+                  <span>{item.order}. {item.title}</span>
+                  {item.subtitle && <small>{item.subtitle}</small>}
+                </div>
+              )}
+              <ThemeChainBadges badges={item.badges} />
+              <ThemeChainMetadataList metadata={item.metadata} />
+              <ThemeChainProvenanceDisclosure provenance={item.provenance} />
+            </article>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

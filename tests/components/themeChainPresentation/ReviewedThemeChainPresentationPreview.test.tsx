@@ -261,6 +261,58 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     expect(screen.getByRole("heading", { name: "Step 1. Reviewed Step" })).toBeVisible();
   });
 
+  it("supports sequential navigation and Step browsing without clearing a Step on the active Navigation", async () => {
+    const overview = makeOverview("dataset:browse", revision.revisionId, [1, 2]);
+    const reader = createReader(async (_datasetId, sequenceNo) => makeDetail(
+      overview,
+      sequenceNo,
+      [1, 2, 3].map((stepNo) => `step:browse:${sequenceNo}:${stepNo}`),
+    ));
+    render(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+
+    const previousNavigation = await screen.findByRole("button", {
+      name: "Previous navigation item",
+    });
+    const nextNavigation = screen.getByRole("button", { name: "Next navigation item" });
+    expect(previousNavigation).toBeDisabled();
+    expect(nextNavigation).toBeEnabled();
+    fireEvent.click(nextNavigation);
+
+    expect(previousNavigation).toBeEnabled();
+    expect(nextNavigation).toBeDisabled();
+    const navigationItems = screen.getAllByRole("button", { name: /Theme dataset:browse/ });
+    expect(navigationItems[1]).toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+
+    const firstStep = screen.getByRole("button", { name: /Step 1\. Reviewed Step/ });
+    fireEvent.click(firstStep);
+    expect(firstStep).toHaveAttribute("aria-current", "true");
+    fireEvent.click(navigationItems[1]!);
+    expect(firstStep).toHaveAttribute("aria-current", "true");
+
+    const previousStep = screen.getByRole("button", { name: "Previous step" });
+    const nextStep = screen.getByRole("button", { name: "Next step" });
+    expect(previousStep).toBeDisabled();
+    expect(nextStep).toBeEnabled();
+    fireEvent.click(nextStep);
+    expect(screen.getByRole("button", { name: /Step 2\. Reviewed Step/ }))
+      .toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(previousStep);
+    expect(firstStep).toHaveAttribute("aria-current", "true");
+    fireEvent.click(nextStep);
+    fireEvent.click(nextStep);
+    expect(screen.getByRole("button", { name: /Step 3\. Reviewed Step/ }))
+      .toHaveAttribute("aria-current", "true");
+    expect(nextStep).toBeDisabled();
+  });
+
   it("preserves valid selection across Ready publications and falls back to a valid navigation", async () => {
     const overview = makeOverview();
     const { rerender } = render(
