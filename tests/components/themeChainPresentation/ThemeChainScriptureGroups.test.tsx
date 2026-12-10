@@ -50,20 +50,35 @@ describe("ThemeChainScriptureGroups", () => {
     const leftButton = screen.getByRole("button", {
       name: "Open Label that is not the navigation address in left Scripture pane",
     });
+    expect(screen.getByText(
+      "Navigation target: KJV, Book 40, Chapter 1, Verses 2–4",
+    )).toBeVisible();
     expect(leftButton).toHaveAttribute("type", "button");
     leftButton.focus();
     expect(leftButton).toHaveFocus();
     fireEvent.click(leftButton);
+    expect(leftButton).toHaveFocus();
+    const firstFeedback = screen.getByRole("status");
+    expect(firstFeedback).toHaveTextContent(
+      "Sent Label that is not the navigation address to the left Scripture pane.",
+    );
+    expect(firstFeedback).not.toHaveTextContent(/successfully/i);
+    fireEvent.click(leftButton);
+    expect(screen.getByRole("status")).not.toBe(firstFeedback);
     fireEvent.click(screen.getByRole("button", {
       name: "Open Label that is not the navigation address in right Scripture pane",
     }));
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Sent Label that is not the navigation address to the right Scripture pane.",
+    );
 
     expect(onOpenScriptureReference).toHaveBeenNthCalledWith(1, "left", {
       workCode: "KJV",
       absoluteChapterNumber: 930,
       requestedVerseRange: { verseStart: 2, verseEnd: 4 },
     });
-    expect(onOpenScriptureReference).toHaveBeenNthCalledWith(2, "right", {
+    expect(onOpenScriptureReference).toHaveBeenNthCalledWith(3, "right", {
       workCode: "KJV",
       absoluteChapterNumber: 930,
       requestedVerseRange: { verseStart: 2, verseEnd: 4 },
@@ -84,6 +99,8 @@ describe("ThemeChainScriptureGroups", () => {
     fireEvent.click(screen.getByRole("button", {
       name: "Open Matt.1:2–4 (source wording) in left Scripture pane",
     }));
+    expect(screen.getByText("Navigation target: KJV, Book 40, Chapter 1"))
+      .toBeVisible();
     expect(onOpenScriptureReference).toHaveBeenCalledWith("left", {
       workCode: "KJV",
       absoluteChapterNumber: 930,
@@ -110,8 +127,65 @@ describe("ThemeChainScriptureGroups", () => {
     expect(screen.getByText("Open-ended range remains visible")).toBeVisible();
     expect(screen.queryByRole("button", { name: /Open-ended range remains visible/ }))
       .not.toBeInTheDocument();
+    expect(screen.getByText(
+      "This reference cannot be opened in Scripture because the Verse range is incomplete.",
+    )).toBeVisible();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByText("Verse end")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Passage provenance"));
     expect(onOpenScriptureReference).not.toHaveBeenCalled();
+  });
+
+  it("explains invalid ranges without exposing their values or offering navigation", () => {
+    const model = createThemeChainPresentationFixture("reviewed");
+    const group = model.navigationItems[0]!.steps[0]!.scriptureGroups[0]!;
+    const sourcePassage = group.passages[0]!;
+    const invalidGroup = {
+      ...group,
+      passages: [
+        {
+          ...sourcePassage,
+          id: "invalid-start",
+          displayReference: "Invalid start source reference",
+          verseStart: 0,
+          verseEnd: 2,
+        },
+        {
+          ...sourcePassage,
+          id: "reversed-range",
+          displayReference: "Reversed source reference",
+          verseStart: 4,
+          verseEnd: 2,
+        },
+      ],
+    };
+    const onOpenScriptureReference = vi.fn();
+    render(
+      <ThemeChainScriptureGroups
+        groups={[invalidGroup]}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+
+    expect(screen.getByText("Invalid start source reference")).toBeVisible();
+    expect(screen.getByText("Reversed source reference")).toBeVisible();
+    expect(screen.getAllByText("This reference cannot be opened in Scripture."))
+      .toHaveLength(2);
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(onOpenScriptureReference).not.toHaveBeenCalled();
+  });
+
+  it("hides navigation controls without a host but distinguishes that from unsupported references", () => {
+    const model = createThemeChainPresentationFixture("reviewed");
+    const groups = model.navigationItems[0]!.steps[0]!.scriptureGroups;
+    render(<ThemeChainScriptureGroups groups={groups} />);
+
+    expect(screen.getByText("Matt.1:2–4 (source wording)")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByText(/cannot be opened in Scripture/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("omits an absent group label and absent Verse boundaries without empty sections", () => {

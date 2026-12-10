@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useMemo, useState } from "react";
 import type {
   ThemeChainNavigationPresentation,
   ThemeChainStepPresentation,
@@ -17,6 +17,7 @@ import {
 } from "./ThemeChainPresentationContent.js";
 import {
   ThemeChainScriptureGroups,
+  ThemeChainScriptureNavigationFeedbackContext,
   type ThemeChainScriptureNavigationHandler,
 } from "./ThemeChainScriptureGroups.js";
 import { ThemeChainStepList } from "./ThemeChainStepList.js";
@@ -174,8 +175,14 @@ function StepDetail({
         branches={step.branches}
         onSelectNavigationItem={onSelectNavigationItem}
         onSelectStep={onSelectStep}
+        onOpenScriptureReference={onOpenScriptureReference}
       />
-      {step.comparison && <ThemeChainComparisonView comparison={step.comparison} />}
+      {step.comparison && (
+        <ThemeChainComparisonView
+          comparison={step.comparison}
+          onOpenScriptureReference={onOpenScriptureReference}
+        />
+      )}
       <ThemeChainProvenanceDisclosure provenance={step.provenance} />
     </article>
   );
@@ -196,67 +203,101 @@ export function SharedThemeChainResearchView({
     (item) => item.id === selectedNavigationItemId,
   );
   const selectedStep = selectedNavigation?.steps.find((step) => step.id === selectedStepId);
+  const feedbackScope = useMemo(
+    () => ({}),
+    [model, selectedNavigationItemId, selectedStepId],
+  );
+  const [storedFeedback, setStoredFeedback] = useState<{
+    readonly scope: object;
+    readonly sequence: number;
+    readonly message: string;
+  } | null>(null);
+  const feedbackContext = useMemo(
+    () => ({
+      scope: feedbackScope,
+      onFeedback: (message: string) => {
+        setStoredFeedback((current) => ({
+          scope: feedbackScope,
+          sequence: (current?.sequence ?? 0) + 1,
+          message,
+        }));
+      },
+    }),
+    [feedbackScope],
+  );
+  const feedback = storedFeedback?.scope === feedbackScope ? storedFeedback : null;
   return (
-    <section className="theme-chain-presentation-workspace" aria-labelledby={headingId}>
-      <h1 id={headingId}>Theme Chain research workspace</h1>
-      <div className="theme-chain-presentation-columns">
-        <aside role="region" aria-label="Theme Chain summary and navigation">
-          {model ? (
-            <>
-              <SummaryView model={model} />
-              <section aria-label="Navigation">
-                <h2>Navigation</h2>
-                <ThemeChainNavigationList
-                  items={model.navigationItems}
-                  selectedId={selectedNavigationItemId}
-                  onSelect={onSelectNavigationItem}
-                />
-              </section>
-            </>
-          ) : (
-            <>
-              <h2>Theme Chain</h2>
-              <h3>Navigation</h3>
-            </>
-          )}
-        </aside>
-        <section aria-label="Theme Chain steps">
-          <h2>Steps</h2>
-          {model ? (
-            selectedNavigation ? (
+    <ThemeChainScriptureNavigationFeedbackContext.Provider value={feedbackContext}>
+      <section className="theme-chain-presentation-workspace" aria-labelledby={headingId}>
+        <h1 id={headingId}>Theme Chain research workspace</h1>
+        {feedback && (
+          <p
+            key={feedback.sequence}
+            className="theme-chain-presentation-scripture-feedback"
+            role="status"
+          >
+            {feedback.message}
+          </p>
+        )}
+        <div className="theme-chain-presentation-columns">
+          <aside role="region" aria-label="Theme Chain summary and navigation">
+            {model ? (
               <>
-                <ThemeChainStepList
-                  steps={selectedNavigation.steps}
-                  selectedId={selectedStepId}
-                  onSelect={onSelectStep}
-                />
-                <NavigationDetails
-                  item={selectedNavigation}
-                  onSelectNavigationItem={onSelectNavigationItem}
-                  onSelectStep={onSelectStep}
-                  onOpenScriptureReference={onOpenScriptureReference}
-                />
+                <SummaryView model={model} />
+                <section aria-label="Navigation">
+                  <h2>Navigation</h2>
+                  <ThemeChainNavigationList
+                    items={model.navigationItems}
+                    selectedId={selectedNavigationItemId}
+                    onSelect={onSelectNavigationItem}
+                  />
+                </section>
               </>
-            ) : <p>Select a navigation item to view its steps.</p>
-          ) : state.kind !== "ready" ? (
-            <ThemeChainPresentationState state={state} onRetry={onRetry} />
-          ) : null}
-        </section>
-        <aside role="region" aria-label="Selected Theme Chain detail">
-          <h2>Selected detail</h2>
-          {selectedStep ? (
-            <StepDetail
-              step={selectedStep}
-              onSelectNavigationItem={onSelectNavigationItem}
-              onSelectStep={onSelectStep}
-              onOpenScriptureReference={onOpenScriptureReference}
-            />
-          ) : (
-            <p>Select a step to view its details.</p>
-          )}
-        </aside>
-      </div>
-    </section>
+            ) : (
+              <>
+                <h2>Theme Chain</h2>
+                <h3>Navigation</h3>
+              </>
+            )}
+          </aside>
+          <section aria-label="Theme Chain steps">
+            <h2>Steps</h2>
+            {model ? (
+              selectedNavigation ? (
+                <>
+                  <ThemeChainStepList
+                    steps={selectedNavigation.steps}
+                    selectedId={selectedStepId}
+                    onSelect={onSelectStep}
+                  />
+                  <NavigationDetails
+                    item={selectedNavigation}
+                    onSelectNavigationItem={onSelectNavigationItem}
+                    onSelectStep={onSelectStep}
+                    onOpenScriptureReference={onOpenScriptureReference}
+                  />
+                </>
+              ) : <p>Select a navigation item to view its steps.</p>
+            ) : state.kind !== "ready" ? (
+              <ThemeChainPresentationState state={state} onRetry={onRetry} />
+            ) : null}
+          </section>
+          <aside role="region" aria-label="Selected Theme Chain detail">
+            <h2>Selected detail</h2>
+            {selectedStep ? (
+              <StepDetail
+                step={selectedStep}
+                onSelectNavigationItem={onSelectNavigationItem}
+                onSelectStep={onSelectStep}
+                onOpenScriptureReference={onOpenScriptureReference}
+              />
+            ) : (
+              <p>Select a step to view its details.</p>
+            )}
+          </aside>
+        </div>
+      </section>
+    </ThemeChainScriptureNavigationFeedbackContext.Provider>
   );
 }
 

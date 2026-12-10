@@ -769,6 +769,8 @@ describe("Theme Chain toggle", () => {
       name: "Open 43.3:1-2 in right Scripture pane",
     }));
 
+    expect(await screen.findByText("Sent 43.3:1-2 to the right Scripture pane."))
+      .toHaveAttribute("role", "status");
     expect(await right.findByText("Requested verses 1–2")).toBeVisible();
     expect(right.getByRole("button", { name: /^Verse 1: TWO .*actual text/ })).toHaveAttribute(
       "aria-pressed",
@@ -791,6 +793,10 @@ describe("Theme Chain toggle", () => {
     fireEvent.click(screen.getByRole("button", {
       name: "Open 40.1:2-3 in left Scripture pane",
     }));
+    expect(screen.getByText("Sent 40.1:2-3 to the left Scripture pane.")).toHaveAttribute(
+      "role",
+      "status",
+    );
     expect(await left.findByText("This Work is unavailable.")).toBeVisible();
     await waitFor(() => expect(history.save).toHaveBeenCalledTimes(historyWritesBeforeSelection + 2));
     expect(history.save.mock.calls.at(-1)?.[0].current()).toMatchObject({

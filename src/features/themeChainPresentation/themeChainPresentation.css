@@ -104,6 +104,28 @@
   border: 1px solid currentColor;
 }
 
+.theme-chain-presentation-scripture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.theme-chain-presentation-scripture-actions button {
+  max-width: 100%;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-scripture-target,
+.theme-chain-presentation-scripture-unsupported,
+.theme-chain-presentation-scripture-feedback {
+  border-inline-start: 0.2rem solid currentColor;
+  margin-block: 0.5rem;
+  padding-inline-start: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
 .theme-chain-presentation-detail-sections > section[data-tone="warning"] {
   border-inline-start-width: 0.25rem;
   padding-inline-start: 0.75rem;
@@ -134,7 +156,10 @@
   }
 
   .theme-chain-presentation-detail-sections > section[data-tone="warning"],
-  .theme-chain-presentation-warning {
+  .theme-chain-presentation-warning,
+  .theme-chain-presentation-scripture-target,
+  .theme-chain-presentation-scripture-unsupported,
+  .theme-chain-presentation-scripture-feedback {
     border-inline-start-color: CanvasText;
   }
 

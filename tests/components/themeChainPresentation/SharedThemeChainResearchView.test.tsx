@@ -62,6 +62,100 @@ describe("SharedThemeChainResearchView", () => {
     expect(model.navigationItems[0]!.steps[0]!.id).toBe("step:fixture");
   });
 
+  it("uses one local navigation status across Step, member, branch, and comparison references", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const navigation = base.navigationItems[0]!;
+    const sourceGroup = navigation.steps[0]!.scriptureGroups[0]!;
+    const makeGroup = (id: string, displayReference: string) => ({
+      ...sourceGroup,
+      id,
+      label: displayReference,
+      passages: sourceGroup.passages.map((passage) => ({
+        ...passage,
+        id: `${id}:passage`,
+        displayReference,
+      })),
+    });
+    const referenceGroups = {
+      step: makeGroup("f3-step", "Step source label"),
+      member: makeGroup("f3-member", "Member source label"),
+      branch: makeGroup("f3-branch", "Branch source label"),
+      comparison: makeGroup("f3-comparison", "Comparison source label"),
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item, index) => index !== 0
+        ? item
+        : {
+            ...item,
+            memberProjections: item.memberProjections.map((projection, projectionIndex) =>
+              projectionIndex === 0
+                ? { ...projection, scriptureGroups: [referenceGroups.member] }
+                : projection),
+            branches: item.branches.map((branch, branchIndex) =>
+              branchIndex === 0
+                ? { ...branch, scriptureGroups: [referenceGroups.branch] }
+                : branch),
+            steps: item.steps.map((step, stepIndex) => stepIndex !== 0
+              ? step
+              : {
+                  ...step,
+                  scriptureGroups: [referenceGroups.step],
+                  comparison: step.comparison && {
+                    ...step.comparison,
+                    groups: [referenceGroups.comparison],
+                  },
+                }),
+          }),
+    });
+    const onOpenScriptureReference = vi.fn();
+    const { rerender } = render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+
+    for (const displayReference of [
+      "Step source label",
+      "Member source label",
+      "Branch source label",
+      "Comparison source label",
+    ]) {
+      fireEvent.click(screen.getByRole("button", {
+        name: `Open ${displayReference} in left Scripture pane`,
+      }));
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        `Sent ${displayReference} to the left Scripture pane.`,
+      );
+    }
+
+    expect(onOpenScriptureReference).toHaveBeenCalledTimes(4);
+
+    rerender(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId={null}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    rerender(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:other"
+        selectedStepId={null}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("keeps Reviewed provenance distinct when entered through Native metadata", () => {
     const model = renderReady("native-bound");
     expect(screen.getByText("Native Formula entry")).toBeVisible();
