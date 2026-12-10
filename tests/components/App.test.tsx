@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
-import { createRef, type ComponentProps } from "react";
+import { createRef, Profiler, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -581,6 +581,48 @@ describe("Theme Chain toggle", () => {
     expect(alert).not.toHaveTextContent("SELECT *");
     expect(alert).not.toHaveTextContent("internal_table");
     error.mockRestore();
+  });
+
+  it("renders Loading on the first commit after initialization Retry", async () => {
+    const pendingDatasets =
+      deferred<Awaited<ReturnType<ReviewedThemeChainReader["listDatasets"]>>>();
+    const listDatasets = vi.fn<ReviewedThemeChainReader["listDatasets"]>()
+      .mockRejectedValueOnce(new Error("initialization failure"))
+      .mockReturnValueOnce(pendingDatasets.promise);
+    const themeChainReader: ReviewedThemeChainReader = {
+      listDatasets,
+      loadOverview: vi.fn(async () => null),
+      loadChapter: vi.fn(async () => null),
+      listNotes: vi.fn(async () => []),
+    };
+    const commitStates: Array<string | null> = [];
+    const onRender = () => {
+      commitStates.push(
+        document.querySelector("#theme-chain-sidebar [data-state]")?.getAttribute("data-state") ?? null,
+      );
+    };
+    render(
+      <Profiler id="theme-chain-app" onRender={onRender}>
+        <App
+          repository={new SyntheticBibleRepository()}
+          historyPersistence={NO_HISTORY}
+          themeChainReader={themeChainReader}
+          sharedThemeChainPresentationPreviewEnabled
+        />
+      </Profiler>,
+    );
+
+    await waitForInitialVerses();
+    fireEvent.click(screen.getByRole("button", { name: "Theme Chain" }));
+    expect(await screen.findByRole("alert")).toHaveAttribute("data-state", "error");
+    commitStates.length = 0;
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(commitStates[0]).toBe("loading");
+    expect(document.querySelector("#theme-chain-sidebar [data-state='error']")).toBeNull();
+    expect(document.querySelector("#theme-chain-sidebar [data-state='loading']")).not.toBeNull();
+    expect(listDatasets).toHaveBeenCalledTimes(2);
   });
 
   it("keeps preview navigation and Step selection isolated from History and Research writes", async () => {

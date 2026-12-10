@@ -199,13 +199,14 @@ export function ReviewedThemeChainPresentationPreview({
       ? onRetryInitialization
       : () => setAttempt((value) => value + 1)
     : undefined;
+  const isReady = state.kind === "ready";
 
   return (
     <div id="theme-chain-sidebar">
       <SharedThemeChainResearchView
         state={state}
-        selectedNavigationItemId={selectedNavigationItemId}
-        selectedStepId={selectedStepId}
+        selectedNavigationItemId={isReady ? selectedNavigationItemId : null}
+        selectedStepId={isReady ? selectedStepId : null}
         onSelectNavigationItem={handleSelectNavigationItem}
         onSelectStep={handleSelectStep}
         onRetry={retry}

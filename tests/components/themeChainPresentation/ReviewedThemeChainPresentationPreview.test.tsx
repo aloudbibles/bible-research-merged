@@ -11,6 +11,32 @@ import type {
 } from "../../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import { ReviewedThemeChainPresentationPreview } from "../../../src/features/reviewedThemeChain/ReviewedThemeChainPresentationPreview.js";
 
+const sharedViewSelections = vi.hoisted(() => ({
+  calls: [] as Array<{
+    readonly stateKind: string;
+    readonly selectedNavigationItemId: string | null;
+    readonly selectedStepId: string | null;
+  }>,
+}));
+
+vi.mock("../../../src/features/themeChainPresentation/SharedThemeChainResearchView.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import(
+    "../../../src/features/themeChainPresentation/SharedThemeChainResearchView.js"
+  )>();
+  const React = await import("react");
+  return {
+    ...actual,
+    SharedThemeChainResearchView: (props: Parameters<typeof actual.SharedThemeChainResearchView>[0]) => {
+      sharedViewSelections.calls.push({
+        stateKind: props.state.kind,
+        selectedNavigationItemId: props.selectedNavigationItemId,
+        selectedStepId: props.selectedStepId,
+      });
+      return React.createElement(actual.SharedThemeChainResearchView, props);
+    },
+  };
+});
+
 const revision = {
   revisionId: "revision:preview",
   revisionNumber: 1,
@@ -28,11 +54,14 @@ const revision = {
 function makeOverview(
   datasetId = "dataset:preview",
   revisionId = revision.revisionId,
+  chapterSequences: readonly number[] = [1],
 ): ReviewedThemeChainOverview {
-  const chapter: ReviewedChapterThemeSummary = {
-    chapterThemeId: `chapter:${datasetId}`,
-    sequenceNo: 1,
-    themeName: `Theme ${datasetId}`,
+  const chapters: ReviewedChapterThemeSummary[] = chapterSequences.map((sequenceNo) => ({
+    chapterThemeId: sequenceNo === 1
+      ? `chapter:${datasetId}`
+      : `chapter:${datasetId}:${sequenceNo}`,
+    sequenceNo,
+    themeName: `Theme ${datasetId}${sequenceNo === 1 ? "" : ` ${sequenceNo}`}`,
     themeShortLabel: "Preview theme",
     commonQuestion: "Question",
     compactQuestion: null,
@@ -41,12 +70,12 @@ function makeOverview(
     researchConfidence: "UNCLASSIFIED",
     memberContent: [{
       memberId: "member:preview",
-      chapterMemberId: "chapter-member:preview",
-      chapterNumber: 1,
+      chapterMemberId: `chapter-member:preview:${sequenceNo}`,
+      chapterNumber: sequenceNo,
       summary: "Reviewed summary",
       actionChain: null,
     }],
-  };
+  }));
   return {
     dataset: {
       datasetId,
@@ -61,26 +90,34 @@ function makeOverview(
       bookCode: "GEN",
       bookLabel: "Genesis",
       startChapter: 1,
-      endChapter: 1,
+      endChapter: Math.max(...chapterSequences),
       canonicalOrder: 1,
     }],
-    chapters: [chapter],
+    chapters,
     transitions: [],
   };
 }
 
-function makeDetail(overview: ReviewedThemeChainOverview): ReviewedChapterThemeDetail {
-  const summary = overview.chapters[0]!;
+function makeDetail(
+  overview: ReviewedThemeChainOverview,
+  sequenceNo = 1,
+  stepIds?: readonly string[],
+): ReviewedChapterThemeDetail {
+  const summary = overview.chapters.find((chapter) => chapter.sequenceNo === sequenceNo);
+  if (!summary) throw new Error(`Missing test chapter ${sequenceNo}.`);
+  const identities = stepIds ?? [
+    `step:${overview.dataset.datasetId}${sequenceNo === 1 ? "" : `:${sequenceNo}`}`,
+  ];
   return {
     ...summary,
     displayOrder: 1,
     sourceSheet: "Preview",
     sourceRow: 1,
-    steps: [{
-      themeStepId: `step:${overview.dataset.datasetId}`,
+    steps: identities.map((themeStepId, index) => ({
+      themeStepId,
       rowType: "STEP",
       sourceRowType: "STEP",
-      stepNo: 1,
+      stepNo: index + 1,
       focus: "Reviewed Step",
       correspondence: null,
       strengthCode: null,
@@ -89,9 +126,9 @@ function makeDetail(overview: ReviewedThemeChainOverview): ReviewedChapterThemeD
       supportAssessment: "UNCLASSIFIED",
       anomaly: null,
       interpretation: null,
-      displayOrder: 1,
+      displayOrder: index + 1,
       memberContent: [],
-    }],
+    })),
     notes: [],
     incomingTransitions: [],
     outgoingTransitions: [],
@@ -114,9 +151,47 @@ function createReader(
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  sharedViewSelections.calls.length = 0;
 });
 
 describe("ReviewedThemeChainPresentationPreview", () => {
+  it.each(["loading", "empty", "unavailable", "error"] as const)(
+    "does not pass selected Navigation or Step to the shared View while %s",
+    async (initialization) => {
+      const overview = makeOverview();
+      const reader = createReader();
+      const { rerender } = render(
+        <ReviewedThemeChainPresentationPreview
+          reader={reader}
+          overview={overview}
+          initialization="ready"
+        />,
+      );
+      const navigation = await screen.findByRole("button", { name: /Theme dataset:preview/ });
+      fireEvent.click(navigation);
+      fireEvent.click(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }));
+      expect(sharedViewSelections.calls.at(-1)).toMatchObject({
+        stateKind: "ready",
+        selectedNavigationItemId: expect.any(String),
+        selectedStepId: expect.any(String),
+      });
+
+      rerender(
+        <ReviewedThemeChainPresentationPreview
+          reader={reader}
+          overview={overview}
+          initialization={initialization}
+        />,
+      );
+
+      expect(sharedViewSelections.calls.at(-1)).toEqual({
+        stateKind: initialization,
+        selectedNavigationItemId: null,
+        selectedStepId: null,
+      });
+    },
+  );
+
   it("maps initialization Loading, Empty, Unavailable and Error states without retry outside Error", () => {
     const { rerender } = render(
       <ReviewedThemeChainPresentationPreview
@@ -234,6 +309,121 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     });
     expect(replacementNavigation).toHaveAttribute("aria-current", "true");
     expect(replacementStep).not.toHaveAttribute("aria-current", "true");
+  });
+
+  it("falls back when the selected Navigation is removed from the next model", async () => {
+    const overview = makeOverview("dataset:multiple", revision.revisionId, [1, 2]);
+    const reader = createReader(async (_datasetId, sequenceNo) => makeDetail(overview, sequenceNo));
+    const { rerender } = render(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+    const navigations = await screen.findAllByRole("button", { name: /Theme dataset:multiple/ });
+    fireEvent.click(navigations[1]!);
+    fireEvent.click(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }));
+
+    const replacementOverview = makeOverview("dataset:multiple", "revision:replacement", [1]);
+    const replacementReader = createReader(async (_datasetId, sequenceNo) =>
+      makeDetail(replacementOverview, sequenceNo));
+    rerender(
+      <ReviewedThemeChainPresentationPreview
+        reader={replacementReader}
+        overview={replacementOverview}
+        initialization="ready"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: /Theme dataset:multiple/ })).toHaveLength(1);
+      expect(screen.getByRole("button", { name: /Theme dataset:multiple/ }))
+        .toHaveAttribute("aria-current", "true");
+    });
+    expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
+      .not.toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+  });
+
+  it("clears a selected Step removed from the refreshed Navigation", async () => {
+    const overview = makeOverview("dataset:steps");
+    const reader = createReader(async () =>
+      makeDetail(overview, 1, ["step:kept", "step:removed"]));
+    const { rerender } = render(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Theme dataset:steps/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Step 2\. Reviewed Step/ }));
+    expect(screen.getByRole("button", { name: /Step 2\. Reviewed Step/ }))
+      .toHaveAttribute("aria-current", "true");
+
+    const refreshedReader = createReader(async () =>
+      makeDetail(overview, 1, ["step:kept"]));
+    rerender(
+      <ReviewedThemeChainPresentationPreview
+        reader={refreshedReader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+
+    await screen.findByRole("button", { name: /Step 1\. Reviewed Step/ });
+    expect(screen.queryByRole("button", { name: /Step 2\. Reviewed Step/ }))
+      .not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
+      .not.toHaveAttribute("aria-current", "true");
+    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+  });
+
+  it("clears a selected Step that moves to a different Navigation", async () => {
+    const overview = makeOverview("dataset:moving-step", revision.revisionId, [1, 2]);
+    const reader = createReader(async (_datasetId, sequenceNo) => makeDetail(
+      overview,
+      sequenceNo,
+      sequenceNo === 1 ? ["step:moving"] : ["step:other"],
+    ));
+    const { rerender } = render(
+      <ReviewedThemeChainPresentationPreview
+        reader={reader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+    const navigations = await screen.findAllByRole("button", { name: /Theme dataset:moving-step/ });
+    fireEvent.click(navigations[0]!);
+    fireEvent.click(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }));
+
+    const movedReader = createReader(async (_datasetId, sequenceNo) => makeDetail(
+      overview,
+      sequenceNo,
+      sequenceNo === 1 ? ["step:replacement"] : ["step:moving"],
+    ));
+    rerender(
+      <ReviewedThemeChainPresentationPreview
+        reader={movedReader}
+        overview={overview}
+        initialization="ready"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: /Theme dataset:moving-step/ })[0])
+        .toHaveAttribute("aria-current", "true");
+    });
+    expect(sharedViewSelections.calls.at(-1)).toMatchObject({
+      stateKind: "ready",
+      selectedNavigationItemId: "chapter:dataset:moving-step",
+      selectedStepId: null,
+    });
+    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    fireEvent.click(screen.getAllByRole("button", { name: /Theme dataset:moving-step/ })[1]!);
+    expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
+      .not.toHaveAttribute("aria-current", "true");
   });
 
   it("renders Loading on the first commit after retry and request identity changes", async () => {

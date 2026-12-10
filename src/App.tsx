@@ -3820,7 +3820,13 @@ export default function App({
             reader={themeChainReader}
             overview={themeChainOverview}
             initialization={themeChainPreviewInitialization}
-            onRetryInitialization={() => setThemeChainLoadAttempt((value) => value + 1)}
+            onRetryInitialization={() => {
+              setThemeChainInitializationFailed(false);
+              setThemeChainOverview(null);
+              setThemeChainStatus(null);
+              setThemeChainPreviewInitialization("loading");
+              setThemeChainLoadAttempt((value) => value + 1);
+            }}
           />
         ) : themeChainOpen && themeChainReader ? (
           <ReviewedThemeChainPanel
