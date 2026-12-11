@@ -62,7 +62,7 @@ const FIELD_STATE_FIELDS = {
 } as const;
 
 export interface SqliteReviewedThemeChainV3ReaderOptions {
-  readonly expectedProfile: ReviewedThemeChainV3CandidateProfile;
+  readonly expectedProfileId: ReviewedThemeChainV3ProfileId;
   readonly manifestBytes: Uint8Array;
   readonly databaseBytes: Uint8Array;
   readonly wasmBinary?: Uint8Array;
@@ -174,36 +174,18 @@ function parseManifest(bytes: Uint8Array): Record<string, unknown> {
   return parsed;
 }
 
-function profileFromExpected(value: unknown): ReviewedThemeChainV3CandidateProfile {
-  if (!isObject(value)) fail("V3_PROFILE_REQUIRED", "An explicit expected M1-R2 candidate profile is required.");
-  const profileId = value.profileId;
+function profileIdFromExpected(value: unknown): ReviewedThemeChainV3ProfileId {
+  if (value === undefined || value === null) {
+    fail("V3_PROFILE_REQUIRED", "An explicit expected M1-R2 candidate profile ID is required.");
+  }
+  if (typeof value !== "string") {
+    fail("V3_PROFILE_UNSUPPORTED", "The expected M1-R2 candidate profile ID is not supported.");
+  }
+  const profileId = value;
   if (profileId !== "MARK_2KINGS_LEGACY_V2" && profileId !== "LUKE_1SAMUEL_V2") {
     fail("V3_PROFILE_UNSUPPORTED", "The expected M1-R2 candidate profile is not supported.");
   }
-  const approved = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES[profileId];
-  if (typeof value.candidateSqliteSha256 !== "string" ||
-      !/^[0-9a-f]{64}$/u.test(value.candidateSqliteSha256) ||
-      typeof value.candidateManifestSha256 !== "string" ||
-      !/^[0-9a-f]{64}$/u.test(value.candidateManifestSha256)) {
-    fail("V3_PROFILE_UNSUPPORTED", "The expected candidate hashes are invalid.");
-  }
-  const normalized = {
-    ...value,
-    candidateSqliteSha256: approved.candidateSqliteSha256,
-    candidateManifestSha256: approved.candidateManifestSha256,
-  };
-  if (!sameJsonValue(normalized, approved)) {
-    fail("V3_PROFILE_UNSUPPORTED", "The expected profile does not match an approved M1-R2 source identity.");
-  }
-  if (value.candidateSqliteSha256 === approved.candidateSqliteSha256 &&
-      value.candidateManifestSha256 === approved.candidateManifestSha256) {
-    return approved;
-  }
-  return Object.freeze({
-    ...approved,
-    candidateSqliteSha256: value.candidateSqliteSha256,
-    candidateManifestSha256: value.candidateManifestSha256,
-  });
+  return profileId;
 }
 
 function assertManifestIdentity(
@@ -675,23 +657,26 @@ export class SqliteReviewedThemeChainV3Reader implements ReviewedThemeChainV3Rea
   }
 
   static async open(options: SqliteReviewedThemeChainV3ReaderOptions): Promise<SqliteReviewedThemeChainV3Reader> {
-    const profile = profileFromExpected(options.expectedProfile);
+    const profileId = profileIdFromExpected(options.expectedProfileId);
+    const profile = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES[profileId];
     const manifestBytes = options.manifestBytes.slice();
     const databaseBytes = options.databaseBytes.slice();
-    const manifest = parseManifest(manifestBytes);
-    if (manifest.normalizationProfileId !== profile.profileId) {
-      fail("V3_CANDIDATE_IDENTITY_MISMATCH", "Candidate Manifest profile does not match the explicit expected profile.");
-    }
     const sha256 = new WebCryptoSha256Provider();
-    const [manifestHash, databaseHash] = await Promise.all([
-      sha256.digest(manifestBytes),
-      sha256.digest(databaseBytes),
-    ]);
+    const manifestHash = await sha256.digest(manifestBytes);
     if (manifestHash !== profile.candidateManifestSha256) {
-      fail("V3_MANIFEST_HASH_MISMATCH", "Candidate Manifest bytes do not match the explicit expected profile.");
+      fail("V3_MANIFEST_HASH_MISMATCH", "Candidate Manifest bytes do not match the internally approved identity.");
     }
-    if (databaseHash !== profile.candidateSqliteSha256 || manifest.candidateSqliteSha256 !== databaseHash) {
-      fail("V3_DATABASE_HASH_MISMATCH", "Candidate SQLite bytes do not match the explicit expected profile.");
+    const manifest = parseManifest(manifestBytes);
+    if (manifest.candidateId !== profile.candidateId ||
+        manifest.normalizationProfileId !== profile.profileId) {
+      fail("V3_CANDIDATE_IDENTITY_MISMATCH", "Candidate Manifest identity does not match the internally approved candidate.");
+    }
+    const databaseHash = await sha256.digest(databaseBytes);
+    if (databaseHash !== profile.candidateSqliteSha256) {
+      fail("V3_DATABASE_HASH_MISMATCH", "Candidate SQLite bytes do not match the internally approved identity.");
+    }
+    if (manifest.candidateSqliteSha256 !== profile.candidateSqliteSha256) {
+      fail("V3_DATABASE_HASH_MISMATCH", "Candidate Manifest SQLite hash does not match the internally approved identity.");
     }
     assertManifestIdentity(manifest, profile);
 

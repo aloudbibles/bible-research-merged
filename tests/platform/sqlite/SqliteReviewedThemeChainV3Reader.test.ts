@@ -5,12 +5,16 @@ import { mkdtemp, mkdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import initSqlJs from "sql.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   REVIEWED_THEME_CHAIN_LEGACY_PROFILES,
 } from "../../../scripts/reviewed-theme-chain/normalization/reviewedThemeChainLegacyProfiles.js";
 import { normalizeReviewedThemeChainAsset } from "../../../scripts/reviewed-theme-chain/normalization/normalizeReviewedThemeChainPilot.js";
-import { SqliteReviewedThemeChainV3Reader } from "../../../src/platform/sqlite/SqliteReviewedThemeChainV3Reader.js";
+import {
+  SqliteReviewedThemeChainV3Reader,
+  type SqliteReviewedThemeChainV3ReaderOptions,
+} from "../../../src/platform/sqlite/SqliteReviewedThemeChainV3Reader.js";
+import { WebCryptoSha256Provider } from "../../../src/platform/crypto/WebCryptoSha256Provider.js";
 import {
   REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES,
   REVIEWED_THEME_CHAIN_V3_BUSINESS_TABLES,
@@ -73,8 +77,8 @@ async function resealCandidate(
   sql: string,
 ) {
   const wasm = await wasmBinary();
-  const SQL = await initSqlJs({ wasmBinary: wasm });
-  const database = new SQL.Database(candidate.databaseBytes);
+  const SQL = await initSqlJs({ wasmBinary: new Uint8Array(wasm).buffer });
+  const database = new SQL.Database(Array.from(candidate.databaseBytes));
   let databaseBytes: Uint8Array;
   try {
     database.run(sql);
@@ -85,12 +89,38 @@ async function resealCandidate(
   const manifest = JSON.parse(new TextDecoder().decode(candidate.manifestBytes)) as Record<string, unknown>;
   manifest.candidateSqliteSha256 = hash(databaseBytes);
   const manifestBytes = new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`);
-  const expectedProfile = Object.freeze({
-    ...REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES[profileId],
-    candidateSqliteSha256: hash(databaseBytes),
-    candidateManifestSha256: hash(manifestBytes),
-  });
-  return { manifestBytes, databaseBytes, expectedProfile };
+  return {
+    manifestBytes,
+    databaseBytes,
+    databaseHash: hash(databaseBytes),
+    manifestHash: hash(manifestBytes),
+    profileId,
+  };
+}
+
+async function openResealedCandidateForDeepValidation(
+  profileId: ReviewedThemeChainV3ProfileId,
+  candidate: { readonly manifestBytes: Uint8Array; readonly databaseBytes: Uint8Array },
+  wasmBinaryBytes: Uint8Array,
+) {
+  const approved = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES[profileId];
+  const manifest = JSON.parse(new TextDecoder().decode(candidate.manifestBytes)) as Record<string, unknown>;
+  manifest.candidateSqliteSha256 = approved.candidateSqliteSha256;
+  const manifestBytes = new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`);
+  const digest = vi.spyOn(WebCryptoSha256Provider.prototype, "digest");
+  digest
+    .mockImplementationOnce(async () => approved.candidateManifestSha256)
+    .mockImplementationOnce(async () => approved.candidateSqliteSha256);
+  try {
+    return await SqliteReviewedThemeChainV3Reader.open({
+      expectedProfileId: profileId,
+      manifestBytes,
+      databaseBytes: candidate.databaseBytes,
+      wasmBinary: wasmBinaryBytes,
+    });
+  } finally {
+    digest.mockRestore();
+  }
 }
 
 async function expectSafeError(
@@ -120,11 +150,13 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
       const profileId = legacyProfile.id as ReviewedThemeChainV3ProfileId;
       const candidateIdentity = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES[profileId];
       const generated = await buildCandidate(profileId);
+      const inputManifestBefore = generated.manifestBytes.slice();
+      const inputDatabaseBefore = generated.databaseBytes.slice();
       expect(hash(generated.databaseBytes)).toBe(candidateIdentity.candidateSqliteSha256);
       expect(hash(generated.manifestBytes)).toBe(candidateIdentity.candidateManifestSha256);
 
       const reader = await SqliteReviewedThemeChainV3Reader.open({
-        expectedProfile: candidateIdentity,
+        expectedProfileId: profileId,
         manifestBytes: generated.manifestBytes,
         databaseBytes: generated.databaseBytes,
         wasmBinary: await wasmBinary(),
@@ -159,6 +191,9 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
         expect(Object.isFrozen(snapshot)).toBe(true);
 
         if (profileId === "MARK_2KINGS_LEGACY_V2") {
+            expect(snapshot.candidate.resolvedWork).toBeNull();
+            expect(snapshot.candidate.identityState).toBe("UNKNOWN_LEGACY");
+            expect(snapshot.candidate.navigationCapability).toBe("UNSUPPORTED_UNKNOWN_WORK");
           expect(snapshot.scriptureIdentities.every((identity) =>
             identity.identityState === "UNKNOWN_LEGACY" &&
             identity.resolvedWork === null &&
@@ -180,6 +215,8 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
         reader.dispose();
       }
 
+      expect(generated.manifestBytes).toEqual(inputManifestBefore);
+      expect(generated.databaseBytes).toEqual(inputDatabaseBefore);
       expect(hash(new Uint8Array(await readFile(generated.source.sqlite)))).toBe(generated.sourceSqliteHash);
       expect(hash(new Uint8Array(await readFile(generated.source.manifest)))).toBe(generated.sourceManifestHash);
     },
@@ -188,20 +225,26 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
 
   it("rejects unknown identities, mutated candidate bytes, and v2 assets without falling back", async () => {
     const candidate = await buildCandidate("MARK_2KINGS_LEGACY_V2");
-    const expectedProfile = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES.MARK_2KINGS_LEGACY_V2;
+    await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
+      expectedProfileId: "UNAPPROVED_PROFILE" as ReviewedThemeChainV3ProfileId,
+      manifestBytes: candidate.manifestBytes,
+      databaseBytes: candidate.databaseBytes,
+      wasmBinary: await wasmBinary(),
+    }), "V3_PROFILE_UNSUPPORTED");
+
     const alteredManifest = JSON.parse(new TextDecoder().decode(candidate.manifestBytes)) as Record<string, unknown>;
     alteredManifest.normalizationProfileId = "UNAPPROVED_PROFILE";
     await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
-      expectedProfile,
+      expectedProfileId: "MARK_2KINGS_LEGACY_V2",
       manifestBytes: new TextEncoder().encode(JSON.stringify(alteredManifest)),
       databaseBytes: candidate.databaseBytes,
       wasmBinary: await wasmBinary(),
-    }), "V3_CANDIDATE_IDENTITY_MISMATCH");
+    }), "V3_MANIFEST_HASH_MISMATCH");
 
     const mutatedBytes = candidate.databaseBytes.slice();
     mutatedBytes[mutatedBytes.length - 1] ^= 0x01;
     await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
-      expectedProfile,
+      expectedProfileId: "MARK_2KINGS_LEGACY_V2",
       manifestBytes: candidate.manifestBytes,
       databaseBytes: mutatedBytes,
       wasmBinary: await wasmBinary(),
@@ -209,18 +252,113 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
 
     const v2Asset = sourcePaths("MARK_2KINGS_LEGACY_V2");
     await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
-      expectedProfile,
+      expectedProfileId: "MARK_2KINGS_LEGACY_V2",
       manifestBytes: new Uint8Array(await readFile(v2Asset.manifest)),
       databaseBytes: new Uint8Array(await readFile(v2Asset.sqlite)),
       wasmBinary: await wasmBinary(),
-    }), "V3_CANDIDATE_IDENTITY_MISMATCH");
+    }), "V3_MANIFEST_HASH_MISMATCH");
   }, 60000);
+
+  it("types the expected identity as a profile ID, not a replaceable candidate profile", () => {
+    const approved = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES.MARK_2KINGS_LEGACY_V2;
+    const replacementProfile = {
+      ...approved,
+      candidateSqliteSha256: "a".repeat(64),
+      candidateManifestSha256: "b".repeat(64),
+    };
+
+    expectTypeOf(replacementProfile)
+      .not.toMatchTypeOf<SqliteReviewedThemeChainV3ReaderOptions["expectedProfileId"]>();
+  });
+
+  it("rejects a Note mutation after the candidate SQLite hash and Manifest claim are resealed", async () => {
+    const candidate = await buildCandidate("MARK_2KINGS_LEGACY_V2");
+    const resealed = await resealCandidate(
+      "MARK_2KINGS_LEGACY_V2",
+      candidate,
+      "UPDATE reviewed_theme_note SET content='tampered' WHERE note_id=(SELECT note_id FROM reviewed_theme_note LIMIT 1)",
+    );
+
+    expect(resealed.databaseHash).not.toBe(
+      REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES.MARK_2KINGS_LEGACY_V2.candidateSqliteSha256,
+    );
+    expect(resealed.manifestHash).not.toBe(
+      REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES.MARK_2KINGS_LEGACY_V2.candidateManifestSha256,
+    );
+    await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
+      expectedProfileId: "MARK_2KINGS_LEGACY_V2",
+      manifestBytes: resealed.manifestBytes,
+      databaseBytes: resealed.databaseBytes,
+      wasmBinary: await wasmBinary(),
+    }), "V3_MANIFEST_HASH_MISMATCH");
+  }, 60000);
+
+  it("rejects a complete replacement expectedProfile object at runtime after type escape", async () => {
+    const candidate = await buildCandidate("MARK_2KINGS_LEGACY_V2");
+    const resealed = await resealCandidate(
+      "MARK_2KINGS_LEGACY_V2",
+      candidate,
+      "UPDATE reviewed_theme_note SET content='tampered' WHERE note_id=(SELECT note_id FROM reviewed_theme_note LIMIT 1)",
+    );
+    const replacementProfile = {
+      ...REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES.MARK_2KINGS_LEGACY_V2,
+      candidateSqliteSha256: resealed.databaseHash,
+      candidateManifestSha256: resealed.manifestHash,
+    };
+
+    await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
+      expectedProfileId: replacementProfile as unknown as ReviewedThemeChainV3ProfileId,
+      manifestBytes: resealed.manifestBytes,
+      databaseBytes: resealed.databaseBytes,
+      wasmBinary: await wasmBinary(),
+    }), "V3_PROFILE_UNSUPPORTED");
+  }, 60000);
+
+  it.each([
+    ["Candidate ID", "candidateId", "unapproved-candidate"],
+    ["Dataset ID", "datasetId", "dataset:unapproved"],
+    ["current Revision", "currentRevisionId", "revision:unapproved"],
+    ["Source Hash", "sourceSqliteSha256", "f".repeat(64)],
+  ] as const)(
+    "rejects a resealed Manifest with a changed %s before SQLite business reads",
+    async (_label, field, value) => {
+      const candidate = await buildCandidate("MARK_2KINGS_LEGACY_V2");
+      const manifest = JSON.parse(new TextDecoder().decode(candidate.manifestBytes)) as Record<string, unknown>;
+      manifest[field] = value;
+      const manifestBytes = new TextEncoder().encode(`${JSON.stringify(manifest, null, 2)}\n`);
+
+      await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
+        expectedProfileId: "MARK_2KINGS_LEGACY_V2",
+        manifestBytes,
+        databaseBytes: candidate.databaseBytes,
+        wasmBinary: await wasmBinary(),
+      }), "V3_MANIFEST_HASH_MISMATCH");
+    },
+    60000,
+  );
+
+  it.each([
+    ["MARK_2KINGS_LEGACY_V2", "LUKE_1SAMUEL_V2"],
+    ["LUKE_1SAMUEL_V2", "MARK_2KINGS_LEGACY_V2"],
+  ] as const)(
+    "rejects %s-approved bytes when opened with the %s ID",
+    async (candidateProfileId, expectedProfileId) => {
+      const candidate = await buildCandidate(candidateProfileId);
+      await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
+        expectedProfileId,
+        manifestBytes: candidate.manifestBytes,
+        databaseBytes: candidate.databaseBytes,
+        wasmBinary: await wasmBinary(),
+      }), "V3_MANIFEST_HASH_MISMATCH");
+    },
+    60000,
+  );
 
   it("uses explicit operation-level dataset, overview, chapter, note, error, and dispose contracts", async () => {
     const candidate = await buildCandidate("LUKE_1SAMUEL_V2");
     const profile = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES.LUKE_1SAMUEL_V2;
     const reader = await SqliteReviewedThemeChainV3Reader.open({
-      expectedProfile: profile,
+      expectedProfileId: profile.profileId,
       manifestBytes: candidate.manifestBytes,
       databaseBytes: candidate.databaseBytes,
       wasmBinary: await wasmBinary(),
@@ -286,14 +424,12 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
       ],
     ] as const) {
       const resealed = await resealCandidate("MARK_2KINGS_LEGACY_V2", candidate, sql);
-      expect(hash(resealed.databaseBytes)).toBe(resealed.expectedProfile.candidateSqliteSha256);
-      expect(hash(resealed.manifestBytes)).toBe(resealed.expectedProfile.candidateManifestSha256);
-      await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
-        expectedProfile: resealed.expectedProfile,
-        manifestBytes: resealed.manifestBytes,
-        databaseBytes: resealed.databaseBytes,
-        wasmBinary: wasm,
-      }), code);
+      expect(hash(resealed.databaseBytes)).toBe(resealed.databaseHash);
+      expect(hash(resealed.manifestBytes)).toBe(resealed.manifestHash);
+      await expectSafeError(
+        openResealedCandidateForDeepValidation("MARK_2KINGS_LEGACY_V2", resealed, wasm),
+        code,
+      );
     }
   }, 60000);
 
@@ -332,12 +468,10 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
     ] as const;
     for (const mutation of mutations) {
       const resealed = await resealCandidate("MARK_2KINGS_LEGACY_V2", candidate, mutation.sql);
-      await expectSafeError(SqliteReviewedThemeChainV3Reader.open({
-        expectedProfile: resealed.expectedProfile,
-        manifestBytes: resealed.manifestBytes,
-        databaseBytes: resealed.databaseBytes,
-        wasmBinary: wasm,
-      }), mutation.code);
+      await expectSafeError(
+        openResealedCandidateForDeepValidation("MARK_2KINGS_LEGACY_V2", resealed, wasm),
+        mutation.code,
+      );
     }
   }, 60000);
 
