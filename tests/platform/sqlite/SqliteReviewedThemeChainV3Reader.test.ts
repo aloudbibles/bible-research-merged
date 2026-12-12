@@ -410,6 +410,92 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
     await expectSafeError(Promise.resolve().then(() => reader.listNotes(datasetId, revisionId)), "V3_READER_DISPOSED");
   }, 60000);
 
+  it.each(["MARK_2KINGS_LEGACY_V2", "LUKE_1SAMUEL_V2"] as const)(
+    "returns canonical nested Reader order for real %s data",
+    async (profileId) => {
+      const candidate = await buildCandidate(profileId);
+      const profile = REVIEWED_THEME_CHAIN_V3_APPROVED_CANDIDATES[profileId];
+      const reader = await SqliteReviewedThemeChainV3Reader.open({
+        expectedProfileId: profileId,
+        manifestBytes: candidate.manifestBytes,
+        databaseBytes: candidate.databaseBytes,
+        wasmBinary: await wasmBinary(),
+      });
+      try {
+        const snapshot = reader.read();
+        const currentRevisionChapters = snapshot.businessRecords.reviewed_theme_chapter.filter((record) =>
+          record.fields.revision_id === profile.currentRevisionId,
+        );
+        const currentRevisionMembers = snapshot.businessRecords.reviewed_theme_member.filter((record) =>
+          record.fields.revision_id === profile.currentRevisionId,
+        );
+        const canonicalByMemberId = new Map(
+          currentRevisionMembers.map((record) =>
+            [record.recordId, Number(record.fields.canonical_order)],
+          ),
+        );
+        const chapterSequences = currentRevisionChapters.map((record) =>
+          Number(record.fields.sequence_no),
+        );
+        expect(chapterSequences).toEqual([...chapterSequences].sort((left, right) => left - right));
+
+        const memberCanonicalOrders = currentRevisionMembers.map((record) =>
+          Number(record.fields.canonical_order),
+        );
+        expect(memberCanonicalOrders).toEqual([...memberCanonicalOrders].sort((left, right) => left - right));
+
+        for (const chapter of currentRevisionChapters) {
+          const chapterId = chapter.recordId;
+          const revisionId = String(chapter.fields.revision_id);
+          const detail = reader.loadChapter(profile.datasetId, revisionId, chapterId);
+          const chapterMemberOrders = detail.chapterMembers.map((record) =>
+            canonicalByMemberId.get(String(record.fields.member_id)) ?? -1,
+          );
+          expect(chapterMemberOrders).toEqual([...chapterMemberOrders].sort((left, right) => left - right));
+
+          const stepOrders = detail.steps.map((record) => Number(record.fields.display_order));
+          expect(stepOrders).toEqual([...stepOrders].sort((left, right) => left - right));
+
+          const stepMemberOrders = detail.stepMembers.map((record) => {
+            const stepId = String(record.fields.theme_step_id);
+            const step = detail.steps.find((item) => item.recordId === stepId);
+            const stepOrder = step ? Number(step.fields.display_order) : -1;
+            const memberOrder = canonicalByMemberId.get(String(record.fields.member_id)) ?? -1;
+            return [stepOrder, memberOrder];
+          });
+          for (let index = 1; index < stepMemberOrders.length; index += 1) {
+            expect(stepMemberOrders[index - 1]![0] < stepMemberOrders[index]![0] ||
+              (stepMemberOrders[index - 1]![0] === stepMemberOrders[index]![0] &&
+                stepMemberOrders[index - 1]![1] <= stepMemberOrders[index]![1])).toBe(true);
+          }
+
+          const anchorOrders = detail.anchors.map((record) => {
+            const stepMember = detail.stepMembers.find((item) =>
+              item.recordId === String(record.fields.step_member_id),
+            );
+            const stepId = stepMember ? String(stepMember.fields.theme_step_id) : "";
+            const step = detail.steps.find((item) => item.recordId === stepId);
+            const stepOrder = step ? Number(step.fields.display_order) : -1;
+            const memberOrder = canonicalByMemberId.get(
+              stepMember ? String(stepMember.fields.member_id) : "",
+            ) ?? -1;
+            return [stepOrder, memberOrder, Number(record.fields.anchor_order)];
+          });
+          for (let index = 1; index < anchorOrders.length; index += 1) {
+            const left = anchorOrders[index - 1]!;
+            const right = anchorOrders[index]!;
+            expect(left[0] < right[0] ||
+              (left[0] === right[0] && left[1] < right[1]) ||
+              (left[0] === right[0] && left[1] === right[1] && left[2] <= right[2])).toBe(true);
+          }
+        }
+      } finally {
+        reader.dispose();
+      }
+    },
+    60000,
+  );
+
   it("rejects deep Field State and Identity State mutations after candidate and Manifest hashes are resealed", async () => {
     const candidate = await buildCandidate("MARK_2KINGS_LEGACY_V2");
     const wasm = await wasmBinary();

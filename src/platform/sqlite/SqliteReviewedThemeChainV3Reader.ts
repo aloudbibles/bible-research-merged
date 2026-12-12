@@ -379,7 +379,31 @@ function readBusinessRecords(
   const result = {} as Record<ReviewedThemeChainV3BusinessTable, readonly ReviewedThemeChainV3BusinessRecord[]>;
   for (const table of REVIEWED_THEME_CHAIN_V3_BUSINESS_TABLES) {
     const columns = REVIEWED_THEME_CHAIN_V3_SCHEMA[table].columns;
-    const query = `SELECT * FROM ${quoteIdentifier(table)} ORDER BY ${BUSINESS_ORDER[table].map(quoteIdentifier).join(",")}`;
+    const businessOrderQuery = `SELECT * FROM ${quoteIdentifier(table)} ORDER BY ${BUSINESS_ORDER[table].map(quoteIdentifier).join(",")}`;
+    const query = table === "reviewed_theme_chapter_member"
+      ? "SELECT cm.* FROM reviewed_theme_chapter_member cm " +
+        "JOIN reviewed_theme_member m ON m.member_id=cm.member_id " +
+        "JOIN reviewed_theme_chapter c ON c.chapter_theme_id=cm.chapter_theme_id " +
+        "ORDER BY c.revision_id,c.sequence_no,m.canonical_order,cm.chapter_member_id"
+      : table === "reviewed_theme_step_member"
+        ? "SELECT sm.* FROM reviewed_theme_step_member sm " +
+          "JOIN reviewed_theme_member m ON m.member_id=sm.member_id " +
+          "JOIN reviewed_theme_step s ON s.theme_step_id=sm.theme_step_id " +
+          "JOIN reviewed_theme_chapter c ON c.chapter_theme_id=s.chapter_theme_id " +
+          "ORDER BY c.revision_id,c.sequence_no,s.display_order,m.canonical_order,sm.step_member_id"
+        : table === "reviewed_theme_anchor"
+          ? "SELECT a.* FROM reviewed_theme_anchor a " +
+            "JOIN reviewed_theme_step_member sm ON sm.step_member_id=a.step_member_id " +
+            "JOIN reviewed_theme_member m ON m.member_id=sm.member_id " +
+            "JOIN reviewed_theme_step s ON s.theme_step_id=sm.theme_step_id " +
+            "JOIN reviewed_theme_chapter c ON c.chapter_theme_id=s.chapter_theme_id " +
+            "ORDER BY c.revision_id,c.sequence_no,s.display_order,m.canonical_order,a.anchor_order,a.anchor_id"
+          : table === "reviewed_theme_transition"
+            ? "SELECT t.* FROM reviewed_theme_transition t " +
+              "JOIN reviewed_theme_chapter fc ON fc.chapter_theme_id=t.from_chapter_theme_id " +
+              "JOIN reviewed_theme_chapter tc ON tc.chapter_theme_id=t.to_chapter_theme_id " +
+              "ORDER BY t.revision_id,fc.sequence_no,tc.sequence_no,t.transition_id"
+            : businessOrderQuery;
     const rows = objectRows(database, query);
     if (rows.length !== profile.businessRecordCounts[table]) {
       fail("V3_DATA_INVALID", `Candidate row count differs for ${table}.`);

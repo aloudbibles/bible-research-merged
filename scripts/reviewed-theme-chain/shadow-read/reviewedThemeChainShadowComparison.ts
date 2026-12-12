@@ -503,19 +503,34 @@ export function compareShadowReaderRecords(
   }
 
   let businessOrderUnique = input.businessOrderField !== null &&
-    input.businessOrderField.split(",").every((field) => !/(?:^|[._])(?:id|[a-zA-Z_]+Id)$/.test(field.trim())) &&
+    input.businessOrderField.split(",").every((field) =>
+      !/(?:^|_)(?:id)$|(?:[A-Za-z])Id$/i.test(field.trim()),
+    ) &&
     leftIds !== null && rightIds !== null && leftIds.length === rightIds.length &&
     leftIds.every((id) => rightById.has(id));
   if (businessOrderUnique) {
-    const values = input.v2.map((record) => record.businessOrder);
-    for (let left = 0; left < values.length; left += 1) {
-      for (let right = left + 1; right < values.length; right += 1) {
-        const order = compareOrderValue(values[left], values[right]);
+    const leftValues = input.v2.map((record) => record.businessOrder);
+    const rightValues = input.v3.map((record) => record.businessOrder);
+    for (let left = 0; left < leftValues.length; left += 1) {
+      for (let right = left + 1; right < leftValues.length; right += 1) {
+        const order = compareOrderValue(leftValues[left], leftValues[right]);
         if (order === null || order === 0) businessOrderUnique = false;
+        const rightOrder = compareOrderValue(rightValues[left], rightValues[right]);
+        if (rightOrder === null || rightOrder === 0) businessOrderUnique = false;
       }
     }
   }
+  const v2Canonical = businessOrderUnique &&
+    input.v2.every((record, index) => index === 0 ||
+      (compareOrderValue(input.v2[index - 1]!.businessOrder, record.businessOrder) ?? 0) < 0,
+    );
+  const v3Canonical = businessOrderUnique &&
+    input.v3.every((record, index) => index === 0 ||
+      (compareOrderValue(input.v3[index - 1]!.businessOrder, record.businessOrder) ?? 0) < 0,
+    );
   const semanticOrderPreserved = businessOrderUnique &&
+    v2Canonical &&
+    v3Canonical &&
     allFieldsEqual &&
     input.v2.every((record) => {
       const other = rightById.get(record.recordId);

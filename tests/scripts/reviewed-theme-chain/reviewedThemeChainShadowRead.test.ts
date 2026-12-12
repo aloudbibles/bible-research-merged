@@ -349,7 +349,7 @@ describe("Reader record comparison classifies order only with proof", () => {
     return { result, differences };
   }
 
-  it("allows only an identity- and parent-preserving order difference with unique explicit order", () => {
+  it("blocks a Reader order that reverses canonical unique explicit order", () => {
     const left = [
       { recordId: "a", parentId: "p", businessOrder: 1, fields: { value: "A" } },
       { recordId: "b", parentId: "p", businessOrder: 2, fields: { value: "B" } },
@@ -359,10 +359,20 @@ describe("Reader record comparison classifies order only with proof", () => {
     expect(result).toMatchObject({ fieldsEqual: true, orderEqual: false, orderingDifferenceCount: 2 });
     expect(differences).toHaveLength(2);
     expect(differences.every((difference) =>
-      difference.classification === "EXPECTED_REPRESENTATION_ORDER_DIFFERENCE" &&
-      difference.blocksProductCompatibility === false &&
-      difference.orderingEvidence?.semanticOrderPreserved === true,
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE" &&
+      difference.blocksProductCompatibility === true &&
+      difference.orderingEvidence?.semanticOrderPreserved === false,
     )).toBe(true);
+  });
+
+  it("accepts unchanged canonical Reader order with unique explicit order", () => {
+    const records = [
+      { recordId: "a", parentId: "p", businessOrder: 1, fields: { value: "A" } },
+      { recordId: "b", parentId: "p", businessOrder: 2, fields: { value: "B" } },
+    ];
+    const { result, differences } = compare(records, records, "business_order");
+    expect(result).toMatchObject({ fieldsEqual: true, orderEqual: true, orderingDifferenceCount: 0 });
+    expect(differences).toHaveLength(0);
   });
 
   it.each([
