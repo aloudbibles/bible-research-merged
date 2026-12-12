@@ -278,9 +278,9 @@ describe("Reviewed Theme Chain shadow read", () => {
     expect(result.reportPath).toContain("brm-r3b-shadow-read-");
   }, 120_000);
 
-  it("emits byte-identical canonical reports for repeated identical input", async () => {
-    const fixture = fixtures.get("LUKE_1SAMUEL_V2");
-    if (!fixture) throw new Error("Luke fixture unavailable.");
+  it.each(profileIds)("emits byte-identical canonical reports for repeated identical %s input", async (profileId) => {
+    const fixture = fixtures.get(profileId);
+    if (!fixture) throw new Error(`${profileId} fixture unavailable.`);
     const first = await runReviewedThemeChainShadowRead(shadowInput(fixture));
     reportDirectories.push(dirname(first.reportPath));
     const second = await runReviewedThemeChainShadowRead(shadowInput(fixture));
@@ -438,6 +438,97 @@ describe("Reader record comparison classifies order only with proof", () => {
       difference.fieldPath === "records.$duplicateId" &&
       difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE",
     )).toBe(true);
+  });
+
+  it("uses and conservatively validates the Transition composite business order", () => {
+    const field = "fromChapterSequence,toChapterSequence,transitionId";
+    const a = { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "t-a"], fields: { label: "A" } };
+    const b = { recordId: "t-b", parentId: "revision:r", businessOrder: [2, 3, "t-b"], fields: { label: "B" } };
+    const canonical = [a, b];
+
+    const legal = compare(canonical, canonical, field);
+    expect(legal.result.orderEqual).toBe(true);
+    expect(legal.differences).toHaveLength(0);
+
+    const v3Reversed = compare(canonical, [...canonical].reverse(), field);
+    expect(v3Reversed.result.orderEqual).toBe(false);
+    expect(v3Reversed.differences.every((difference) =>
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE" &&
+      difference.blocksProductCompatibility === true &&
+      difference.orderingEvidence?.businessOrderField === field &&
+      difference.orderingEvidence.semanticOrderPreserved === false,
+    )).toBe(true);
+
+    const v2Reversed = compare([...canonical].reverse(), canonical, field);
+    expect(v2Reversed.result.orderEqual).toBe(false);
+    expect(v2Reversed.differences.every((difference) =>
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE" &&
+      difference.blocksProductCompatibility === true,
+    )).toBe(true);
+
+    const changedBusinessValue = compare(canonical, canonical.map((record) =>
+      record.recordId === "t-a"
+        ? { ...record, businessOrder: [2, 3, "t-a"] }
+        : record,
+    ), field);
+    expect(changedBusinessValue.differences.some((difference) =>
+      difference.fieldPath === "records.$businessOrder" &&
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE",
+    )).toBe(true);
+
+    const missingEndpoint = compare(canonical, canonical.map((record) =>
+      record.recordId === "t-a"
+        ? { ...record, businessOrder: [null, 2, "t-a"] }
+        : record,
+    ), field);
+    expect(missingEndpoint.differences.some((difference) =>
+      difference.fieldPath === "records.$businessOrder",
+    )).toBe(true);
+
+    const crossRevision = compare(canonical, canonical.map((record) =>
+      record.recordId === "t-a"
+        ? { ...record, parentId: "revision:other" }
+        : record,
+    ), field);
+    expect(crossRevision.differences.some((difference) =>
+      difference.fieldPath === "records.$parentId" &&
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE",
+    )).toBe(true);
+
+    const duplicateComposite = compare(
+      [a, { ...b, recordId: "t-b", businessOrder: [1, 2, "t-b"] }],
+      [a, { ...b, recordId: "t-b", businessOrder: [1, 2, "t-b"] }],
+      field,
+    );
+    expect(duplicateComposite.result.orderEqual).toBe(true);
+
+    const tieBreaker = [
+      { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "t-a"], fields: { label: "A" } },
+      { recordId: "t-b", parentId: "revision:r", businessOrder: [1, 2, "t-b"], fields: { label: "B" } },
+    ];
+    const tieReverse = compare(tieBreaker, [...tieBreaker].reverse(), field);
+    expect(tieReverse.differences.every((difference) =>
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE",
+    )).toBe(true);
+
+    const chapterTenVsOne = [
+      { recordId: "t-1", parentId: "revision:r", businessOrder: [1, 10, "t-1"], fields: { label: "A" } },
+      { recordId: "t-10", parentId: "revision:r", businessOrder: [10, 1, "t-10"], fields: { label: "B" } },
+    ];
+    expect(compare(chapterTenVsOne, chapterTenVsOne, field).result.orderEqual).toBe(true);
+  });
+
+  it("proves the CMP-002 Expected branch is unreachable for unique canonical composite orders", () => {
+    const field = "fromChapterSequence,toChapterSequence,transitionId";
+    const records = [
+      { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "t-a"], fields: { label: "A" } },
+      { recordId: "t-b", parentId: "revision:r", businessOrder: [3, 4, "t-b"], fields: { label: "B" } },
+    ];
+    const canonical = compare(records, records, field);
+    expect(canonical.result.orderEqual).toBe(true);
+    expect(canonical.differences.some((difference) =>
+      difference.classification === "EXPECTED_REPRESENTATION_ORDER_DIFFERENCE",
+    )).toBe(false);
   });
 });
 

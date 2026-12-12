@@ -738,8 +738,14 @@ async function compareReaderOperations(
     v2Rows: v2Overview.transitions,
     v3Rows: v3Transitions,
     v2Id: (row) => row.transitionId,
+    v2BusinessOrder: (row) => [row.fromSequenceNo, row.toSequenceNo, row.transitionId],
+    v3BusinessOrder: (row) => [
+      sequenceByChapterId.get(String(valueAt(row, "from_chapter_theme_id"))) ?? null,
+      sequenceByChapterId.get(String(valueAt(row, "to_chapter_theme_id"))) ?? null,
+      String(valueAt(row, "transition_id")),
+    ],
     parentId: revisionId,
-    businessOrderField: null,
+    businessOrderField: "fromChapterSequence,toChapterSequence,transitionId",
     v2Projection: (row) => Object.freeze({
       transitionId: row.transitionId,
       fromChapterThemeId: row.fromChapterThemeId,
@@ -1105,13 +1111,19 @@ async function compareReaderOperations(
       v2Rows: v2ChapterTransitions,
       v3Rows: v3Chapter.transitions,
       v2Id: (row) => row.transitionId,
+      v2BusinessOrder: (row) => [row.fromSequenceNo, row.toSequenceNo, row.transitionId],
+      v3BusinessOrder: (row) => [
+        sequenceByChapterId.get(String(valueAt(row, "from_chapter_theme_id"))) ?? null,
+        sequenceByChapterId.get(String(valueAt(row, "to_chapter_theme_id"))) ?? null,
+        String(valueAt(row, "transition_id")),
+      ],
       v2ParentId: (row) => row.fromChapterThemeId === chapterThemeId
         ? row.fromChapterThemeId
         : row.toChapterThemeId,
       v3ParentId: (row) => String(valueAt(row, "from_chapter_theme_id")) === chapterThemeId
         ? String(valueAt(row, "from_chapter_theme_id"))
         : String(valueAt(row, "to_chapter_theme_id")),
-      businessOrderField: null,
+      businessOrderField: "fromChapterSequence,toChapterSequence,transitionId",
       v2Projection: (row) => Object.freeze({
         transitionId: row.transitionId,
         fromChapterThemeId: row.fromChapterThemeId,

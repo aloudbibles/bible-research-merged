@@ -503,8 +503,11 @@ export function compareShadowReaderRecords(
   }
 
   let businessOrderUnique = input.businessOrderField !== null &&
-    input.businessOrderField.split(",").every((field) =>
-      !/(?:^|_)(?:id)$|(?:[A-Za-z])Id$/i.test(field.trim()),
+    (
+      input.businessOrderField === "fromChapterSequence,toChapterSequence,transitionId" ||
+      input.businessOrderField.split(",").every((field) =>
+        !/(?:^|_)(?:id)$|(?:[A-Za-z])Id$/i.test(field.trim()),
+      )
     ) &&
     leftIds !== null && rightIds !== null && leftIds.length === rightIds.length &&
     leftIds.every((id) => rightById.has(id));
@@ -611,30 +614,67 @@ export function compareReviewedThemeChainBusinessTables(
     const leftRows = v2ByTable.get(table.name) ?? [];
     const rightRows = v3Snapshot.businessRecords[tableName];
     const columns = profile.tableColumns[table.name] ?? [];
+    const v2SequenceByChapterId = tableName === "reviewed_theme_transition"
+      ? new Map(
+          (v2ByTable.get("reviewed_theme_chapter") ?? []).map((row) => {
+            const fields = Object.fromEntries(
+              (profile.tableColumns.reviewed_theme_chapter ?? []).map((column, index) =>
+                [column, row[index] ?? null]),
+            );
+            return [String(fields.chapter_theme_id), Number(fields.sequence_no)];
+          }),
+        )
+      : null;
+    const v3SequenceByChapterId = tableName === "reviewed_theme_transition"
+      ? new Map(v3Snapshot.businessRecords.reviewed_theme_chapter.map((record) =>
+          [record.recordId, Number(record.fields.sequence_no)]))
+      : null;
     const v2Records = leftRows.map((row) => {
       const fields = Object.fromEntries(columns.map((column, index) => [column, row[index] ?? null]));
       return Object.freeze({
         recordId: String(fields[table.primaryKey]),
         parentId: businessParentId(table.name, fields),
-        businessOrder: table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).map((field) => fields[field] ?? null),
+        businessOrder: tableName === "reviewed_theme_transition"
+          ? [
+              v2SequenceByChapterId?.get(String(fields.from_chapter_theme_id)) ?? null,
+              v2SequenceByChapterId?.get(String(fields.to_chapter_theme_id)) ?? null,
+              String(fields.transition_id),
+            ]
+          : table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).map((field) => fields[field] ?? null),
         fields: Object.freeze(fields),
       });
     });
     const v3Records = rightRows.map((record) => Object.freeze({
       recordId: record.recordId,
       parentId: businessParentId(table.name, record.fields),
-      businessOrder: table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).map((field) => record.fields[field] ?? null),
+      businessOrder: tableName === "reviewed_theme_transition"
+        ? [
+            v3SequenceByChapterId?.get(String(record.fields.from_chapter_theme_id)) ?? null,
+            v3SequenceByChapterId?.get(String(record.fields.to_chapter_theme_id)) ?? null,
+            record.recordId,
+          ]
+        : table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).map((field) => record.fields[field] ?? null),
       fields: Object.freeze(Object.fromEntries(columns.map((column) => [column, record.fields[column]]))),
     }));
+    const sortedV2Records = tableName === "reviewed_theme_transition"
+      ? [...v2Records].sort((left, right) =>
+          compareOrderValue(left.businessOrder, right.businessOrder) ?? 0)
+      : v2Records;
+    const sortedV3Records = tableName === "reviewed_theme_transition"
+      ? [...v3Records].sort((left, right) =>
+          compareOrderValue(left.businessOrder, right.businessOrder) ?? 0)
+      : v3Records;
     const result = compareShadowReaderRecords(differences, {
       datasetId,
       revisionId,
       collection: table.name,
       entityType: table.name,
       parentId: null,
-      businessOrderField: table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).join(",") || null,
-      v2: v2Records,
-      v3: v3Records,
+      businessOrderField: tableName === "reviewed_theme_transition"
+        ? "fromChapterSequence,toChapterSequence,transitionId"
+        : table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).join(",") || null,
+      v2: sortedV2Records,
+      v3: sortedV3Records,
     });
     results.push(Object.freeze({
       table: tableName,
