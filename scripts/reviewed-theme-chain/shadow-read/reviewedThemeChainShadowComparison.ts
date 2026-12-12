@@ -1,3 +1,4 @@
+
 import { createHash } from "node:crypto";
 import {
   REVIEWED_THEME_CHAIN_BUSINESS_TABLES,
@@ -457,7 +458,25 @@ export function compareShadowReaderRecords(
         blocksHarnessAcceptance: false,
       }));
     }
-    if (!sameOrderValue(left.businessOrder, right.businessOrder)) allFieldsEqual = false;
+    if (!sameOrderValue(left.businessOrder, right.businessOrder)) {
+      allFieldsEqual = false;
+      differences.push(makeDifference({
+        layer: "READER_DOMAIN",
+        datasetId: input.datasetId,
+        revisionId: input.revisionId,
+        entityType: input.entityType,
+        entityId: recordId,
+        fieldPath: `${input.collection}.$businessOrder`,
+        v2Value: left.businessOrder,
+        v3Value: right.businessOrder,
+        classification: "UNEXPECTED_SEMANTIC_DIFFERENCE",
+        severity: "ERROR",
+        evidence: ["Explicit business-order values were compared by stable record identity, independently of traversal order."],
+        expected: "The same record retains its business-order value across Readers.",
+        blocksProductCompatibility: true,
+        blocksHarnessAcceptance: false,
+      }));
+    }
     const equal = compareShadowReaderValues(differences, {
       datasetId: input.datasetId,
       revisionId: input.revisionId,
@@ -477,13 +496,14 @@ export function compareShadowReaderRecords(
     leftIds.some((id, index) => rightIds[index] !== id);
   if (!orderDiffers) {
     return Object.freeze({
-      fieldsEqual: differences.length === startingCount,
+      fieldsEqual: allFieldsEqual && differences.length === startingCount,
       orderEqual: true,
       orderingDifferenceCount: 0,
     });
   }
 
   let businessOrderUnique = input.businessOrderField !== null &&
+    input.businessOrderField.split(",").every((field) => !/(?:^|[._])(?:id|[a-zA-Z_]+Id)$/.test(field.trim())) &&
     leftIds !== null && rightIds !== null && leftIds.length === rightIds.length &&
     leftIds.every((id) => rightById.has(id));
   if (businessOrderUnique) {
@@ -581,14 +601,14 @@ export function compareReviewedThemeChainBusinessTables(
       return Object.freeze({
         recordId: String(fields[table.primaryKey]),
         parentId: businessParentId(table.name, fields),
-        businessOrder: table.orderBy.map((field) => fields[field] ?? null),
+        businessOrder: table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).map((field) => fields[field] ?? null),
         fields: Object.freeze(fields),
       });
     });
     const v3Records = rightRows.map((record) => Object.freeze({
       recordId: record.recordId,
       parentId: businessParentId(table.name, record.fields),
-      businessOrder: table.orderBy.map((field) => record.fields[field] ?? null),
+      businessOrder: table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).map((field) => record.fields[field] ?? null),
       fields: Object.freeze(Object.fromEntries(columns.map((column) => [column, record.fields[column]]))),
     }));
     const result = compareShadowReaderRecords(differences, {
@@ -597,7 +617,7 @@ export function compareReviewedThemeChainBusinessTables(
       collection: table.name,
       entityType: table.name,
       parentId: null,
-      businessOrderField: table.orderBy.join(","),
+      businessOrderField: table.orderBy.filter((field) => !/(?:^|_)id$/.test(field)).join(",") || null,
       v2: v2Records,
       v3: v3Records,
     });
@@ -747,6 +767,34 @@ export function validateScriptureIdentityProfile(
     (value.bookCode === "Luke" || value.bookCode === "1Sam");
 }
 
+
+// Validate the extension against the pinned source profile AND the original business row.
+// Coverage alone is not evidence of a truthful Field State payload.
+function validShadowFieldPayload(
+  item: Record<string, unknown>,
+  businessRecords: Readonly<Record<ReviewedThemeChainV3BusinessTable, readonly ReviewedThemeChainV3BusinessRecord[]>>,
+  profileId: ReviewedThemeChainV3ProfileId,
+): boolean {
+  const table = item.sourceTable;
+  const recordId = item.sourceRecordId;
+  const fieldName = item.fieldName;
+  if ((table !== "reviewed_theme_chapter" && table !== "reviewed_theme_step") ||
+      typeof recordId !== "string" || typeof fieldName !== "string") return false;
+  const profile = REVIEWED_THEME_CHAIN_LEGACY_PROFILES.find((p) => p.id === profileId);
+  const row = businessRecords[table].find((record) => record.recordId === recordId);
+  if (!profile || !row) return false;
+  const absent = profile.absentColumns.includes(`${table}.${fieldName}`) ||
+    !profile.tableColumns[table]?.includes(fieldName);
+  if (absent) return item.state === "COLUMN_ABSENT" && item.originalValueJson === null;
+  if (!Object.prototype.hasOwnProperty.call(row.fields, fieldName)) return false;
+  const value = row.fields[fieldName];
+  if (value === null) return item.state === "NULL_VALUE" && item.originalValueJson === "null";
+  if (value === "") return item.state === "EMPTY_STRING" && item.originalValueJson === '""';
+  if (value === "UNCLASSIFIED") return item.state === "EXPLICIT_UNCLASSIFIED" &&
+    item.originalValueJson === '"UNCLASSIFIED"';
+  return item.state === "PRESENT_VALUE" && item.originalValueJson === JSON.stringify(value);
+}
+
 export function validateV3ExtensionCompleteness(
   profileId: ReviewedThemeChainV3ProfileId,
   businessRecords: Readonly<Record<ReviewedThemeChainV3BusinessTable, readonly ReviewedThemeChainV3BusinessRecord[]>>,
@@ -761,6 +809,7 @@ export function validateV3FieldStateCompleteness(
   profileId: ReviewedThemeChainV3ProfileId,
   businessRecords: Readonly<Record<ReviewedThemeChainV3BusinessTable, readonly ReviewedThemeChainV3BusinessRecord[]>>,
   fieldStates: unknown,
+  expectedSourceSqliteSha256: string = REVIEWED_THEME_CHAIN_LEGACY_PROFILES.find((p) => p.id === profileId)?.sourceSqliteSha256 ?? "",
 ): boolean {
   if (!Array.isArray(fieldStates)) return false;
   const requiredFields = {
@@ -791,7 +840,9 @@ export function validateV3FieldStateCompleteness(
   });
   if (actualKeys.length !== requiredKeys.size || new Set(actualKeys).size !== actualKeys.length ||
       actualKeys.some((key) => key === null || !requiredKeys.has(key)) ||
-      fieldStates.some((item) => !isRecord(item) || item.legacyProfileId !== profileId)) {
+      fieldStates.some((item) => !isRecord(item) || item.legacyProfileId !== profileId ||
+        item.sourceSqliteSha256 !== expectedSourceSqliteSha256 ||
+        !validShadowFieldPayload(item, businessRecords, profileId))) {
     return false;
   }
   return true;
@@ -801,6 +852,7 @@ export function validateV3ScriptureIdentityCoverage(
   profileId: ReviewedThemeChainV3ProfileId,
   businessRecords: Readonly<Record<ReviewedThemeChainV3BusinessTable, readonly ReviewedThemeChainV3BusinessRecord[]>>,
   identities: unknown,
+  expectedSourceSqliteSha256: string = REVIEWED_THEME_CHAIN_LEGACY_PROFILES.find((p) => p.id === profileId)?.sourceSqliteSha256 ?? "",
 ): boolean {
   if (!Array.isArray(identities)) return false;
   const expectedIdentities = [
@@ -821,7 +873,8 @@ export function validateV3ScriptureIdentityCoverage(
     new Set(actualIdentities).size === actualIdentities.length &&
     !actualIdentities.some((key) => key === null || !expectedIdentities.includes(key)) &&
     !expectedIdentities.some((key) => !actualIdentities.includes(key)) &&
-    identities.every((item) => validateScriptureIdentityProfile(profileId, item));
+    identities.every((item) => validateScriptureIdentityProfile(profileId, item) &&
+      isRecord(item) && item.sourceSqliteSha256 === expectedSourceSqliteSha256);
 }
 
 export function classifyStableReaderError(

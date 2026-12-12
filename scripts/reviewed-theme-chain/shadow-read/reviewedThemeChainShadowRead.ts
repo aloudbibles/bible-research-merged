@@ -1,3 +1,4 @@
+
 import { createHash } from "node:crypto";
 import type { Database, SqlValue } from "sql.js";
 import {
@@ -116,6 +117,10 @@ function readRows(
   } finally {
     statement.free();
   }
+}
+
+function nullableShadowParent(value: string | number | null): string | null {
+  return value === null ? null : String(value);
 }
 
 function valueAt(record: ReviewedThemeChainV3BusinessRecord, key: string): string | number | null {
@@ -781,7 +786,7 @@ async function compareReaderOperations(
     v3Rows: v3AllNotes,
     v2Id: (row) => row.noteId,
     v2ParentId: (row) => row.chapterThemeId,
-    v3ParentId: (row) => String(valueAt(row, "chapter_theme_id")),
+    v3ParentId: (row) => nullableShadowParent(valueAt(row, "chapter_theme_id")),
     businessOrderField: "displayOrder",
     v2Projection: (row) => Object.freeze({
       noteId: row.noteId,
@@ -928,7 +933,7 @@ async function compareReaderOperations(
       v3Rows: v3Chapter.chapterMembers,
       v2Id: (row) => row.chapterMemberId,
       v2ParentId: () => chapterThemeId,
-      v3ParentId: (row) => String(valueAt(row, "chapter_theme_id")),
+      v3ParentId: (row) => nullableShadowParent(valueAt(row, "chapter_theme_id")),
       businessOrderField: "member.canonicalOrder",
       v2BusinessOrder: (row) => v2CanonicalOrderByMemberId.get(row.memberId) ?? null,
       v3BusinessOrder: (row) => v3CanonicalOrderByMemberId.get(String(valueAt(row, "member_id"))) ?? null,
@@ -1145,6 +1150,8 @@ async function compareReaderOperations(
       v2Rows: v2ChapterNotes,
       v3Rows: v3ChapterNotes,
       v2Id: (row) => row.noteId,
+      v2ParentId: (row) => row.chapterThemeId,
+      v3ParentId: (row) => nullableShadowParent(valueAt(row, "chapter_theme_id")),
       v2Projection: (row) => Object.freeze({
         noteId: row.noteId,
         chapterThemeId: row.chapterThemeId,
@@ -1461,11 +1468,13 @@ export async function runReviewedThemeChainShadowRead(
       profile.id,
       snapshot.businessRecords,
       snapshot.fieldStates,
+      profile.sourceSqliteSha256,
     );
     scriptureIdentityCoverageValidated = validateV3ScriptureIdentityCoverage(
       profile.id,
       snapshot.businessRecords,
       snapshot.scriptureIdentities,
+      profile.sourceSqliteSha256,
     );
     if (!fieldStatesValidated || !scriptureIdentityCoverageValidated) {
       addDifference(differences, {

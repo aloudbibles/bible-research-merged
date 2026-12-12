@@ -1,3 +1,4 @@
+
 /// <reference types="node" />
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
@@ -468,6 +469,64 @@ describe("v3 extension coverage rejects lossy or ambiguous input", () => {
       fieldStates: fieldStateFactory(snapshot),
       scriptureIdentities: identityFactory?.(snapshot),
     })).toBe(false);
+  });
+
+  it("rejects altered Field State payload and source provenance", () => {
+    const snapshot = mark();
+    const first = snapshot.fieldStates[0];
+    for (const mutation of [
+      { state: "NOT_A_STATE" },
+      { originalValueJson: '"tampered"' },
+      { sourceSqliteSha256: "f".repeat(64) },
+    ]) {
+      expect(validateV3FieldStateCompleteness(
+        snapshot.candidate.profileId,
+        snapshot.businessRecords,
+        [{ ...first, ...mutation }, ...snapshot.fieldStates.slice(1)],
+      )).toBe(false);
+    }
+    const firstIdentity = snapshot.scriptureIdentities[0];
+    expect(validateV3ScriptureIdentityCoverage(
+      snapshot.candidate.profileId,
+      snapshot.businessRecords,
+      [{ ...firstIdentity, sourceSqliteSha256: "f".repeat(64) }, ...snapshot.scriptureIdentities.slice(1)],
+    )).toBe(false);
+  });
+
+  it("rejects changed business order even when traversal positions are identical", () => {
+    const left: readonly ReviewedThemeChainShadowReaderRecord[] = [
+      { recordId: "a", parentId: null, businessOrder: 1, fields: { value: "x" } },
+    ];
+    const right: readonly ReviewedThemeChainShadowReaderRecord[] = [
+      { recordId: "a", parentId: null, businessOrder: 2, fields: { value: "x" } },
+    ];
+    const differences: Parameters<typeof compareShadowReaderRecords>[0] = [];
+    const result = compareShadowReaderRecords(differences, {
+      datasetId: "d", revisionId: "r", collection: "notes", entityType: "note",
+      parentId: null, businessOrderField: "display_order", v2: left, v3: right,
+    });
+    expect(result.fieldsEqual).toBe(false);
+    expect(result.orderEqual).toBe(true);
+    expect(differences.some((difference) =>
+      difference.fieldPath === "notes.$businessOrder" &&
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE" &&
+      difference.blocksProductCompatibility)).toBe(true);
+  });
+
+  it("does not treat a primary-key tie-breaker as unique business order", () => {
+    const left: readonly ReviewedThemeChainShadowReaderRecord[] = [
+      { recordId: "a", parentId: "p", businessOrder: [3], fields: { display_order: 3 } },
+      { recordId: "b", parentId: "p", businessOrder: [3], fields: { display_order: 3 } },
+    ];
+    const differences: Parameters<typeof compareShadowReaderRecords>[0] = [];
+    compareShadowReaderRecords(differences, {
+      datasetId: "d", revisionId: "r", collection: "notes", entityType: "note",
+      parentId: "p", businessOrderField: "display_order", v2: left, v3: [...left].reverse(),
+    });
+    expect(differences.some((difference) =>
+      difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE")).toBe(true);
+    expect(differences.some((difference) =>
+      difference.classification === "EXPECTED_REPRESENTATION_ORDER_DIFFERENCE")).toBe(false);
   });
 
   it("reports Field State and Scripture Identity coverage independently", () => {
