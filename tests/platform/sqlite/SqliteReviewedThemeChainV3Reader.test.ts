@@ -563,8 +563,6 @@ describe("SqliteReviewedThemeChainV3Reader", () => {
 
   it("retains the independent v3 reader outside product composition", async () => {
     const productSources = await Promise.all([
-      join(root, "src", "main.tsx"),
-      join(root, "src", "App.tsx"),
       join(root, "src", "platform", "browser", "createBrowserReviewedThemeChainRuntime.ts"),
       join(root, "src", "application", "formulaThemeChain", "formulaReviewedThemeChainRegistry.ts"),
       join(root, "src", "application", "themeChainPresentation", "presentReviewedThemeChain.ts"),

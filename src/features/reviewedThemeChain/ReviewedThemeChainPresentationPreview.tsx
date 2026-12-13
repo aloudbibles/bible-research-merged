@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   presentReviewedThemeChain,
+  presentReviewedThemeChainV3,
   validateThemeChainPresentation,
 } from "../../application/themeChainPresentation/index.js";
+import type { BrowserReviewedThemeChainV3Runtime } from "../../platform/browser/createBrowserReviewedThemeChainV3Runtime.js";
 import type { ThemeChainPresentationViewState } from "../themeChainPresentation/ThemeChainPresentationState.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type {
@@ -49,29 +51,36 @@ export function ReviewedThemeChainPresentationPreview({
   reader,
   overview,
   initialization,
+  v3Runtime,
   onRetryInitialization,
   onOpenScriptureReference,
 }: {
   readonly reader?: ReviewedThemeChainReader;
   readonly overview: ReviewedThemeChainOverview | null;
   readonly initialization: ReviewedThemeChainPreviewInitialization;
+  readonly v3Runtime?: BrowserReviewedThemeChainV3Runtime;
   readonly onRetryInitialization?: () => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
   const [attempt, setAttempt] = useState(0);
+  const [selectedV3Profile, setSelectedV3Profile] = useState<
+    "MARK_2KINGS_LEGACY_V2" | "LUKE_1SAMUEL_V2"
+  >("MARK_2KINGS_LEGACY_V2");
   const [selectedNavigationItemId, setSelectedNavigationItemId] = useState<string | null>(null);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const requestIdentity = useMemo(
     () => ({}),
-    [attempt, initialization, overview, reader],
+    [attempt, initialization, overview, reader, v3Runtime, selectedV3Profile],
   );
   const [storedState, setStoredState] = useState<{
     readonly requestIdentity: object;
     readonly state: ThemeChainPresentationViewState;
   } | null>(null);
-  const state = storedState?.requestIdentity === requestIdentity
+  const state: ThemeChainPresentationViewState = storedState?.requestIdentity === requestIdentity
     ? storedState.state
-    : stateBeforeRequestEffect(initialization, reader, overview);
+    : v3Runtime
+      ? { kind: "loading", message: "Loading unified v3 Candidate data…" }
+      : stateBeforeRequestEffect(initialization, reader, overview);
   const requestGeneration = useRef(0);
 
   useEffect(() => {
@@ -81,6 +90,31 @@ export function ReviewedThemeChainPresentationPreview({
     const publishState = (nextState: ThemeChainPresentationViewState) => {
       setStoredState({ requestIdentity, state: nextState });
     };
+    if (v3Runtime) {
+      publishState({ kind: "loading", message: "Loading unified v3 Candidate data…" });
+      void v3Runtime.load(selectedV3Profile)
+        .then((snapshot) => {
+          if (!isCurrent()) return;
+          const model = validateThemeChainPresentation(presentReviewedThemeChainV3(snapshot));
+          setSelectedNavigationItemId(model.navigationItems[0]?.id ?? null);
+          setSelectedStepId(null);
+          publishState({ kind: "ready", model });
+        })
+        .catch((error: unknown) => {
+          if (!isCurrent()) return;
+          if (import.meta.env.DEV) {
+            console.error("Unified Theme Chain v3 preview could not load.", error);
+          }
+          publishState({
+            kind: "error",
+            message: "Unified v3 Candidate data could not be loaded.",
+          });
+        });
+      return () => {
+        active = false;
+        if (requestGeneration.current === generation) requestGeneration.current += 1;
+      };
+    }
 
     if (initialization === "loading") {
       publishState(stateBeforeRequestEffect(initialization, reader, overview));
@@ -181,6 +215,8 @@ export function ReviewedThemeChainPresentationPreview({
     initialization,
     overview,
     reader,
+    v3Runtime,
+    selectedV3Profile,
     requestIdentity,
   ]);
 
@@ -209,6 +245,26 @@ export function ReviewedThemeChainPresentationPreview({
 
   return (
     <div id="theme-chain-sidebar">
+      {v3Runtime && (
+        <label className="theme-chain-presentation-dataset-select">
+          <span>Unified v3 Dataset</span>
+          <select
+            aria-label="Unified v3 Dataset"
+            value={selectedV3Profile}
+            onChange={(event) => {
+              const profile = event.target.value;
+              if (profile === "MARK_2KINGS_LEGACY_V2" || profile === "LUKE_1SAMUEL_V2") {
+                setSelectedV3Profile(profile);
+                setSelectedNavigationItemId(null);
+                setSelectedStepId(null);
+              }
+            }}
+          >
+            <option value="MARK_2KINGS_LEGACY_V2">MARK_2KINGS_LEGACY_V2</option>
+            <option value="LUKE_1SAMUEL_V2">LUKE_1SAMUEL_V2</option>
+          </select>
+        </label>
+      )}
       <SharedThemeChainResearchView
         state={state}
         selectedNavigationItemId={isReady ? selectedNavigationItemId : null}

@@ -173,3 +173,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.theme-chain-presentation-dataset-select {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border, #d4d4d4);
+  background: var(--color-surface, #fff);
+}
+

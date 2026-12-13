@@ -94,6 +94,7 @@ import {
   type ReviewedThemeChainPreviewInitialization,
 } from "./features/reviewedThemeChain/ReviewedThemeChainPresentationPreview.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
+import type { BrowserReviewedThemeChainV3Runtime } from "./platform/browser/createBrowserReviewedThemeChainV3Runtime.js";
 import {
   resolveStructureStepResearchWithReader,
 } from "./application/reviewedThemeChain/structureStepResearchCache.js";
@@ -1658,6 +1659,7 @@ export default function App({
   fingerprintCapability,
   bibleLibraryManagement,
   themeChainReader,
+  themeChainV3Runtime,
   sharedThemeChainPresentationPreviewEnabled,
   l2l3Pilot,
   l2l3StepAnalysis,
@@ -1684,6 +1686,7 @@ export default function App({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
+  readonly themeChainV3Runtime?: BrowserReviewedThemeChainV3Runtime;
   readonly sharedThemeChainPresentationPreviewEnabled?: boolean;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
@@ -3820,6 +3823,7 @@ export default function App({
             reader={themeChainReader}
             overview={themeChainOverview}
             initialization={themeChainPreviewInitialization}
+            v3Runtime={themeChainV3Runtime}
             onRetryInitialization={() => {
               setThemeChainInitializationFailed(false);
               setThemeChainOverview(null);

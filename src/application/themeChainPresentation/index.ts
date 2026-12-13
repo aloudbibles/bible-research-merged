@@ -7,6 +7,7 @@ export { presentReviewedThemeChain } from "./presentReviewedThemeChain.js";
 export type {
   ReviewedThemeChainReadModel,
 } from "./presentReviewedThemeChain.js";
+export { presentReviewedThemeChainV3 } from "./presentReviewedThemeChainV3.js";
 export { ThemeChainPresentationError } from "./ThemeChainPresentationError.js";
 export type {
   ThemeChainPresentationErrorCode,

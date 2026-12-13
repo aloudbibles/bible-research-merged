@@ -71,6 +71,19 @@ try {
 function BrowserApplication() {
   const [overlayPreview, setOverlayPreview] = useState<FingerprintOverlayPreview>();
   const [overlayError, setOverlayError] = useState<string | null>(null);
+  const [reviewedThemeChainV3Runtime, setReviewedThemeChainV3Runtime] = useState<
+    | {
+        readonly listProfiles: () => readonly (
+          | "MARK_2KINGS_LEGACY_V2"
+          | "LUKE_1SAMUEL_V2"
+        )[];
+        readonly load: (profileId:
+          | "MARK_2KINGS_LEGACY_V2"
+          | "LUKE_1SAMUEL_V2") => Promise<import("./core/reviewedThemeChainV3/index.js").ReviewedThemeChainV3Snapshot>;
+        dispose(): Promise<void>;
+      }
+    | undefined
+  >(undefined);
   useEffect(() => {
     if (import.meta.env.DEV &&
         new URLSearchParams(window.location.search).get("fingerprintOverlay") === "ab") {
@@ -83,6 +96,34 @@ function BrowserApplication() {
       });
       return () => { disposed = true; };
     }
+  }, []);
+  useEffect(() => {
+    if (!import.meta.env.DEV || !sharedThemeChainPresentationPreviewEnabled) return;
+    let active = true;
+    let runtime:
+      | {
+          readonly listProfiles: () => readonly (
+            | "MARK_2KINGS_LEGACY_V2"
+            | "LUKE_1SAMUEL_V2"
+          )[];
+          readonly load: (profileId:
+            | "MARK_2KINGS_LEGACY_V2"
+            | "LUKE_1SAMUEL_V2") => Promise<import("./core/reviewedThemeChainV3/index.js").ReviewedThemeChainV3Snapshot>;
+          dispose(): Promise<void>;
+        }
+      | undefined;
+    void import("./platform/browser/createBrowserReviewedThemeChainV3Runtime.js")
+      .then(({ createBrowserReviewedThemeChainV3Runtime }) => {
+        runtime = createBrowserReviewedThemeChainV3Runtime();
+        if (active) setReviewedThemeChainV3Runtime(runtime);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not initialize the development-only unified v3 Theme Chain preview.", error);
+      });
+    return () => {
+      active = false;
+      if (runtime) void runtime.dispose();
+    };
   }, []);
   const [runtime, setRuntime] = useState<BrowserBibleRepositoryRuntime | null>(
     null,
@@ -273,6 +314,7 @@ function BrowserApplication() {
         fingerprintCapability={fingerprintRuntime.capability}
         bibleLibraryManagement={bibleLibraryManagement ?? undefined}
         themeChainReader={reviewedThemeChainRuntime.reader}
+        themeChainV3Runtime={reviewedThemeChainV3Runtime}
         sharedThemeChainPresentationPreviewEnabled={sharedThemeChainPresentationPreviewEnabled}
         l2l3Pilot={ruthL2L3PilotRuntime.capability}
         l2l3StepAnalysis={ruthL2L3PilotRuntime.stepAnalysis}
