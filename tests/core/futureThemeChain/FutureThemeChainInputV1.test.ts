@@ -47,7 +47,7 @@ describe("Future Theme Chain unified input contract", () => {
     input.formula = { ...(input.formula as Record<string, unknown>), id: "formula-translation-n-plus-737" };
     expect(validateFutureThemeChainInputV1(input).issues).toEqual(expect.arrayContaining([expect.objectContaining({ code: "formula.identity.mismatch" })]));
   });
-  it("CASE-05 preserves nPlus755", () => {
+  it("CASE-05 preserves nPlus644", () => {
     const input = validInput("n+644");
     input.nPlus644 = { targetAnchor: "Mark 644", preservedResearchField: "644-only" };
     const normalized = normalizeFutureThemeChainInputV1(input);
@@ -63,6 +63,26 @@ describe("Future Theme Chain unified input contract", () => {
     const input755 = validInput("n+644");
     input755.nPlus737 = { targetAnchor: "Luke 737" };
     expect(validateFutureThemeChainInputV1(input755).valid).toBe(false);
+  });
+  it("CASE-C rejects n+755 + nPlus755", () => {
+    const input = validInput("n+755");
+    input.nPlus755 = { targetAnchor: "755" };
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(false);
+  });
+  it("CASE-D rejects n+737 + nPlus755", () => {
+    const input = validInput("n+737");
+    input.nPlus755 = { targetAnchor: "755" };
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(false);
+  });
+  it("CASE-E rejects n+755 + nPlus755", () => {
+    const input = validInput("n+755");
+    input.nPlus755 = { targetAnchor: "755" };
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(false);
+  });
+  it("CASE-F rejects n+755 + nPlus755", () => {
+    const input = validInput("n+755");
+    input.nPlus755 = { targetAnchor: "755" };
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(false);
   });
   it("CASE-08 rejects missing Chapter Parent", () => {
     const input = validInput("n+644");
@@ -101,9 +121,14 @@ describe("Future Theme Chain unified input contract", () => {
   });
   it("CASE-14 canonical normalization is deterministic", () => {
     const input = validInput("n+644");
-    input.nPlus755 = { z: 2, a: { z: 2, a: 1 } };
-    const a = serializeCanonicalFutureThemeChainInputV1(input);
-    const b = serializeCanonicalFutureThemeChainInputV1(JSON.parse(JSON.stringify(input)));
+    input.nPlus644 = { z: 2, a: { z: 2, a: 1 } };
+    const original = JSON.stringify(input);
+    const normalized = normalizeFutureThemeChainInputV1(input);
+    expect(normalized.nPlus644).toEqual({ z: 2, a: { z: 2, a: 1 } });
+    expect(normalized.formula.formulaSpecific).toEqual({ researchText: "formula text  unchanged" });
+    expect(JSON.stringify(input)).toBe(original);
+    const a = serializeCanonicalFutureThemeChainInputV1(normalized);
+    const b = serializeCanonicalFutureThemeChainInputV1(JSON.parse(JSON.stringify(normalized)));
     expect(a).toBe(b);
   });
   it("CASE-15 has no partial output for invalid input", () => {

@@ -210,6 +210,13 @@ export function validateFutureThemeChainInputV1(value: unknown): FutureThemeChai
     collector.add(issue("formula.specific.crossFormula", "nPlus644 is only valid for n+644.", "formula", "nPlus644"));
   }
 
+  if (Object.prototype.hasOwnProperty.call(value, "nPlus755")) {
+    collector.add(issue("formula.specific.unauthorized", "nPlus755 is not an authorized formula-specific field.", "formula", "nPlus755"));
+  }
+  if (isObject(value.formula.formulaSpecific) && Object.prototype.hasOwnProperty.call(value.formula.formulaSpecific, "nPlus755")) {
+    collector.add(issue("formula.specific.unauthorized", "nPlus755 is not an authorized formula-specific field.", "formula", "formula.formulaSpecific.nPlus755"));
+  }
+
   if (!assertRecord(value.dataset, "dataset", "dataset", collector)) return collector.result();
   if (!isNonEmpty(value.dataset.datasetId)) collector.add(issue("dataset.id.empty", "datasetId must be non-empty.", "dataset", "dataset.datasetId"));
   if (!isNonEmpty(value.dataset.datasetCode)) collector.add(issue("dataset.code.empty", "datasetCode must be non-empty.", "dataset", "dataset.datasetCode"));

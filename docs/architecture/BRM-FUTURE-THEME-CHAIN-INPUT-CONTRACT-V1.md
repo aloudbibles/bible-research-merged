@@ -2,7 +2,7 @@
 
 ## Status
 
-Core-only implementation contract for future formulas `n+755` and `n+737`.
+Core-only implementation contract for future formulas `n+644` and `n+737`.
 This contract does not add UI, persistence, readers, import execution, schema
 changes, or governance behavior.
 
@@ -13,8 +13,8 @@ changes, or governance behavior.
   "format": "BRMFutureThemeChainInput",
   "version": 1,
   "formula": {
-    "id": "formula-translation-n-plus-755",
-    "expression": "n+755",
+    "id": "formula-translation-n-plus-644",
+    "expression": "n+644",
     "title": "Optional title",
     "summary": "Optional summary",
     "formulaSpecific": {}
@@ -38,14 +38,19 @@ changes, or governance behavior.
   "anchors": [],
   "transitions": [],
   "notes": [],
-  "nPlus755": {}
+  "nPlus644": {}
 }
 ```
 
-`n+755` uses `formula-translation-n-plus-755` and may use `nPlus755`.
+`n+755` is not authorized and must be rejected.
+`n+755` must not use `nPlus755` or any other formula-specific extension.
+`n+755` must not use `formula-translation-n-plus-755`.
+`n+755` may not appear in a valid JSON example or as an authorized Formula ID.
+`n+755` is prohibited in validation, while `nPlus755` is also prohibited.
+`n+644` uses `formula-translation-n-plus-644` and may use `nPlus644`.
 `n+737` uses `formula-translation-n-plus-737` and may use `nPlus737`.
-Formula `n+755` is not authorized. Formula-specific fields are preserved under
-`formulaSpecific`, `nPlus755`, `nPlus737`, and entity-level `*Specific` fields
+Formula-specific fields are preserved under
+`formulaSpecific`, `nPlus644`, `nPlus737`, and entity-level `*Specific` fields
 where present.
 
 ## Validation
