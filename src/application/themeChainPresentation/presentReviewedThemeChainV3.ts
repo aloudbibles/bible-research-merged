@@ -86,6 +86,22 @@ export function presentReviewedThemeChainV3(
       (integer(left, "anchor_order") ?? 0) - (integer(right, "anchor_order") ?? 0));
   const notes = snapshot.businessRecords.reviewed_theme_note
     .filter((record) => record.fields.revision_id === authoritativeRevisionId);
+  const datasetNotes = notes
+    .filter((note) => note.fields.chapter_theme_id === null);
+  const datasetDisclosures = datasetNotes.map((note) => makeDisclosure(
+    `dataset-note:${note.recordId}`,
+    `Dataset Note: ${text(note, "title") ?? note.recordId}`,
+    [
+      `Note ID: ${note.recordId}`,
+      `Title: ${text(note, "title") ?? ""}`,
+      `Content: ${text(note, "content") ?? ""}`,
+      `Revision: ${text(note, "revision_id") ?? authoritativeRevisionId}`,
+      "Parent Scope: DATASET",
+      `display_order: ${integer(note, "display_order")?.toString() ?? ""}`,
+      `Note Type: ${text(note, "note_type") ?? ""}`,
+    ],
+    provenance,
+  )).filter((disclosure): disclosure is NonNullable<typeof disclosure> => disclosure !== null);
   const transitions = snapshot.businessRecords.reviewed_theme_transition
     .filter((record) => record.fields.revision_id === authoritativeRevisionId);
   const chapterById = recordMap(chapters);
@@ -383,6 +399,6 @@ export function presentReviewedThemeChainV3(
       provenance,
     },
     navigationItems,
-    disclosures: [],
+    disclosures: datasetDisclosures,
   };
 }
