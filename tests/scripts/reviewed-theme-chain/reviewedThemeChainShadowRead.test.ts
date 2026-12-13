@@ -197,10 +197,24 @@ describe("Reviewed Theme Chain shadow read", () => {
     expect(Array.isArray(tables)).toBe(true);
     const tableResults = tables as readonly Record<string, unknown>[];
     expect(tableResults).toHaveLength(10);
-    expect(tableResults.every((table) => table.equal === true)).toBe(true);
+    if (profileId === "MARK_2KINGS_LEGACY_V2") {
+      expect(tableResults.every((table) => table.equal === true)).toBe(true);
+    } else {
+      expect(tableResults.filter((table) => table.equal === true)).toHaveLength(9);
+      expect(tableResults.find((table) => table.table === "reviewed_theme_note")).toMatchObject({
+        equal: false,
+        readerOrderEqual: false,
+      });
+    }
     const operations = getReportProperty(result.report, "readerOperations") as readonly Record<string, unknown>[];
     expect(operations.length).toBeGreaterThan(0);
     const differences = result.report.differences as readonly Record<string, unknown>[];
+    if (profileId === "LUKE_1SAMUEL_V2") {
+      expect(differences.some((difference) =>
+        difference.fieldPath === "reviewed_theme_note.$canonicalOrder" &&
+        difference.classification === "UNEXPECTED_SEMANTIC_DIFFERENCE",
+      )).toBe(true);
+    }
     const revisionSelectorDifferences = differences.filter((difference) =>
       difference.fieldPath === "loadChapter.revision-selector",
     );
@@ -496,11 +510,57 @@ describe("Reader record comparison classifies order only with proof", () => {
     )).toBe(true);
 
     const duplicateComposite = compare(
-      [a, { ...b, recordId: "t-b", businessOrder: [1, 2, "t-b"] }],
-      [a, { ...b, recordId: "t-b", businessOrder: [1, 2, "t-b"] }],
+      [
+        a,
+        { ...b, recordId: "t-b", businessOrder: [1, 2, "t-b"] },
+      ],
+      [
+        a,
+        { ...b, recordId: "t-b", businessOrder: [1, 2, "t-b"] },
+      ],
       field,
     );
     expect(duplicateComposite.result.orderEqual).toBe(true);
+
+    const duplicateCompleteTuple = compare(
+      [
+        { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "shared"], fields: { label: "A" } },
+        { recordId: "t-b", parentId: "revision:r", businessOrder: [1, 2, "shared"], fields: { label: "B" } },
+      ],
+      [
+        { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "shared"], fields: { label: "A" } },
+        { recordId: "t-b", parentId: "revision:r", businessOrder: [1, 2, "shared"], fields: { label: "B" } },
+      ],
+      field,
+    );
+    expect(duplicateCompleteTuple.result.orderEqual).toBe(false);
+    expect(duplicateCompleteTuple.differences.some((difference) =>
+      difference.fieldPath === "records.$canonicalOrder",
+    )).toBe(true);
+
+    for (const invalid of [null, undefined, "not-a-number", 0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const invalidSequence = [
+        { recordId: "t-a", parentId: "revision:r", businessOrder: [invalid, 2, "t-a"], fields: { label: "A" } },
+      ];
+      const invalidIdentical = compare(invalidSequence, invalidSequence, field);
+      expect(invalidIdentical.result.orderEqual).toBe(false);
+      expect(invalidIdentical.differences.some((difference) =>
+        difference.fieldPath === "records.$canonicalOrder",
+      )).toBe(true);
+    }
+
+    const nonCanonicalIdentical = compare(
+      [
+        { recordId: "t-b", parentId: "revision:r", businessOrder: [3, 4, "t-b"], fields: { label: "B" } },
+        { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "t-a"], fields: { label: "A" } },
+      ],
+      [
+        { recordId: "t-b", parentId: "revision:r", businessOrder: [3, 4, "t-b"], fields: { label: "B" } },
+        { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "t-a"], fields: { label: "A" } },
+      ],
+      field,
+    );
+    expect(nonCanonicalIdentical.result.orderEqual).toBe(false);
 
     const tieBreaker = [
       { recordId: "t-a", parentId: "revision:r", businessOrder: [1, 2, "t-a"], fields: { label: "A" } },

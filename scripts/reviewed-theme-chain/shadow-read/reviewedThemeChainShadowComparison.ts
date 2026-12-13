@@ -359,6 +359,64 @@ function sameOrderValue(left: unknown, right: unknown): boolean {
   return compareOrderValue(left, right) === 0;
 }
 
+function validChapterSequence(value: unknown): value is number {
+  return typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= 1189;
+}
+
+function completeOrderValue(value: unknown, businessOrderField: string | null): boolean {
+  if (businessOrderField === "fromChapterSequence,toChapterSequence,transitionId") {
+    return Array.isArray(value) &&
+      value.length === 3 &&
+      validChapterSequence(value[0]) &&
+      validChapterSequence(value[1]) &&
+      typeof value[2] === "string" &&
+      value[2].trim().length > 0;
+  }
+  if (Array.isArray(value)) {
+    return value.length > 0 &&
+      value.every((entry) =>
+        (typeof entry === "number" && Number.isSafeInteger(entry) && entry > 0) ||
+        (typeof entry === "string" && entry.trim().length > 0),
+      );
+  }
+  return (typeof value === "number" &&
+      Number.isSafeInteger(value) &&
+      value >= 0) ||
+    (typeof value === "string" && value.trim().length > 0);
+}
+
+function independentlyCanonicalOrder(
+  records: readonly ReviewedThemeChainShadowReaderRecord[],
+  businessOrderField: string | null,
+): boolean {
+  if (businessOrderField === null || records.length === 0) return false;
+  if (new Set(records.map((record) => record.recordId)).size !== records.length) return false;
+  if (!records.every((record) => completeOrderValue(record.businessOrder, businessOrderField))) return false;
+  const parentGroups = new Map<string, ReviewedThemeChainShadowReaderRecord[]>();
+  for (const record of records) {
+    const parentKey = record.parentId ?? "<root>";
+    const group = parentGroups.get(parentKey) ?? [];
+    group.push(record);
+    parentGroups.set(parentKey, group);
+  }
+  for (const group of parentGroups.values()) {
+    for (let left = 0; left < group.length; left += 1) {
+      for (let right = left + 1; right < group.length; right += 1) {
+        const order = compareOrderValue(group[left]!.businessOrder, group[right]!.businessOrder);
+        if (order === null || order === 0) return false;
+      }
+    }
+    if (!group.every((record, index) =>
+      index === 0 ||
+      (compareOrderValue(group[index - 1]!.businessOrder, record.businessOrder) ?? 0) < 0,
+    )) return false;
+  }
+  return true;
+}
+
 function uniqueOrderedIds(
   records: readonly ReviewedThemeChainShadowReaderRecord[],
 ): readonly string[] | null {
@@ -494,13 +552,6 @@ export function compareShadowReaderRecords(
   const orderDiffers = leftIds === null || rightIds === null ||
     leftIds.length !== rightIds.length ||
     leftIds.some((id, index) => rightIds[index] !== id);
-  if (!orderDiffers) {
-    return Object.freeze({
-      fieldsEqual: allFieldsEqual && differences.length === startingCount,
-      orderEqual: true,
-      orderingDifferenceCount: 0,
-    });
-  }
 
   let businessOrderUnique = input.businessOrderField !== null &&
     (
@@ -511,26 +562,38 @@ export function compareShadowReaderRecords(
     ) &&
     leftIds !== null && rightIds !== null && leftIds.length === rightIds.length &&
     leftIds.every((id) => rightById.has(id));
-  if (businessOrderUnique) {
-    const leftValues = input.v2.map((record) => record.businessOrder);
-    const rightValues = input.v3.map((record) => record.businessOrder);
-    for (let left = 0; left < leftValues.length; left += 1) {
-      for (let right = left + 1; right < leftValues.length; right += 1) {
-        const order = compareOrderValue(leftValues[left], leftValues[right]);
-        if (order === null || order === 0) businessOrderUnique = false;
-        const rightOrder = compareOrderValue(rightValues[left], rightValues[right]);
-        if (rightOrder === null || rightOrder === 0) businessOrderUnique = false;
-      }
-    }
+  const v2IndependentCanonical = independentlyCanonicalOrder(input.v2, input.businessOrderField);
+  const v3IndependentCanonical = independentlyCanonicalOrder(input.v3, input.businessOrderField);
+  const v2Canonical = businessOrderUnique && v2IndependentCanonical;
+  const v3Canonical = businessOrderUnique && v3IndependentCanonical;
+  if (!orderDiffers && input.businessOrderField !== null &&
+      (!v2Canonical || !v3Canonical)) {
+    differences.push(makeDifference({
+      layer: "READER_DOMAIN",
+      datasetId: input.datasetId,
+      revisionId: input.revisionId,
+      entityType: input.entityType,
+      entityId: input.collection,
+      fieldPath: `${input.collection}.$canonicalOrder`,
+      v2Value: input.v2.map((record) => record.businessOrder),
+      v3Value: input.v3.map((record) => record.businessOrder),
+      classification: "UNEXPECTED_SEMANTIC_DIFFERENCE",
+      severity: "ERROR",
+      evidence: ["A Reader result was rejected unless every complete business-order tuple is unique and canonically ordered independently."],
+      expected: "Each Reader independently has complete, unique, canonical business-order values.",
+      blocksProductCompatibility: true,
+      blocksHarnessAcceptance: false,
+    }));
   }
-  const v2Canonical = businessOrderUnique &&
-    input.v2.every((record, index) => index === 0 ||
-      (compareOrderValue(input.v2[index - 1]!.businessOrder, record.businessOrder) ?? 0) < 0,
-    );
-  const v3Canonical = businessOrderUnique &&
-    input.v3.every((record, index) => index === 0 ||
-      (compareOrderValue(input.v3[index - 1]!.businessOrder, record.businessOrder) ?? 0) < 0,
-    );
+  if (!orderDiffers) {
+    const independentlyValid = input.businessOrderField === null ||
+      (v2Canonical && v3Canonical);
+    return Object.freeze({
+      fieldsEqual: allFieldsEqual && differences.length === startingCount,
+      orderEqual: independentlyValid,
+      orderingDifferenceCount: 0,
+    });
+  }
   const semanticOrderPreserved = businessOrderUnique &&
     v2Canonical &&
     v3Canonical &&
@@ -621,13 +684,25 @@ export function compareReviewedThemeChainBusinessTables(
               (profile.tableColumns.reviewed_theme_chapter ?? []).map((column, index) =>
                 [column, row[index] ?? null]),
             );
-            return [String(fields.chapter_theme_id), Number(fields.sequence_no)];
+                const sequenceNo = typeof fields.sequence_no === "number" &&
+                  Number.isSafeInteger(fields.sequence_no) &&
+                  fields.sequence_no > 0 &&
+                  fields.sequence_no <= 1189
+                  ? fields.sequence_no
+                  : null;
+                return [String(fields.chapter_theme_id), sequenceNo];
           }),
         )
       : null;
     const v3SequenceByChapterId = tableName === "reviewed_theme_transition"
       ? new Map(v3Snapshot.businessRecords.reviewed_theme_chapter.map((record) =>
-          [record.recordId, Number(record.fields.sequence_no)]))
+              [record.recordId,
+                typeof record.fields.sequence_no === "number" &&
+                Number.isSafeInteger(record.fields.sequence_no) &&
+                record.fields.sequence_no > 0 &&
+                record.fields.sequence_no <= 1189
+                  ? record.fields.sequence_no
+                  : null]))
       : null;
     const v2Records = leftRows.map((row) => {
       const fields = Object.fromEntries(columns.map((column, index) => [column, row[index] ?? null]));

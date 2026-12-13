@@ -123,6 +123,15 @@ function nullableShadowParent(value: string | number | null): string | null {
   return value === null ? null : String(value);
 }
 
+function validShadowChapterSequence(value: unknown): number | null {
+  return typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= 1189
+    ? value
+    : null;
+}
+
 function valueAt(record: ReviewedThemeChainV3BusinessRecord, key: string): string | number | null {
   return record.fields[key] ?? null;
 }
@@ -717,7 +726,7 @@ async function compareReaderOperations(
   });
   const sequenceByChapterId = new Map(currentV3Chapters.map((record) => [
     record.recordId,
-    Number(record.fields.sequence_no),
+    validShadowChapterSequence(record.fields.sequence_no),
   ]));
   const transitionProjection = (row: ReviewedThemeChainV3BusinessRecord) => Object.freeze({
     transitionId: valueAt(row, "transition_id"),
@@ -814,10 +823,20 @@ async function compareReaderOperations(
     record.fields.revision_id === revisionId,
   );
   const chaptersBySequence = [...chapterRows].sort((left, right) =>
-    Number(left.fields.sequence_no) - Number(right.fields.sequence_no),
+    (validShadowChapterSequence(left.fields.sequence_no) ?? 1190) -
+      (validShadowChapterSequence(right.fields.sequence_no) ?? 1190) ||
+    compareText(left.recordId, right.recordId),
   );
   for (const chapterRecord of chaptersBySequence) {
-    const sequenceNo = Number(chapterRecord.fields.sequence_no);
+    const sequenceNo = validShadowChapterSequence(chapterRecord.fields.sequence_no);
+    if (sequenceNo === null) {
+      readOnlyFailureDifference(
+        differences,
+        snapshot.candidate.profileId,
+        `INVALID_CHAPTER_SEQUENCE:${chapterRecord.recordId}`,
+      );
+      continue;
+    }
     const chapterThemeId = chapterRecord.recordId;
     const [v2Chapter, v3Chapter] = await Promise.all([
       v2Reader.loadChapter(datasetId, sequenceNo),
