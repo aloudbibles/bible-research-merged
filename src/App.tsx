@@ -88,11 +88,6 @@ import {
   type OverlayMode,
 } from "./components/fingerprintOverlayModel.js";
 import type { EvidenceWorkbenchCapability } from "./components/EvidenceWorkbench.js";
-import { ReviewedThemeChainPanel } from "./features/reviewedThemeChain/ReviewedThemeChainPanel.js";
-import {
-  ReviewedThemeChainPresentationPreview,
-  type ReviewedThemeChainPreviewInitialization,
-} from "./features/reviewedThemeChain/ReviewedThemeChainPresentationPreview.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { BrowserReviewedThemeChainV3Runtime } from "./platform/browser/createBrowserReviewedThemeChainV3Runtime.js";
 import {
@@ -1728,33 +1723,15 @@ export default function App({
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(true);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
-  const [themeChainOpen, setThemeChainOpen] = useState(false);
-  const [themeChainPreviewInitialization, setThemeChainPreviewInitialization] =
-    useState<ReviewedThemeChainPreviewInitialization>("loading");
-  const [themeChainLoadAttempt, setThemeChainLoadAttempt] = useState(0);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
   const [themeChainInitializationFailed, setThemeChainInitializationFailed] = useState(false);
-  const [themeSelectedSequenceNo, setThemeSelectedSequenceNo] =
-    useState<number | null>(null);
-  const [themeSelectedStepId, setThemeSelectedStepId] = useState<string | null>(null);
-  const [themeStepMemberAnchors, setThemeStepMemberAnchors] =
-    useState<Record<string, readonly ReviewedThemeAnchor[]>>({});
-  const [themeChainStatus, setThemeChainStatus] = useState<{
-    readonly datasetCode: string;
-    readonly revisionNumber: number;
-    readonly publicationStatus: "PUBLISHED";
-    readonly sourceProvider: string;
-    readonly revisionId: string;
-  } | null>(null);
   const [crossPaneSession, setCrossPaneSession] =
     useState<CrossPaneResearchSession | null>(null);
 
   useEffect(() => {
     setThemeChainInitializationFailed(false);
-    setThemeChainPreviewInitialization("loading");
     if (!themeChainReader) {
-      setThemeChainPreviewInitialization("unavailable");
       return;
     }
     let disposed = false;
@@ -1765,8 +1742,6 @@ export default function App({
         if (!dataset) {
           if (!disposed) {
             setThemeChainOverview(null);
-            setThemeChainStatus(null);
-            setThemeChainPreviewInitialization("empty");
           }
           return;
         }
@@ -1774,20 +1749,9 @@ export default function App({
         if (disposed) return;
         if (!overview) {
           setThemeChainOverview(null);
-          setThemeChainStatus(null);
-          setThemeChainPreviewInitialization("unavailable");
           return;
         }
         setThemeChainOverview(overview);
-        const { dataset: summary } = overview;
-        setThemeChainStatus({
-          datasetCode: summary.datasetCode,
-          revisionNumber: summary.currentRevision.revisionNumber,
-          publicationStatus: summary.currentRevision.publicationStatus,
-          sourceProvider: summary.currentRevision.sourceProvider,
-          revisionId: summary.currentRevision.revisionId,
-        });
-        setThemeChainPreviewInitialization("ready");
       })
       .catch((error: unknown) => {
         if (!disposed) {
@@ -1796,36 +1760,10 @@ export default function App({
           }
           setThemeChainInitializationFailed(true);
           setThemeChainOverview(null);
-          setThemeChainStatus(null);
-          setThemeChainPreviewInitialization("error");
         }
       });
     return () => { disposed = true; };
-  }, [themeChainReader, themeChainLoadAttempt]);
-
-  const toggleThemeChain = () => {
-    setThemeChainOpen((current) => {
-      if (current) {
-        setThemeChainStatus(null);
-        setThemeSelectedSequenceNo(null);
-        setThemeSelectedStepId(null);
-        setThemeStepMemberAnchors({});
-        setCrossPaneSession(null);
-        return false;
-      }
-      if (themeChainOverview) {
-        const { dataset } = themeChainOverview;
-        setThemeChainStatus({
-          datasetCode: dataset.datasetCode,
-          revisionNumber: dataset.currentRevision.revisionNumber,
-          publicationStatus: dataset.currentRevision.publicationStatus,
-          sourceProvider: dataset.currentRevision.sourceProvider,
-          revisionId: dataset.currentRevision.revisionId,
-        });
-      }
-      return true;
-    });
-  };
+  }, [themeChainReader]);
 
   const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
@@ -1918,7 +1856,7 @@ export default function App({
     }
   };
   const renderOverlayModeControls = (side: PaneSide) =>
-    !themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview ? (
+    import.meta.env.DEV && fingerprintOverlayPreview ? (
       <FingerprintOverlayModeControls
         side={side}
         mode={overlayModes[side]}
@@ -1926,7 +1864,7 @@ export default function App({
       />
     ) : null;
   const renderOverlayPreview = (side: PaneSide) =>
-    !themeChainOpen && import.meta.env.DEV && fingerprintOverlayPreview ? (
+    import.meta.env.DEV && fingerprintOverlayPreview ? (
       <FingerprintOverlayPanel
         side={side}
         passage={overlayPassage(side)}
@@ -2490,42 +2428,6 @@ export default function App({
       right: memberForPane(rightPane),
     };
   }, [themeChainOverview, leftPane.workCode, rightPane.workCode]);
-
-  useEffect(() => {
-    if (!themeChainOverview) return;
-    const memberForPane = (pane: PaneState) =>
-      themeChainOverview.members.find((member) =>
-        member.bookCode === pane.location.book.osisId &&
-        pane.location.chapterNumber >= member.startChapter &&
-        pane.location.chapterNumber <= member.endChapter,
-      ) ?? null;
-    const matchedMember =
-      memberForPane(basePane) ??
-      memberForPane(targetPane);
-    if (!matchedMember) {
-      setThemeSelectedSequenceNo(null);
-      return;
-    }
-    const pane =
-      memberForPane(leftPane)?.memberId === matchedMember.memberId
-        ? leftPane
-        : rightPane;
-    const chapter = pane.location.chapterNumber;
-    const exists = themeChainOverview.chapters.some((item) =>
-      item.sequenceNo === chapter &&
-      item.memberContent.some((content) =>
-        content.memberId === matchedMember.memberId &&
-        content.chapterNumber === chapter,
-      ),
-    );
-    setThemeSelectedSequenceNo(exists ? chapter : null);
-  }, [
-    themeChainOverview,
-    leftPane.location.bookNumber,
-    leftPane.location.chapterNumber,
-    rightPane.location.bookNumber,
-    rightPane.location.chapterNumber,
-  ]);
 
   useEffect(() => {
     if (!crossPaneSession) return;
@@ -3689,18 +3591,6 @@ export default function App({
             <h1>经文双栏比较</h1>
           )}
           {workspaceView === "formula-index" && <h1>公式索引</h1>}
-          {workspaceView === "comparison" && themeChainOpen && themeChainStatus && (
-            <div
-              className="theme-chain-status-line"
-              aria-label="Theme Chain status"
-              title={`Revision ID: ${themeChainStatus.revisionId}`}
-            >
-              <span>{themeChainStatus.datasetCode}</span>
-              <span>Revision {themeChainStatus.revisionNumber}</span>
-              <span className="theme-chain-published-badge">{themeChainStatus.publicationStatus}</span>
-              <span>Provider: {themeChainStatus.sourceProvider}</span>
-            </div>
-          )}
         </div>
         <div
           className="comparison-toolbar"
@@ -3753,8 +3643,6 @@ export default function App({
         className={
           workspaceView === "formula-index"
             ? "layout formula-index-layout"
-            : themeChainOpen
-            ? "layout theme-chain-layout"
             : workspaceView === "search"
               ? "layout comparison-layout search-layout"
               : "layout comparison-layout"
@@ -3818,78 +3706,13 @@ export default function App({
           />
         ) : (
           <>
-        {themeChainOpen && import.meta.env.DEV && sharedThemeChainPresentationPreviewEnabled ? (
-          <ReviewedThemeChainPresentationPreview
-            reader={themeChainReader}
-            overview={themeChainOverview}
-            initialization={themeChainPreviewInitialization}
-            v3Runtime={themeChainV3Runtime}
-            onRetryInitialization={() => {
-              setThemeChainInitializationFailed(false);
-              setThemeChainOverview(null);
-              setThemeChainStatus(null);
-              setThemeChainPreviewInitialization("loading");
-              setThemeChainLoadAttempt((value) => value + 1);
-            }}
-            onOpenScriptureReference={(side, target) => {
-              navigateScripturePane(side, target);
-            }}
-          />
-        ) : themeChainOpen && themeChainReader ? (
-          <ReviewedThemeChainPanel
-            reader={themeChainReader}
-            paneMemberIds={paneMemberIds}
-            initialOverview={themeChainOverview ?? undefined}
-            selectedSequenceNo={themeSelectedSequenceNo ?? 1}
-            onSelectedSequenceNoChange={(sequenceNo) => {
-              setThemeSelectedSequenceNo(sequenceNo);
-              setThemeSelectedStepId(null);
-              setThemeStepMemberAnchors({});
-            }}
-            selectedStepId={themeSelectedStepId}
-            onStepSelect={(stepId, memberAnchors) => {
-              setThemeSelectedStepId(stepId);
-              setThemeStepMemberAnchors(memberAnchors);
-            }}
-            onDatasetLoaded={(overview: ReviewedThemeChainOverview) => {
-              setThemeChainOverview(overview);
-              const { dataset } = overview;
-              setThemeChainStatus({
-                datasetCode: dataset.datasetCode,
-                revisionNumber: dataset.currentRevision.revisionNumber,
-                publicationStatus: dataset.currentRevision.publicationStatus,
-                sourceProvider: dataset.currentRevision.sourceProvider,
-                revisionId: dataset.currentRevision.revisionId,
-              });
-            }}
-          />
-        ) : themeChainOpen ? (
-          <aside
-            id="theme-chain-sidebar"
-            className="theme-chain-sidebar"
-            aria-label="Theme Chain"
-          >
-            <div className="theme-chain-sidebar-content">
-              <h3>Theme Chain</h3>
-              <p className="theme-chain-sidebar-error" role="status">
-                {approvedAnalysisLiveStatus === "FAILED"
-                  ? "Approved Theme Chain analysis could not be loaded."
-                  : approvedAnalysisLiveStatus === "LOADING"
-                    ? "Loading approved Theme Chain analysis..."
-                    : approvedAnalysisRegistry && approvedAnalysisRegistry.listPackages().length > 0
-                      ? "No approved Theme Chain package is applicable to the current selection."
-                      : "No approved Theme Chain analysis is available for this location."}
-              </p>
-            </div>
-          </aside>
-        ) : null}
-        {!themeChainOpen && !candidateResult.valid && (
+        {!candidateResult.valid && (
           <p className="candidate-bar-status" role="status">
             {candidateResult.error ||
               "Candidates are unavailable until the base chapter is valid."}
           </p>
         )}
-        {!themeChainOpen && candidateRows.length > 0 && candidateResult.valid && (() => {
+        {candidateRows.length > 0 && candidateResult.valid && (() => {
           const candidateItems: CandidateChapterBarItem[] = [
             ...candidateRows.map((candidate) => {
             const selected =
@@ -4019,18 +3842,6 @@ export default function App({
                 if (event.target.checked) setStructureEnabled(true);
               }} />Fingerprint analysis</label>
           </div>
-          <button
-            type="button"
-            className={themeChainOpen
-              ? "toolbar-toggle theme-chain-button active"
-              : "toolbar-toggle theme-chain-button"}
-            aria-expanded={themeChainOpen}
-            aria-controls="theme-chain-sidebar"
-            aria-pressed={themeChainOpen}
-            onClick={toggleThemeChain}
-          >
-            Theme Chain
-          </button>
         </section>
         <Passage
           pane={leftPane}
@@ -4049,12 +3860,8 @@ export default function App({
             ...(paneMemberIds.left ? [{ side: "left" as const, memberId: paneMemberIds.left, workCode: leftPane.workCode ?? "" }] : []),
             ...(paneMemberIds.right ? [{ side: "right" as const, memberId: paneMemberIds.right, workCode: rightPane.workCode ?? "" }] : []),
           ]}
-          themeStepAnchors={
-            paneMemberIds.left
-              ? themeStepMemberAnchors[paneMemberIds.left] ?? []
-              : []
-          }
-          selectedThemeStepId={themeSelectedStepId}
+          themeStepAnchors={[]}
+          selectedThemeStepId={null}
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.left, resolutionVersions.current.left, replaying])}
           replaying={replaying}
@@ -4103,12 +3910,8 @@ export default function App({
             ...(paneMemberIds.left ? [{ side: "left" as const, memberId: paneMemberIds.left, workCode: leftPane.workCode ?? "" }] : []),
             ...(paneMemberIds.right ? [{ side: "right" as const, memberId: paneMemberIds.right, workCode: rightPane.workCode ?? "" }] : []),
           ]}
-          themeStepAnchors={
-            paneMemberIds.right
-              ? themeStepMemberAnchors[paneMemberIds.right] ?? []
-              : []
-          }
-          selectedThemeStepId={themeSelectedStepId}
+          themeStepAnchors={[]}
+          selectedThemeStepId={null}
           fingerprintCapability={fingerprintCapability}
           fingerprintRequestIdentity={JSON.stringify([requestVersions.current.right, resolutionVersions.current.right, replaying])}
           replaying={replaying}
