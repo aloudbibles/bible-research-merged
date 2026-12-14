@@ -4,6 +4,7 @@ import {
 } from "../../core/futureThemeChain/validateFutureThemeChainInputV1.js";
 import type {
   FutureThemeChainInputV1,
+  FutureThemeChainAnchor,
 } from "../../core/futureThemeChain/FutureThemeChainInputV1.js";
 import {
   createFutureThemeChainPresentationKey,
@@ -16,9 +17,13 @@ import type {
   ThemeChainDetailSectionPresentation,
   ThemeChainMemberProjectionPresentation,
   ThemeChainPresentationModel,
+  ThemeChainPassagePresentation,
+  ThemeChainScriptureGroupPresentation,
   ThemeChainStepPresentation,
 } from "./ThemeChainPresentationModel.js";
 import { ThemeChainPresentationError } from "./ThemeChainPresentationError.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
+import { bookChapterToAbsoluteChapter } from "../../core/scripture/chapterCoordinates.js";
 
 export type FutureThemeChainPresentationIdentityStatus =
   Exclude<FutureThemeChainIdentityStatus, "VERIFIED_SOURCE_DATA">;
@@ -83,6 +88,105 @@ function detailParagraph(
   };
 }
 
+const SUPPORTED_FUTURE_REFERENCE_KINDS = new Set([
+  "VERSE",
+  "VERSE_RANGE",
+  "MULTI_RANGE",
+  "WHOLE_CHAPTER",
+  "NARRATIVE_SCOPE",
+  "NONE",
+]);
+
+function anchorMetadata(
+  anchorId: string,
+  label: string,
+  value: string,
+  provenance: ThemeChainFieldProvenance,
+): ThemeChainDetailSectionPresentation {
+  const metadataId = `${anchorId}:${label.toLowerCase().replace(/\s+/g, "-")}`;
+  return {
+    id: metadataId,
+    title: "Anchor",
+    tone: "default",
+    body: {
+      kind: "metadata",
+      items: [metadata(metadataId, label, value, provenance)],
+    },
+    provenance,
+  };
+}
+
+function projectAnchorPassage(
+  anchor: FutureThemeChainAnchor,
+  provenance: ThemeChainFieldProvenance,
+): ThemeChainPassagePresentation | null {
+  const book = CANONICAL_BOOKS.find((candidate) =>
+    candidate.osisId === anchor.bookCode ||
+    candidate.abbreviation === anchor.bookCode ||
+    candidate.title === anchor.bookCode
+  );
+  if (!book ||
+      anchor.startChapter !== anchor.endChapter ||
+      anchor.startChapter < 1 ||
+      anchor.endChapter < 1 ||
+      anchor.startChapter > book.chapterCount ||
+      anchor.endChapter > book.chapterCount) {
+    return null;
+  }
+  const canonical = bookChapterToAbsoluteChapter(book.bookNumber, anchor.startChapter);
+  if (!canonical.valid) return null;
+
+  const verseStart = anchor.startVerse;
+  const verseEnd = anchor.endVerse;
+  const validWholeChapter = verseStart === null && verseEnd === null;
+  const validClosedRange = verseStart !== null &&
+    verseEnd !== null &&
+    Number.isSafeInteger(verseStart) &&
+    verseStart > 0 &&
+    Number.isSafeInteger(verseEnd) &&
+    verseEnd >= verseStart;
+  const incompleteRange = (verseStart === null) !== (verseEnd === null);
+
+  if (!validWholeChapter && !validClosedRange && !incompleteRange) return null;
+
+  return {
+    id: anchor.anchorId,
+    workCode: anchor.workCode,
+    bookNumber: book.bookNumber,
+    chapterNumber: anchor.startChapter,
+    absoluteChapterNumber: canonical.value,
+    verseStart,
+    verseEnd,
+    displayReference: anchor.sourceReference,
+    navigation: validWholeChapter
+      ? {
+          kind: "supported",
+          target: {
+            workCode: anchor.workCode,
+            absoluteChapterNumber: canonical.value,
+            requestedVerseRange: null,
+          },
+        }
+      : validClosedRange
+        ? {
+            kind: "supported",
+            target: {
+              workCode: anchor.workCode,
+              absoluteChapterNumber: canonical.value,
+              requestedVerseRange: {
+                verseStart: verseStart!,
+                verseEnd: verseEnd!,
+              },
+            },
+          }
+        : {
+            kind: "unsupported",
+            reason: "incomplete-range",
+          },
+    provenance,
+  };
+}
+
 export function presentFutureThemeChain(
   input: FutureThemeChainInputV1,
   identityStatus: FutureThemeChainPresentationIdentityStatus,
@@ -124,6 +228,7 @@ export function presentFutureThemeChain(
   const stepMembers = input.stepMembers ?? input.chapters.flatMap((chapter) =>
     (chapter.steps ?? []).flatMap((step) => step.memberContent ?? []),
   );
+  const anchors = input.anchors ?? stepMembers.flatMap((relation) => relation.anchors ?? []);
 
   const navigationItems = chapters.map((chapter) => {
     const chapterSteps = steps
@@ -233,6 +338,109 @@ export function presentFutureThemeChain(
               `$.stepMembers.${relation.stepMemberId}.memberId`,
             );
           }
+          const relationAnchors = anchors
+            .filter((anchor) => anchor.parentStepMemberId === relation.stepMemberId)
+            .sort((left, right) =>
+              left.anchorOrder - right.anchorOrder ||
+              compareText(left.anchorId, right.anchorId),
+            );
+          const referenceSections: ThemeChainDetailSectionPresentation[] = [
+            {
+              id: `${relation.stepMemberId}:reference-kind`,
+              title: "ReferenceKind",
+              tone: "default",
+              body: {
+                kind: "metadata",
+                items: [
+                  metadata(
+                    `${relation.stepMemberId}:reference-kind-value`,
+                    SUPPORTED_FUTURE_REFERENCE_KINDS.has(relation.referenceKind)
+                      ? "ReferenceKind"
+                      : "Unsupported ReferenceKind",
+                    relation.referenceKind,
+                    provenance,
+                  ),
+                ],
+              },
+              provenance,
+            },
+          ];
+          if (relation.sourceReference !== null) {
+            referenceSections.push({
+              id: `${relation.stepMemberId}:source-reference`,
+              title: "Source reference",
+              tone: "default",
+              body: { kind: "paragraphs", paragraphs: [relation.sourceReference] },
+              provenance,
+            });
+          } else {
+            referenceSections.push({
+              id: `${relation.stepMemberId}:missing-source-reference`,
+              title: "Source reference",
+              tone: "default",
+              body: { kind: "paragraphs", paragraphs: ["MISSING_REFERENCE"] },
+              provenance,
+            });
+          }
+          const anchorSections = relationAnchors.flatMap((anchor) => {
+            const book = CANONICAL_BOOKS.find((candidate) =>
+              candidate.osisId === anchor.bookCode ||
+              candidate.abbreviation === anchor.bookCode ||
+              candidate.title === anchor.bookCode
+            );
+            const crossChapter = anchor.startChapter !== anchor.endChapter ||
+              (book !== undefined &&
+                (anchor.startChapter > book.chapterCount ||
+                  anchor.endChapter > book.chapterCount));
+            const anchorDetails: ThemeChainDetailSectionPresentation[] = [
+              anchorMetadata(anchor.anchorId, "Anchor identity", anchor.anchorId, provenance),
+              anchorMetadata(anchor.anchorId, "Anchor order", String(anchor.anchorOrder), provenance),
+              anchorMetadata(anchor.anchorId, "Work", anchor.workCode, provenance),
+              anchorMetadata(anchor.anchorId, "Book", book
+                ? `${book.title} (${book.osisId})`
+                : anchor.bookCode, provenance),
+              anchorMetadata(anchor.anchorId, "Start Chapter", String(anchor.startChapter), provenance),
+              anchorMetadata(anchor.anchorId, "End Chapter", String(anchor.endChapter), provenance),
+              anchorMetadata(
+                anchor.anchorId,
+                "Start Verse",
+                anchor.startVerse === null ? "WHOLE_CHAPTER_OR_UNBOUNDED" : String(anchor.startVerse),
+                provenance,
+              ),
+              anchorMetadata(
+                anchor.anchorId,
+                "End Verse",
+                anchor.endVerse === null ? "WHOLE_CHAPTER_OR_UNBOUNDED" : String(anchor.endVerse),
+                provenance,
+              ),
+              anchorMetadata(anchor.anchorId, "Source reference", anchor.sourceReference, provenance),
+              anchorMetadata(
+                anchor.anchorId,
+                "Parent Step-Member",
+                anchor.parentStepMemberId,
+                provenance,
+              ),
+              anchorMetadata(
+                anchor.anchorId,
+                "Anchor status",
+                crossChapter ? "CROSS_CHAPTER_UNSUPPORTED" : "SUPPORTED_OR_LOCAL_LIMITATION",
+                provenance,
+              ),
+            ];
+            return anchorDetails;
+          });
+          const scriptureGroups: ThemeChainScriptureGroupPresentation[] = [];
+          const passages = relationAnchors
+            .map((anchor) => projectAnchorPassage(anchor, provenance))
+            .filter((passage): passage is ThemeChainPassagePresentation => passage !== null);
+          if (passages.length > 0) {
+            scriptureGroups.push({
+              id: `${relation.stepMemberId}:anchor-scripture`,
+              label: "Step-Member anchors",
+              passages,
+              provenance,
+            });
+          }
           const sections: ThemeChainDetailSectionPresentation[] = [
             memberMetadata(
               member.memberId,
@@ -251,11 +459,13 @@ export function presentFutureThemeChain(
               relation.observation,
               provenance,
             ),
+            ...referenceSections,
+            ...anchorSections,
           ].filter((section): section is ThemeChainDetailSectionPresentation => section !== null);
           return {
             memberId: member.memberId,
             memberLabel: member.bookLabel,
-            scriptureGroups: [],
+            scriptureGroups,
             detailSections: sections,
             provenance,
           };
@@ -359,9 +569,9 @@ export function presentFutureThemeChain(
       body: {
         kind: "items",
         items: [
-          "PROJECTED: Formula, Dataset and Revision identity; Chapter identity, sequence, title and display order; Step identity, Chapter ownership, display order, number, focus and correspondence; Member identity, key, label, canonical order, Work, Book and chapter range; Chapter-Member summary/action and Step-Member observation.",
-          "INTENTIONALLY_OUT_OF_SCOPE: Anchors, Transitions and Notes.",
-          "UNSUPPORTED: Revision and parent-Chapter relationships, Step-member source reference content and ReferenceKind, and opaque *Specific or formula-specific payloads. Unknown ReferenceKind values are not converted to NONE.",
+          "PROJECTED: Formula, Dataset and Revision identity; Chapter identity, sequence, title and display order; Step identity, Chapter ownership, display order, number, focus and correspondence; Member identity, key, label, canonical order, Work, Book and chapter range; Chapter-Member summary/action; Step-Member observation, source reference text, ReferenceKind, Anchor identity/order/ownership/Work/Book/Chapter/Verse fields and same-Chapter Scripture navigation.",
+          "INTENTIONALLY_OUT_OF_SCOPE: Transitions and Notes.",
+          "UNSUPPORTED: Revision and parent-Chapter relationships, cross-Chapter Anchors, opaque *Specific or formula-specific payloads. Unknown ReferenceKind values are disclosed verbatim and are not converted to NONE.",
           "SEMANTIC_CONFLICT: Research status, research confidence, questions, counterevidence and publication status are not projected as judgment, evidence strength, Scripture interpretation or formal publication.",
           "This probe does not establish complete Future Theme Chain compatibility.",
         ],

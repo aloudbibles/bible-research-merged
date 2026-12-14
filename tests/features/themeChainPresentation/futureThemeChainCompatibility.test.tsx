@@ -97,16 +97,44 @@ function syntheticInput(): FutureThemeChainInputV1 {
       })),
     ),
     stepMembers: steps.flatMap((step, stepIndex) =>
-      members.map((member, memberIndex) => ({
-        stepMemberId: `step-member:${stepIndex + 1}:${memberIndex + 1}`,
-        stepThemeId: step.themeStepId,
-        memberId: member.memberId,
-        sourceReference: null,
-        observation: `Observation ${stepIndex + 1}.${memberIndex + 1} — synthetic`,
-        referenceKind: "NONE",
-        anchors: [],
-      })),
+      members.map((member, memberIndex) => {
+        const stepMemberId = `step-member:${stepIndex + 1}:${memberIndex + 1}`;
+        if (stepIndex === 0 && memberIndex === 0) {
+          return {
+            stepMemberId,
+            stepThemeId: step.themeStepId,
+            memberId: member.memberId,
+            sourceReference: "Genesis 1:1-3",
+            observation: `Observation ${stepIndex + 1}.${memberIndex + 1} — synthetic`,
+            referenceKind: "VERSE_RANGE" as const,
+            anchors: [],
+          };
+        }
+        return {
+          stepMemberId,
+          stepThemeId: step.themeStepId,
+          memberId: member.memberId,
+          sourceReference: null,
+          observation: `Observation ${stepIndex + 1}.${memberIndex + 1} — synthetic`,
+          referenceKind: "NONE" as const,
+          anchors: [],
+        };
+      }),
     ),
+    anchors: [
+      {
+        anchorId: "anchor:synthetic-u34-view:1",
+        anchorOrder: 1,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 1,
+        endChapter: 1,
+        endVerse: 3,
+        sourceReference: "Genesis 1:1-3",
+        parentStepMemberId: "step-member:1:1",
+      },
+    ],
   };
 }
 
@@ -192,5 +220,17 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
       .filter((button) => button.hasAttribute("data-step-id"));
     fireEvent.click(stepButtons[0]!);
     expect(screen.getByText("Observation 2.1 — synthetic")).toBeVisible();
+  });
+
+  it("CASE-R20 renders Reference text, kind and ordered Anchor information", () => {
+    render(<FuturePresentationHarness />);
+    const stepsRegion = screen.getByRole("region", { name: "Theme Chain steps" });
+    fireEvent.click(within(stepsRegion).getByRole("button", {
+      name: "Step 1. Focus 1.1 — synthetic",
+    }));
+    expect(screen.getAllByText("Genesis 1:1-3").length).toBeGreaterThan(0);
+    expect(screen.getByText("VERSE_RANGE")).toBeVisible();
+    expect(screen.getByText("anchor:synthetic-u34-view:1")).toBeVisible();
+    expect(screen.getAllByText("CUVS").length).toBeGreaterThan(0);
   });
 });

@@ -103,16 +103,67 @@ function syntheticInput(): FutureThemeChainInputV1 {
       chapterSpecific: { opaqueExample: `chapter-${index + 1}` },
     })),
     steps,
-    stepMembers: steps.flatMap((step, index) => memberIds.map((memberId, memberIndex) => ({
-      stepMemberId: `step-member:${index + 1}:${memberIndex + 1}`,
-      stepThemeId: step.themeStepId,
-      memberId,
-      sourceReference: null,
-      observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
-      referenceKind: "NONE",
-      anchors: [],
-      memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
-    }))),
+    stepMembers: steps.flatMap((step, index) => memberIds.map((memberId, memberIndex) => {
+      const stepMemberId = `step-member:${index + 1}:${memberIndex + 1}`;
+      if (index === 0 && memberIndex === 0) {
+        return {
+          stepMemberId,
+          stepThemeId: step.themeStepId,
+          memberId,
+          sourceReference: "Genesis 1:1-3",
+          observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
+          referenceKind: "VERSE_RANGE" as const,
+          anchors: [],
+          memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
+        };
+      }
+      if (index === 1 && memberIndex === 0) {
+        return {
+          stepMemberId,
+          stepThemeId: step.themeStepId,
+          memberId,
+          sourceReference: "Genesis 1",
+          observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
+          referenceKind: "WHOLE_CHAPTER" as const,
+          anchors: [],
+          memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
+        };
+      }
+      if (index === 2 && memberIndex === 0) {
+        return {
+          stepMemberId,
+          stepThemeId: step.themeStepId,
+          memberId,
+          sourceReference: "Genesis 1:1-2; Exodus 2:1-4",
+          observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
+          referenceKind: "MULTI_RANGE" as const,
+          anchors: [],
+          memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
+        };
+      }
+      if (index === 3 && memberIndex === 0) {
+        return {
+          stepMemberId,
+          stepThemeId: step.themeStepId,
+          memberId,
+          sourceReference: "Genesis to Exodus narrative scope",
+          observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
+          referenceKind: "NARRATIVE_SCOPE" as const,
+          anchors: [],
+          memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
+        };
+      }
+      return {
+        stepMemberId,
+        stepThemeId: step.themeStepId,
+        memberId,
+        sourceReference: null,
+        observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
+        referenceKind: "NONE" as const,
+        anchors: [],
+        memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
+      };
+    })),
     chapterMembers: chapterIds.flatMap((chapterThemeId, chapterIndex) =>
       memberIds.map((memberId, memberIndex) => ({
         chapterMemberId: `chapter-member:${chapterIndex + 1}:${memberIndex + 1}`,
@@ -124,7 +175,68 @@ function syntheticInput(): FutureThemeChainInputV1 {
         memberSpecific: { opaqueExample: `chapter-member-${chapterIndex + 1}-${memberIndex + 1}` },
       })),
     ),
-    anchors: [],
+    anchors: [
+      {
+        anchorId: "anchor:synthetic-u34:1",
+        anchorOrder: 2,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 1,
+        endChapter: 1,
+        endVerse: 3,
+        sourceReference: "Genesis 1:1-3",
+        parentStepMemberId: "step-member:1:1",
+      },
+      {
+        anchorId: "anchor:synthetic-u34:2",
+        anchorOrder: 1,
+        workCode: "KJV",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: null,
+        endChapter: 1,
+        endVerse: null,
+        sourceReference: "Genesis 1",
+        parentStepMemberId: "step-member:2:1",
+      },
+      {
+        anchorId: "anchor:synthetic-u34:3",
+        anchorOrder: 2,
+        workCode: "CUVS",
+        bookCode: "Exod",
+        startChapter: 2,
+        startVerse: 1,
+        endChapter: 2,
+        endVerse: 4,
+        sourceReference: "Exodus 2:1-4",
+        parentStepMemberId: "step-member:3:1",
+      },
+      {
+        anchorId: "anchor:synthetic-u34:4",
+        anchorOrder: 1,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 1,
+        endChapter: 1,
+        endVerse: 2,
+        sourceReference: "Genesis 1:1-2",
+        parentStepMemberId: "step-member:3:1",
+      },
+      {
+        anchorId: "anchor:synthetic-u34:5",
+        anchorOrder: 1,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 1,
+        endChapter: 2,
+        endVerse: 4,
+        sourceReference: "Genesis 1 to Exodus 2:4",
+        parentStepMemberId: "step-member:4:1",
+      },
+    ],
     transitions: [],
     notes: [],
     nPlus644: { opaqueExample: "do not interpret" },
@@ -308,8 +420,8 @@ describe("presentFutureThemeChain", () => {
     const normalized = normalizeFutureThemeChainInputV1(unknownKind);
     expect(JSON.stringify(normalized)).toContain('"referenceKind":"UNPARSEABLE"');
     const model = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
-    expect(JSON.stringify(model)).not.toContain("UNPARSEABLE");
-    expect(JSON.stringify(model)).not.toContain('"NONE"');
+    expect(JSON.stringify(model)).toContain("UNPARSEABLE");
+    expect(JSON.stringify(model)).not.toContain('"referenceKind":"NONE"');
   });
 
   it("CASE-P16 returns identical output for repeated projection", () => {
@@ -520,6 +632,9 @@ describe("presentFutureThemeChain", () => {
           referenceKind: "NONE",
           anchors: [],
         }]),
+      anchors: input.anchors!.filter((anchor) =>
+        anchor.parentStepMemberId !== "step-member:1:1" &&
+        anchor.parentStepMemberId !== "step-member:3:1"),
     };
     expect(validateFutureThemeChainInputV1(reassigned).valid).toBe(true);
     const model = presentFutureThemeChain(
@@ -612,16 +727,403 @@ describe("presentFutureThemeChain", () => {
     const normalized = normalizeFutureThemeChainInputV1(unknownKind);
     expect(JSON.stringify(normalized)).toContain('"referenceKind":"UNPARSEABLE"');
     const model = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
-    expect(JSON.stringify(model)).not.toContain("UNPARSEABLE");
-    expect(JSON.stringify(model)).not.toContain('"NONE"');
+    expect(JSON.stringify(model)).toContain("UNPARSEABLE");
+    expect(JSON.stringify(model)).not.toContain('"referenceKind":"NONE"');
     const disclosure = model.disclosures.find((item) => item.id === "future-compatibility-scope");
     expect(disclosure?.body).toEqual({
       kind: "items",
       items: expect.arrayContaining([
         expect.stringContaining("ReferenceKind"),
-        expect.stringContaining("Unknown ReferenceKind values are not converted to NONE"),
+        expect.stringContaining("Unknown ReferenceKind values"),
       ]),
     });
+  });
+
+  it("CASE-R01 preserves Source Reference text and supported ReferenceKind", () => {
+    const { model } = project();
+    const alphaFirst = model.navigationItems[0]!.steps.find((step) =>
+      step.id === "step:chapter:alpha:first")!;
+    const firstStepMember = alphaFirst.memberProjections[0]!;
+    expect(JSON.stringify(firstStepMember.detailSections)).toContain("Genesis 1:1-3");
+    expect(JSON.stringify(firstStepMember.detailSections)).toContain("VERSE_RANGE");
+  });
+
+  it("CASE-R02 preserves Anchor identity and deterministic Anchor order", () => {
+    const { model } = project();
+    const betaFirst = model.navigationItems[1]!.steps.find((step) =>
+      step.id === "step:chapter:beta:first")!;
+    const stepMember = betaFirst.memberProjections[0]!;
+    const passages = stepMember.scriptureGroups.flatMap((group) => group.passages);
+    expect(passages.map((passage) => passage.id)).toEqual([
+      "anchor:synthetic-u34:4",
+      "anchor:synthetic-u34:3",
+    ]);
+  });
+
+  it("CASE-R03 preserves Work, Book, Chapter and Verse coordinates", () => {
+    const { model } = project();
+    const alphaFirst = model.navigationItems[0]!.steps.find((step) =>
+      step.id === "step:chapter:alpha:first")!;
+    const stepMember = alphaFirst.memberProjections[0]!;
+    const passage = stepMember.scriptureGroups[0]!.passages[0]!;
+    expect(passage).toEqual(expect.objectContaining({
+      id: "anchor:synthetic-u34:1",
+      workCode: "CUVS",
+      bookNumber: 1,
+      chapterNumber: 1,
+      absoluteChapterNumber: 1,
+      verseStart: 1,
+      verseEnd: 3,
+    }));
+  });
+
+  it("CASE-R04 preserves missing Source Reference as MISSING_REFERENCE", () => {
+    const { model } = project();
+    const missing = model.navigationItems[0]!.steps[0]!.memberProjections[1]!;
+    expect(JSON.stringify(missing.detailSections)).toContain("MISSING_REFERENCE");
+  });
+
+  it("CASE-R05 discloses Cross-Chapter Anchors without navigation", () => {
+    const { model } = project();
+    const betaSecond = model.navigationItems[1]!.steps.find((step) =>
+      step.id === "step:chapter:beta:second")!;
+    const crossChapterMember = betaSecond.memberProjections[0]!;
+    expect(JSON.stringify(crossChapterMember.detailSections)).toContain("CROSS_CHAPTER_UNSUPPORTED");
+    expect(JSON.stringify(crossChapterMember.detailSections)).toContain("Start Chapter");
+    expect(JSON.stringify(crossChapterMember.detailSections)).toContain("End Chapter");
+    expect(crossChapterMember.scriptureGroups).toEqual([]);
+  });
+
+  it("CASE-R06 rejects unknown Anchor parent with the validator code", () => {
+    const input = syntheticInput();
+    const invalid = {
+      ...input,
+      anchors: [{
+        anchorId: "anchor:unknown-parent",
+        anchorOrder: 1,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 1,
+        endChapter: 1,
+        endVerse: 1,
+        sourceReference: "Genesis 1:1",
+        parentStepMemberId: "step-member:missing",
+      }],
+    };
+    expect(validateFutureThemeChainInputV1(invalid)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "anchor.parent.missing",
+          path: "anchors[0].parentStepMemberId",
+          entityId: "anchor:unknown-parent",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-R07 rejects duplicate Anchor identity", () => {
+    const input = syntheticInput();
+    const invalid = {
+      ...input,
+      anchors: [...input.anchors!, input.anchors![0]!],
+    };
+    expect(validateFutureThemeChainInputV1(invalid)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "id.duplicate",
+          path: "anchors[5].anchorId",
+          entityId: "anchor:synthetic-u34:1",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-R08 preserves exact whole-Chapter and single-Verse navigation targets", () => {
+    const input = syntheticInput();
+    input.anchors = [
+      {
+        anchorId: "anchor:whole-chapter",
+        anchorOrder: 1,
+        workCode: "KJV",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: null,
+        endChapter: 1,
+        endVerse: null,
+        sourceReference: "Genesis 1",
+        parentStepMemberId: "step-member:1:1",
+      },
+      {
+        anchorId: "anchor:single-verse",
+        anchorOrder: 2,
+        workCode: "KJV",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 7,
+        endChapter: 1,
+        endVerse: 7,
+        sourceReference: "Genesis 1:7",
+        parentStepMemberId: "step-member:1:1",
+      },
+    ];
+
+    const { model } = project(input);
+    const member = model.navigationItems[0]!.steps
+      .find((step) => step.id === "step:chapter:alpha:first")!
+      .memberProjections[0]!;
+    const passages = member.scriptureGroups.flatMap((group) => group.passages);
+
+    expect(passages).toEqual([
+      expect.objectContaining({
+        id: "anchor:whole-chapter",
+        workCode: "KJV",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 1,
+        verseStart: null,
+        verseEnd: null,
+        displayReference: "Genesis 1",
+        navigation: {
+          kind: "supported",
+          target: {
+            workCode: "KJV",
+            absoluteChapterNumber: 1,
+            requestedVerseRange: null,
+          },
+        },
+      }),
+      expect.objectContaining({
+        id: "anchor:single-verse",
+        workCode: "KJV",
+        bookNumber: 1,
+        chapterNumber: 1,
+        absoluteChapterNumber: 1,
+        verseStart: 7,
+        verseEnd: 7,
+        displayReference: "Genesis 1:7",
+        navigation: {
+          kind: "supported",
+          target: {
+            workCode: "KJV",
+            absoluteChapterNumber: 1,
+            requestedVerseRange: { verseStart: 7, verseEnd: 7 },
+          },
+        },
+      }),
+    ]);
+  });
+
+  it("CASE-R09 preserves distinct WorkCodes and canonical Exodus coordinates", () => {
+    const input = syntheticInput();
+    input.anchors = [{
+      anchorId: "anchor:exodus-range",
+      anchorOrder: 1,
+      workCode: "KJV",
+      bookCode: "Exod",
+      startChapter: 2,
+      startVerse: 3,
+      endChapter: 2,
+      endVerse: 5,
+      sourceReference: "Exodus 2:3-5",
+      parentStepMemberId: "step-member:1:1",
+    }];
+
+    const { model } = project(input);
+    const passage = model.navigationItems[0]!.steps
+      .find((step) => step.id === "step:chapter:alpha:first")!
+      .memberProjections[0]!.scriptureGroups[0]!.passages[0]!;
+
+    expect(passage).toEqual(expect.objectContaining({
+      id: "anchor:exodus-range",
+      workCode: "KJV",
+      bookNumber: 2,
+      chapterNumber: 2,
+      absoluteChapterNumber: 52,
+      verseStart: 3,
+      verseEnd: 5,
+      displayReference: "Exodus 2:3-5",
+      navigation: {
+        kind: "supported",
+        target: {
+          workCode: "KJV",
+          absoluteChapterNumber: 52,
+          requestedVerseRange: { verseStart: 3, verseEnd: 5 },
+        },
+      },
+    }));
+  });
+
+  it("CASE-R10 retains one-sided endpoints as incomplete-range without navigation", () => {
+    const input = syntheticInput();
+    input.anchors = [
+      {
+        anchorId: "anchor:start-only",
+        anchorOrder: 1,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 4,
+        endChapter: 1,
+        endVerse: null,
+        sourceReference: "Genesis 1:4-",
+        parentStepMemberId: "step-member:1:1",
+      },
+      {
+        anchorId: "anchor:end-only",
+        anchorOrder: 2,
+        workCode: "CUVS",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: null,
+        endChapter: 1,
+        endVerse: 6,
+        sourceReference: "Genesis 1:-6",
+        parentStepMemberId: "step-member:1:1",
+      },
+    ];
+
+    const { model } = project(input);
+    const member = model.navigationItems[0]!.steps
+      .find((step) => step.id === "step:chapter:alpha:first")!
+      .memberProjections[0]!;
+    const passages = member.scriptureGroups.flatMap((group) => group.passages);
+
+    expect(passages).toHaveLength(2);
+    expect(passages[0]).toEqual(expect.objectContaining({
+      id: "anchor:start-only",
+      verseStart: 4,
+      verseEnd: null,
+      navigation: { kind: "unsupported", reason: "incomplete-range" },
+    }));
+    expect(passages[1]).toEqual(expect.objectContaining({
+      id: "anchor:end-only",
+      verseStart: null,
+      verseEnd: 6,
+      navigation: { kind: "unsupported", reason: "incomplete-range" },
+    }));
+  });
+
+  it("CASE-R11 rejects reversed and invalid Anchor coordinates exactly", () => {
+    const reversed = syntheticInput();
+    reversed.anchors = [{
+      anchorId: "anchor:reversed",
+      anchorOrder: 1,
+      workCode: "CUVS",
+      bookCode: "Gen",
+      startChapter: 1,
+      startVerse: 4,
+      endChapter: 1,
+      endVerse: 2,
+      sourceReference: "Genesis 1:4-2",
+      parentStepMemberId: "step-member:1:1",
+    }];
+    expect(validateFutureThemeChainInputV1(reversed)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "anchor.verse.reversed",
+          path: "anchors[0].endVerse",
+          entityId: "anchor:reversed",
+        }),
+      ]),
+    }));
+
+    const invalid = syntheticInput();
+    invalid.anchors = [{
+      anchorId: "anchor:invalid",
+      anchorOrder: 1,
+      workCode: "CUVS",
+      bookCode: "Gen",
+      startChapter: 1,
+      startVerse: 1.5,
+      endChapter: 1,
+      endVerse: 3,
+      sourceReference: "Genesis 1:1.5-3",
+      parentStepMemberId: "step-member:1:1",
+    }];
+    expect(validateFutureThemeChainInputV1(invalid)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "anchor.coordinate.invalid",
+          path: "anchors[0].startVerse",
+          entityId: "anchor:invalid",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-R12 presents supported kinds verbatim and unknown kinds unsupported", () => {
+    const supportedKinds = [
+      "VERSE",
+      "VERSE_RANGE",
+      "MULTI_RANGE",
+      "WHOLE_CHAPTER",
+      "NARRATIVE_SCOPE",
+      "NONE",
+    ] as const;
+
+    for (const referenceKind of supportedKinds) {
+      const input = syntheticInput();
+      input.stepMembers = input.stepMembers!.map((member, index) =>
+        index === 0 ? { ...member, referenceKind } : member,
+      );
+      const { model } = project(input);
+      expect(JSON.stringify(model)).toContain(`"${referenceKind}"`);
+    }
+
+    const unknown = syntheticInput();
+    unknown.stepMembers = unknown.stepMembers!.map((member, index) =>
+      index === 0
+        ? { ...member, referenceKind: "UNPARSEABLE" as unknown as "VERSE" }
+        : member,
+    );
+    const { model } = project(unknown);
+    const member = model.navigationItems[0]!.steps
+      .find((step) => step.id === "step:chapter:alpha:first")!
+      .memberProjections[0]!;
+    expect(JSON.stringify(member.detailSections)).toContain("Unsupported ReferenceKind");
+    expect(JSON.stringify(member.detailSections)).toContain("UNPARSEABLE");
+    expect(JSON.stringify(member.detailSections)).not.toContain('"value":"NONE"');
+  });
+
+  it("CASE-R13 repeated cross-Chapter projection is deterministic and input is unchanged", () => {
+    const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
+    const before = JSON.stringify(normalized);
+    const first = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    const second = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    const betaSecond = second.navigationItems[1]!.steps
+      .find((step) => step.id === "step:chapter:beta:second")!;
+    const crossMember = betaSecond.memberProjections[0]!;
+
+    expect(second).toEqual(first);
+    expect(JSON.stringify(normalized)).toBe(before);
+    expect(crossMember.scriptureGroups).toEqual([]);
+    expect(JSON.stringify(crossMember.detailSections)).toContain("CROSS_CHAPTER_UNSUPPORTED");
+  });
+
+  it("CASE-R14 accepts a valid Anchor reassignment and prevents cross-relationship leakage", () => {
+    const input = syntheticInput();
+    input.anchors = [{
+      ...input.anchors![0]!,
+      anchorId: "anchor:reassigned",
+      parentStepMemberId: "step-member:3:1",
+    }];
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+
+    const { model } = project(input);
+    const alphaFirst = model.navigationItems[0]!.steps
+      .find((step) => step.id === "step:chapter:alpha:first")!;
+    const betaFirst = model.navigationItems[1]!.steps
+      .find((step) => step.id === "step:chapter:beta:first")!;
+
+    expect(alphaFirst.memberProjections[0]!.scriptureGroups).toEqual([]);
+    expect(betaFirst.memberProjections[0]!.scriptureGroups
+      .flatMap((group) => group.passages)
+      .map((passage) => passage.id)).toEqual(["anchor:reassigned"]);
   });
 
   it("CASE-M14 repeated Member projection is deterministic", () => {
