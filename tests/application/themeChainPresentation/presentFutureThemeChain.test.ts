@@ -6,6 +6,7 @@ import {
 import {
   createFutureThemeChainPresentationKey,
   presentFutureThemeChain,
+  ThemeChainPresentationError,
 } from "../../../src/application/themeChainPresentation/index.js";
 import type {
   FutureThemeChainInputV1,
@@ -14,7 +15,7 @@ import type {
 function syntheticInput(): FutureThemeChainInputV1 {
   const formulaId = "formula-translation-n-plus-644";
   const datasetId = "dataset:synthetic-u34";
-  const memberId = "member:synthetic-u34";
+  const memberIds = ["member:synthetic-u34-a", "member:synthetic-u34-b"] as const;
   const chapterIds = ["chapter:alpha", "chapter:beta"] as const;
   const steps = chapterIds.flatMap((chapterThemeId, chapterIndex) => [
     {
@@ -61,18 +62,32 @@ function syntheticInput(): FutureThemeChainInputV1 {
       changeSummary: "Synthetic revision only",
       revisionSpecific: { opaqueExample: "do not interpret" },
     },
-    members: [{
-      memberId,
-      memberKey: "SYNTHETIC",
-      workCode: "SYNTHETIC",
-      bookCode: "Gen",
-      bookLabel: "Synthetic Genesis",
-      startChapter: 1,
-      endChapter: 2,
-      canonicalOrder: 1,
-      parentDatasetId: datasetId,
-      memberSpecific: { opaqueExample: "do not interpret" },
-    }],
+    members: [
+      {
+        memberId: memberIds[0],
+        memberKey: "SYNTHETIC_A",
+        workCode: "SYNTHETIC",
+        bookCode: "Gen",
+        bookLabel: "Synthetic Member Alpha",
+        startChapter: 1,
+        endChapter: 1,
+        canonicalOrder: 1,
+        parentDatasetId: datasetId,
+        memberSpecific: { opaqueExample: "do not interpret" },
+      },
+      {
+        memberId: memberIds[1],
+        memberKey: "SYNTHETIC_B",
+        workCode: "SYNTHETIC",
+        bookCode: "Exo",
+        bookLabel: "Synthetic Member Beta",
+        startChapter: 2,
+        endChapter: 2,
+        canonicalOrder: 2,
+        parentDatasetId: datasetId,
+        memberSpecific: { opaqueExample: "do not interpret" },
+      },
+    ],
     chapters: chapterIds.map((chapterThemeId, index) => ({
       chapterThemeId,
       sequenceNo: index + 1,
@@ -88,17 +103,27 @@ function syntheticInput(): FutureThemeChainInputV1 {
       chapterSpecific: { opaqueExample: `chapter-${index + 1}` },
     })),
     steps,
-    stepMembers: steps.map((step, index) => ({
-      stepMemberId: `step-member:${index + 1}`,
+    stepMembers: steps.flatMap((step, index) => memberIds.map((memberId, memberIndex) => ({
+      stepMemberId: `step-member:${index + 1}:${memberIndex + 1}`,
       stepThemeId: step.themeStepId,
       memberId,
       sourceReference: null,
-      observation: null,
+      observation: `Observation ${index + 1}.${memberIndex + 1} — synthetic`,
       referenceKind: "NONE",
       anchors: [],
-      memberSpecific: { opaqueExample: `step-member-${index + 1}` },
-    })),
-    chapterMembers: [],
+      memberSpecific: { opaqueExample: `step-member-${index + 1}-${memberIndex + 1}` },
+    }))),
+    chapterMembers: chapterIds.flatMap((chapterThemeId, chapterIndex) =>
+      memberIds.map((memberId, memberIndex) => ({
+        chapterMemberId: `chapter-member:${chapterIndex + 1}:${memberIndex + 1}`,
+        chapterThemeId,
+        memberId,
+        chapterNumber: chapterIndex + 1,
+        summary: `Member summary ${chapterIndex + 1}.${memberIndex + 1} — synthetic`,
+        actionChain: `Action chain ${chapterIndex + 1}.${memberIndex + 1} — synthetic`,
+        memberSpecific: { opaqueExample: `chapter-member-${chapterIndex + 1}-${memberIndex + 1}` },
+      })),
+    ),
     anchors: [],
     transitions: [],
     notes: [],
@@ -295,6 +320,318 @@ describe("presentFutureThemeChain", () => {
   });
 
   it("CASE-P17 does not mutate its normalized input", () => {
+    const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
+    const before = JSON.stringify(normalized);
+    presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(JSON.stringify(normalized)).toBe(before);
+  });
+
+  it("CASE-M01 accepts a valid synthetic two-Member fixture", () => {
+    const { normalized, model } = project();
+    expect(normalized.members).toHaveLength(2);
+    expect(normalized.chapterMembers).toHaveLength(4);
+    expect(normalized.stepMembers).toHaveLength(8);
+    expect(model.navigationItems.flatMap((chapter) => chapter.memberProjections)).toHaveLength(4);
+  });
+
+  it("CASE-M02 preserves Member identity and key", () => {
+    const { model } = project();
+    const chapterProjections = model.navigationItems.flatMap((chapter) => chapter.memberProjections);
+    expect(chapterProjections.map((projection) => projection.memberId)).toEqual([
+      "member:synthetic-u34-a",
+      "member:synthetic-u34-b",
+      "member:synthetic-u34-a",
+      "member:synthetic-u34-b",
+    ]);
+    const allMetadata = JSON.stringify(chapterProjections);
+    expect(allMetadata).toContain("SYNTHETIC_A");
+    expect(allMetadata).toContain("SYNTHETIC_B");
+  });
+
+  it("CASE-M03 preserves Member display ordering", () => {
+    const input = syntheticInput();
+    const reordered = {
+      ...input,
+      members: [...input.members].reverse(),
+    };
+    const { model } = project(reordered);
+    expect(model.navigationItems[0]!.memberProjections.map((projection) => projection.memberId)).toEqual([
+      "member:synthetic-u34-a",
+      "member:synthetic-u34-b",
+    ]);
+  });
+
+  it("CASE-M04 preserves distinct Member display labels", () => {
+    const { model } = project();
+    const labels = model.navigationItems.flatMap((chapter) =>
+      chapter.memberProjections.map((projection) => projection.memberLabel),
+    );
+    expect(labels).toContain("Synthetic Member Alpha");
+    expect(labels).toContain("Synthetic Member Beta");
+  });
+
+  it("CASE-M05 preserves Chapter Member ownership", () => {
+    const { model } = project();
+    expect(model.navigationItems.map((chapter) => [
+      chapter.id,
+      chapter.memberProjections.map((projection) => projection.memberId),
+    ])).toEqual([
+      ["chapter:alpha", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+      ["chapter:beta", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+    ]);
+  });
+
+  it("CASE-M06 preserves Step Member ownership", () => {
+    const { model } = project();
+    expect(model.navigationItems.map((chapter) => [
+      chapter.id,
+      chapter.steps.map((step) => [
+        step.id,
+        step.memberProjections.map((projection) => projection.memberId),
+      ]),
+    ])).toEqual([
+      ["chapter:alpha", [
+        ["step:chapter:alpha:second", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+        ["step:chapter:alpha:first", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+      ]],
+      ["chapter:beta", [
+        ["step:chapter:beta:second", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+        ["step:chapter:beta:first", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+      ]],
+    ]);
+  });
+
+  it("CASE-M07 rejects an unknown Member relationship", () => {
+    const input = syntheticInput();
+    const invalid = {
+      ...input,
+      chapterMembers: [{
+        chapterMemberId: "chapter-member:unknown",
+        chapterThemeId: "chapter:alpha",
+        memberId: "member:missing",
+        chapterNumber: 1,
+        summary: "Unknown",
+        actionChain: null,
+      }],
+    };
+    expect(validateFutureThemeChainInputV1(invalid).valid).toBe(false);
+  });
+
+  it("CASE-M08 rejects duplicate Member identity", () => {
+    const input = syntheticInput();
+    const invalid = {
+      ...input,
+      members: [...input.members, input.members[0]!],
+    };
+    expect(validateFutureThemeChainInputV1(invalid).valid).toBe(false);
+  });
+
+  it("CASE-M09 distinguishes Chapter-Member reassignment from duplicate projection", () => {
+    const input = syntheticInput();
+    const reassigned = {
+      ...input,
+      chapterMembers: input.chapterMembers!
+        .filter((relation) =>
+          !((relation.chapterThemeId === "chapter:alpha" || relation.chapterThemeId === "chapter:beta") &&
+            relation.memberId === "member:synthetic-u34-a"),
+        )
+        .concat([{
+          chapterMemberId: "chapter-member:reassigned:a",
+          chapterThemeId: "chapter:beta",
+          memberId: "member:synthetic-u34-a",
+          chapterNumber: 2,
+          summary: "Reassigned Chapter Member — synthetic",
+          actionChain: null,
+        }]),
+    };
+    expect(validateFutureThemeChainInputV1(reassigned).valid).toBe(true);
+    const normalized = normalizeFutureThemeChainInputV1(reassigned);
+    const model = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(model.navigationItems.map((chapter) => [
+      chapter.id,
+      chapter.memberProjections.map((projection) => projection.memberId),
+    ])).toEqual([
+      ["chapter:alpha", ["member:synthetic-u34-b"]],
+      ["chapter:beta", ["member:synthetic-u34-a", "member:synthetic-u34-b"]],
+    ]);
+  });
+
+  it("CASE-M09 rejects a nonexistent Chapter reference", () => {
+    const input = syntheticInput();
+    const invalid = {
+      ...input,
+      chapterMembers: [{
+        ...input.chapterMembers![0]!,
+        chapterMemberId: "chapter-member:missing-chapter",
+        chapterThemeId: "chapter:missing",
+      }],
+    };
+    expect(validateFutureThemeChainInputV1(invalid)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "chapter-member.parent.missing",
+          path: "chapterMembers[0].chapterThemeId",
+          entityId: "chapter-member:missing-chapter",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-M09 rejects duplicate Chapter-Member projection by memberId", () => {
+    const input = syntheticInput();
+    const duplicate = {
+      ...input,
+      chapterMembers: [
+        ...input.chapterMembers!,
+        {
+          ...input.chapterMembers![0]!,
+          chapterMemberId: "chapter-member:duplicate:a",
+        },
+      ],
+    };
+    expect(validateFutureThemeChainInputV1(duplicate).valid).toBe(true);
+    expect(() => presentFutureThemeChain(
+      normalizeFutureThemeChainInputV1(duplicate),
+      "SYNTHETIC_TEST_DATA",
+    )).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      message: "Duplicate Chapter Member projection.",
+      path: "$.chapterMembers.chapter-member:duplicate:a",
+    } satisfies Partial<ThemeChainPresentationError>));
+  });
+
+  it("CASE-M10 distinguishes Step-Member reassignment from duplicate projection", () => {
+    const input = syntheticInput();
+    const reassigned = {
+      ...input,
+      stepMembers: input.stepMembers!
+        .filter((relation) =>
+          !((relation.stepThemeId === "step:chapter:alpha:first" ||
+            relation.stepThemeId === "step:chapter:beta:first") &&
+            relation.memberId === "member:synthetic-u34-a"),
+        )
+        .concat([{
+          stepMemberId: "step-member:reassigned:a",
+          stepThemeId: "step:chapter:beta:first",
+          memberId: "member:synthetic-u34-a",
+          sourceReference: null,
+          observation: "Reassigned Step Member — synthetic",
+          referenceKind: "NONE",
+          anchors: [],
+        }]),
+    };
+    expect(validateFutureThemeChainInputV1(reassigned).valid).toBe(true);
+    const model = presentFutureThemeChain(
+      normalizeFutureThemeChainInputV1(reassigned),
+      "SYNTHETIC_TEST_DATA",
+    );
+    const alphaFirst = model.navigationItems[0]!.steps.find((step) =>
+      step.id === "step:chapter:alpha:first");
+    const betaFirst = model.navigationItems[1]!.steps.find((step) =>
+      step.id === "step:chapter:beta:first");
+    expect(alphaFirst?.memberProjections.map((projection) => projection.memberId))
+      .toEqual(["member:synthetic-u34-b"]);
+    expect(betaFirst?.memberProjections.map((projection) => projection.memberId))
+      .toEqual(["member:synthetic-u34-a", "member:synthetic-u34-b"]);
+  });
+
+  it("CASE-M10 rejects a nonexistent Step reference", () => {
+    const input = syntheticInput();
+    const invalid = {
+      ...input,
+      stepMembers: [{
+        ...input.stepMembers![0]!,
+        stepMemberId: "step-member:missing-step",
+        stepThemeId: "step:missing",
+      }],
+    };
+    expect(validateFutureThemeChainInputV1(invalid)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "step-member.step.missing",
+          path: "stepMembers[0].stepThemeId",
+          entityId: "step-member:missing-step",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-M10 rejects duplicate Step-Member projection by memberId", () => {
+    const input = syntheticInput();
+    const duplicate = {
+      ...input,
+      stepMembers: [
+        ...input.stepMembers!,
+        {
+          ...input.stepMembers![0]!,
+          stepMemberId: "step-member:duplicate:a",
+        },
+      ],
+    };
+    expect(validateFutureThemeChainInputV1(duplicate).valid).toBe(true);
+    expect(() => presentFutureThemeChain(
+      normalizeFutureThemeChainInputV1(duplicate),
+      "SYNTHETIC_TEST_DATA",
+    )).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      message: "Duplicate Step Member projection.",
+      path: "$.stepMembers.step-member:duplicate:a",
+    } satisfies Partial<ThemeChainPresentationError>));
+  });
+
+  it("CASE-M11 retains Future provenance for Member projections", () => {
+    const { model } = project();
+    const projection = model.navigationItems[0]!.memberProjections[0]!;
+    expect(projection.provenance).toEqual({
+      authority: "FUTURE",
+      sourceId: "formula-translation-n-plus-644",
+      revisionId: "revision:synthetic-u34:1",
+      datasetId: "dataset:synthetic-u34",
+    });
+  });
+
+  it("CASE-M12 preserves synthetic identity status", () => {
+    const { model } = project();
+    expect(model.entryContext).toEqual(expect.objectContaining({
+      kind: "FUTURE_THEME_CHAIN",
+      identityStatus: "SYNTHETIC_TEST_DATA",
+    }));
+  });
+
+  it("CASE-M13 does not coerce unsupported ReferenceKind", () => {
+    const input = syntheticInput();
+    const unknownKind = {
+      ...input,
+      stepMembers: input.stepMembers!.map((member, index) =>
+        index === 0 ? { ...member, referenceKind: "UNPARSEABLE" } : member,
+      ),
+    };
+    expect(validateFutureThemeChainInputV1(unknownKind).valid).toBe(true);
+    const normalized = normalizeFutureThemeChainInputV1(unknownKind);
+    expect(JSON.stringify(normalized)).toContain('"referenceKind":"UNPARSEABLE"');
+    const model = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(JSON.stringify(model)).not.toContain("UNPARSEABLE");
+    expect(JSON.stringify(model)).not.toContain('"NONE"');
+    const disclosure = model.disclosures.find((item) => item.id === "future-compatibility-scope");
+    expect(disclosure?.body).toEqual({
+      kind: "items",
+      items: expect.arrayContaining([
+        expect.stringContaining("ReferenceKind"),
+        expect.stringContaining("Unknown ReferenceKind values are not converted to NONE"),
+      ]),
+    });
+  });
+
+  it("CASE-M14 repeated Member projection is deterministic", () => {
+    const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
+    expect(presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA")).toEqual(
+      presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA"),
+    );
+  });
+
+  it("CASE-M15 does not mutate Member fixture input", () => {
     const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
     const before = JSON.stringify(normalized);
     presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");

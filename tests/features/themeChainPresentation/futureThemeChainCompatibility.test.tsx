@@ -32,6 +32,30 @@ function syntheticInput(): FutureThemeChainInputV1 {
       displayOrder: 10,
     },
   ]);
+  const members = [
+    {
+      memberId: "member:synthetic-alpha",
+      memberKey: "SYNTHETIC_ALPHA",
+      workCode: "SYNTHETIC",
+      bookCode: "Gen",
+      bookLabel: "Synthetic Member Alpha",
+      startChapter: 1,
+      endChapter: 1,
+      canonicalOrder: 1,
+      parentDatasetId: "dataset:synthetic-u34-view",
+    },
+    {
+      memberId: "member:synthetic-beta",
+      memberKey: "SYNTHETIC_BETA",
+      workCode: "SYNTHETIC",
+      bookCode: "Exo",
+      bookLabel: "Synthetic Member Beta",
+      startChapter: 2,
+      endChapter: 2,
+      canonicalOrder: 2,
+      parentDatasetId: "dataset:synthetic-u34-view",
+    },
+  ];
   return {
     format: "BRMFutureThemeChainInput",
     version: 1,
@@ -47,7 +71,7 @@ function syntheticInput(): FutureThemeChainInputV1 {
       parentRevisionId: null,
       supersedesRevisionId: null,
     },
-    members: [],
+    members,
     chapters: chapters.map((chapterThemeId, index) => ({
       chapterThemeId,
       sequenceNo: index + 1,
@@ -62,6 +86,27 @@ function syntheticInput(): FutureThemeChainInputV1 {
       displayOrder: index + 1,
     })),
     steps,
+    chapterMembers: chapters.flatMap((chapterThemeId, chapterIndex) =>
+      members.map((member, memberIndex) => ({
+        chapterMemberId: `chapter-member:${chapterIndex + 1}:${memberIndex + 1}`,
+        chapterThemeId,
+        memberId: member.memberId,
+        chapterNumber: chapterIndex + 1,
+        summary: `Member summary ${chapterIndex + 1}.${memberIndex + 1} — synthetic`,
+        actionChain: `Action chain ${chapterIndex + 1}.${memberIndex + 1} — synthetic`,
+      })),
+    ),
+    stepMembers: steps.flatMap((step, stepIndex) =>
+      members.map((member, memberIndex) => ({
+        stepMemberId: `step-member:${stepIndex + 1}:${memberIndex + 1}`,
+        stepThemeId: step.themeStepId,
+        memberId: member.memberId,
+        sourceReference: null,
+        observation: `Observation ${stepIndex + 1}.${memberIndex + 1} — synthetic`,
+        referenceKind: "NONE",
+        anchors: [],
+      })),
+    ),
   };
 }
 
@@ -125,5 +170,27 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
     expect(stepButtons[0]).toHaveAttribute("aria-current", "true");
     expect(within(screen.getByRole("region", { name: "Selected Theme Chain detail" }))
       .getByText("Correspondence 2.2 — synthetic")).toBeVisible();
+  });
+
+  it("CASE-M16 renders Member labels through the shared view", () => {
+    render(<FuturePresentationHarness />);
+    expect(screen.getByText("Synthetic Member Alpha")).toBeVisible();
+    expect(screen.getByText("Synthetic Member Beta")).toBeVisible();
+  });
+
+  it("CASE-M17 updates visible Member content on Chapter selection", () => {
+    render(<FuturePresentationHarness />);
+    expect(screen.getByText("Member summary 1.1 — synthetic")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    expect(screen.getByText("Member summary 2.1 — synthetic")).toBeVisible();
+  });
+
+  it("CASE-M18 retains the correct Step Member content after Step selection", () => {
+    render(<FuturePresentationHarness />);
+    const stepsRegion = screen.getByRole("region", { name: "Theme Chain steps" });
+    const stepButtons = within(stepsRegion).getAllByRole("button")
+      .filter((button) => button.hasAttribute("data-step-id"));
+    fireEvent.click(stepButtons[0]!);
+    expect(screen.getByText("Observation 2.1 — synthetic")).toBeVisible();
   });
 });

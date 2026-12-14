@@ -13,6 +13,8 @@ import type {
   FutureThemeChainIdentityStatus,
   ThemeChainFieldProvenance,
   ThemeChainMetadataPresentation,
+  ThemeChainDetailSectionPresentation,
+  ThemeChainMemberProjectionPresentation,
   ThemeChainPresentationModel,
   ThemeChainStepPresentation,
 } from "./ThemeChainPresentationModel.js";
@@ -36,6 +38,49 @@ function metadata(
 
 function futureSteps(input: FutureThemeChainInputV1) {
   return input.steps ?? input.chapters.flatMap((chapter) => chapter.steps ?? []);
+}
+
+function memberMetadata(
+  memberId: string,
+  memberKey: string,
+  workCode: string,
+  bookCode: string,
+  bookLabel: string,
+  startChapter: number,
+  endChapter: number,
+  displayOrder: number,
+  provenance: ThemeChainFieldProvenance,
+): ThemeChainDetailSectionPresentation {
+  const items: ThemeChainMetadataPresentation[] = [
+    metadata(`${memberId}:member-key`, "Member key", memberKey, provenance),
+    metadata(`${memberId}:display-order`, "Display order", String(displayOrder), provenance),
+    metadata(`${memberId}:work`, "Work", workCode, provenance),
+    metadata(`${memberId}:book`, "Book", `${bookLabel} (${bookCode})`, provenance),
+    metadata(`${memberId}:chapter-range`, "Chapter range", `${startChapter}-${endChapter}`, provenance),
+  ];
+  return {
+    id: `${memberId}:member-information`,
+    title: "Member information",
+    tone: "default",
+    body: { kind: "metadata", items },
+    provenance,
+  };
+}
+
+function detailParagraph(
+  id: string,
+  title: string,
+  value: string | null,
+  provenance: ThemeChainFieldProvenance,
+): ThemeChainDetailSectionPresentation | null {
+  if (value === null || value.trim().length === 0) return null;
+  return {
+    id,
+    title,
+    tone: "default",
+    body: { kind: "paragraphs", paragraphs: [value] },
+    provenance,
+  };
 }
 
 export function presentFutureThemeChain(
@@ -68,6 +113,18 @@ export function presentFutureThemeChain(
     left.displayOrder - right.displayOrder ||
     compareText(left.chapterThemeId, right.chapterThemeId),
   );
+  const members = [...input.members].sort((left, right) =>
+    left.canonicalOrder - right.canonicalOrder ||
+    compareText(left.memberId, right.memberId),
+  );
+  const memberById = new Map(members.map((member) => [member.memberId, member]));
+  const chapterMembers = input.chapterMembers ?? input.chapters.flatMap((chapter) =>
+    chapter.memberContent ?? [],
+  );
+  const stepMembers = input.stepMembers ?? input.chapters.flatMap((chapter) =>
+    (chapter.steps ?? []).flatMap((step) => step.memberContent ?? []),
+  );
+
   const navigationItems = chapters.map((chapter) => {
     const chapterSteps = steps
       .filter((step) => step.chapterThemeId === chapter.chapterThemeId)
@@ -76,36 +133,165 @@ export function presentFutureThemeChain(
         (left.stepNo ?? Number.MAX_SAFE_INTEGER) - (right.stepNo ?? Number.MAX_SAFE_INTEGER) ||
         compareText(left.themeStepId, right.themeStepId),
       );
-    const projectedSteps: ThemeChainStepPresentation[] = chapterSteps.map((step) => ({
-      id: step.themeStepId,
-      number: step.stepNo,
-      title: step.focus,
-      typeLabel: null,
-      badges: [],
-      metadata: [
-        metadata(
-          `${step.themeStepId}:display-order`,
-          "Display order",
-          String(step.displayOrder),
-          provenance,
-        ),
-      ],
-      scriptureGroups: [],
-      detailSections: step.correspondence === null
-        ? []
-        : [{
-            id: `${step.themeStepId}:correspondence`,
-            title: "Correspondence",
-            tone: "default",
-            body: { kind: "paragraphs", paragraphs: [step.correspondence] },
+    const chapterMemberRelations = chapterMembers
+      .filter((relation) => relation.chapterThemeId === chapter.chapterThemeId)
+      .sort((left, right) =>
+        (memberById.get(left.memberId)?.canonicalOrder ?? Number.MAX_SAFE_INTEGER) -
+          (memberById.get(right.memberId)?.canonicalOrder ?? Number.MAX_SAFE_INTEGER) ||
+        compareText(left.memberId, right.memberId),
+      );
+    const chapterMemberIds = new Set<string>();
+    const projectedChapterMembers: ThemeChainMemberProjectionPresentation[] =
+      chapterMemberRelations.map((relation) => {
+        if (chapterMemberIds.has(relation.memberId)) {
+          throw new ThemeChainPresentationError(
+            "THEME_CHAIN_IDENTITY_CONFLICT",
+            "Duplicate Chapter Member projection.",
+            `$.chapterMembers.${relation.chapterMemberId}`,
+          );
+        }
+        chapterMemberIds.add(relation.memberId);
+        const member = memberById.get(relation.memberId);
+        if (!member) {
+          throw new ThemeChainPresentationError(
+            "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+            "Chapter Member references an unknown Member.",
+            `$.chapterMembers.${relation.chapterMemberId}.memberId`,
+          );
+        }
+        if (!Number.isSafeInteger(relation.chapterNumber) || relation.chapterNumber < 1) {
+          throw new ThemeChainPresentationError(
+            "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+            "Chapter Member chapterNumber must be a positive integer.",
+            `$.chapterMembers.${relation.chapterMemberId}.chapterNumber`,
+          );
+        }
+        const sections: ThemeChainDetailSectionPresentation[] = [
+          memberMetadata(
+            member.memberId,
+            member.memberKey,
+            member.workCode,
+            member.bookCode,
+            member.bookLabel,
+            member.startChapter,
+            member.endChapter,
+            member.canonicalOrder,
             provenance,
-          }],
-      disclosures: [],
-      memberProjections: [],
-      branches: [],
-      comparison: null,
-      provenance,
-    }));
+          ),
+          detailParagraph(
+            `${relation.chapterMemberId}:chapter`,
+            "Chapter",
+            String(relation.chapterNumber),
+            provenance,
+          ),
+          detailParagraph(
+            `${relation.chapterMemberId}:summary`,
+            "Member summary",
+            relation.summary,
+            provenance,
+          ),
+          detailParagraph(
+            `${relation.chapterMemberId}:action-chain`,
+            "Action chain",
+            relation.actionChain,
+            provenance,
+          ),
+        ].filter((section): section is ThemeChainDetailSectionPresentation => section !== null);
+        return {
+          memberId: member.memberId,
+          memberLabel: member.bookLabel,
+          scriptureGroups: [],
+          detailSections: sections,
+          provenance,
+        };
+      });
+
+    const projectedSteps: ThemeChainStepPresentation[] = chapterSteps.map((step) => {
+      const stepRelationMembers = stepMembers
+        .filter((relation) => relation.stepThemeId === step.themeStepId)
+        .sort((left, right) =>
+          (memberById.get(left.memberId)?.canonicalOrder ?? Number.MAX_SAFE_INTEGER) -
+            (memberById.get(right.memberId)?.canonicalOrder ?? Number.MAX_SAFE_INTEGER) ||
+          compareText(left.memberId, right.memberId),
+        );
+      const stepMemberIds = new Set<string>();
+      const projectedStepMembers: ThemeChainMemberProjectionPresentation[] =
+        stepRelationMembers.map((relation) => {
+          if (stepMemberIds.has(relation.memberId)) {
+            throw new ThemeChainPresentationError(
+              "THEME_CHAIN_IDENTITY_CONFLICT",
+              "Duplicate Step Member projection.",
+              `$.stepMembers.${relation.stepMemberId}`,
+            );
+          }
+          stepMemberIds.add(relation.memberId);
+          const member = memberById.get(relation.memberId);
+          if (!member) {
+            throw new ThemeChainPresentationError(
+              "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+              "Step Member references an unknown Member.",
+              `$.stepMembers.${relation.stepMemberId}.memberId`,
+            );
+          }
+          const sections: ThemeChainDetailSectionPresentation[] = [
+            memberMetadata(
+              member.memberId,
+              member.memberKey,
+              member.workCode,
+              member.bookCode,
+              member.bookLabel,
+              member.startChapter,
+              member.endChapter,
+              member.canonicalOrder,
+              provenance,
+            ),
+            detailParagraph(
+              `${relation.stepMemberId}:observation`,
+              "Observation",
+              relation.observation,
+              provenance,
+            ),
+          ].filter((section): section is ThemeChainDetailSectionPresentation => section !== null);
+          return {
+            memberId: member.memberId,
+            memberLabel: member.bookLabel,
+            scriptureGroups: [],
+            detailSections: sections,
+            provenance,
+          };
+        });
+
+      return {
+        id: step.themeStepId,
+        number: step.stepNo,
+        title: step.focus,
+        typeLabel: null,
+        badges: [],
+        metadata: [
+          metadata(
+            `${step.themeStepId}:display-order`,
+            "Display order",
+            String(step.displayOrder),
+            provenance,
+          ),
+        ],
+        scriptureGroups: [],
+        detailSections: step.correspondence === null
+          ? []
+          : [{
+              id: `${step.themeStepId}:correspondence`,
+              title: "Correspondence",
+              tone: "default",
+              body: { kind: "paragraphs", paragraphs: [step.correspondence] },
+              provenance,
+            }],
+        disclosures: [],
+        memberProjections: projectedStepMembers,
+        branches: [],
+        comparison: null,
+        provenance,
+      };
+    });
 
     return {
       id: chapter.chapterThemeId,
@@ -127,7 +313,7 @@ export function presentFutureThemeChain(
       outgoingTransitions: [],
       branches: [],
       comparisons: [],
-      memberProjections: [],
+      memberProjections: projectedChapterMembers,
       steps: projectedSteps,
       provenance,
     };
@@ -173,9 +359,9 @@ export function presentFutureThemeChain(
       body: {
         kind: "items",
         items: [
-          "PROJECTED: Formula, Dataset and Revision identity; Chapter identity, sequence, title and display order; Step identity, Chapter ownership, display order, number, focus and correspondence.",
-          "INTENTIONALLY_OUT_OF_SCOPE: Member and Member-content presentation, Anchors, Transitions and Notes.",
-          "UNSUPPORTED: Revision and parent-Chapter relationships, Step-member reference content and ReferenceKind, and opaque *Specific or formula-specific payloads. Unknown ReferenceKind values are not converted to NONE.",
+          "PROJECTED: Formula, Dataset and Revision identity; Chapter identity, sequence, title and display order; Step identity, Chapter ownership, display order, number, focus and correspondence; Member identity, key, label, canonical order, Work, Book and chapter range; Chapter-Member summary/action and Step-Member observation.",
+          "INTENTIONALLY_OUT_OF_SCOPE: Anchors, Transitions and Notes.",
+          "UNSUPPORTED: Revision and parent-Chapter relationships, Step-member source reference content and ReferenceKind, and opaque *Specific or formula-specific payloads. Unknown ReferenceKind values are not converted to NONE.",
           "SEMANTIC_CONFLICT: Research status, research confidence, questions, counterevidence and publication status are not projected as judgment, evidence strength, Scripture interpretation or formal publication.",
           "This probe does not establish complete Future Theme Chain compatibility.",
         ],
