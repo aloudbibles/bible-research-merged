@@ -675,6 +675,15 @@ function presentNativeFormula(
   input: Extract<NativeThemeChainReadModel, { readonly kind: "formula" }>,
 ): ThemeChainPresentationModel {
   const { formula, project, revision } = input;
+  const projectSourceKind: string | undefined = project.sourceKind;
+  const revisionSourceKind: string | undefined = revision?.sourceKind;
+  if (projectSourceKind === "FUTURE_THEME_CHAIN" ||
+      revisionSourceKind === "FUTURE_THEME_CHAIN") {
+    sourceUnsupported(
+      "Future Theme Chain input is not supported by the Native adapter.",
+      projectSourceKind === "FUTURE_THEME_CHAIN" ? "$.project.sourceKind" : "$.revision.sourceKind",
+    );
+  }
   verifyFormulaAndRevision(formula, project, revision);
   if (project.currentRevisionId === null && project.sourceKind === "REVIEWED_THEME_CHAIN") {
     sourceUnsupported("A Reviewed source cannot be identified without a current Revision.", "$.project.sourceKind");

@@ -23,9 +23,11 @@ import {
   presentNativeThemeChain,
   presentReviewedThemeChain,
   ThemeChainPresentationError,
+  createFutureThemeChainPresentationKey,
   validateThemeChainPresentation,
 } from "../../../src/application/themeChainPresentation/index.js";
 import type {
+  FutureThemeChainIdentityStatus,
   NativeThemeChainReadModel,
   ReviewedThemeChainReadModel,
   ThemeChainPresentationModel,
@@ -535,6 +537,63 @@ function expectProvenanceError(
   const presentationError = thrown as ThemeChainPresentationError;
   expect(presentationError.code).toBe(code);
   expect(presentationError.path).toBe(path);
+}
+
+type FuturePresentationFixture =
+  Omit<ThemeChainPresentationModel, "sourceKind" | "entryContext"> & {
+    readonly sourceKind: "FUTURE_THEME_CHAIN";
+    readonly entryContext: Extract<
+      ThemeChainPresentationModel["entryContext"],
+      { readonly kind: "FUTURE_THEME_CHAIN" }
+    >;
+  };
+
+function futurePresentation(
+  identityStatus: FutureThemeChainIdentityStatus = "UNVERIFIED_SOURCE_DATA",
+): FuturePresentationFixture {
+  const formulaId = "formula:future-test";
+  const futureDatasetId = "dataset:future-test";
+  const revisionId = "revision:future-test:1";
+  const provenance = {
+    authority: "FUTURE" as const,
+    sourceId: formulaId,
+    revisionId,
+    datasetId: futureDatasetId,
+  };
+  return {
+    version: 1,
+    identity: {
+      presentationKey: createFutureThemeChainPresentationKey(formulaId, futureDatasetId, revisionId),
+      sourceId: formulaId,
+      revisionId,
+      datasetId: futureDatasetId,
+    },
+    sourceKind: "FUTURE_THEME_CHAIN",
+    entryContext: {
+      kind: "FUTURE_THEME_CHAIN",
+      formulaId,
+      datasetId: futureDatasetId,
+      revisionId,
+      identityStatus,
+    },
+    summary: {
+      title: "Synthetic future presentation",
+      subtitle: null,
+      sourceLabel: "Future Theme Chain",
+      revisionLabel: null,
+      badges: [],
+      metadata: [],
+      provenance,
+    },
+    navigationItems: [],
+    disclosures: [{
+      id: "future-source-details",
+      title: "Future source details",
+      body: { kind: "paragraphs", paragraphs: ["Synthetic presentation fields."] },
+      defaultOpen: false,
+      provenance,
+    }],
+  };
 }
 
 describe("Theme Chain Presentation adapters", () => {
@@ -1449,5 +1508,199 @@ describe("Theme Chain Presentation adapters", () => {
     })).toThrowError(
       expect.objectContaining({ code: "THEME_CHAIN_SCRIPTURE_RANGE_INVALID" }),
     );
+  });
+
+  it("preserves Native and Reviewed adapter identities and keys", () => {
+    const native = presentNativeThemeChain(nativeInput());
+    const reviewed = presentReviewedThemeChain(reviewedInput());
+
+    expect(native).toMatchObject({
+      sourceKind: "NATIVE_FORMULA",
+      identity: {
+        presentationKey: "NATIVE_FORMULA:project%3Anative:revision%3Anative%3A1:NATIVE_FORMULA:project%3Anative",
+        sourceId: "project:native",
+        revisionId: "revision:native:1",
+        datasetId: null,
+      },
+      entryContext: {
+        kind: "NATIVE_FORMULA",
+        formulaId: "formula:native",
+        projectId: "project:native",
+      },
+      summary: { sourceLabel: "Native Formula", provenance: { authority: "NATIVE" } },
+    });
+    expect(reviewed).toMatchObject({
+      sourceKind: "REVIEWED_THEME_CHAIN",
+      identity: {
+        presentationKey: "REVIEWED_THEME_CHAIN:dataset%3Atheme-presentation-test:revision%3Atheme-presentation-test%3A1:REVIEWED_THEME_CHAIN:dataset%3Atheme-presentation-test",
+        sourceId: datasetId,
+        revisionId: reviewedRevisionId,
+        datasetId,
+      },
+      entryContext: { kind: "REVIEWED_THEME_CHAIN", datasetId },
+      summary: { sourceLabel: "Reviewed Theme Chain", provenance: { authority: "REVIEWED" } },
+    });
+  });
+
+  it.each([
+    ["SYNTHETIC_TEST_DATA", "Synthetic test identity remains explicitly classified."],
+    ["UNVERIFIED_SOURCE_DATA", "Unverified source identity remains explicitly classified."],
+  ] as const)("accepts Future identity status %s without asserting publication", (identityStatus) => {
+    const model = futurePresentation(identityStatus);
+    const validated = validateThemeChainPresentation(model);
+
+    expect(validated.sourceKind).toBe("FUTURE_THEME_CHAIN");
+    expect(validated.entryContext).toMatchObject({ kind: "FUTURE_THEME_CHAIN", identityStatus });
+    expect(validated.summary.provenance).toEqual({
+      authority: "FUTURE",
+      sourceId: "formula:future-test",
+      datasetId: "dataset:future-test",
+      revisionId: "revision:future-test:1",
+    });
+    expect(validated.summary.sourceLabel).toBe("Future Theme Chain");
+    expect(JSON.stringify(validated).toLowerCase()).not.toContain("published");
+    expect(Object.isFrozen(validated)).toBe(true);
+  });
+
+  it("rejects verified and unsupported Future identity statuses", () => {
+    expect(() => validateThemeChainPresentation(futurePresentation("VERIFIED_SOURCE_DATA")))
+      .toThrowError(ThemeChainPresentationError);
+    expect(() => validateThemeChainPresentation({
+      ...futurePresentation(),
+      entryContext: {
+        ...futurePresentation().entryContext,
+        identityStatus: "UNRECOGNIZED",
+      },
+    })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it.each([
+    ["Formula", "sourceId", "another-formula"],
+    ["Dataset", "datasetId", "another-dataset"],
+    ["Revision", "revisionId", "another-revision"],
+  ] as const)("rejects a Future %s identity mismatch", (_label, identityField, value) => {
+    const model = futurePresentation();
+    expect(() => validateThemeChainPresentation({
+      ...model,
+      identity: { ...model.identity, [identityField]: value },
+    })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("rejects missing Future identity values", () => {
+    const model = futurePresentation();
+    expect(() => validateThemeChainPresentation({
+      ...model,
+      identity: { ...model.identity, revisionId: null },
+    })).toThrowError(ThemeChainPresentationError);
+    expect(() => validateThemeChainPresentation({
+      ...model,
+      entryContext: { ...model.entryContext, formulaId: "" },
+    })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("recognizes Future kind and authority while preserving explicit unknown-kind errors", () => {
+    const model = futurePresentation();
+    expect(model.sourceKind).toBe("FUTURE_THEME_CHAIN");
+    expect(model.summary.provenance.authority).toBe("FUTURE");
+    expect(validateThemeChainPresentation(model).sourceKind).toBe("FUTURE_THEME_CHAIN");
+    expectProvenanceError(
+      { ...model, sourceKind: "UNSUPPORTED_THEME_CHAIN" },
+      "THEME_CHAIN_SOURCE_UNSUPPORTED",
+      "$.sourceKind",
+    );
+  });
+
+  it.each([
+    ["NATIVE_FORMULA", { kind: "NATIVE_FORMULA", formulaId: "formula", projectId: "project" }],
+    ["REVIEWED_THEME_CHAIN", { kind: "REVIEWED_THEME_CHAIN", datasetId }],
+  ] as const)("rejects Future source paired with %s context", (_kind, entryContext) => {
+    const model = futurePresentation();
+    expect(() => validateThemeChainPresentation({ ...model, entryContext }))
+      .toThrowError(ThemeChainPresentationError);
+  });
+
+  it.each(["NATIVE", "REVIEWED"] as const)(
+    "rejects %s provenance in a Future presentation",
+    (authority) => {
+      const model = futurePresentation();
+      expect(() => validateThemeChainPresentation({
+        ...model,
+        summary: {
+          ...model.summary,
+          provenance: { ...model.summary.provenance, authority },
+        },
+      })).toThrowError(ThemeChainPresentationError);
+    },
+  );
+
+  it.each([
+    ["NATIVE_FORMULA", presentNativeThemeChain(nativeInput())],
+    ["REVIEWED_THEME_CHAIN", presentReviewedThemeChain(reviewedInput())],
+  ] as const)("rejects Future provenance in %s presentations", (_sourceKind, model) => {
+    expect(() => validateThemeChainPresentation({
+      ...model,
+      summary: {
+        ...model.summary,
+        provenance: {
+          authority: "FUTURE",
+          sourceId: "formula:future-test",
+          revisionId: "revision:future-test:1",
+          datasetId: "dataset:future-test",
+        },
+      },
+    })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("binds Future presentation keys deterministically without tuple collisions", () => {
+    const first = createFutureThemeChainPresentationKey("a:b", "c", "d");
+    const same = createFutureThemeChainPresentationKey("a:b", "c", "d");
+    const distinct = createFutureThemeChainPresentationKey("a", "b:c", "d");
+
+    expect(first).toContain("FUTURE_THEME_CHAIN:");
+    expect(first).toBe(same);
+    expect(first).not.toBe(distinct);
+    expect(() => validateThemeChainPresentation({
+      ...futurePresentation(),
+      identity: { ...futurePresentation().identity, presentationKey: "future:unbound" },
+    })).toThrowError(ThemeChainPresentationError);
+  });
+
+  it("does not let the Native adapter relabel a Future source as Native", () => {
+    const input = nativeInput();
+    const futureInput = {
+      ...input,
+      project: {
+        ...input.project,
+        currentRevisionId: null,
+        sourceKind: "FUTURE_THEME_CHAIN",
+      },
+    };
+
+    expect(() => presentNativeThemeChain(futureInput as unknown as NativeThemeChainReadModel))
+      .toThrowError(expect.objectContaining({ code: "THEME_CHAIN_SOURCE_UNSUPPORTED" }));
+  });
+
+  it("preserves Native-bound-Reviewed provenance behavior", () => {
+    const native = withReviewedSnapshot(nativeInput());
+    const bound = presentNativeThemeChain({
+      ...native,
+      reviewedBinding: {
+        expectedDatasetId: datasetId,
+        expectedRevisionId: reviewedRevisionId,
+        chapterDetailsRevisionId: reviewedRevisionId,
+        overview,
+        chapters: [firstChapterDetail, secondChapterDetail],
+      },
+    });
+
+    expect(bound.sourceKind).toBe("NATIVE_FORMULA");
+    expect(bound.summary.provenance).toEqual({
+      authority: "REVIEWED",
+      sourceId: datasetId,
+      revisionId: reviewedRevisionId,
+      datasetId,
+    });
+    expect(bound.summary.metadata.find((item) => item.label === "Native Formula entry")?.provenance.authority)
+      .toBe("NATIVE");
   });
 });

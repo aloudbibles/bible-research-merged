@@ -8,9 +8,13 @@ export type {
   ReviewedThemeChainReadModel,
 } from "./presentReviewedThemeChain.js";
 export { presentReviewedThemeChainV3 } from "./presentReviewedThemeChainV3.js";
+export { presentFutureThemeChain } from "./presentFutureThemeChain.js";
 export { ThemeChainPresentationError } from "./ThemeChainPresentationError.js";
 export type {
   ThemeChainPresentationErrorCode,
 } from "./ThemeChainPresentationError.js";
-export { validateThemeChainPresentation } from "./validateThemeChainPresentation.js";
+export {
+  createFutureThemeChainPresentationKey,
+  validateThemeChainPresentation,
+} from "./validateThemeChainPresentation.js";
 export type * from "./ThemeChainPresentationModel.js";

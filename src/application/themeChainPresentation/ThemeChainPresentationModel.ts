@@ -1,7 +1,15 @@
 import type { HistoryPaneSnapshot } from "../../core/comparison-history/HistoryTypes.js";
 
-export type ThemeChainSourceKind = "NATIVE_FORMULA" | "REVIEWED_THEME_CHAIN";
-export type ThemeChainPresentationAuthority = "NATIVE" | "REVIEWED";
+export type ThemeChainSourceKind =
+  | "NATIVE_FORMULA"
+  | "REVIEWED_THEME_CHAIN"
+  | "FUTURE_THEME_CHAIN";
+export type ThemeChainPresentationAuthority = "NATIVE" | "REVIEWED" | "FUTURE";
+
+export type FutureThemeChainIdentityStatus =
+  | "SYNTHETIC_TEST_DATA"
+  | "UNVERIFIED_SOURCE_DATA"
+  | "VERIFIED_SOURCE_DATA";
 
 export type ThemeChainPresentationEntryContext =
   | {
@@ -17,6 +25,13 @@ export type ThemeChainPresentationEntryContext =
   | {
       readonly kind: "REVIEWED_THEME_CHAIN";
       readonly datasetId: string;
+    }
+  | {
+      readonly kind: "FUTURE_THEME_CHAIN";
+      readonly formulaId: string;
+      readonly datasetId: string;
+      readonly revisionId: string;
+      readonly identityStatus: FutureThemeChainIdentityStatus;
     };
 
 export interface ThemeChainFieldProvenance {

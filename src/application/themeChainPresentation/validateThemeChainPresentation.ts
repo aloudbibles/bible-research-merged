@@ -145,7 +145,7 @@ function uniqueText(
 function validateProvenance(value: unknown, path: string): void {
   const item = record(value, path);
   exactKeys(item, ["authority", "sourceId", "revisionId", "datasetId"], path);
-  if (item.authority !== "NATIVE" && item.authority !== "REVIEWED") {
+  if (item.authority !== "NATIVE" && item.authority !== "REVIEWED" && item.authority !== "FUTURE") {
     fail("Unknown provenance authority.", `${path}.authority`);
   }
   text(item.sourceId, `${path}.sourceId`);
@@ -154,11 +154,14 @@ function validateProvenance(value: unknown, path: string): void {
   if (item.authority === "REVIEWED" && (item.revisionId === null || item.datasetId === null)) {
     fail("Reviewed provenance requires both Dataset and Revision identities.", path);
   }
+  if (item.authority === "FUTURE" && (item.revisionId === null || item.datasetId === null)) {
+    fail("Future provenance requires Formula, Dataset, and Revision identities.", path);
+  }
 }
 
 interface PresentationProvenance {
   readonly path: string;
-  readonly authority: "NATIVE" | "REVIEWED";
+  readonly authority: "NATIVE" | "REVIEWED" | "FUTURE";
   readonly sourceId: string;
   readonly revisionId: string | null;
   readonly datasetId: string | null;
@@ -180,7 +183,7 @@ function collectProvenance(
       const item = child as Record<string, JsonValue>;
       result.push({
         path: childPath,
-        authority: item.authority as "NATIVE" | "REVIEWED",
+        authority: item.authority as "NATIVE" | "REVIEWED" | "FUTURE",
         sourceId: item.sourceId as string,
         revisionId: item.revisionId as string | null,
         datasetId: item.datasetId as string | null,
@@ -189,6 +192,14 @@ function collectProvenance(
       collectProvenance(child, childPath, result);
     }
   }
+}
+
+export function createFutureThemeChainPresentationKey(
+  formulaId: string,
+  datasetId: string,
+  revisionId: string,
+): string {
+  return `FUTURE_THEME_CHAIN:${JSON.stringify([formulaId, datasetId, revisionId])}`;
 }
 
 function validateIdentityProvenance(
@@ -200,8 +211,11 @@ function validateIdentityProvenance(
 ): void {
   const sourceKind = model.sourceKind;
   const datasetId = identity.datasetId;
-  const expectedSummaryAuthority =
-    sourceKind === "REVIEWED_THEME_CHAIN" || datasetId !== null ? "REVIEWED" : "NATIVE";
+  const expectedSummaryAuthority = sourceKind === "FUTURE_THEME_CHAIN"
+    ? "FUTURE"
+    : sourceKind === "REVIEWED_THEME_CHAIN" || datasetId !== null
+      ? "REVIEWED"
+      : "NATIVE";
   const summaryProvenance = record(summary.provenance, "$.summary.provenance");
   if (summaryProvenance.authority !== expectedSummaryAuthority) {
     fail(
@@ -209,6 +223,47 @@ function validateIdentityProvenance(
       "$.summary.provenance.authority",
       "THEME_CHAIN_IDENTITY_CONFLICT",
     );
+  }
+
+  if (sourceKind === "FUTURE_THEME_CHAIN") {
+    const formulaId = text(context.formulaId, "$.entryContext.formulaId");
+    const futureDatasetId = text(context.datasetId, "$.entryContext.datasetId");
+    const revisionId = text(context.revisionId, "$.entryContext.revisionId");
+    if (context.kind !== "FUTURE_THEME_CHAIN" ||
+        identity.sourceId !== formulaId ||
+        identity.datasetId !== futureDatasetId ||
+        identity.revisionId !== revisionId) {
+      fail(
+        "Future Formula, Dataset, and Revision identities must match the entry context.",
+        "$.identity",
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+    if (identity.presentationKey !== createFutureThemeChainPresentationKey(
+      formulaId,
+      futureDatasetId,
+      revisionId,
+    )) {
+      fail(
+        "Future presentation key must bind the source kind and complete identity tuple.",
+        "$.identity.presentationKey",
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+    if (context.identityStatus === "VERIFIED_SOURCE_DATA") {
+      fail(
+        "Verified Future source identity requires a separately authorized verification contract.",
+        "$.entryContext.identityStatus",
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+    if (context.identityStatus !== "SYNTHETIC_TEST_DATA" &&
+        context.identityStatus !== "UNVERIFIED_SOURCE_DATA") {
+      fail(
+        "Unsupported Future identity status.",
+        "$.entryContext.identityStatus",
+      );
+    }
   }
 
   if (sourceKind === "NATIVE_FORMULA") {
@@ -225,6 +280,28 @@ function validateIdentityProvenance(
   collectProvenance(provenanceSource, "$", provenances);
   let reviewedRevisionId: string | null = null;
   for (const provenance of provenances) {
+    if (provenance.authority === "FUTURE") {
+      if (sourceKind !== "FUTURE_THEME_CHAIN" ||
+          context.kind !== "FUTURE_THEME_CHAIN" ||
+          provenance.sourceId !== context.formulaId ||
+          provenance.datasetId !== context.datasetId ||
+          provenance.revisionId !== context.revisionId) {
+        fail(
+          "Future field provenance must match the model's Future Formula, Dataset, and Revision identities.",
+          provenance.path,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+      continue;
+    }
+    if (sourceKind === "FUTURE_THEME_CHAIN") {
+      fail(
+        "Future presentations require Future field provenance.",
+        provenance.path,
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+
     if (provenance.authority === "REVIEWED") {
       if (provenance.sourceId !== provenance.datasetId ||
           datasetId === null ||
@@ -627,7 +704,9 @@ export function validateThemeChainPresentation(
     "navigationItems", "disclosures",
   ], "$");
   if (model.version !== 1) fail("Unsupported Presentation version.", "$.version");
-  if (model.sourceKind !== "NATIVE_FORMULA" && model.sourceKind !== "REVIEWED_THEME_CHAIN") {
+  if (model.sourceKind !== "NATIVE_FORMULA" &&
+      model.sourceKind !== "REVIEWED_THEME_CHAIN" &&
+      model.sourceKind !== "FUTURE_THEME_CHAIN") {
     fail("Unsupported Revision-level source kind.", "$.sourceKind", "THEME_CHAIN_SOURCE_UNSUPPORTED");
   }
 
@@ -650,6 +729,13 @@ export function validateThemeChainPresentation(
   } else if (context.kind === "REVIEWED_THEME_CHAIN") {
     exactKeys(context, ["kind", "datasetId"], "$.entryContext");
     text(context.datasetId, "$.entryContext.datasetId");
+  } else if (context.kind === "FUTURE_THEME_CHAIN") {
+    exactKeys(context, [
+      "kind", "formulaId", "datasetId", "revisionId", "identityStatus",
+    ], "$.entryContext");
+    text(context.formulaId, "$.entryContext.formulaId");
+    text(context.datasetId, "$.entryContext.datasetId");
+    text(context.revisionId, "$.entryContext.revisionId");
   } else {
     fail("Unsupported Presentation entry context.", "$.entryContext.kind");
   }
@@ -658,6 +744,12 @@ export function validateThemeChainPresentation(
   }
   if (context.kind === "REVIEWED_THEME_CHAIN" && model.sourceKind !== "REVIEWED_THEME_CHAIN") {
     fail("Reviewed entry context requires Reviewed Revision authority.", "$.sourceKind");
+  }
+  if (context.kind === "FUTURE_THEME_CHAIN" && model.sourceKind !== "FUTURE_THEME_CHAIN") {
+    fail("Future entry context requires Future source authority.", "$.sourceKind");
+  }
+  if (model.sourceKind === "FUTURE_THEME_CHAIN" && context.kind !== "FUTURE_THEME_CHAIN") {
+    fail("Future source kind requires a Future entry context.", "$.entryContext.kind");
   }
   if (model.sourceKind === "REVIEWED_THEME_CHAIN" &&
       (identity.datasetId === null || identity.revisionId === null || identity.sourceId !== identity.datasetId)) {
