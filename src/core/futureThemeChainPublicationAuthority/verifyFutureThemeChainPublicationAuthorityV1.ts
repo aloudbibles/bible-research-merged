@@ -1,0 +1,224 @@
+import {
+  FUTURE_THEME_CHAIN_SYNTHETIC_AUTHORITY_ISSUER_V1,
+  type FutureThemeChainAuthorityVerificationFailureV1,
+  type FutureThemeChainAuthorityVerificationInputV1,
+  type FutureThemeChainAuthorityVerificationResultV1,
+  type FutureThemeChainSyntheticRegistryEntryV1,
+} from "./FutureThemeChainPublicationAuthorityV1.js";
+import {
+  validateFutureThemeChainProductManifestV1,
+  validateFutureThemeChainPublicationReceiptV1,
+  type FutureThemeChainProductManifestV1,
+  type FutureThemeChainPublicationReceiptV1,
+} from "../futureThemeChainPublicationReceipt/index.js";
+import {
+  FUTURE_THEME_CHAIN_PRODUCT_APPLICATION_ID,
+  FUTURE_THEME_CHAIN_PRODUCT_SCHEMA_VERSION,
+  FUTURE_THEME_CHAIN_PRODUCT_USER_VERSION,
+} from "../futureThemeChainProductSchema/index.js";
+
+const SHA256_PATTERN = /^[a-f0-9]{64}$/;
+
+function failure(
+  code: FutureThemeChainAuthorityVerificationFailureV1["code"],
+  message: string,
+): FutureThemeChainAuthorityVerificationFailureV1 {
+  return Object.freeze({
+    status: "FEASIBILITY_FAILED",
+    code,
+    message,
+    formalAuthorityProven: false,
+    productionReady: false,
+  });
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseManifest(bytes: Uint8Array): FutureThemeChainProductManifestV1 | null {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const parsed = JSON.parse(text) as unknown;
+    if (!isObject(parsed)) return null;
+    return parsed as unknown as FutureThemeChainProductManifestV1;
+  } catch {
+    return null;
+  }
+}
+
+function validateEntryAndRequest(
+  entry: FutureThemeChainSyntheticRegistryEntryV1,
+  input: FutureThemeChainAuthorityVerificationInputV1,
+): FutureThemeChainAuthorityVerificationFailureV1 | null {
+  const { request } = input;
+  if (entry.formulaId !== request.formulaId ||
+      entry.datasetId !== request.datasetId ||
+      entry.revisionId !== request.revisionId ||
+      entry.publicationId !== request.publicationId) {
+    return failure("IDENTITY_CONFLICT", "Registry entry does not exactly match the requested identities.");
+  }
+  if (entry.registryStatus === "RECOVERY_REQUIRED") {
+    return failure("RECOVERY_REQUIRED", "Synthetic registry requires recovery.");
+  }
+  if (entry.registryStatus === "STALE" ||
+      entry.assetAvailability === "STALE") {
+    return failure("STALE_REGISTRY", "Synthetic registry entry is stale.");
+  }
+  if (entry.assetAvailability === "MISSING") {
+    return failure("MISSING_IMMUTABLE_ASSET", "The immutable synthetic asset is missing.");
+  }
+  if (entry.publicationState === "REVOKED") {
+    return failure("REVOKED_PUBLICATION", "The synthetic Publication has been revoked.");
+  }
+  if (entry.publicationState === "RECOVERY_REQUIRED") {
+    return failure("RECOVERY_REQUIRED", "The synthetic Publication requires recovery.");
+  }
+  if (entry.publicationState === "SUPERSEDED") {
+    return failure("STALE_REGISTRY", "The exact superseded synthetic Publication is not eligible.");
+  }
+  if (entry.publicationState !== "PUBLISHED") {
+    return failure("UNTRUSTED_RECEIPT", "The synthetic Publication state is not PUBLISHED.");
+  }
+  if (entry.receiptAuthorityClassification !== "SYNTHETIC_ONLY") {
+    return failure("UNKNOWN_ISSUER", "The registry Receipt authority classification is unknown.");
+  }
+  if (entry.currentRelationship === "UNKNOWN") {
+    return failure("STALE_REGISTRY", "Explicit Current relationship is unknown.");
+  }
+  if (entry.supersededByRevisionId !== null ||
+      (entry.publicationState === "PUBLISHED" && entry.currentRelationship === "CURRENT" && entry.supersedesRevisionId === null)) {
+    if (entry.supersededByRevisionId !== null) {
+      return failure("STALE_REGISTRY", "Explicit supersession conflicts with PUBLISHED state.");
+    }
+  }
+  return null;
+}
+
+export async function verifyFutureThemeChainPublicationAuthorityV1(
+  input: FutureThemeChainAuthorityVerificationInputV1,
+): Promise<FutureThemeChainAuthorityVerificationResultV1> {
+  if (input.request.kind !== "EXACT_REVISION") {
+    return failure("IDENTITY_CONFLICT", "An exact Revision request is required.");
+  }
+
+  const lookup = input.registry.findExact(input.request);
+  if (lookup.status === "NOT_FOUND") {
+    return failure("NOT_FOUND", "The exact synthetic Registry entry was not found.");
+  }
+  if (lookup.status === "DUPLICATE") {
+    return failure("DUPLICATE_REGISTRY_ENTRY", "The exact synthetic Registry identity is duplicated.");
+  }
+  if (lookup.status === "IDENTITY_CONFLICT") {
+    return failure("IDENTITY_CONFLICT", "The synthetic Registry contains conflicting identity content.");
+  }
+
+  const entry = lookup.entry;
+  const entryFailure = validateEntryAndRequest(entry, input);
+  if (entryFailure) return entryFailure;
+
+  if (!isObject(input.receipt)) {
+    return failure("UNTRUSTED_RECEIPT", "A synthetic Receipt is required.");
+  }
+  const receipt = input.receipt as unknown as FutureThemeChainPublicationReceiptV1;
+  const receiptValidation = validateFutureThemeChainPublicationReceiptV1(receipt);
+  if (!receiptValidation.valid) {
+    const unknownIssuer = receiptValidation.issues.some((issue) => issue.code === "ISSUER_NOT_SYNTHETIC");
+    return failure(
+      unknownIssuer ? "UNKNOWN_ISSUER" : "UNTRUSTED_RECEIPT",
+      unknownIssuer
+        ? "Receipt issuer is unknown or not explicitly SYNTHETIC_ONLY."
+        : "Synthetic Receipt validation failed.",
+    );
+  }
+  if (receipt.issuerIdentity !== FUTURE_THEME_CHAIN_SYNTHETIC_AUTHORITY_ISSUER_V1) {
+    return failure("UNKNOWN_ISSUER", "Receipt issuer is not the known synthetic issuer.");
+  }
+  if (receipt.receiptId !== entry.receiptIdentity) {
+    return failure("IDENTITY_CONFLICT", "Receipt identity conflicts with the Registry entry.");
+  }
+  if (receipt.publicationId !== entry.publicationId ||
+      receipt.formulaId !== entry.formulaId ||
+      receipt.datasetId !== entry.datasetId ||
+      receipt.revisionId !== entry.revisionId ||
+      receipt.revisionNumber !== entry.revisionNumber) {
+    return failure("IDENTITY_CONFLICT", "Receipt identity conflicts with the Registry entry.");
+  }
+  if (receipt.schemaVersion !== entry.productSchemaVersion ||
+      receipt.schemaVersion !== FUTURE_THEME_CHAIN_PRODUCT_SCHEMA_VERSION ||
+      receipt.applicationId !== FUTURE_THEME_CHAIN_PRODUCT_APPLICATION_ID ||
+      receipt.userVersion !== FUTURE_THEME_CHAIN_PRODUCT_USER_VERSION ||
+      entry.productSchemaId !== "BRMFutureThemeChainProductSQLite") {
+    return failure("SCHEMA_MISMATCH", "Receipt, Registry and product schema identities differ.");
+  }
+  if (receipt.publicationStatus !== "PUBLISHED" ||
+      entry.publicationState !== "PUBLISHED") {
+    return failure("UNTRUSTED_RECEIPT", "Synthetic Receipt and Registry must be PUBLISHED.");
+  }
+
+  const manifest = parseManifest(input.manifestBytes);
+  if (!manifest) {
+    return failure("CORRUPT_SNAPSHOT", "Manifest bytes cannot be decoded as strict UTF-8 JSON.");
+  }
+  if (manifest.manifestFormat !== "BRMFutureThemeChainProductManifest" ||
+      manifest.manifestVersion !== 1) {
+    return failure("SCHEMA_MISMATCH", "Manifest format or version is unsupported.");
+  }
+  const manifestValidation = validateFutureThemeChainProductManifestV1(manifest, receipt);
+  if (!manifestValidation.valid) {
+    return failure("IDENTITY_CONFLICT", "Manifest does not bind the exact Receipt identities.");
+  }
+
+  let manifestSha256: string;
+  let sqliteSha256: string;
+  try {
+    manifestSha256 = await input.sha256(input.manifestBytes);
+    sqliteSha256 = await input.sha256(input.sqliteBytes);
+  } catch {
+    return failure("SOURCE_UNAVAILABLE", "Synthetic asset SHA-256 verification is unavailable.");
+  }
+  if (!SHA256_PATTERN.test(manifestSha256) || !SHA256_PATTERN.test(sqliteSha256)) {
+    return failure("HASH_MISMATCH", "The computed asset hashes are malformed.");
+  }
+  if (manifestSha256 !== receipt.manifestSha256 ||
+      manifestSha256 !== entry.manifestSha256) {
+    return failure("HASH_MISMATCH", "Manifest bytes, Receipt and Registry do not have one exact hash.");
+  }
+  if (manifest.sqliteSha256 !== sqliteSha256 ||
+      sqliteSha256 !== receipt.sqliteSha256 ||
+      sqliteSha256 !== entry.sqliteSha256) {
+    return failure("HASH_MISMATCH", "SQLite bytes, Manifest, Receipt and Registry do not have one exact hash.");
+  }
+  const manifestByteLength = input.manifestBytes.byteLength;
+  const sqliteByteLength = input.sqliteBytes.byteLength;
+  if (manifestByteLength !== receipt.manifestByteLength ||
+      manifestByteLength !== entry.manifestByteLength) {
+    return failure("BYTE_LENGTH_MISMATCH", "Manifest byte length differs across assets and trust records.");
+  }
+  if (sqliteByteLength !== receipt.sqliteByteLength ||
+      sqliteByteLength !== entry.sqliteByteLength ||
+      manifest.sqliteByteLength !== sqliteByteLength) {
+    return failure("BYTE_LENGTH_MISMATCH", "SQLite byte length differs across assets and trust records.");
+  }
+  if (manifest.publicationId !== input.request.publicationId ||
+      manifest.revisionId !== input.request.revisionId ||
+      manifest.datasetId !== input.request.datasetId ||
+      manifest.formulaId !== input.request.formulaId ||
+      manifest.revisionNumber !== entry.revisionNumber) {
+    return failure("IDENTITY_CONFLICT", "Manifest identities form a mixed or mismatched Revision pair.");
+  }
+
+  return Object.freeze({
+    status: "SYNTHETIC_CONTRACT_FEASIBILITY_PASS",
+    authorityClassification: "SYNTHETIC_ONLY",
+    formalAuthorityProven: false,
+    productionReady: false,
+    entry,
+    receipt,
+    manifest,
+    manifestSha256,
+    sqliteSha256,
+    manifestByteLength,
+    sqliteByteLength,
+  });
+}

@@ -1,0 +1,431 @@
+/// <reference types="node" />
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import type { SqlJsStatic } from "sql.js";
+import { initializeNodeSqlJs } from "../../../scripts/bible/initializeNodeSqlJs.js";
+import type { FutureThemeChainInputV1 } from "../../../src/core/futureThemeChain/FutureThemeChainInputV1.js";
+import { normalizeFutureThemeChainInputV1 } from "../../../src/core/futureThemeChain/index.js";
+import {
+  FutureThemeChainSyntheticRegistryV1,
+  verifyFutureThemeChainPublicationAuthorityV1,
+  type FutureThemeChainSyntheticRegistryEntryV1,
+} from "../../../src/core/futureThemeChainPublicationAuthority/index.js";
+import { buildSyntheticFutureThemeChainProductPackage } from "../../../src/platform/futureThemeChainProductSnapshot/buildSyntheticFutureThemeChainProductPackage.js";
+import type { FutureThemeChainSyntheticProductPackage } from "../../../src/platform/futureThemeChainProductSnapshot/FutureThemeChainProductSnapshotTypes.js";
+import { verifyFutureThemeChainProductSnapshot } from "../../../src/platform/futureThemeChainProductSnapshot/verifyFutureThemeChainProductSnapshot.js";
+import { readFutureThemeChainSnapshot } from "../../../src/application/futureThemeChainReader/readFutureThemeChainSnapshot.js";
+
+let sqlJsPromise: Promise<SqlJsStatic> | undefined;
+function getSqlJs(): Promise<SqlJsStatic> {
+  sqlJsPromise ??= initializeNodeSqlJs();
+  return sqlJsPromise;
+}
+
+function sha256(bytes: Uint8Array): Promise<string> {
+  return Promise.resolve(createHash("sha256").update(bytes).digest("hex"));
+}
+
+function payload(expression: "n+644" | "n+737" = "n+644"): FutureThemeChainInputV1 {
+  const formulaId = expression === "n+644"
+    ? "formula-translation-n-plus-644"
+    : "formula-translation-n-plus-737";
+  return {
+    format: "BRMFutureThemeChainInput",
+    version: 1,
+    formula: {
+      id: formulaId,
+      expression,
+      title: `Synthetic ${expression}`,
+      summary: "Synthetic authority fixture",
+      formulaSpecific: { opaqueFormula: ["preserve", 1] },
+    },
+    dataset: {
+      datasetId: `dataset:${expression}:1`,
+      datasetCode: `DS_${expression === "n+644" ? "644" : "737"}`,
+      title: "Synthetic Authority Dataset",
+      datasetSpecific: { opaqueDataset: { nested: true } },
+    },
+    revision: {
+      revisionId: `revision:${expression}:1`,
+      revisionNumber: 1,
+      parentRevisionId: null,
+      supersedesRevisionId: null,
+      publicationStatus: "PUBLISHED",
+      changeSummary: "Synthetic publication",
+      revisionSpecific: { opaqueRevision: "preserve" },
+    },
+    revisions: [{
+      revisionId: `revision:${expression}:1`,
+      revisionNumber: 1,
+      parentRevisionId: null,
+      supersedesRevisionId: null,
+      publicationStatus: "PUBLISHED",
+      changeSummary: "Synthetic publication",
+      revisionSpecific: { opaqueRevision: "preserve" },
+    }],
+    members: [{
+      memberId: `member:${expression}`,
+      memberKey: `MEMBER_${expression}`,
+      workCode: "SYNTHETIC",
+      bookCode: "Gen",
+      bookLabel: "Genesis",
+      startChapter: 1,
+      endChapter: 2,
+      canonicalOrder: 1,
+      parentDatasetId: `dataset:${expression}:1`,
+      memberSpecific: { opaqueMember: "preserve" },
+    }],
+    chapterMembers: [{
+      chapterMemberId: `chapter-member:${expression}`,
+      chapterThemeId: `chapter:${expression}`,
+      memberId: `member:${expression}`,
+      chapterNumber: 1,
+      summary: "Synthetic chapter member",
+      actionChain: "Synthetic action",
+      memberSpecific: { opaqueChapterMember: "preserve" },
+    }],
+    chapters: [{
+      chapterThemeId: `chapter:${expression}`,
+      sequenceNo: 1,
+      parentChapterThemeId: null,
+      themeName: "Synthetic Chapter",
+      themeShortLabel: "Synthetic",
+      commonQuestion: "Synthetic question?",
+      compactQuestion: "Synthetic compact",
+      boundaryCounterevidence: "Synthetic boundary",
+      researchStatus: "FROZEN",
+      researchConfidence: "HIGH",
+      displayOrder: 1,
+      chapterSpecific: { opaqueChapter: "preserve" },
+    }],
+    steps: [{
+      themeStepId: `step:${expression}`,
+      chapterThemeId: `chapter:${expression}`,
+      stepNo: 1,
+      focus: "Synthetic focus",
+      correspondence: "Synthetic correspondence",
+      displayOrder: 1,
+      stepSpecific: { opaqueStep: "preserve" },
+    }],
+    stepMembers: [{
+      stepMemberId: `step-member:${expression}`,
+      stepThemeId: `step:${expression}`,
+      memberId: `member:${expression}`,
+      sourceReference: "Genesis 1:1",
+      observation: "Synthetic observation",
+      referenceKind: "VERSE",
+      memberSpecific: { opaqueStepMember: "preserve" },
+      anchors: [{
+        anchorId: `anchor:${expression}`,
+        anchorOrder: 1,
+        workCode: "SYNTHETIC",
+        bookCode: "Gen",
+        startChapter: 1,
+        startVerse: 1,
+        endChapter: 1,
+        endVerse: 2,
+        sourceReference: "Genesis 1:1-2",
+        parentStepMemberId: `step-member:${expression}`,
+        anchorSpecific: { opaqueAnchor: "preserve" },
+      }],
+    }],
+    anchors: [{
+      anchorId: `anchor:${expression}`,
+      anchorOrder: 1,
+      workCode: "SYNTHETIC",
+      bookCode: "Gen",
+      startChapter: 1,
+      startVerse: 1,
+      endChapter: 1,
+      endVerse: 2,
+      sourceReference: "Genesis 1:1-2",
+      parentStepMemberId: `step-member:${expression}`,
+      anchorSpecific: { opaqueAnchor: "preserve" },
+    }],
+    transitions: [],
+    notes: [{
+      noteId: `note:${expression}`,
+      chapterThemeId: null,
+      noteType: "METHOD",
+      title: "Synthetic note",
+      content: "Synthetic note content",
+      displayOrder: 1,
+      noteSpecific: { opaqueNote: "preserve" },
+    }],
+    ...(expression === "n+644"
+      ? { nPlus644: { opaqueExpression: "644-preserve" } }
+      : { nPlus737: { opaqueExpression: "737-preserve" } }),
+  };
+}
+
+let syntheticPackage: FutureThemeChainSyntheticProductPackage;
+
+async function packageFixture(): Promise<FutureThemeChainSyntheticProductPackage> {
+  if (syntheticPackage) return syntheticPackage;
+  const normalized = normalizeFutureThemeChainInputV1(payload("n+644"));
+  const result = await buildSyntheticFutureThemeChainProductPackage(normalized, {
+    publicationId: "publication:authority:u541",
+    sourceIdentity: "synthetic://authority/source-u541",
+  }, getSqlJs);
+  expect(result.status).toBe("BUILT");
+  if (result.status !== "BUILT") throw new Error(result.message);
+  syntheticPackage = result.package;
+  return syntheticPackage;
+}
+
+function exactRequest() {
+  return {
+    kind: "EXACT_REVISION" as const,
+    formulaId: "formula-translation-n-plus-644" as const,
+    datasetId: "dataset:n+644:1",
+    revisionId: "revision:n+644:1",
+    publicationId: "publication:authority:u541",
+  };
+}
+
+async function entryForPackage(
+  pkg: FutureThemeChainSyntheticProductPackage,
+  overrides: Partial<FutureThemeChainSyntheticRegistryEntryV1> = {},
+): Promise<FutureThemeChainSyntheticRegistryEntryV1> {
+  return {
+    formulaId: pkg.receipt.formulaId,
+    datasetId: pkg.receipt.datasetId,
+    revisionId: pkg.receipt.revisionId,
+    revisionNumber: pkg.receipt.revisionNumber,
+    publicationId: pkg.receipt.publicationId,
+    productSchemaId: "BRMFutureThemeChainProductSQLite",
+    productSchemaVersion: 1,
+    manifestSha256: pkg.receipt.manifestSha256,
+    sqliteSha256: pkg.receipt.sqliteSha256,
+    manifestByteLength: pkg.receipt.manifestByteLength,
+    sqliteByteLength: pkg.receipt.sqliteByteLength,
+    receiptIdentity: pkg.receipt.receiptId,
+    receiptAuthorityClassification: "SYNTHETIC_ONLY",
+    immutableAssetLocator: "synthetic://immutable/u541/package",
+    assetAvailability: "AVAILABLE",
+    registryStatus: "ACTIVE",
+    publicationState: "PUBLISHED",
+    supersedesRevisionId: null,
+    supersededByRevisionId: null,
+    currentRelationship: "CURRENT",
+    ...overrides,
+  };
+}
+
+async function verifyPackage(
+  pkg: FutureThemeChainSyntheticProductPackage,
+  overrides: Partial<FutureThemeChainSyntheticRegistryEntryV1> = {},
+) {
+  const registry = new FutureThemeChainSyntheticRegistryV1();
+  const entry = await entryForPackage(pkg, overrides);
+  const registered = registry.register(entry);
+  expect(registered.status).toBe("REGISTERED");
+  return verifyFutureThemeChainPublicationAuthorityV1({
+    request: exactRequest(),
+    registry,
+    manifestBytes: pkg.manifestBytes,
+    sqliteBytes: pkg.sqliteBytes,
+    receipt: pkg.receipt,
+    sha256,
+  });
+}
+
+describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility", () => {
+  it("A01 accepts the known synthetic issuer and proves no formal authority", async () => {
+    const pkg = await packageFixture();
+    const result = await verifyPackage(pkg);
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    if (result.status === "SYNTHETIC_CONTRACT_FEASIBILITY_PASS") {
+      expect(result.authorityClassification).toBe("SYNTHETIC_ONLY");
+      expect(result.formalAuthorityProven).toBe(false);
+      expect(result.productionReady).toBe(false);
+    }
+  });
+
+  it("A01 rejects an unknown issuer", async () => {
+    const pkg = await packageFixture();
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    const result = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry,
+      manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: { ...pkg.receipt, issuerIdentity: "REAL_AUTHORITY" },
+      sha256,
+    });
+    expect(result.status).toBe("FEASIBILITY_FAILED");
+    if (result.status === "FEASIBILITY_FAILED") expect(result.code).toBe("UNKNOWN_ISSUER");
+  });
+
+  it("A02 rejects issuer and Receipt mismatch", async () => {
+    const pkg = await packageFixture();
+    const result = await verifyPackage(pkg, { receiptIdentity: "receipt:other" });
+    expect(result.status).toBe("FEASIBILITY_FAILED");
+    if (result.status === "FEASIBILITY_FAILED") expect(result.code).toBe("IDENTITY_CONFLICT");
+  });
+
+  it("A03 keeps synthetic Registry and Receipt independent inputs", async () => {
+    const pkg = await packageFixture();
+    const result = await verifyPackage(pkg);
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+  });
+
+  it("A04 rejects missing or conflicting Receipt identity", async () => {
+    const pkg = await packageFixture();
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    const missing = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(), registry, manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes, receipt: null, sha256,
+    });
+    expect(missing.status).toBe("FEASIBILITY_FAILED");
+    if (missing.status === "FEASIBILITY_FAILED") expect(missing.code).toBe("UNTRUSTED_RECEIPT");
+
+    const conflicting = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(), registry, manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: { ...pkg.receipt, receiptId: "receipt:conflict" }, sha256,
+    });
+    expect(conflicting.status).toBe("FEASIBILITY_FAILED");
+  });
+
+  it("A05 supports exact Registry lookup and rejects missing Registry entry", async () => {
+    const pkg = await packageFixture();
+    const empty = new FutureThemeChainSyntheticRegistryV1();
+    const missing = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(), registry: empty, manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes, receipt: pkg.receipt, sha256,
+    });
+    expect(missing.status).toBe("FEASIBILITY_FAILED");
+    if (missing.status === "FEASIBILITY_FAILED") expect(missing.code).toBe("NOT_FOUND");
+
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    expect(registry.findExact(exactRequest()).status).toBe("FOUND");
+  });
+
+  it("A05 rejects duplicate and conflicting Registry entries", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    expect(registry.register(entry).status).toBe("REGISTERED");
+    expect(registry.register(entry).status).toBe("DUPLICATE_REGISTRY_ENTRY");
+    expect(registry.findExact(exactRequest()).status).toBe("DUPLICATE");
+
+    const conflictRegistry = new FutureThemeChainSyntheticRegistryV1();
+    conflictRegistry.register(entry);
+    expect(conflictRegistry.register({ ...entry, sqliteSha256: "f".repeat(64) }).status).toBe("IDENTITY_CONFLICT");
+  });
+
+  it("A06 verifies real Manifest and SQLite hashes and byte lengths", async () => {
+    const pkg = await packageFixture();
+    const success = await verifyPackage(pkg);
+    expect(success.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+
+    const mismatchRegistry = new FutureThemeChainSyntheticRegistryV1();
+    mismatchRegistry.register(await entryForPackage(pkg, { manifestSha256: "f".repeat(64) }));
+    const mismatch = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(), registry: mismatchRegistry,
+      manifestBytes: pkg.manifestBytes, sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt, sha256,
+    });
+    expect(mismatch.status).toBe("FEASIBILITY_FAILED");
+  });
+
+  it("A06 rejects replacement and mixed Revision assets", async () => {
+    const pkg = await packageFixture();
+    const replacedManifest = new TextEncoder().encode(JSON.stringify({
+      ...pkg.manifest,
+      revisionId: "revision:other",
+    }));
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    const result = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(), registry,
+      manifestBytes: replacedManifest, sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt, sha256,
+    });
+    expect(result.status).toBe("FEASIBILITY_FAILED");
+  });
+
+  it("A07 performs exact Revision selection with no latest fallback", async () => {
+    const pkg = await packageFixture();
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    const missing = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: { ...exactRequest(), revisionId: "revision:n+755:99" },
+      registry, manifestBytes: pkg.manifestBytes, sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt, sha256,
+    });
+    expect(missing.status).toBe("FEASIBILITY_FAILED");
+    if (missing.status === "FEASIBILITY_FAILED") expect(missing.code).toBe("NOT_FOUND");
+  });
+
+  it("A07 rejects stale registry and supersession conflict", async () => {
+    const pkg = await packageFixture();
+    expect((await verifyPackage(pkg, { registryStatus: "STALE" })).status).toBe("FEASIBILITY_FAILED");
+    expect((await verifyPackage(pkg, {
+      publicationState: "SUPERSEDED",
+      supersededByRevisionId: "revision:n+644:2",
+      supersedesRevisionId: null,
+      currentRelationship: "NOT_CURRENT",
+    })).status).toBe("FEASIBILITY_FAILED");
+  });
+
+  it("A07 rejects unknown Current relationship", async () => {
+    const pkg = await packageFixture();
+    expect((await verifyPackage(pkg, { currentRelationship: "UNKNOWN" })).status).toBe("FEASIBILITY_FAILED");
+  });
+
+  it("A08 rejects revoked and recovery-required Publication states", async () => {
+    const pkg = await packageFixture();
+    expect((await verifyPackage(pkg, { publicationState: "REVOKED" })).status).toBe("FEASIBILITY_FAILED");
+    expect((await verifyPackage(pkg, { publicationState: "RECOVERY_REQUIRED" })).status).toBe("FEASIBILITY_FAILED");
+  });
+
+  it("A09 performs no Ledger or Current mutation", async () => {
+    const pkg = await packageFixture();
+    const result = await verifyPackage(pkg);
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    if (result.status === "SYNTHETIC_CONTRACT_FEASIBILITY_PASS") {
+      expect(result.entry.currentRelationship).toBe("CURRENT");
+      expect(result.entry.immutableAssetLocator).toBe("synthetic://immutable/u541/package");
+    }
+  });
+
+  it("A10 fails closed for recovery-required registry state", async () => {
+    const pkg = await packageFixture();
+    const result = await verifyPackage(pkg, { registryStatus: "RECOVERY_REQUIRED" });
+    expect(result.status).toBe("FEASIBILITY_FAILED");
+    if (result.status === "FEASIBILITY_FAILED") expect(result.code).toBe("RECOVERY_REQUIRED");
+  });
+
+  it("A11 rejects PUBLISHED_RECEIPT as independent production Reader evidence", async () => {
+    const pkg = await packageFixture();
+    const verification = await verifyFutureThemeChainProductSnapshot(
+      exactRequest(),
+      pkg,
+      getSqlJs,
+    );
+    expect(verification.status).toBe("SNAPSHOT");
+    if (verification.status !== "SNAPSHOT") return;
+    const reader = await readFutureThemeChainSnapshot({
+      readSnapshot: async () => ({
+        status: "SNAPSHOT",
+        snapshot: { ...verification.snapshot, sourceClass: "PUBLISHED_RECEIPT" },
+      }),
+    }, exactRequest());
+    expect(reader.status).toBe("MANUAL_INTERVENTION");
+  });
+
+  it("A12 keeps synthetic verification isolated and leaves package bytes unchanged", async () => {
+    const pkg = await packageFixture();
+    const manifestBefore = await sha256(pkg.manifestBytes);
+    const sqliteBefore = await sha256(pkg.sqliteBytes);
+    const result = await verifyPackage(pkg);
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    expect(await sha256(pkg.manifestBytes)).toBe(manifestBefore);
+    expect(await sha256(pkg.sqliteBytes)).toBe(sqliteBefore);
+  });
+});
