@@ -138,6 +138,131 @@ describe("Future Theme Chain unified input contract", () => {
     const normalized = normalizeFutureThemeChainInputV1(validInput("n+644"));
     expect(normalized.dataset.datasetSpecific).toEqual({ researchText: "dataset text  unchanged" });
   });
+  it("CASE-S01 accepts notes-only input", () => {
+    const input = validInput("n+644");
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+  });
+  it("CASE-S02 accepts datasetNotes-only and normalizes to notes", () => {
+    const input = validInput("n+644");
+    const datasetNotes = input.notes as Record<string, unknown>[];
+    delete input.notes;
+    input.datasetNotes = datasetNotes;
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+    const normalized = normalizeFutureThemeChainInputV1(input);
+    expect(normalized.notes.map((note) => note.noteId)).toEqual(["note:dataset", "note:chapter"]);
+    expect(Object.prototype.hasOwnProperty.call(normalized, "datasetNotes")).toBe(false);
+  });
+  it("CASE-S03 accepts neither collection and canonicalizes notes to empty", () => {
+    const input = validInput("n+755");
+    delete input.notes;
+    const accepted = validInput("n+644");
+    delete accepted.notes;
+    expect(validateFutureThemeChainInputV1(accepted).valid).toBe(true);
+    expect(normalizeFutureThemeChainInputV1(accepted).notes).toEqual([]);
+  });
+  it("CASE-S04 accepts empty notes", () => {
+    const input = validInput("n+644");
+    input.notes = [];
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+  });
+  it("CASE-S05 accepts empty datasetNotes", () => {
+    const input = validInput("n+644");
+    delete input.notes;
+    input.datasetNotes = [];
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+    expect(normalizeFutureThemeChainInputV1(input).notes).toEqual([]);
+  });
+  it("CASE-S06 rejects both nonempty arrays", () => {
+    const input = validInput("n+755");
+    input.notes = [{ noteId: "note:a", chapterThemeId: null, noteType: "METHOD", title: "A", content: "A", displayOrder: 1 }];
+    input.datasetNotes = [{ noteId: "note:b", chapterThemeId: null, noteType: "METHOD", title: "B", content: "B", displayOrder: 1 }];
+    const input755 = validInput("n+755");
+    input755.notes = input.notes;
+    input755.datasetNotes = input.datasetNotes;
+    const result = validateFutureThemeChainInputV1(input755);
+    expect(result.valid).toBe(false);
+    expect(result.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "note.source.mutuallyExclusive", path: "$" }),
+    ]));
+  });
+  it("CASE-S07-S09 reject every dual empty/nonempty combination", () => {
+    for (const [notes, datasetNotes] of [
+      [[], [{ noteId: "note:b", chapterThemeId: null, noteType: "METHOD", title: "B", content: "B", displayOrder: 1 }]],
+      [[{ noteId: "note:a", chapterThemeId: null, noteType: "METHOD", title: "A", content: "A", displayOrder: 1 }], []],
+      [[], []],
+    ] as const) {
+      const input = validInput("n+644");
+      input.notes = notes;
+      input.datasetNotes = datasetNotes;
+      const result = validateFutureThemeChainInputV1(input);
+      expect(result.valid).toBe(false);
+      expect(result.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: "note.source.mutuallyExclusive" }),
+      ]));
+    }
+  });
+  it("CASE-S10-S11 reject duplicate noteId in each selected collection", () => {
+    for (const source of ["notes", "datasetNotes"] as const) {
+      const input = validInput("n+644");
+      delete input.notes;
+      const notes = [
+        { noteId: "note:duplicate", chapterThemeId: null, noteType: "METHOD", title: "A", content: "A", displayOrder: 1 },
+        { noteId: "note:duplicate", chapterThemeId: null, noteType: "METHOD", title: "B", content: "B", displayOrder: 2 },
+      ];
+      input[source] = notes;
+      const result = validateFutureThemeChainInputV1(input);
+      expect(result.valid).toBe(false);
+      expect(result.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: "id.duplicate", path: `${source}[1].noteId` }),
+      ]));
+    }
+  });
+  it("CASE-S12-S13 mutual exclusion precedes duplicate and content checks", () => {
+    for (const secondNote of [
+      { noteId: "note:same", chapterThemeId: null, noteType: "METHOD", title: "Same", content: "Same", displayOrder: 1 },
+      { noteId: "note:same", chapterThemeId: null, noteType: "METHOD", title: "Different", content: "Different", displayOrder: 1 },
+    ]) {
+      const input = validInput("n+644");
+      input.notes = [{ noteId: "note:same", chapterThemeId: null, noteType: "METHOD", title: "Same", content: "Same", displayOrder: 1 }];
+      input.datasetNotes = [secondNote];
+      const result = validateFutureThemeChainInputV1(input);
+      expect(result.issues).toEqual([
+        expect.objectContaining({ code: "note.source.mutuallyExclusive" }),
+      ]);
+    }
+  });
+  it("rejects invalid explicitly present note collection types", () => {
+    for (const [source, value] of [
+      ["notes", null],
+      ["notes", "invalid"],
+      ["datasetNotes", undefined],
+      ["datasetNotes", 7],
+    ] as const) {
+      const input = validInput("n+644");
+      delete input.notes;
+      input[source] = value;
+      const result = validateFutureThemeChainInputV1(input);
+      expect(result.valid).toBe(false);
+      expect(result.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ code: "note.collection.type", path: source }),
+      ]));
+    }
+  });
+  it("does not count inherited note properties and preserves input immutability", () => {
+    const input = Object.create(validInput("n+644")) as Record<string, unknown>;
+    expect(Object.prototype.hasOwnProperty.call(input, "notes")).toBe(false);
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+    expect(normalizeFutureThemeChainInputV1(input).notes).toEqual([]);
+  });
+  it("preserves original input and deep-freezes canonical normalized notes", () => {
+    const input = validInput("n+644");
+    const original = JSON.stringify(input);
+    const normalized = normalizeFutureThemeChainInputV1(input);
+    expect(JSON.stringify(input)).toBe(original);
+    expect(Object.isFrozen(normalized)).toBe(true);
+    expect(Object.isFrozen(normalized.notes)).toBe(true);
+    expect(Object.isFrozen(normalized.notes[0])).toBe(true);
+  });
 });
 
 

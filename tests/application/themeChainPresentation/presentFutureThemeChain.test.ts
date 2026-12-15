@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeFutureThemeChainInputV1,
   validateFutureThemeChainInputV1,
+  FutureThemeChainInputValidationError,
 } from "../../../src/core/futureThemeChain/index.js";
 import {
   createFutureThemeChainPresentationKey,
   presentFutureThemeChain,
   ThemeChainPresentationError,
+  validateThemeChainPresentation,
 } from "../../../src/application/themeChainPresentation/index.js";
 import type {
   FutureThemeChainInputV1,
@@ -237,8 +239,53 @@ function syntheticInput(): FutureThemeChainInputV1 {
         parentStepMemberId: "step-member:4:1",
       },
     ],
-    transitions: [],
-    notes: [],
+    transitions: [
+      {
+        transitionId: "transition:a-alpha-to-beta",
+        fromChapterThemeId: "chapter:alpha",
+        toChapterThemeId: "chapter:beta",
+        transitionLabel: "Alpha advances to Beta",
+        explanation: "The Beta Chapter continues the Alpha relation.",
+        strengthLabel: "Moderate",
+      },
+      {
+        transitionId: "transition:b-beta-to-alpha",
+        fromChapterThemeId: "chapter:beta",
+        toChapterThemeId: "chapter:alpha",
+        transitionLabel: "Beta returns to Alpha",
+        explanation: null,
+        strengthLabel: null,
+      },
+    ],
+    notes: [
+      {
+        noteId: "note:dataset-c",
+        chapterThemeId: null,
+        noteType: "LIMITATION",
+        title: "Dataset synthetic limitation",
+        content: "Dataset Note C — verbatim synthetic content.",
+        displayOrder: 30,
+        noteSpecific: { opaqueExample: "do not interpret" },
+      },
+      {
+        noteId: "note:chapter-b",
+        chapterThemeId: "chapter:beta",
+        noteType: "DISPLAY_GUIDANCE",
+        title: "Beta chapter display guidance",
+        content: "Chapter Note B — verbatim synthetic content.",
+        displayOrder: 20,
+        noteSpecific: { opaqueExample: "do not interpret" },
+      },
+      {
+        noteId: "note:chapter-a",
+        chapterThemeId: "chapter:alpha",
+        noteType: "METHOD",
+        title: "Alpha chapter method",
+        content: "Chapter Note A — verbatim synthetic content.",
+        displayOrder: 10,
+        noteSpecific: { opaqueExample: "do not interpret" },
+      },
+    ],
     nPlus644: { opaqueExample: "do not interpret" },
   };
 }
@@ -436,6 +483,508 @@ describe("presentFutureThemeChain", () => {
     const before = JSON.stringify(normalized);
     presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
     expect(JSON.stringify(normalized)).toBe(before);
+  });
+
+  it("CASE-T01-T09 projects and attaches ordered Future Transitions with stable identities", () => {
+    const { model } = project();
+    const alpha = model.navigationItems[0]!;
+    const beta = model.navigationItems[1]!;
+    const outgoing = alpha.outgoingTransitions;
+    const incoming = beta.incomingTransitions;
+
+    expect(outgoing.map((transition) => transition.id)).toEqual(["transition:a-alpha-to-beta"]);
+    expect(incoming.map((transition) => transition.id)).toEqual(["transition:a-alpha-to-beta"]);
+    expect(outgoing[0]).toEqual(expect.objectContaining({
+      id: "transition:a-alpha-to-beta",
+      fromChapterThemeId: "chapter:alpha",
+      toChapterThemeId: "chapter:beta",
+      fromLabel: "Synthetic Chapter 1",
+      toLabel: "Synthetic Chapter 2",
+      label: "Alpha advances to Beta",
+      explanation: "The Beta Chapter continues the Alpha relation.",
+      strengthLabel: "Moderate",
+      provenance: {
+        authority: "FUTURE",
+        sourceId: "formula-translation-n-plus-644",
+        revisionId: "revision:synthetic-u34:1",
+        datasetId: "dataset:synthetic-u34",
+      },
+    }));
+  });
+
+  it("CASE-T08-T10 preserves deterministic ordering and nullable content", () => {
+    const input = syntheticInput();
+    input.transitions = [...input.transitions!].reverse();
+    const { model } = project(input);
+    const alpha = model.navigationItems[0]!;
+    const beta = model.navigationItems[1]!;
+
+    expect(beta.outgoingTransitions.map((transition) => transition.id))
+      .toEqual(["transition:b-beta-to-alpha"]);
+    expect(alpha.incomingTransitions.map((transition) => transition.id))
+      .toEqual(["transition:b-beta-to-alpha"]);
+    expect(alpha.incomingTransitions[0]!.explanation).toBeNull();
+    expect(alpha.incomingTransitions[0]!.strengthLabel).toBeNull();
+  });
+
+  it("CASE-U4-C1.2 orders multiple Incoming and Outgoing Transitions by transitionId", () => {
+    const input = syntheticInput();
+    input.transitions = [
+      {
+        transitionId: "transition:d-alpha-to-beta",
+        fromChapterThemeId: "chapter:alpha",
+        toChapterThemeId: "chapter:beta",
+        transitionLabel: "Alpha to Beta D",
+        explanation: null,
+        strengthLabel: null,
+      },
+      {
+        transitionId: "transition:b-alpha-to-beta",
+        fromChapterThemeId: "chapter:alpha",
+        toChapterThemeId: "chapter:beta",
+        transitionLabel: "Alpha to Beta B",
+        explanation: "B explanation",
+        strengthLabel: "B strength",
+      },
+      {
+        transitionId: "transition:c-alpha-to-beta",
+        fromChapterThemeId: "chapter:alpha",
+        toChapterThemeId: "chapter:beta",
+        transitionLabel: "Alpha to Beta C",
+        explanation: "C explanation",
+        strengthLabel: "C strength",
+      },
+    ];
+
+    const forward = project(input).model;
+    const shuffled = project({
+      ...input,
+      transitions: [input.transitions![2]!, input.transitions![0]!, input.transitions![1]!],
+    }).model;
+    const reverse = project({
+      ...input,
+      transitions: [...input.transitions!].reverse(),
+    }).model;
+    const expected = [
+      "transition:b-alpha-to-beta",
+      "transition:c-alpha-to-beta",
+      "transition:d-alpha-to-beta",
+    ];
+
+    expect(forward.navigationItems[0]!.outgoingTransitions.map((transition) => transition.id)).toEqual(expected);
+    expect(forward.navigationItems[1]!.incomingTransitions.map((transition) => transition.id)).toEqual(expected);
+    expect(shuffled).toEqual(forward);
+    expect(reverse).toEqual(forward);
+
+    const unsorted = {
+      ...forward,
+      navigationItems: forward.navigationItems.map((item, index) => index === 0
+        ? {
+            ...item,
+            outgoingTransitions: [...item.outgoingTransitions].reverse(),
+          }
+        : item),
+    };
+    expect(() => validateThemeChainPresentation(unsorted)).toThrowError(
+      expect.objectContaining({
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[0].outgoingTransitions",
+      }),
+    );
+  });
+
+  it("CASE-U4-C1.2 preserves omitted and explicit null optional text equivalently", () => {
+    const input = syntheticInput();
+    const original = input.transitions![0]!;
+    const omitted: FutureThemeChainInputV1 = {
+      ...input,
+      transitions: [{
+        transitionId: original.transitionId,
+        fromChapterThemeId: original.fromChapterThemeId,
+        toChapterThemeId: original.toChapterThemeId,
+        transitionLabel: original.transitionLabel,
+      }],
+    };
+    const explicitNull: FutureThemeChainInputV1 = {
+      ...input,
+      transitions: [{
+        ...original,
+        explanation: null,
+        strengthLabel: null,
+      }],
+    };
+    expect(validateFutureThemeChainInputV1(explicitNull).valid).toBe(true);
+    expect(validateFutureThemeChainInputV1(omitted).valid).toBe(true);
+    expect(project(omitted).model.navigationItems[0]!.outgoingTransitions[0]!)
+      .toEqual(project(explicitNull).model.navigationItems[0]!.outgoingTransitions[0]!);
+  });
+
+  it("CASE-U4-C1.2 rejects invalid or whitespace-only optional text in Presentation", () => {
+    for (const field of ["explanation", "strengthLabel"] as const) {
+      const source = syntheticInput();
+      const invalidType = {
+        ...source,
+        transitions: [{
+          ...source.transitions![0]!,
+          [field]: 7,
+        }],
+      };
+
+      expect(validateFutureThemeChainInputV1(invalidType).valid).toBe(true);
+      expect(() => presentFutureThemeChain(
+        normalizeFutureThemeChainInputV1(invalidType),
+        "SYNTHETIC_TEST_DATA",
+      )).toThrowError(expect.objectContaining({
+        code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+        path: `$.transitions.transition:a-alpha-to-beta.${field}`,
+      }));
+
+      const whitespace = syntheticInput();
+      whitespace.transitions = [{
+        ...whitespace.transitions![0]!,
+        [field]: "   ",
+      }];
+      expect(() => presentFutureThemeChain(
+        normalizeFutureThemeChainInputV1(whitespace),
+        "SYNTHETIC_TEST_DATA",
+      )).toThrowError(expect.objectContaining({
+        code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+        path: `$.transitions.transition:a-alpha-to-beta.${field}`,
+      }));
+    }
+  });
+
+  it("CASE-T12 preserves neutral strength wording without confidence conversion", () => {
+    const { model } = project();
+    expect(model.navigationItems[0]!.outgoingTransitions[0]!.strengthLabel).toBe("Moderate");
+    expect(JSON.stringify(model)).not.toContain('"confidence"');
+  });
+
+  it("CASE-T13-T14 rejects unknown source and destination Chapters", () => {
+    const unknownSource = syntheticInput();
+    unknownSource.transitions = [{
+      transitionId: "transition:unknown-source",
+      fromChapterThemeId: "chapter:missing",
+      toChapterThemeId: "chapter:beta",
+      transitionLabel: "Unknown source",
+      explanation: null,
+      strengthLabel: null,
+    }];
+    expect(validateFutureThemeChainInputV1(unknownSource)).toEqual(expect.objectContaining({
+      valid: false,
+    }));
+    expect(() => normalizeFutureThemeChainInputV1(unknownSource)).toThrowError(
+      expect.objectContaining({ code: "FUTURE_THEME_CHAIN_INPUT_INVALID" }),
+    );
+
+    const unknownDestination = syntheticInput();
+    unknownDestination.transitions = [{
+      transitionId: "transition:unknown-destination",
+      fromChapterThemeId: "chapter:alpha",
+      toChapterThemeId: "chapter:missing",
+      transitionLabel: "Unknown destination",
+      explanation: null,
+      strengthLabel: null,
+    }];
+    expect(validateFutureThemeChainInputV1(unknownDestination).valid).toBe(false);
+  });
+
+  it("CASE-T15 rejects duplicate Transition IDs", () => {
+    const input = syntheticInput();
+    input.transitions = [input.transitions![0]!, input.transitions![0]!];
+    expect(validateFutureThemeChainInputV1(input)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({ code: "id.duplicate", entityId: "transition:a-alpha-to-beta" }),
+      ]),
+    }));
+  });
+
+  it("CASE-T19 allows a valid self-Transition at its one Chapter", () => {
+    const input = syntheticInput();
+    input.transitions = [{
+      transitionId: "transition:self-alpha",
+      fromChapterThemeId: "chapter:alpha",
+      toChapterThemeId: "chapter:alpha",
+      transitionLabel: "Alpha remains in view",
+      explanation: "Synthetic self relation.",
+      strengthLabel: null,
+    }];
+    expect(validateFutureThemeChainInputV1(input).valid).toBe(true);
+    const { model } = project(input);
+    const incoming = model.navigationItems[0]!.incomingTransitions;
+    const outgoing = model.navigationItems[0]!.outgoingTransitions;
+    expect(incoming.map((transition) => transition.id)).toEqual(["transition:self-alpha"]);
+    expect(outgoing.map((transition) => transition.id)).toEqual(["transition:self-alpha"]);
+    expect(incoming[0]).toEqual(outgoing[0]);
+    expect(incoming[0]).toEqual(expect.objectContaining({
+      id: "transition:self-alpha",
+      fromChapterThemeId: "chapter:alpha",
+      toChapterThemeId: "chapter:alpha",
+      label: "Alpha remains in view",
+      explanation: "Synthetic self relation.",
+      strengthLabel: null,
+      provenance: {
+        authority: "FUTURE",
+        sourceId: "formula-translation-n-plus-644",
+        revisionId: "revision:synthetic-u34:1",
+        datasetId: "dataset:synthetic-u34",
+      },
+    }));
+  });
+
+  it("CASE-T21-T23 rejects malformed Transition content explicitly", () => {
+    const malformedLabel = syntheticInput();
+    malformedLabel.transitions = [{
+      ...malformedLabel.transitions![0]!,
+      transitionLabel: " ",
+    }];
+    expect(() => presentFutureThemeChain(
+      normalizeFutureThemeChainInputV1(malformedLabel),
+      "SYNTHETIC_TEST_DATA",
+    )).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      path: "$.transitions.transition:a-alpha-to-beta.transitionLabel",
+    }));
+
+    const malformedExplanation = syntheticInput();
+    malformedExplanation.transitions = [{
+      ...malformedExplanation.transitions![0]!,
+      explanation: 7 as unknown as null,
+    }];
+    expect(() => presentFutureThemeChain(
+      normalizeFutureThemeChainInputV1(malformedExplanation),
+      "SYNTHETIC_TEST_DATA",
+    )).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      path: "$.transitions.transition:a-alpha-to-beta.explanation",
+    }));
+
+    const malformedStrength = syntheticInput();
+    malformedStrength.transitions = [{
+      ...malformedStrength.transitions![0]!,
+      strengthLabel: "" ,
+    }];
+    expect(() => presentFutureThemeChain(
+      normalizeFutureThemeChainInputV1(malformedStrength),
+      "SYNTHETIC_TEST_DATA",
+    )).toThrowError(expect.objectContaining({
+      code: "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      path: "$.transitions.transition:a-alpha-to-beta.strengthLabel",
+    }));
+  });
+
+  it("CASE-T24-T25 projects repeated input deterministically without mutation", () => {
+    const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
+    const before = JSON.stringify(normalized);
+    const first = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    const second = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(second).toEqual(first);
+    expect(JSON.stringify(normalized)).toBe(before);
+  });
+
+  it("CASE-T16-T18 rejects cross-Chapter leakage, conflicting copies and missing counterparts", () => {
+    const { model } = project();
+    const alphaIndex = model.navigationItems.findIndex((item) => item.id === "chapter:alpha");
+    const betaIndex = model.navigationItems.findIndex((item) => item.id === "chapter:beta");
+
+    const crossLeaked = {
+      ...model,
+      navigationItems: model.navigationItems.map((item, index) => index === betaIndex
+        ? {
+            ...item,
+            outgoingTransitions: [model.navigationItems[alphaIndex]!.outgoingTransitions[0]!],
+          }
+        : index === alphaIndex
+          ? { ...item, outgoingTransitions: [] }
+          : item),
+    };
+    expect(() => validateThemeChainPresentation(crossLeaked)).toThrowError(
+      expect.objectContaining({
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      }),
+    );
+
+    const conflicting = {
+      ...model,
+      navigationItems: model.navigationItems.map((item, index) => index === alphaIndex
+        ? {
+            ...item,
+            outgoingTransitions: [{
+              ...item.outgoingTransitions[0]!,
+              label: "Conflicting label",
+            }],
+          }
+        : item),
+    };
+    expect(() => validateThemeChainPresentation(conflicting)).toThrowError(
+      expect.objectContaining({
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      }),
+    );
+
+    const missing = {
+      ...model,
+      navigationItems: model.navigationItems.map((item, index) => index === betaIndex
+        ? { ...item, incomingTransitions: [] }
+        : item),
+    };
+    expect(() => validateThemeChainPresentation(missing)).toThrowError(
+      expect.objectContaining({
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+      }),
+    );
+  });
+
+  it("CASE-U4-C1.2 rejects exact Incoming/Outgoing consistency negative controls", () => {
+    const { model } = project();
+    const alphaIndex = model.navigationItems.findIndex((item) => item.id === "chapter:alpha");
+    const betaIndex = model.navigationItems.findIndex((item) => item.id === "chapter:beta");
+    const alpha = model.navigationItems[alphaIndex]!;
+    const beta = model.navigationItems[betaIndex]!;
+
+    const cases: readonly {
+      readonly name: string;
+      readonly model: typeof model;
+      readonly code: "THEME_CHAIN_IDENTITY_CONFLICT";
+      readonly path: string;
+    }[] = [
+      {
+        name: "incoming copy missing",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === betaIndex ? { ...item, incomingTransitions: [] } : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[0].outgoingTransitions[0]",
+      },
+      {
+        name: "outgoing copy missing",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex ? { ...item, outgoingTransitions: [] } : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[0]",
+      },
+      {
+        name: "conflicting label",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex
+              ? { ...item, outgoingTransitions: [{ ...alpha.outgoingTransitions[0]!, label: "Conflicting" }] }
+              : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[0]",
+      },
+      {
+        name: "conflicting explanation",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex
+              ? { ...item, outgoingTransitions: [{ ...alpha.outgoingTransitions[0]!, explanation: "Conflicting" }] }
+              : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[0]",
+      },
+      {
+        name: "conflicting strength",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex
+              ? { ...item, outgoingTransitions: [{ ...alpha.outgoingTransitions[0]!, strengthLabel: "Conflicting" }] }
+              : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[0]",
+      },
+      {
+        name: "conflicting endpoint identity",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex
+              ? { ...item, outgoingTransitions: [{ ...alpha.outgoingTransitions[0]!, toChapterThemeId: "chapter:alpha" }] }
+              : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[0]",
+      },
+      {
+        name: "conflicting provenance",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex
+              ? {
+                  ...item,
+                  outgoingTransitions: [{
+                    ...alpha.outgoingTransitions[0]!,
+                    provenance: { ...alpha.outgoingTransitions[0]!.provenance, revisionId: "revision:conflict" },
+                  }],
+                }
+              : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[0]",
+      },
+      {
+        name: "incoming attached to wrong Chapter",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === alphaIndex
+              ? { ...item, incomingTransitions: [beta.incomingTransitions[0]!] }
+              : index === betaIndex
+                ? { ...item, incomingTransitions: [] }
+                : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[0].incomingTransitions[0].toChapterThemeId",
+      },
+      {
+        name: "outgoing attached to wrong Chapter",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === betaIndex
+              ? { ...item, outgoingTransitions: [alpha.outgoingTransitions[0]!] }
+              : index === alphaIndex
+                ? { ...item, outgoingTransitions: [] }
+                : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].outgoingTransitions[0].fromChapterThemeId",
+      },
+      {
+        name: "duplicate copy in one Chapter category",
+        model: {
+          ...model,
+          navigationItems: model.navigationItems.map((item, index) =>
+            index === betaIndex
+              ? { ...item, incomingTransitions: [beta.incomingTransitions[0]!, beta.incomingTransitions[0]!] }
+              : item),
+        },
+        code: "THEME_CHAIN_IDENTITY_CONFLICT",
+        path: "$.navigationItems[1].incomingTransitions[1].id",
+      },
+    ];
+
+    for (const control of cases) {
+      expect(() => validateThemeChainPresentation(control.model), control.name).toThrowError(
+        expect.objectContaining({
+          code: control.code,
+          path: control.path,
+        }),
+      );
+    }
   });
 
   it("CASE-M01 accepts a valid synthetic two-Member fixture", () => {
@@ -1137,6 +1686,204 @@ describe("presentFutureThemeChain", () => {
     const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
     const before = JSON.stringify(normalized);
     presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(JSON.stringify(normalized)).toBe(before);
+  });
+
+  it("CASE-N01-N06 preserves valid Chapter Note identity, scope, type, title and verbatim content", () => {
+    const { model } = project();
+    const alpha = model.navigationItems[0]!;
+    const disclosure = alpha.disclosures.find((item) => item.id
+      === "chapter:chapter:alpha:note:note:chapter-a");
+    expect(disclosure).toEqual(expect.objectContaining({
+      id: "chapter:chapter:alpha:note:note:chapter-a",
+      title: "Note: Alpha chapter method",
+      body: {
+        kind: "items",
+        items: [
+          "Note ID: note:chapter-a",
+          "Scope: CHAPTER",
+          "Note type: METHOD",
+          "Title: Alpha chapter method",
+          "Content: Chapter Note A — verbatim synthetic content.",
+          "Display order: 10",
+        ],
+      },
+      provenance: {
+        authority: "FUTURE",
+        sourceId: "formula-translation-n-plus-644",
+        revisionId: "revision:synthetic-u34:1",
+        datasetId: "dataset:synthetic-u34",
+      },
+    }));
+  });
+
+  it("CASE-N02-N05-N12 preserves a Dataset Note at root scope", () => {
+    const { model } = project();
+    const disclosure = model.disclosures.find((item) => item.id
+      === "dataset:dataset:synthetic-u34:note:note:dataset-c");
+    expect(disclosure).toEqual(expect.objectContaining({
+      title: "Note: Dataset synthetic limitation",
+      body: {
+        kind: "items",
+        items: expect.arrayContaining([
+          "Note ID: note:dataset-c",
+          "Scope: DATASET",
+          "Note type: LIMITATION",
+          "Title: Dataset synthetic limitation",
+          "Content: Dataset Note C — verbatim synthetic content.",
+        ]),
+      },
+    }));
+  });
+
+  it("CASE-N02 accepts UNIT-C datasetNotes as Dataset-scoped Notes", () => {
+    const input = syntheticInput();
+    delete input.notes;
+    input.datasetNotes = [{
+      noteId: "note:dataset-only",
+      chapterThemeId: null,
+      noteType: "SOURCE",
+      title: "Dataset-only source note",
+      content: "Dataset-only verbatim content",
+      displayOrder: 5,
+      noteSpecific: { opaqueExample: "do not interpret" },
+    }];
+    const { model } = project(input);
+    expect(
+      model.disclosures.find((item) => item.id
+        === "dataset:dataset:synthetic-u34:note:note:dataset-only")?.body,
+    ).toEqual({
+      kind: "items",
+      items: [
+        "Note ID: note:dataset-only",
+        "Scope: DATASET",
+        "Note type: SOURCE",
+        "Title: Dataset-only source note",
+        "Content: Dataset-only verbatim content",
+        "Display order: 5",
+      ],
+    });
+  });
+
+  it("rejects dual Note sources without merge or loss", () => {
+    const input = syntheticInput();
+    input.datasetNotes = [{
+      noteId: "note:second-source",
+      chapterThemeId: null,
+      noteType: "SOURCE",
+      title: "Second source",
+      content: "Second source content",
+      displayOrder: 50,
+    }];
+    const validation = validateFutureThemeChainInputV1(input);
+    expect(validation.valid).toBe(false);
+    expect(validation.issues).toEqual([
+      expect.objectContaining({
+        code: "note.source.mutuallyExclusive",
+        entityKind: "input",
+        path: "$",
+      }),
+    ]);
+    expect(() => presentFutureThemeChain(input, "SYNTHETIC_TEST_DATA")).toThrowError(
+      FutureThemeChainInputValidationError,
+    );
+  });
+
+  it("CASE-N07-N15-N16 orders Notes deterministically by displayOrder and noteId", () => {
+    const input = syntheticInput();
+    input.notes = [
+      ...input.notes!,
+      {
+        noteId: "note:chapter-tie-z",
+        chapterThemeId: "chapter:alpha",
+        noteType: "OTHER",
+        title: "Tie Z",
+        content: "Tie Z content",
+        displayOrder: 10,
+      },
+      {
+        noteId: "note:chapter-tie-a",
+        chapterThemeId: "chapter:alpha",
+        noteType: "OTHER",
+        title: "Tie A",
+        content: "Tie A content",
+        displayOrder: 10,
+      },
+    ];
+    const forward = project(input).model;
+    const shuffled = project({
+      ...input,
+      notes: [...input.notes].reverse(),
+    }).model;
+    expect(shuffled).toEqual(forward);
+    expect(forward.navigationItems[0]!.disclosures.map((item) =>
+      item.id)).toEqual([
+      "chapter:chapter:alpha:note:note:chapter-a",
+      "chapter:chapter:alpha:note:note:chapter-tie-a",
+      "chapter:chapter:alpha:note:note:chapter-tie-z",
+    ]);
+  });
+
+  it("CASE-N08 rejects an unknown Chapter scope", () => {
+    const input = syntheticInput();
+    input.notes = [{
+      noteId: "note:unknown-chapter",
+      chapterThemeId: "chapter:missing",
+      noteType: "OTHER",
+      title: "Unknown",
+      content: "Unknown Chapter Note",
+      displayOrder: 1,
+    }];
+    expect(validateFutureThemeChainInputV1(input)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "note.parent.missing",
+          path: "notes[0].chapterThemeId",
+          entityId: "note:unknown-chapter",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-N09 rejects duplicate Note identities", () => {
+    const input = syntheticInput();
+    input.notes = [input.notes![0]!, input.notes![0]!];
+    expect(validateFutureThemeChainInputV1(input)).toEqual(expect.objectContaining({
+      valid: false,
+      issues: expect.arrayContaining([
+        expect.objectContaining({
+          code: "id.duplicate",
+          path: "notes[1].noteId",
+          entityId: "note:dataset-c",
+        }),
+      ]),
+    }));
+  });
+
+  it("CASE-N10-N11 prevents cross-Chapter and Dataset Note leakage", () => {
+    const { model } = project();
+    expect(model.navigationItems[0]!.disclosures.map((item) => item.id))
+      .not.toContain("chapter:chapter:alpha:note:note:chapter-b");
+    expect(model.navigationItems[1]!.disclosures.map((item) => item.id))
+      .not.toContain("chapter:chapter:beta:note:note:chapter-a");
+    expect(model.navigationItems
+      .flatMap((chapter) => chapter.disclosures.map((item) => item.id)))
+      .not.toContain("chapter:chapter:alpha:note:note:dataset-c");
+  });
+
+  it("CASE-N14 preserves opaque noteSpecific without interpreting it", () => {
+    const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
+    const model = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(JSON.stringify(model)).not.toContain("opaqueExample");
+  });
+
+  it("CASE-N17-N18 repeated projection is deterministic and input is unchanged", () => {
+    const normalized = normalizeFutureThemeChainInputV1(syntheticInput());
+    const before = JSON.stringify(normalized);
+    const first = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    const second = presentFutureThemeChain(normalized, "SYNTHETIC_TEST_DATA");
+    expect(second).toEqual(first);
     expect(JSON.stringify(normalized)).toBe(before);
   });
 });

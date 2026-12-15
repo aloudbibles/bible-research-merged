@@ -172,6 +172,18 @@ export function validateFutureThemeChainInputV1(value: unknown): FutureThemeChai
   const collector = new IssueCollector();
   if (!assertRecord(value, "input", "input", collector)) return collector.result();
 
+  const hasNotes = Object.prototype.hasOwnProperty.call(value, "notes");
+  const hasDatasetNotes = Object.prototype.hasOwnProperty.call(value, "datasetNotes");
+  if (hasNotes && hasDatasetNotes) {
+    collector.add(issue(
+      "note.source.mutuallyExclusive",
+      "Notes and datasetNotes must not both be present.",
+      "input",
+      "$",
+    ));
+    return collector.result();
+  }
+
   if (value.format !== "BRMFutureThemeChainInput") {
     collector.add(issue("input.format.unsupported", "Future Theme Chain format must be BRMFutureThemeChainInput.", "input", "format"));
   }
@@ -299,9 +311,22 @@ export function validateFutureThemeChainInputV1(value: unknown): FutureThemeChai
     ? value.anchors
     : stepMembers.flatMap((stepMember) => isObject(stepMember) && Array.isArray(stepMember.anchors) ? stepMember.anchors : []);
   const transitions = Array.isArray(value.transitions) ? value.transitions : [];
-  const notes = Array.isArray(value.notes)
-    ? value.notes
-    : Array.isArray(value.datasetNotes) ? value.datasetNotes : [];
+  let notes: unknown[] = [];
+  let notePath = "notes";
+  if (hasNotes) {
+    if (Array.isArray(value.notes)) {
+      notes = value.notes;
+    } else {
+      collector.add(issue("note.collection.type", "notes must be an array.", "note", "notes"));
+    }
+  } else if (hasDatasetNotes) {
+    notePath = "datasetNotes";
+    if (Array.isArray(value.datasetNotes)) {
+      notes = value.datasetNotes;
+    } else {
+      collector.add(issue("note.collection.type", "datasetNotes must be an array.", "note", "datasetNotes"));
+    }
+  }
 
   const memberIds = validateIdentityIds(members, "member", "memberId", "members", collector);
   const chapterIds = validateIdentityIds(chapters, "chapter", "chapterThemeId", "chapters", collector);
@@ -310,7 +335,7 @@ export function validateFutureThemeChainInputV1(value: unknown): FutureThemeChai
   const chapterMemberIds = validateIdentityIds(chapterMembers, "chapter-member", "chapterMemberId", "chapterMembers", collector);
   validateIdentityIds(anchors, "anchor", "anchorId", "anchors", collector);
   validateIdentityIds(transitions, "transition", "transitionId", "transitions", collector);
-  validateIdentityIds(notes, "note", "noteId", "notes", collector);
+  validateIdentityIds(notes, "note", "noteId", notePath, collector);
 
   members.forEach((member, index) => {
     if (!isObject(member)) return;
@@ -421,12 +446,30 @@ export function validateFutureThemeChainInputV1(value: unknown): FutureThemeChai
   notes.forEach((note, index) => {
     if (!isObject(note)) return;
     const id = note.noteId;
+    if (!isNonEmpty(note.noteId)) collector.add(issue("id.empty", "noteId must be non-empty.", "note", `${notePath}[${index}].noteId`));
+    if (!isNonEmpty(note.noteType) || ![
+      "METHOD",
+      "DISPLAY_GUIDANCE",
+      "FIELD_GUIDANCE",
+      "STEP_SUMMARY",
+      "LIMITATION",
+      "CROSS_CHAPTER_CHAIN",
+      "SOURCE",
+      "OTHER",
+    ].includes(note.noteType)) {
+      collector.add(issue("note.type.invalid", "noteType must be an existing Future Note type.", "note", `${notePath}[${index}].noteType`, typeof id === "string" ? id : undefined));
+    }
+    if (!isNonEmpty(note.title)) collector.add(issue("note.title.empty", "Note title must be non-empty.", "note", `${notePath}[${index}].title`, typeof id === "string" ? id : undefined));
     if (note.chapterThemeId !== null) {
       if (!isNonEmpty(note.chapterThemeId) || !chapterIds.has(note.chapterThemeId)) {
-        collector.add(issue("note.parent.missing", "A Chapter Note must refer to an existing Chapter; dataset notes use null.", "note", `notes[${index}].chapterThemeId`, typeof id === "string" ? id : undefined));
+        collector.add(issue("note.parent.missing", "A Chapter Note must refer to an existing Chapter; dataset notes use null.", "note", `${notePath}[${index}].chapterThemeId`, typeof id === "string" ? id : undefined));
       }
     }
-    if (!isNonEmpty(note.content)) collector.add(issue("note.content.empty", "Note content must be non-empty.", "note", `notes[${index}].content`, typeof id === "string" ? id : undefined));
+    if (!isPositiveInteger(note.displayOrder)) collector.add(issue("note.order.invalid", "Note displayOrder must be a positive integer.", "note", `${notePath}[${index}].displayOrder`, typeof id === "string" ? id : undefined));
+    if (!isNonEmpty(note.content)) collector.add(issue("note.content.empty", "Note content must be non-empty.", "note", `${notePath}[${index}].content`, typeof id === "string" ? id : undefined));
+    if (Object.prototype.hasOwnProperty.call(note, "noteSpecific") && note.noteSpecific !== undefined && !isObject(note.noteSpecific)) {
+      collector.add(issue("note.specific.invalid", "Note noteSpecific must be an object.", "note", `${notePath}[${index}].noteSpecific`, typeof id === "string" ? id : undefined));
+    }
   });
 
   return collector.result();

@@ -176,9 +176,14 @@ export function normalizeFutureThemeChainInputV1(value: unknown): FutureThemeCha
       transitionSpecific: cloneSpecific(transition.transitionSpecific),
     }));
 
-  const notes = (Array.isArray(value.notes)
+  const hasNotes = Object.prototype.hasOwnProperty.call(value, "notes");
+  const hasDatasetNotes = Object.prototype.hasOwnProperty.call(value, "datasetNotes");
+  const selectedNotes = hasNotes
     ? value.notes
-    : Array.isArray(value.datasetNotes) ? value.datasetNotes : [])
+    : hasDatasetNotes
+      ? value.datasetNotes
+      : [];
+  const notes = (Array.isArray(selectedNotes) ? selectedNotes : [])
     .filter(isObject)
     .sort((left, right) =>
       compareString(left.chapterThemeId as string | null, right.chapterThemeId as string | null) ||

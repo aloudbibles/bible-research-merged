@@ -2,9 +2,11 @@ import {
   FutureThemeChainInputValidationError,
   validateFutureThemeChainInputV1,
 } from "../../core/futureThemeChain/validateFutureThemeChainInputV1.js";
+import { normalizeFutureThemeChainInputV1 } from "../../core/futureThemeChain/normalizeFutureThemeChainInputV1.js";
 import type {
   FutureThemeChainInputV1,
   FutureThemeChainAnchor,
+  FutureThemeChainNote,
 } from "../../core/futureThemeChain/FutureThemeChainInputV1.js";
 import {
   createFutureThemeChainPresentationKey,
@@ -15,11 +17,13 @@ import type {
   ThemeChainFieldProvenance,
   ThemeChainMetadataPresentation,
   ThemeChainDetailSectionPresentation,
+  ThemeChainDisclosurePresentation,
   ThemeChainMemberProjectionPresentation,
   ThemeChainPresentationModel,
   ThemeChainPassagePresentation,
   ThemeChainScriptureGroupPresentation,
   ThemeChainStepPresentation,
+  ThemeChainTransitionPresentation,
 } from "./ThemeChainPresentationModel.js";
 import { ThemeChainPresentationError } from "./ThemeChainPresentationError.js";
 import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
@@ -30,6 +34,37 @@ export type FutureThemeChainPresentationIdentityStatus =
 
 function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function requiredFutureText(
+  value: unknown,
+  path: string,
+  fieldName: string,
+): string {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new ThemeChainPresentationError(
+      "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      `Future ${fieldName} must be a non-empty string.`,
+      path,
+    );
+  }
+  return value;
+}
+
+function nullableFutureText(
+  value: unknown,
+  path: string,
+  fieldName: string,
+): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new ThemeChainPresentationError(
+      "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      `Future ${fieldName} must be a string or null.`,
+      path,
+    );
+  }
+  return value;
 }
 
 function metadata(
@@ -84,6 +119,74 @@ function detailParagraph(
     title,
     tone: "default",
     body: { kind: "paragraphs", paragraphs: [value] },
+    provenance,
+  };
+}
+
+const FUTURE_THEME_CHAIN_NOTE_TYPES = new Set([
+  "METHOD",
+  "DISPLAY_GUIDANCE",
+  "FIELD_GUIDANCE",
+  "STEP_SUMMARY",
+  "LIMITATION",
+  "CROSS_CHAPTER_CHAIN",
+  "SOURCE",
+  "OTHER",
+]);
+
+function projectFutureNote(
+  note: FutureThemeChainNote,
+  scope: "CHAPTER" | "DATASET",
+  ownerId: string,
+  provenance: ThemeChainFieldProvenance,
+): ThemeChainDisclosurePresentation {
+  const noteId = requiredFutureText(
+    note.noteId,
+    `$.notes.${note.noteId}.noteId`,
+    "noteId",
+  );
+  if (!FUTURE_THEME_CHAIN_NOTE_TYPES.has(note.noteType)) {
+    throw new ThemeChainPresentationError(
+      "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      "Future Note type is unsupported.",
+      `$.notes.${noteId}.noteType`,
+    );
+  }
+  if (!Number.isSafeInteger(note.displayOrder) || note.displayOrder < 1) {
+    throw new ThemeChainPresentationError(
+      "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+      "Future Note displayOrder must be a positive integer.",
+      `$.notes.${noteId}.displayOrder`,
+    );
+  }
+  const title = requiredFutureText(
+    note.title,
+    `$.notes.${noteId}.title`,
+    "Note title",
+  );
+  const content = requiredFutureText(
+    note.content,
+    `$.notes.${noteId}.content`,
+    "Note content",
+  );
+  const scopeId = scope === "DATASET"
+    ? `dataset:${ownerId}`
+    : `chapter:${ownerId}`;
+  return {
+    id: `${scopeId}:note:${noteId}`,
+    title: `Note: ${title}`,
+    body: {
+      kind: "items",
+      items: [
+        `Note ID: ${noteId}`,
+        `Scope: ${scope}`,
+        `Note type: ${note.noteType}`,
+        `Title: ${title}`,
+        `Content: ${content}`,
+        `Display order: ${note.displayOrder}`,
+      ],
+    },
+    defaultOpen: true,
     provenance,
   };
 }
@@ -195,6 +298,7 @@ export function presentFutureThemeChain(
   if (!validation.valid) {
     throw new FutureThemeChainInputValidationError(validation.issues);
   }
+  const canonicalInput = normalizeFutureThemeChainInputV1(input);
   if (identityStatus !== "SYNTHETIC_TEST_DATA" &&
       identityStatus !== "UNVERIFIED_SOURCE_DATA") {
     throw new ThemeChainPresentationError(
@@ -204,31 +308,141 @@ export function presentFutureThemeChain(
     );
   }
 
-  const { formula, dataset, revision } = input;
+  const { formula, dataset, revision } = canonicalInput;
   const provenance: ThemeChainFieldProvenance = {
     authority: "FUTURE",
     sourceId: formula.id,
     revisionId: revision.revisionId,
     datasetId: dataset.datasetId,
   };
-  const steps = futureSteps(input);
-  const chapters = [...input.chapters].sort((left, right) =>
+  const steps = futureSteps(canonicalInput);
+  const chapters = [...canonicalInput.chapters].sort((left, right) =>
     left.sequenceNo - right.sequenceNo ||
     left.displayOrder - right.displayOrder ||
     compareText(left.chapterThemeId, right.chapterThemeId),
   );
-  const members = [...input.members].sort((left, right) =>
+  const members = [...canonicalInput.members].sort((left, right) =>
     left.canonicalOrder - right.canonicalOrder ||
     compareText(left.memberId, right.memberId),
   );
+  const chapterById = new Map(chapters.map((chapter) => [
+    chapter.chapterThemeId,
+    chapter,
+  ]));
+  const noteById = new Map<string, FutureThemeChainNote>();
+  const allNotes: FutureThemeChainNote[] = [...(canonicalInput.notes ?? [])];
+  for (const note of allNotes) {
+    if (!note.noteId) {
+      throw new ThemeChainPresentationError(
+        "THEME_CHAIN_PRESENTATION_MAPPING_FAILED",
+        "Future Note identity must be non-empty.",
+        "$.notes.noteId",
+      );
+    }
+    if (noteById.has(note.noteId)) {
+      throw new ThemeChainPresentationError(
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+        "Duplicate Future Note identity.",
+        `$.notes.${note.noteId}`,
+      );
+    }
+    if (note.chapterThemeId !== null) {
+      if (!chapterById.has(note.chapterThemeId)) {
+        throw new ThemeChainPresentationError(
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+          "Future Note references an unknown Chapter.",
+          `$.notes.${note.noteId}.chapterThemeId`,
+        );
+      }
+    }
+    noteById.set(note.noteId, note);
+  }
+  const orderedNotes = [...allNotes].sort((left, right) =>
+    left.displayOrder - right.displayOrder ||
+    compareText(left.noteId, right.noteId),
+  );
+  const chapterNotesByChapterId = new Map<string, FutureThemeChainNote[]>();
+  for (const note of orderedNotes) {
+    if (note.chapterThemeId === null) continue;
+    const existing = chapterNotesByChapterId.get(note.chapterThemeId) ?? [];
+    existing.push(note);
+    chapterNotesByChapterId.set(note.chapterThemeId, existing);
+  }
+  const datasetNoteDisclosures = orderedNotes
+    .filter((note) => note.chapterThemeId === null)
+    .map((note) => projectFutureNote(
+      note,
+      "DATASET",
+      dataset.datasetId,
+      provenance,
+    ));
+  const projectedTransitions: readonly ThemeChainTransitionPresentation[] =
+    [...(canonicalInput.transitions ?? [])]
+      .sort((left, right) => compareText(left.transitionId, right.transitionId))
+      .map((transition) => {
+        const transitionId = requiredFutureText(
+          transition.transitionId,
+          "$.transitions.transitionId",
+          "transitionId",
+        );
+        const fromChapterThemeId = requiredFutureText(
+          transition.fromChapterThemeId,
+          `$.transitions.${transitionId}.fromChapterThemeId`,
+          "fromChapterThemeId",
+        );
+        const toChapterThemeId = requiredFutureText(
+          transition.toChapterThemeId,
+          `$.transitions.${transitionId}.toChapterThemeId`,
+          "toChapterThemeId",
+        );
+        const fromChapter = chapterById.get(fromChapterThemeId);
+        const toChapter = chapterById.get(toChapterThemeId);
+        if (!fromChapter) {
+          throw new ThemeChainPresentationError(
+            "THEME_CHAIN_IDENTITY_CONFLICT",
+            "Future Transition source Chapter identity is unknown.",
+            `$.transitions.${transitionId}.fromChapterThemeId`,
+          );
+        }
+        if (!toChapter) {
+          throw new ThemeChainPresentationError(
+            "THEME_CHAIN_IDENTITY_CONFLICT",
+            "Future Transition destination Chapter identity is unknown.",
+            `$.transitions.${transitionId}.toChapterThemeId`,
+          );
+        }
+        return {
+          id: transitionId,
+          fromChapterThemeId,
+          toChapterThemeId,
+          fromLabel: fromChapter.themeName,
+          toLabel: toChapter.themeName,
+          label: requiredFutureText(
+            transition.transitionLabel,
+            `$.transitions.${transitionId}.transitionLabel`,
+            "transitionLabel",
+          ),
+          explanation: nullableFutureText(
+            transition.explanation,
+            `$.transitions.${transitionId}.explanation`,
+            "explanation",
+          ),
+          strengthLabel: nullableFutureText(
+            transition.strengthLabel,
+            `$.transitions.${transitionId}.strengthLabel`,
+            "strengthLabel",
+          ),
+          provenance,
+        };
+      });
   const memberById = new Map(members.map((member) => [member.memberId, member]));
-  const chapterMembers = input.chapterMembers ?? input.chapters.flatMap((chapter) =>
+  const chapterMembers = canonicalInput.chapterMembers ?? canonicalInput.chapters.flatMap((chapter) =>
     chapter.memberContent ?? [],
   );
-  const stepMembers = input.stepMembers ?? input.chapters.flatMap((chapter) =>
+  const stepMembers = canonicalInput.stepMembers ?? canonicalInput.chapters.flatMap((chapter) =>
     (chapter.steps ?? []).flatMap((step) => step.memberContent ?? []),
   );
-  const anchors = input.anchors ?? stepMembers.flatMap((relation) => relation.anchors ?? []);
+  const anchors = canonicalInput.anchors ?? stepMembers.flatMap((relation) => relation.anchors ?? []);
 
   const navigationItems = chapters.map((chapter) => {
     const chapterSteps = steps
@@ -518,9 +732,17 @@ export function presentFutureThemeChain(
         ),
       ],
       detailSections: [],
-      disclosures: [],
-      incomingTransitions: [],
-      outgoingTransitions: [],
+      disclosures: (chapterNotesByChapterId.get(chapter.chapterThemeId) ?? [])
+        .map((note) => projectFutureNote(
+          note,
+          "CHAPTER",
+          chapter.chapterThemeId,
+          provenance,
+        )),
+      incomingTransitions: projectedTransitions.filter((transition) =>
+        transition.toChapterThemeId === chapter.chapterThemeId),
+      outgoingTransitions: projectedTransitions.filter((transition) =>
+        transition.fromChapterThemeId === chapter.chapterThemeId),
       branches: [],
       comparisons: [],
       memberProjections: projectedChapterMembers,
@@ -570,7 +792,9 @@ export function presentFutureThemeChain(
         kind: "items",
         items: [
           "PROJECTED: Formula, Dataset and Revision identity; Chapter identity, sequence, title and display order; Step identity, Chapter ownership, display order, number, focus and correspondence; Member identity, key, label, canonical order, Work, Book and chapter range; Chapter-Member summary/action; Step-Member observation, source reference text, ReferenceKind, Anchor identity/order/ownership/Work/Book/Chapter/Verse fields and same-Chapter Scripture navigation.",
-          "INTENTIONALLY_OUT_OF_SCOPE: Transitions and Notes.",
+          "PROJECTED: Transition identity, source and destination Chapter identity, incoming/outgoing ownership, label, explanation and strength wording.",
+          "PROJECTED: Note identity, Chapter/Dataset scope, Note type, title, verbatim content and displayOrder ordering; Dataset Notes remain at Dataset scope.",
+          "INTENTIONALLY_OUT_OF_SCOPE: Note editing and persistence.",
           "UNSUPPORTED: Revision and parent-Chapter relationships, cross-Chapter Anchors, opaque *Specific or formula-specific payloads. Unknown ReferenceKind values are disclosed verbatim and are not converted to NONE.",
           "SEMANTIC_CONFLICT: Research status, research confidence, questions, counterevidence and publication status are not projected as judgment, evidence strength, Scripture interpretation or formal publication.",
           "This probe does not establish complete Future Theme Chain compatibility.",
@@ -578,6 +802,6 @@ export function presentFutureThemeChain(
       },
       defaultOpen: false,
       provenance,
-    }],
+    }, ...datasetNoteDisclosures],
   });
 }

@@ -94,6 +94,8 @@ export interface ThemeChainTransitionPresentation {
   readonly explanation: string | null;
   readonly strengthLabel: string | null;
   readonly provenance: ThemeChainFieldProvenance;
+  readonly fromChapterThemeId?: string;
+  readonly toChapterThemeId?: string;
 }
 
 export interface ThemeChainStepPresentation {

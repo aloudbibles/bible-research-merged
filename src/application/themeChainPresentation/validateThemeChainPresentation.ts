@@ -621,17 +621,38 @@ function validateComparison(value: unknown, path: string): void {
   validateProvenance(item.provenance, `${path}.provenance`);
 }
 
-function validateTransition(value: unknown, path: string, transitionIds: Set<string>): void {
+function validateTransition(
+  value: unknown,
+  path: string,
+  transitionIds: Set<string>,
+  sourceKind: ThemeChainPresentationModel["sourceKind"],
+): void {
   const item = record(value, path);
-  exactKeys(item, [
+  const requiredKeys = [
     "id", "fromLabel", "toLabel", "label", "explanation", "strengthLabel", "provenance",
-  ], path);
+  ];
+  const hasFromChapter = Object.hasOwn(item, "fromChapterThemeId");
+  const hasToChapter = Object.hasOwn(item, "toChapterThemeId");
+  if (hasFromChapter) requiredKeys.push("fromChapterThemeId");
+  if (hasToChapter) requiredKeys.push("toChapterThemeId");
+  exactKeys(item, requiredKeys, path);
   uniqueText(item.id, `${path}.id`, transitionIds);
   text(item.fromLabel, `${path}.fromLabel`);
   text(item.toLabel, `${path}.toLabel`);
   text(item.label, `${path}.label`);
   nullableText(item.explanation, `${path}.explanation`);
   nullableText(item.strengthLabel, `${path}.strengthLabel`);
+  if (sourceKind === "FUTURE_THEME_CHAIN") {
+    if (!hasFromChapter || !hasToChapter) {
+      fail(
+        "Future Transitions require both source and destination Chapter identities.",
+        path,
+        "THEME_CHAIN_IDENTITY_CONFLICT",
+      );
+    }
+  }
+  if (hasFromChapter) text(item.fromChapterThemeId, `${path}.fromChapterThemeId`);
+  if (hasToChapter) text(item.toChapterThemeId, `${path}.toChapterThemeId`);
   validateProvenance(item.provenance, `${path}.provenance`);
 }
 
@@ -797,11 +818,21 @@ export function validateThemeChainPresentation(
     list(item.disclosures, `${path}.disclosures`).forEach((disclosure, disclosureIndex) => validateDisclosure(disclosure, `${path}.disclosures[${disclosureIndex}]`));
     const incomingTransitionIds = new Set<string>();
     list(item.incomingTransitions, `${path}.incomingTransitions`).forEach((transition, transitionIndex) =>
-      validateTransition(transition, `${path}.incomingTransitions[${transitionIndex}]`, incomingTransitionIds),
+      validateTransition(
+        transition,
+        `${path}.incomingTransitions[${transitionIndex}]`,
+        incomingTransitionIds,
+        model.sourceKind as ThemeChainPresentationModel["sourceKind"],
+      ),
     );
     const outgoingTransitionIds = new Set<string>();
     list(item.outgoingTransitions, `${path}.outgoingTransitions`).forEach((transition, transitionIndex) =>
-      validateTransition(transition, `${path}.outgoingTransitions[${transitionIndex}]`, outgoingTransitionIds),
+      validateTransition(
+        transition,
+        `${path}.outgoingTransitions[${transitionIndex}]`,
+        outgoingTransitionIds,
+        model.sourceKind as ThemeChainPresentationModel["sourceKind"],
+      ),
     );
     list(item.branches, `${path}.branches`).forEach((branch, branchIndex) => validateBranch(branch, `${path}.branches[${branchIndex}]`, branchIds));
     list(item.comparisons, `${path}.comparisons`).forEach((comparison, comparisonIndex) => validateComparison(comparison, `${path}.comparisons[${comparisonIndex}]`));
@@ -824,6 +855,161 @@ export function validateThemeChainPresentation(
     list(item.steps, `${path}.steps`).forEach((step, stepIndex) => validateStep(step, `${path}.steps[${stepIndex}]`, stepIds, branchIds));
     validateProvenance(item.provenance, `${path}.provenance`);
   });
+
+  if (model.sourceKind === "FUTURE_THEME_CHAIN") {
+    interface FutureTransitionCopy {
+      readonly canonicalKey: string;
+      readonly outgoingChapterIds: Set<string>;
+      readonly incomingChapterIds: Set<string>;
+      readonly firstPath: string;
+    }
+    const compareTransitionIds = (
+      left: Record<string, unknown>,
+      right: Record<string, unknown>,
+      path: string,
+    ): void => {
+      const leftId = text(left.id, `${path}.id`);
+      const rightId = text(right.id, `${path}.id`);
+      if (leftId > rightId) {
+        fail(
+          "Future Transition lists must use deterministic transitionId lexical order.",
+          path,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+    };
+    const copies = new Map<string, FutureTransitionCopy>();
+    const getCopy = (
+      transition: Record<string, unknown>,
+      path: string,
+    ): FutureTransitionCopy => {
+      const id = uniqueText(transition.id, `${path}.id`, new Set<string>());
+      const fromChapterThemeId = text(
+        transition.fromChapterThemeId,
+        `${path}.fromChapterThemeId`,
+      );
+      const toChapterThemeId = text(
+        transition.toChapterThemeId,
+        `${path}.toChapterThemeId`,
+      );
+      if (!navigationIds.has(fromChapterThemeId)) {
+        fail(
+          "Future Transition source Chapter identity is unknown.",
+          `${path}.fromChapterThemeId`,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+      if (!navigationIds.has(toChapterThemeId)) {
+        fail(
+          "Future Transition destination Chapter identity is unknown.",
+          `${path}.toChapterThemeId`,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+      const provenance = record(transition.provenance, `${path}.provenance`);
+      const canonicalKey = JSON.stringify([
+        id,
+        fromChapterThemeId,
+        toChapterThemeId,
+        transition.fromLabel,
+        transition.toLabel,
+        transition.label,
+        transition.explanation,
+        transition.strengthLabel,
+        provenance.authority,
+        provenance.sourceId,
+        provenance.revisionId,
+        provenance.datasetId,
+      ]);
+      const current = copies.get(id);
+      if (current && current.canonicalKey !== canonicalKey) {
+        fail(
+          "Conflicting incoming/outgoing copies exist for one Future Transition.",
+          path,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+      if (current) return current;
+      const created: FutureTransitionCopy = {
+        canonicalKey,
+        outgoingChapterIds: new Set<string>(),
+        incomingChapterIds: new Set<string>(),
+        firstPath: path,
+      };
+      copies.set(id, created);
+      return created;
+    };
+
+    navigationItems.forEach((navigation, index) => {
+      const chapter = record(navigation, `$.navigationItems[${index}]`);
+      const chapterId = text(chapter.id, `$.navigationItems[${index}].id`);
+      const incomingPath = `$.navigationItems[${index}].incomingTransitions`;
+      const incomingTransitions = list(chapter.incomingTransitions, incomingPath);
+      incomingTransitions.forEach((value, transitionIndex) => {
+        if (transitionIndex > 0) {
+          const previous = record(incomingTransitions[transitionIndex - 1], `${incomingPath}[${transitionIndex - 1}]`);
+          const current = record(value, `${incomingPath}[${transitionIndex}]`);
+          compareTransitionIds(previous, current, incomingPath);
+        }
+          const path = `$.navigationItems[${index}].incomingTransitions[${transitionIndex}]`;
+          const transition = record(value, path);
+          const copy = getCopy(transition, path);
+          const toChapterThemeId = text(
+            transition.toChapterThemeId,
+            `${path}.toChapterThemeId`,
+          );
+          if (toChapterThemeId !== chapterId) {
+            fail(
+              "Future Transition incoming attachment does not match its destination Chapter.",
+              `${path}.toChapterThemeId`,
+              "THEME_CHAIN_IDENTITY_CONFLICT",
+            );
+          }
+          copy.incomingChapterIds.add(chapterId);
+        });
+      const outgoingPath = `$.navigationItems[${index}].outgoingTransitions`;
+      const outgoingTransitions = list(chapter.outgoingTransitions, outgoingPath);
+      outgoingTransitions.forEach((value, transitionIndex) => {
+        if (transitionIndex > 0) {
+          const previous = record(outgoingTransitions[transitionIndex - 1], `${outgoingPath}[${transitionIndex - 1}]`);
+          const current = record(value, `${outgoingPath}[${transitionIndex}]`);
+          compareTransitionIds(previous, current, outgoingPath);
+        }
+          const path = `$.navigationItems[${index}].outgoingTransitions[${transitionIndex}]`;
+          const transition = record(value, path);
+          const copy = getCopy(transition, path);
+          const fromChapterThemeId = text(
+            transition.fromChapterThemeId,
+            `${path}.fromChapterThemeId`,
+          );
+          if (fromChapterThemeId !== chapterId) {
+            fail(
+              "Future Transition outgoing attachment does not match its source Chapter.",
+              `${path}.fromChapterThemeId`,
+              "THEME_CHAIN_IDENTITY_CONFLICT",
+            );
+          }
+          copy.outgoingChapterIds.add(chapterId);
+        });
+    });
+
+    copies.forEach((copy, transitionId) => {
+      if (copy.outgoingChapterIds.size !== 1) {
+        fail(
+          `Future Transition ${transitionId} must have exactly one outgoing projection.`,
+          copy.firstPath,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+      if (copy.incomingChapterIds.size !== 1) {
+        fail(
+          `Future Transition ${transitionId} must have exactly one incoming projection.`,
+          copy.firstPath,
+          "THEME_CHAIN_IDENTITY_CONFLICT",
+        );
+      }
+    });
+  }
 
   validateIdentityProvenance(cloned, model, identity, context, summary);
   freezeJson(cloned);

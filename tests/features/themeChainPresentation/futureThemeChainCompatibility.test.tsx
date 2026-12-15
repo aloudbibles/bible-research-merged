@@ -135,6 +135,53 @@ function syntheticInput(): FutureThemeChainInputV1 {
         parentStepMemberId: "step-member:1:1",
       },
     ],
+    transitions: [
+      {
+        transitionId: "transition:a-alpha-to-beta",
+        fromChapterThemeId: "chapter:alpha",
+        toChapterThemeId: "chapter:beta",
+        transitionLabel: "Alpha advances to Beta",
+        explanation: "Synthetic outgoing/incoming transition.",
+        strengthLabel: "Moderate",
+      },
+      {
+        transitionId: "transition:b-beta-to-alpha",
+        fromChapterThemeId: "chapter:beta",
+        toChapterThemeId: "chapter:alpha",
+        transitionLabel: "Beta returns to Alpha",
+        explanation: null,
+        strengthLabel: null,
+      },
+    ],
+    notes: [
+      {
+        noteId: "note:dataset-c",
+        chapterThemeId: null,
+        noteType: "LIMITATION",
+        title: "Dataset synthetic limitation",
+        content: "Dataset Note C — verbatim synthetic content.",
+        displayOrder: 30,
+        noteSpecific: { opaqueExample: "do not interpret" },
+      },
+      {
+        noteId: "note:chapter-b",
+        chapterThemeId: "chapter:beta",
+        noteType: "DISPLAY_GUIDANCE",
+        title: "Beta chapter display guidance",
+        content: "Chapter Note B — verbatim synthetic content.",
+        displayOrder: 20,
+        noteSpecific: { opaqueExample: "do not interpret" },
+      },
+      {
+        noteId: "note:chapter-a",
+        chapterThemeId: "chapter:alpha",
+        noteType: "METHOD",
+        title: "Alpha chapter method",
+        content: "Chapter Note A — verbatim synthetic content.",
+        displayOrder: 10,
+        noteSpecific: { opaqueExample: "do not interpret" },
+      },
+    ],
   };
 }
 
@@ -232,5 +279,42 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
     expect(screen.getByText("VERSE_RANGE")).toBeVisible();
     expect(screen.getByText("anchor:synthetic-u34-view:1")).toBeVisible();
     expect(screen.getAllByText("CUVS").length).toBeGreaterThan(0);
+  });
+
+  it("CASE-T26-T27 renders outgoing/incoming Transitions and updates on Chapter selection", () => {
+    render(<FuturePresentationHarness />);
+
+    expect(screen.getByText("Synthetic Chapter 1 → Synthetic Chapter 2: Alpha advances to Beta"))
+      .toBeVisible();
+    expect(screen.getByText("Synthetic outgoing/incoming transition.")).toBeVisible();
+    expect(screen.getByText("Moderate")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    expect(screen.getByText("Synthetic Chapter 2 → Synthetic Chapter 1: Beta returns to Alpha"))
+      .toBeVisible();
+  });
+
+  it("CASE-N17 renders the Chapter Note and updates it on Chapter selection", () => {
+    render(<FuturePresentationHarness />);
+
+    expect(screen.getByText("Note: Alpha chapter method")).toBeVisible();
+    expect(screen.getByText("Content: Chapter Note A — verbatim synthetic content.")).toBeVisible();
+    expect(screen.getByText("Note type: METHOD")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    expect(screen.queryByText("Chapter Note A — verbatim synthetic content.")).not.toBeInTheDocument();
+    expect(screen.getByText("Note: Beta chapter display guidance")).toBeVisible();
+    expect(screen.getByText("Content: Chapter Note B — verbatim synthetic content.")).toBeVisible();
+  });
+
+  it("CASE-N18 renders the Dataset Note at Dataset scope and retains it on selection", () => {
+    render(<FuturePresentationHarness />);
+
+    expect(screen.getByText("Note: Dataset synthetic limitation")).toBeVisible();
+    expect(screen.getByText("Scope: DATASET")).toBeVisible();
+    expect(screen.getByText("Content: Dataset Note C — verbatim synthetic content.")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    expect(screen.getByText("Content: Dataset Note C — verbatim synthetic content.")).toBeVisible();
   });
 });
