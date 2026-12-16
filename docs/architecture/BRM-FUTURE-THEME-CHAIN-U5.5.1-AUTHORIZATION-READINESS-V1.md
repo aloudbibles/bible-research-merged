@@ -39,26 +39,42 @@ PRODUCTION_INTEGRATION_NOT_AUTHORIZED
 
 ## 2. Repository Baseline
 
-Actual Git state recorded for this closeout:
+### Historical Repository Baseline
 
-- Branch: `working/unit-u5-publication-authority`
-- HEAD: `a4533f9a2cfb535a7c11e1c0d5e04102ad65fa06`
-- HEAD subject: `docs(theme-chain): close U5.5.1 dependency contract gaps`
-- Initial state was clean; no reset or checkout was performed.
-- The only file modified for this closeout is:
-  `docs/architecture/BRM-FUTURE-THEME-CHAIN-U5.5.1-AUTHORIZATION-READINESS-V1.md`
-
-Baseline lineage:
+The historical authorization-preparation lineage is:
 
 | Baseline | Commit | Meaning |
 |---|---|---|
 | U5.4.1 Acceptance Closeout | `f372a3109e1714898899f404c09bde90f8c374a6` | Synthetic acceptance closeout. Formal publication authority remains unproven and production integration is unauthorized. |
 | U5.5 Architecture Decision | `0780089f6f1fe19e79dc0419e824619a89d7bc7b` | Architecture direction selected. Implementation and formal authority remain unauthorized. |
 | U5.5.1 Pre-Authorization Freeze | `a4533f9a2cfb535a7c11e1c0d5e04102ad65fa06` | G01-G05 dependency and trust contracts frozen at the technical level. Formal evidence remains unproven and implementation remains unauthorized. |
+| U5.5.1 Authorization-Readiness Closeout | `443e1ef3cb0e82638811d4f3d7370c8791c1c5b1` | Historical authorization-readiness closeout. The closeout is lineage evidence only and is not an implementation authorization. |
 
-All listed baseline commits are ancestors or, for the freeze, the actual
-HEAD. Their presence is lineage evidence only and is not an implementation
-authorization.
+The historical baseline records above are historical review snapshots, not
+permanent claims about the current HEAD or worktree.
+
+### Current Documentation Correction Baseline
+
+Before this documentation correction, the actual Git state was:
+
+- Branch: `working/unit-u5-publication-authority`
+- HEAD: `443e1ef3cb0e82638811d4f3d7370c8791c1c5b1`
+- Worktree Status: one modified file
+- Staged Status: no staged modifications
+- Authorized Changed File:
+  `docs/architecture/BRM-FUTURE-THEME-CHAIN-U5.5.1-AUTHORIZATION-READINESS-V1.md`
+
+The worktree modification preserved the G07 readiness-specification revision
+before this section was corrected. No reset, checkout, restore or stash was
+performed.
+
+### Baseline Interpretation
+
+The recorded historical HEAD values do not imply that the current repository
+HEAD or worktree is permanently unchanged. Future independent review and
+acceptance must recheck the actual HEAD, branch and staged/unstaged state.
+No Git state recorded here makes G07 test execution complete, G08 complete,
+or implementation or formal publication authorized.
 
 ## 3. Authority Documents and Existing Evidence
 
@@ -232,16 +248,23 @@ evidence only. They cannot satisfy G01-G08.
 
 ### G07 - Executable Synthetic Acceptance Matrix
 
-- **Requirement:** Provide executable T01-T16 contracts with Input, Expected
-  Result, Failure Classification, Fixture, Evidence and Acceptance Rule.
+- **Requirement:** Define executable synthetic acceptance contracts for T01-T16
+  and S01-S34, with Input, Expected Result, Failure Classification, Fixture,
+  Evidence, Acceptance Rule and No-Fallback where applicable. D01-D12 are
+  independent dependency-audit scenario identifiers, **not automatically
+  mandatory executable synthetic test IDs**. The explicitly adopted dependency
+  coverage for this readiness contract is D03, D08 and D12, implemented in
+  future fixtures under the T/S suites or separately approved targeted cases.
 - **Existing Evidence:** U5.5 and U5.5.1 describe T01-T16 targets and U5.4.1
   supplies adjacent synthetic test patterns.
-- **Missing Evidence:** The existing matrix names targets but does not supply
-  complete inputs, normalized failure classes, isolated fixtures, evidence
-  identities or result-ownership rules.
-- **Required Action:** Implement the T01-T16 contracts below as a synthetic
-  test plan that produces verifiable evidence and is executable without
-  production mutation.
+- **Remaining Evidence:** The T/S acceptance specifications and D03/D08/D12
+  dependency coverage are defined for readiness; the exact U5.5.1 synthetic
+  suite has not been executed, so test-result evidence remains `NOT_PROVEN`.
+  Unadopted D identifiers are not missing mandatory tests.
+- **Required Action:** Under a later separate authorization, execute the
+  bounded T01-T16/S01-S34 synthetic suites with explicit D03/D08/D12 coverage,
+  record fixture identities and reproducible results, and preserve the
+  production no-mutation boundary.
 - **Status:** `SATISFIED` as an authorization-readiness contract
 - **Evidence Location:** U5.5 Section 20; U5.5.1 Section 7 of this document;
   U5.4.1 closeout Section 8.
@@ -508,10 +531,21 @@ freeze. They have been specified but not executed as a named U5.5.1 suite.
 
 ### 7.4 D01-D12 Dependency Matrix
 
-D01-D12 is not another numbering for T or S. The repository currently has
-concrete closeout labels only for D03, D08 and D12. D01-D02, D04-D07 and
-D09-D11 are not recorded as an implementation/test dependency table. They
-shall not be inferred or renumbered.
+D01-D12 are identifiers from the independent dependency **audit**, not a
+separate required implementation-test suite and not aliases of T or S cases.
+Only D03, D08 and D12 have been explicitly adopted as dependency coverage
+requirements for this U5.5.1 synthetic readiness scope. Their acceptance
+criteria are defined by the pre-authorization freeze §§7.2.7 and 8.1.5 and
+must be covered by future isolated synthetic fixtures. D01-D02, D04-D07 and
+D09-D11 are historical audit scenarios, **outside the mandatory G07 executable
+suite unless separately authorized**. Their `NOT_PROVEN` rows below mean
+"no separately frozen executable D-case"; they do not mean a mandatory G07
+test is missing, and they must not be inferred, renumbered or fabricated.
+
+**G07 scope decision:** mandatory future executable suites = `T01-T16` and
+`S01-S34`; explicit dependency coverage = `D03`, `D08`, `D12`. Test execution
+is `NOT_PROVEN`, even though the bounded readiness specification is complete.
+This classification does not change G08 or authorize implementation.
 
 | Dependency ID | Input | Expected Result | Failure Classification | Required Fixture | Evidence | Acceptance Rule | No-Fallback Rule |
 |---|---|---|---|---|---|---|---|
@@ -558,7 +592,7 @@ passes do not convert them to formal passes.
 | G04 | Receipt replay, revocation and rotation | Pre-auth freeze §8 | Independent formal lifecycle evidence and D03/D08/D12 acceptance | Execute synthetic matrix and obtain separate independent lifecycle review | `SATISFIED` for technical contract; `NOT_PROVEN` for formal capability |
 | G05 | Registry/Ledger partial-commit and recovery classification | Pre-auth freeze §9 | Atomic coordination, crash/power-loss and concurrent Writer proof | Separate platform/recovery implementation and independent acceptance | `SATISFIED` for technical contract; `NOT_PROVEN` for formal capability |
 | G06 | Exact synthetic-only implementation scope | U5.5 §§20-21; this §6 | No implementation entry or independent acceptance | Approve exact allowed files and credentials in a later authorization | `SATISFIED` |
-| G07 | Complete executable synthetic acceptance matrix | T01-T16, S01-S34 and D01-D12 in this document | Named suites and fixtures remain unexecuted; D01/D02/D04-D07/D09-D11 are absent | Execute separate authorized synthetic suite and record evidence | `SATISFIED` for readiness contract; `NOT_PROVEN` for execution |
+| G07 | Bounded executable synthetic acceptance contract | Mandatory T01-T16 and S01-S34; adopted dependency coverage D03/D08/D12 (§§7.1-7.4) | Named suites and fixtures remain unexecuted; other D IDs are audit-only, not mandatory tests | Execute separately authorized synthetic suites with explicit D03/D08/D12 coverage and record evidence | `SATISFIED` for bounded readiness specification; `NOT_PROVEN` for execution |
 | G08 | Verifiable independent review and separate authorization | No independent artifact found | Reviewer, commit, findings, dispositions and decision missing | Obtain and record an independent review | `INCOMPLETE` |
 
 ## 9. Independent Review Conditions
@@ -662,11 +696,14 @@ configuration file is authorized or modified by this document.
 
 ## 12. Final Verdict
 
-The G01-G05 technical contracts are frozen and G06-G07 are complete as
-authorization-readiness specifications. G01-G05 formal capability remains
-`NOT_PROVEN`; G07 test execution also remains `NOT_PROVEN` until the exact
-future suite is run. G08 is `INCOMPLETE` because no verifiable independent
-review record or separate authorization decision exists.
+The G01-G05 technical contracts are frozen and G06 is a bounded synthetic
+scope specification. G07 is `SATISFIED` **only as a bounded readiness
+specification** for T01-T16, S01-S34 and explicit D03/D08/D12 dependency
+coverage; D01-D02, D04-D07 and D09-D11 remain audit-only identifiers and are
+not required executable cases. G01-G05 formal capability remains `NOT_PROVEN`;
+G07 test execution remains `NOT_PROVEN` until a separately authorized exact
+suite runs. G08 is `INCOMPLETE` because no verifiable independent review record
+or separate authorization decision exists.
 
 The final gate status is consistent:
 
@@ -681,8 +718,9 @@ G07=SATISFIED
 G08=INCOMPLETE
 ```
 
-G08 is unresolved and therefore prevents authorization readiness from
-being satisfied.
+The G07 scope inconsistency is corrected at the documentation level, but
+independent acceptance of this revision is pending. G08 remains unresolved
+and prevents authorization readiness from being satisfied.
 
 ### NOT_PROVEN
 
