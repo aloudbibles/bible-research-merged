@@ -311,7 +311,8 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     const registry = new FutureThemeChainSyntheticRegistryV1();
     expect(registry.register(entry).status).toBe("REGISTERED");
     expect(registry.register(entry).status).toBe("DUPLICATE_REGISTRY_ENTRY");
-    expect(registry.findExact(exactRequest()).status).toBe("DUPLICATE");
+    expect(registry.findExact(exactRequest()).status).toBe("FOUND");
+    expect(registry.list()).toHaveLength(1);
 
     const conflictRegistry = new FutureThemeChainSyntheticRegistryV1();
     conflictRegistry.register(entry);
@@ -427,5 +428,280 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
     expect(await sha256(pkg.manifestBytes)).toBe(manifestBefore);
     expect(await sha256(pkg.sqliteBytes)).toBe(sqliteBefore);
+  });
+
+  it("registry duplicate and conflict registration have no mutation side effects", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+
+    expect(registry.register(entry).status).toBe("REGISTERED");
+    const before = registry.list();
+    expect(registry.register({ ...entry }).status).toBe("DUPLICATE_REGISTRY_ENTRY");
+    expect(registry.list()).toHaveLength(1);
+    expect(registry.list()[0]).toBe(before[0]);
+    expect(registry.findExact(exactRequest()).status).toBe("FOUND");
+
+    expect(registry.register({ ...entry, sqliteSha256: "f".repeat(64) }).status).toBe("IDENTITY_CONFLICT");
+    expect(registry.list()).toHaveLength(1);
+    expect(registry.list()[0]).toBe(before[0]);
+    expect(registry.findExact(exactRequest()).status).toBe("FOUND");
+  });
+
+  it("registry rejects operational and supersession state conflicts without mutation", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+    const scenarios: Array<Partial<FutureThemeChainSyntheticRegistryEntryV1>> = [
+      { registryStatus: "STALE" },
+      { registryStatus: "RECOVERY_REQUIRED" },
+      { assetAvailability: "MISSING" },
+      { assetAvailability: "STALE" },
+      { currentRelationship: "NOT_CURRENT" },
+      { publicationState: "REVOKED", supersededByRevisionId: null, currentRelationship: "NOT_CURRENT" },
+      { publicationState: "SUPERSEDED", supersededByRevisionId: "revision:n+644:2", currentRelationship: "NOT_CURRENT" },
+      { supersedesRevisionId: "revision:n+644:0" },
+      { supersededByRevisionId: "revision:n+644:2" },
+    ];
+    for (const overrides of scenarios) {
+      const registry = new FutureThemeChainSyntheticRegistryV1();
+      expect(registry.register(entry).status).toBe("REGISTERED");
+      expect(registry.register({ ...entry, ...overrides }).status).toBe("IDENTITY_CONFLICT");
+      expect(registry.list()).toHaveLength(1);
+    }
+  });
+
+  it("registry structural validation rejects self-supersession combinations", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+    const invalid: Array<Partial<FutureThemeChainSyntheticRegistryEntryV1>> = [
+      { publicationState: "SUPERSEDED", currentRelationship: "CURRENT", supersededByRevisionId: "revision:n+644:2" },
+      { publicationState: "REVOKED", currentRelationship: "CURRENT" },
+      { publicationState: "RECOVERY_REQUIRED", currentRelationship: "CURRENT" },
+      { supersedesRevisionId: "revision:n+644:1" },
+      { supersededByRevisionId: "revision:n+644:1" },
+      { supersedesRevisionId: "revision:n+644:2", supersededByRevisionId: "revision:n+755:2" },
+      { publicationState: "PUBLISHED", supersededByRevisionId: "revision:n+755:2" },
+    ];
+    for (const overrides of [
+      { supersedesRevisionId: entry.revisionId },
+      { supersededByRevisionId: entry.revisionId },
+    ]) {
+      const registry = new FutureThemeChainSyntheticRegistryV1();
+      expect(() => registry.register({ ...entry, ...overrides })).toThrow(/INVALID_SYNTHETIC_REGISTRY_ENTRY/);
+      expect(registry.list()).toHaveLength(0);
+    }
+  });
+
+  it("custom Registry entries are revalidated before verification", async () => {
+    const pkg = await packageFixture();
+    const validEntry = await entryForPackage(pkg);
+    const invalidEntries: unknown[] = [
+      null,
+      {},
+      { ...validEntry, productSchemaVersion: 2 },
+      { ...validEntry, receiptAuthorityClassification: "REAL_AUTHORITY" },
+      { ...validEntry, immutableAssetLocator: "/formal/asset" },
+      { ...validEntry, publicationState: "UNKNOWN" },
+      { ...validEntry, currentRelationship: "UNKNOWN" },
+      { ...validEntry, formulaId: "formula:n+755" },
+    ];
+    for (const invalidEntry of invalidEntries) {
+      const registry = {
+        findExact: () => ({ status: "FOUND" as const, entry: invalidEntry as FutureThemeChainSyntheticRegistryEntryV1 }),
+      };
+      const result = await verifyFutureThemeChainPublicationAuthorityV1({
+        request: exactRequest(),
+        registry,
+        manifestBytes: pkg.manifestBytes,
+        sqliteBytes: pkg.sqliteBytes,
+        receipt: pkg.receipt,
+        sha256,
+      });
+      expect(result.status).toBe("FEASIBILITY_FAILED");
+      if (result.status === "FEASIBILITY_FAILED") {
+        expect(result.formalAuthorityProven).toBe(false);
+        expect(result.productionReady).toBe(false);
+      }
+    }
+  });
+
+  it("custom Registry identity conflicts and lookup exceptions fail closed", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+    const identityConflict = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry: { findExact: () => ({
+        status: "FOUND",
+        entry: { ...entry, revisionId: "revision:other" },
+      }) },
+      manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt,
+      sha256,
+    });
+    expect(identityConflict.status).toBe("FEASIBILITY_FAILED");
+    if (identityConflict.status === "FEASIBILITY_FAILED") {
+      expect(identityConflict.code).toBe("IDENTITY_CONFLICT");
+    }
+
+    const thrown = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry: { findExact: () => { throw new Error("malicious registry"); } },
+      manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt,
+      sha256,
+    });
+    expect(thrown.status).toBe("FEASIBILITY_FAILED");
+    if (thrown.status === "FEASIBILITY_FAILED") {
+      expect(thrown.code).toBe("SOURCE_UNAVAILABLE");
+    }
+  });
+
+  it("verification success and evidence are deeply isolated and immutable", async () => {
+    const pkg = await packageFixture();
+    const manifest = {
+      ...pkg.manifest,
+      unknownNested: Object.freeze({ items: Object.freeze([{ value: "original" }]) }),
+    } as typeof pkg.manifest & { unknownNested: { items: readonly { value: string }[] } };
+    const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest));
+    const manifestHash = await sha256(manifestBytes);
+    const sqliteHash = await sha256(pkg.sqliteBytes);
+    const receipt = {
+      ...pkg.receipt,
+      formulaExpression: "n+644" as const,
+      manifestSha256: manifestHash,
+      sqliteSha256: sqliteHash,
+      manifestByteLength: manifestBytes.byteLength,
+      unknownReceiptNested: Object.freeze({ items: Object.freeze(["original"]) }),
+    };
+    const entry = await entryForPackage(pkg, {
+      manifestSha256: manifestHash,
+      sqliteSha256: sqliteHash,
+      manifestByteLength: manifestBytes.byteLength,
+    });
+    const nestedEntry = {
+      ...entry,
+      unknownEntryNested: Object.freeze({ items: Object.freeze(["original"]) }),
+    };
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    expect(registry.register(nestedEntry).status).toBe("REGISTERED");
+
+    const result = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry,
+      manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt,
+      sha256,
+    });
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    if (result.status !== "SYNTHETIC_CONTRACT_FEASIBILITY_PASS") return;
+
+    const resultManifest = result.manifest as typeof manifest;
+    const resultReceipt = result.receipt as typeof receipt;
+    const resultEntry = result.entry as typeof nestedEntry;
+    expect(Object.isFrozen(result)).toBe(true);
+    expect(Object.isFrozen(resultManifest)).toBe(true);
+    expect(Object.isFrozen(resultManifest.unknownNested)).toBe(true);
+    expect(Object.isFrozen(resultManifest.unknownNested.items)).toBe(true);
+    expect(Object.isFrozen(resultReceipt)).toBe(true);
+    expect(Object.isFrozen(resultEntry)).toBe(true);
+
+    expect(() => {
+      (resultManifest as unknown as Record<string, unknown>).revisionId = "revision:mutated";
+    }).toThrow();
+    expect(() => {
+      (resultManifest.unknownNested.items[0] as unknown as Record<string, unknown>).value = "mutated";
+    }).toThrow();
+    expect(() => {
+      (resultReceipt as unknown as Record<string, unknown>).receiptId = "receipt:mutated";
+    }).toThrow();
+    expect(() => {
+      (resultEntry as unknown as Record<string, unknown>).publicationId = "publication:mutated";
+    }).toThrow();
+
+    expect(manifest.unknownNested.items[0]?.value).toBe("original");
+    expect(receipt.unknownReceiptNested.items[0]).toBe("original");
+    expect(nestedEntry.unknownEntryNested.items[0]).toBe("original");
+    expect(resultManifest.revisionId).toBe(pkg.manifest.revisionId);
+    expect(resultReceipt.receiptId).toBe(pkg.receipt.receiptId);
+    expect(resultEntry.publicationId).toBe(pkg.receipt.publicationId);
+  });
+
+  it("hash providers are explicitly classified and fail closed for malformed or wrong hashes", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+
+    for (const badSha of [
+      async () => "0".repeat(63),
+      async () => "wrong",
+      async () => { throw new Error("provider unavailable"); },
+    ]) {
+      const registry = new FutureThemeChainSyntheticRegistryV1();
+      registry.register(entry);
+      const result = await verifyFutureThemeChainPublicationAuthorityV1({
+        request: exactRequest(),
+        registry,
+        manifestBytes: pkg.manifestBytes,
+        sqliteBytes: pkg.sqliteBytes,
+        receipt: pkg.receipt,
+        sha256: badSha,
+      });
+      expect(result.status).toBe("FEASIBILITY_FAILED");
+      if (result.status === "FEASIBILITY_FAILED") {
+        expect(result.formalAuthorityProven).toBe(false);
+        expect(result.productionReady).toBe(false);
+      }
+    }
+
+    const synthetic = await import("../../../src/core/futureThemeChainPublicationAuthority/index.js");
+    const provider = synthetic.createFutureThemeChainSyntheticSha256ProviderV1(async (bytes) =>
+      sha256(bytes));
+    const result = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry: (() => {
+        const registry = new FutureThemeChainSyntheticRegistryV1();
+        registry.register(entry);
+        return registry;
+      })(),
+      manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt,
+      sha256: provider,
+    });
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    if (result.status === "SYNTHETIC_CONTRACT_FEASIBILITY_PASS") {
+      expect(result.sha256ProviderClassification).toBe("INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY");
+    }
+  });
+
+  it("changed Manifest and SQLite bytes cannot pass immutable asset binding", async () => {
+    const pkg = await packageFixture();
+    const entry = await entryForPackage(pkg);
+
+    const changedManifest = new Uint8Array(pkg.manifestBytes);
+    changedManifest[changedManifest.length - 1] ^= 1;
+    const manifestResult = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry: (() => { const registry = new FutureThemeChainSyntheticRegistryV1(); registry.register(entry); return registry; })(),
+      manifestBytes: changedManifest,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt,
+      sha256,
+    });
+    expect(manifestResult.status).toBe("FEASIBILITY_FAILED");
+
+    const changedSqlite = new Uint8Array(pkg.sqliteBytes);
+    changedSqlite[0] ^= 1;
+    const sqliteResult = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry: (() => { const registry = new FutureThemeChainSyntheticRegistryV1(); registry.register(entry); return registry; })(),
+      manifestBytes: pkg.manifestBytes,
+      sqliteBytes: changedSqlite,
+      receipt: pkg.receipt,
+      sha256,
+    });
+    expect(sqliteResult.status).toBe("FEASIBILITY_FAILED");
   });
 });

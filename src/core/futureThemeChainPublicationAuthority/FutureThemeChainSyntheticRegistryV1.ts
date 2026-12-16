@@ -18,7 +18,7 @@ function isNonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function sameAssetIdentity(
+export function sameImmutableAssetIdentity(
   left: FutureThemeChainSyntheticRegistryEntryV1,
   right: FutureThemeChainSyntheticRegistryEntryV1,
 ): boolean {
@@ -35,11 +35,34 @@ function sameAssetIdentity(
     left.sqliteByteLength === right.sqliteByteLength &&
     left.receiptIdentity === right.receiptIdentity &&
     left.receiptAuthorityClassification === right.receiptAuthorityClassification &&
-    left.immutableAssetLocator === right.immutableAssetLocator &&
-    left.publicationState === right.publicationState &&
+    left.immutableAssetLocator === right.immutableAssetLocator;
+}
+
+export function sameRegistryRecordIdentity(
+  left: FutureThemeChainSyntheticRegistryEntryV1,
+  right: FutureThemeChainSyntheticRegistryEntryV1,
+): boolean {
+  return sameImmutableAssetIdentity(left, right) &&
     left.supersedesRevisionId === right.supersedesRevisionId &&
-    left.supersededByRevisionId === right.supersededByRevisionId &&
+    left.supersededByRevisionId === right.supersededByRevisionId;
+}
+
+export function sameRegistryOperationalState(
+  left: FutureThemeChainSyntheticRegistryEntryV1,
+  right: FutureThemeChainSyntheticRegistryEntryV1,
+): boolean {
+  return left.assetAvailability === right.assetAvailability &&
+    left.registryStatus === right.registryStatus &&
+    left.publicationState === right.publicationState &&
     left.currentRelationship === right.currentRelationship;
+}
+
+export function sameRegistryRecord(
+  left: FutureThemeChainSyntheticRegistryEntryV1,
+  right: FutureThemeChainSyntheticRegistryEntryV1,
+): boolean {
+  return sameRegistryRecordIdentity(left, right) &&
+    sameRegistryOperationalState(left, right);
 }
 
 export type FutureThemeChainSyntheticRegistryRegisterResultV1 =
@@ -59,7 +82,7 @@ export class FutureThemeChainSyntheticRegistryV1 {
 
     for (const existing of this.entries) {
       if (existing.publicationId === frozen.publicationId &&
-          (!sameAssetIdentity(existing, frozen))) {
+          (!sameRegistryRecord(existing, frozen))) {
         return { status: "IDENTITY_CONFLICT", existing, entry: frozen };
       }
     }
@@ -69,9 +92,8 @@ export class FutureThemeChainSyntheticRegistryV1 {
           existing.datasetId === frozen.datasetId &&
           existing.revisionId === frozen.revisionId &&
           existing.publicationId === frozen.publicationId &&
-          sameAssetIdentity(existing, frozen)) {
-        this.entries.push(frozen);
-        return { status: "DUPLICATE_REGISTRY_ENTRY", entry: frozen };
+          sameRegistryRecord(existing, frozen)) {
+        return { status: "DUPLICATE_REGISTRY_ENTRY", entry: existing };
       }
       if (existing.formulaId === frozen.formulaId &&
           existing.datasetId === frozen.datasetId &&
@@ -153,23 +175,19 @@ export function validateSyntheticRegistryEntryV1(value: unknown):
   if (entry.supersededByRevisionId !== null && !isNonEmpty(entry.supersededByRevisionId)) {
     return { valid: false, message: "supersededByRevisionId must be null or non-empty." };
   }
+  if (entry.supersedesRevisionId !== null && entry.supersedesRevisionId === entry.revisionId) {
+    return { valid: false, message: "A Revision cannot supersede itself." };
+  }
+  if (entry.supersededByRevisionId !== null && entry.supersededByRevisionId === entry.revisionId) {
+    return { valid: false, message: "A Revision cannot be superseded by itself." };
+  }
+  if (entry.supersedesRevisionId !== null &&
+      entry.supersededByRevisionId === entry.supersedesRevisionId) {
+    return { valid: false, message: "Predecessor and successor Revision identities conflict." };
+  }
   if (!["CURRENT", "NOT_CURRENT", "UNKNOWN"].includes(entry.currentRelationship as string)) {
     return { valid: false, message: "currentRelationship is invalid." };
   }
 
-  if (entry.publicationState === "PUBLISHED" &&
-      entry.supersededByRevisionId !== null) {
-    return { valid: false, message: "A PUBLISHED entry cannot be superseded." };
-  }
-  if (entry.publicationState === "SUPERSEDED" &&
-      entry.supersededByRevisionId === null) {
-    return { valid: false, message: "A SUPERSEDED entry must identify its successor." };
-  }
-  if (entry.publicationState === "PUBLISHED" &&
-      entry.currentRelationship === "CURRENT" &&
-      entry.supersedesRevisionId === null &&
-      entry.supersededByRevisionId !== null) {
-    return { valid: false, message: "Current relationship conflicts with supersession." };
-  }
   return { valid: true };
 }

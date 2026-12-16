@@ -95,6 +95,7 @@ export interface FutureThemeChainAuthorityVerificationSuccessV1 {
   readonly authorityClassification: "SYNTHETIC_ONLY";
   readonly formalAuthorityProven: false;
   readonly productionReady: false;
+  readonly sha256ProviderClassification: FutureThemeChainSha256ProviderClassificationV1;
   readonly entry: FutureThemeChainSyntheticRegistryEntryV1;
   readonly receipt: FutureThemeChainPublicationReceiptV1;
   readonly manifest: FutureThemeChainProductManifestV1;
@@ -109,7 +110,28 @@ export type FutureThemeChainAuthorityVerificationResultV1 =
   | FutureThemeChainAuthorityVerificationFailureV1;
 
 export type FutureThemeChainSha256ProviderV1 =
-  (bytes: Uint8Array) => Promise<string>;
+  | ((bytes: Uint8Array) => Promise<string>)
+  | {
+      readonly providerClass: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY";
+      readonly digest: (bytes: Uint8Array) => Promise<string>;
+    }
+  | {
+      readonly providerClass: "CONTROLLED_SHA256_COMPUTATION";
+      readonly digest: (bytes: Uint8Array) => Promise<string>;
+    };
+
+export type FutureThemeChainSha256ProviderClassificationV1 =
+  | "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY"
+  | "CONTROLLED_SHA256_COMPUTATION";
+
+export function createFutureThemeChainSyntheticSha256ProviderV1(
+  digest: (bytes: Uint8Array) => Promise<string>,
+): Extract<FutureThemeChainSha256ProviderV1, { readonly providerClass: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY" }> {
+  return Object.freeze({
+    providerClass: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY" as const,
+    digest,
+  });
+}
 
 export interface FutureThemeChainAuthorityVerificationInputV1 {
   readonly request: FutureThemeChainExactRevisionRequestV1;

@@ -3,7 +3,9 @@ import {
   type FutureThemeChainAuthorityVerificationFailureV1,
   type FutureThemeChainAuthorityVerificationInputV1,
   type FutureThemeChainAuthorityVerificationResultV1,
+  type FutureThemeChainSha256ProviderClassificationV1,
   type FutureThemeChainSyntheticRegistryEntryV1,
+  type FutureThemeChainRegistryLookupResultV1,
 } from "./FutureThemeChainPublicationAuthorityV1.js";
 import {
   validateFutureThemeChainProductManifestV1,
@@ -16,6 +18,7 @@ import {
   FUTURE_THEME_CHAIN_PRODUCT_SCHEMA_VERSION,
   FUTURE_THEME_CHAIN_PRODUCT_USER_VERSION,
 } from "../futureThemeChainProductSchema/index.js";
+import { validateSyntheticRegistryEntryV1 } from "./FutureThemeChainSyntheticRegistryV1.js";
 
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 
@@ -34,6 +37,44 @@ function failure(
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function deepFreezeValue<T>(value: T): T {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    return Object.freeze(value.map((item) => deepFreezeValue(item))) as T;
+  }
+  if (value instanceof Uint8Array) {
+    return Object.freeze(new Uint8Array(value)) as T;
+  }
+  const copy: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as object)) {
+    copy[key] = deepFreezeValue(item);
+  }
+  return Object.freeze(copy) as T;
+}
+
+async function computeSha256(
+  provider: FutureThemeChainAuthorityVerificationInputV1["sha256"],
+  bytes: Uint8Array,
+): Promise<{ readonly classification: FutureThemeChainSha256ProviderClassificationV1; readonly hash: string }> {
+  const ownedBytes = new Uint8Array(bytes);
+  if (typeof provider === "function") {
+    return {
+      classification: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY",
+      hash: await provider(ownedBytes),
+    };
+  }
+  if (provider.providerClass === "CONTROLLED_SHA256_COMPUTATION") {
+    return {
+      classification: "CONTROLLED_SHA256_COMPUTATION",
+      hash: await provider.digest(ownedBytes),
+    };
+  }
+  return {
+    classification: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY",
+    hash: await provider.digest(ownedBytes),
+  };
 }
 
 function parseManifest(bytes: Uint8Array): FutureThemeChainProductManifestV1 | null {
@@ -86,11 +127,12 @@ function validateEntryAndRequest(
   if (entry.currentRelationship === "UNKNOWN") {
     return failure("STALE_REGISTRY", "Explicit Current relationship is unknown.");
   }
-  if (entry.supersededByRevisionId !== null ||
-      (entry.publicationState === "PUBLISHED" && entry.currentRelationship === "CURRENT" && entry.supersedesRevisionId === null)) {
-    if (entry.supersededByRevisionId !== null) {
-      return failure("STALE_REGISTRY", "Explicit supersession conflicts with PUBLISHED state.");
-    }
+  if (entry.supersededByRevisionId !== null) {
+    return failure("STALE_REGISTRY", "Explicit supersession conflicts with PUBLISHED state.");
+  }
+  if (entry.supersedesRevisionId === entry.revisionId ||
+      entry.supersededByRevisionId === entry.revisionId) {
+    return failure("IDENTITY_CONFLICT", "Self-supersession is prohibited.");
   }
   return null;
 }
@@ -102,18 +144,43 @@ export async function verifyFutureThemeChainPublicationAuthorityV1(
     return failure("IDENTITY_CONFLICT", "An exact Revision request is required.");
   }
 
-  const lookup = input.registry.findExact(input.request);
-  if (lookup.status === "NOT_FOUND") {
-    return failure("NOT_FOUND", "The exact synthetic Registry entry was not found.");
+  let lookup: FutureThemeChainRegistryLookupResultV1;
+  try {
+    lookup = input.registry.findExact(input.request);
+  } catch {
+    return failure("SOURCE_UNAVAILABLE", "The synthetic Registry lookup could not be completed.");
   }
-  if (lookup.status === "DUPLICATE") {
-    return failure("DUPLICATE_REGISTRY_ENTRY", "The exact synthetic Registry identity is duplicated.");
-  }
-  if (lookup.status === "IDENTITY_CONFLICT") {
-    return failure("IDENTITY_CONFLICT", "The synthetic Registry contains conflicting identity content.");
+  try {
+    if (lookup.status === "NOT_FOUND") {
+      return failure("NOT_FOUND", "The exact synthetic Registry entry was not found.");
+    }
+    if (lookup.status === "DUPLICATE") {
+      return failure("DUPLICATE_REGISTRY_ENTRY", "The exact synthetic Registry identity is duplicated.");
+    }
+    if (lookup.status === "IDENTITY_CONFLICT") {
+      return failure("IDENTITY_CONFLICT", "The synthetic Registry contains conflicting identity content.");
+    }
+    if (lookup.status !== "FOUND") {
+      return failure("IDENTITY_CONFLICT", "The synthetic Registry returned an invalid lookup status.");
+    }
+  } catch {
+    return failure("IDENTITY_CONFLICT", "The synthetic Registry returned an invalid lookup result.");
   }
 
-  const entry = lookup.entry;
+  let entry: FutureThemeChainSyntheticRegistryEntryV1;
+  try {
+    entry = lookup.entry;
+  } catch {
+    return failure("IDENTITY_CONFLICT", "The synthetic Registry returned an invalid Entry.");
+  }
+  try {
+    const validation = validateSyntheticRegistryEntryV1(entry);
+    if (!validation.valid) {
+      return failure("IDENTITY_CONFLICT", `Registry entry failed structural validation: ${validation.message}`);
+    }
+  } catch {
+    return failure("IDENTITY_CONFLICT", "The synthetic Registry returned an invalid Entry.");
+  }
   const entryFailure = validateEntryAndRequest(entry, input);
   if (entryFailure) return entryFailure;
 
@@ -171,9 +238,16 @@ export async function verifyFutureThemeChainPublicationAuthorityV1(
 
   let manifestSha256: string;
   let sqliteSha256: string;
+  let sha256ProviderClassification: FutureThemeChainSha256ProviderClassificationV1;
   try {
-    manifestSha256 = await input.sha256(input.manifestBytes);
-    sqliteSha256 = await input.sha256(input.sqliteBytes);
+    const manifestResult = await computeSha256(input.sha256, input.manifestBytes);
+    const sqliteResult = await computeSha256(input.sha256, input.sqliteBytes);
+    manifestSha256 = manifestResult.hash;
+    sqliteSha256 = sqliteResult.hash;
+    sha256ProviderClassification = manifestResult.classification;
+    if (sqliteResult.classification !== sha256ProviderClassification) {
+      return failure("HASH_MISMATCH", "The synthetic SHA-256 provider classification changed during verification.");
+    }
   } catch {
     return failure("SOURCE_UNAVAILABLE", "Synthetic asset SHA-256 verification is unavailable.");
   }
@@ -208,14 +282,15 @@ export async function verifyFutureThemeChainPublicationAuthorityV1(
     return failure("IDENTITY_CONFLICT", "Manifest identities form a mixed or mismatched Revision pair.");
   }
 
-  return Object.freeze({
+  return deepFreezeValue({
     status: "SYNTHETIC_CONTRACT_FEASIBILITY_PASS",
     authorityClassification: "SYNTHETIC_ONLY",
     formalAuthorityProven: false,
     productionReady: false,
-    entry,
-    receipt,
-    manifest,
+    sha256ProviderClassification,
+    entry: deepFreezeValue(entry),
+    receipt: deepFreezeValue(receipt),
+    manifest: deepFreezeValue(manifest),
     manifestSha256,
     sqliteSha256,
     manifestByteLength,

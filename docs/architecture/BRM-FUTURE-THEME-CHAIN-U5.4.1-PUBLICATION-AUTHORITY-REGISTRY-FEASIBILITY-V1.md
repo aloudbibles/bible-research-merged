@@ -155,6 +155,19 @@ Verified failure behavior includes:
 The test file for the above matrix is:
 `tests/core/futureThemeChainPublicationAuthority/FutureThemeChainPublicationAuthorityV1.test.ts`.
 
+### 11.1 U5.4.1-FIX Reassessment
+
+The corrected implementation and 25-test focused evidence are recorded in
+`BRM-FUTURE-THEME-CHAIN-U5.4.1-FIX-SYNTHETIC-AUTHORITY-REGISTRY-HARDENING-V1.md`.
+
+The reassessment retains synthetic-only status for all A01-A12 groups:
+
+- A01-A02, A04-A08 and A10 remain synthetic contract passes.
+- A03 and A06 are not formal authority proof; the SHA-256 boundary is explicit.
+- A09 has no Ledger or Current mutation entry point.
+- A11 retains the existing production Reader fail-closed policy.
+- A12 has no historical asset or package mutation.
+
 ## 12. Test Results
 
 Substantive validation will include:
