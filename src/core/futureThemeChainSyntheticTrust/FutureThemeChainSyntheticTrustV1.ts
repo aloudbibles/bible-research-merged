@@ -309,11 +309,15 @@ export function normalizeSyntheticRegistrySnapshotV1(
     compareUtf8(left.receiptId, right.receiptId) ||
     compareUtf8(left.receiptCanonicalPayloadHash, right.receiptCanonicalPayloadHash));
 
-  for (let index = 1; index < entries.length; index += 1) {
-    if (entries[index - 1]!.publicationId === entries[index]!.publicationId ||
-        entries[index - 1]!.receiptId === entries[index]!.receiptId) {
+  const seenPublicationIds = new Set<string>();
+  const seenReceiptIds = new Set<string>();
+  for (const entry of entries) {
+    if (seenPublicationIds.has(entry.publicationId) ||
+        seenReceiptIds.has(entry.receiptId)) {
       throw new TypeError("IDENTITY_CONFLICT");
     }
+    seenPublicationIds.add(entry.publicationId);
+    seenReceiptIds.add(entry.receiptId);
   }
 
   const lifecycleEvidence = [...snapshot.lifecycleEvidence] as SyntheticLifecycleEvidenceV1[];
@@ -487,6 +491,7 @@ export async function buildSyntheticRegistryCheckpointV1(input: {
   const signatureInput = buildSyntheticCheckpointSignatureInputV1(coreBytes, contentHash);
   const signature = await input.p256P1363.signP1363(signatureInput);
   if (signature.byteLength !== 64) throw new TypeError("SIGNATURE_LENGTH_INVALID");
+  if (isDerEncodedSignature(signature)) throw new TypeError("SIGNATURE_ENCODING_INVALID");
 
   return Object.freeze({
     ...core,
@@ -503,6 +508,201 @@ export async function buildSyntheticRegistryCheckpointV1(input: {
 export function validateP1363SignatureBytes(signatureBytes: Uint8Array): boolean {
   if (signatureBytes.byteLength !== 64) return false;
   return true;
+}
+
+export type SyntheticRegistryCheckpointVerificationResultV1 =
+  | Readonly<{
+      status: "PASS";
+      code: "NONE";
+    }>
+  | Readonly<{
+      status: "FAIL";
+      code: Exclude<SyntheticTrustFailureCodeV1, "NONE">;
+    }>;
+
+export async function verifySyntheticRegistryCheckpointV1(input: {
+  readonly checkpoint: unknown;
+  readonly snapshot: unknown;
+  readonly sha256: SyntheticSha256ProviderV1;
+  readonly p256P1363: SyntheticP256P1363ProviderV1;
+  readonly registryId?: string;
+  readonly registryKeyId?: string;
+  readonly registryTrustRootId?: string;
+  readonly expectedRegistryKeyId?: string;
+  readonly expectedRegistryTrustRootId?: string;
+}): Promise<SyntheticRegistryCheckpointVerificationResultV1> {
+  const fail = (
+    code: Exclude<SyntheticTrustFailureCodeV1, "NONE">,
+  ): SyntheticRegistryCheckpointVerificationResultV1 => Object.freeze({
+    status: "FAIL",
+    code,
+  });
+
+  if (input.checkpoint === null ||
+      typeof input.checkpoint !== "object" ||
+      Array.isArray(input.checkpoint)) {
+    return fail("SCHEMA_MISMATCH");
+  }
+  const checkpoint = input.checkpoint as Record<string, unknown>;
+  if (!exactKeys(checkpoint, [
+    "checkpointFormat",
+    "checkpointProfileVersion",
+    "registryId",
+    "checkpointId",
+    "checkpointSequence",
+    "previousCheckpointId",
+    "registryEntrySnapshotHash",
+    "checkpointContentHash",
+    "authenticationEvidence",
+  ])) return fail("SCHEMA_MISMATCH");
+  if (checkpoint.checkpointFormat !== SYNTHETIC_CHECKPOINT_FORMAT_V1 ||
+      checkpoint.checkpointProfileVersion !== SYNTHETIC_TRUST_PROFILE_V1 ||
+      !isNonEmptyString(checkpoint.registryId) ||
+      !validateSyntheticCheckpointId(checkpoint.checkpointId) ||
+      !isPositiveSafeInteger(checkpoint.checkpointSequence) ||
+      !SHA256_PATTERN.test(String(checkpoint.registryEntrySnapshotHash ?? "")) ||
+      !SHA256_PATTERN.test(String(checkpoint.checkpointContentHash ?? ""))) {
+    return fail("SCHEMA_MISMATCH");
+  }
+  if (checkpoint.checkpointSequence === 1
+    ? checkpoint.previousCheckpointId !== null
+    : typeof checkpoint.previousCheckpointId !== "string" ||
+      !isNonEmptyString(checkpoint.previousCheckpointId)) {
+    return fail("NONCANONICAL_CHECKPOINT_PAYLOAD");
+  }
+  if (checkpoint.previousCheckpointId !== null &&
+      !validateSyntheticCheckpointId(checkpoint.previousCheckpointId)) {
+    return fail("SCHEMA_MISMATCH");
+  }
+
+  const authentication = checkpoint.authenticationEvidence;
+  if (authentication === null ||
+      typeof authentication !== "object" ||
+      Array.isArray(authentication) ||
+      !exactKeys(authentication, [
+        "registryKeyId",
+        "signatureProfileVersion",
+        "signatureBytes",
+        "registryTrustRootId",
+      ])) return fail("SCHEMA_MISMATCH");
+  const evidence = authentication as Record<string, unknown>;
+  if (evidence.signatureProfileVersion !== SYNTHETIC_TRUST_PROFILE_V1 ||
+      !isNonEmptyString(evidence.registryKeyId) ||
+      !isNonEmptyString(evidence.registryTrustRootId) ||
+      typeof evidence.signatureBytes !== "string") {
+    return fail("SCHEMA_MISMATCH");
+  }
+
+  let snapshotValue: SyntheticCanonicalRegistrySnapshotV1;
+  try {
+    snapshotValue = normalizeSyntheticRegistrySnapshotV1(input.snapshot);
+  } catch (error) {
+    if (error instanceof Error && error.message === "IDENTITY_CONFLICT") {
+      return fail("IDENTITY_CONFLICT");
+    }
+    return fail("SCHEMA_MISMATCH");
+  }
+
+  if (input.registryId !== undefined && input.registryId !== checkpoint.registryId) {
+    return fail("REGISTRY_KEY_MISMATCH");
+  }
+  if (snapshotValue.registryId !== checkpoint.registryId) {
+    return fail("REGISTRY_KEY_MISMATCH");
+  }
+  if (snapshotValue.checkpointSequence !== checkpoint.checkpointSequence) {
+    return fail("REGISTRY_CHAIN_CONFLICT");
+  }
+
+  const expectedKeyId =
+    input.expectedRegistryKeyId ?? input.registryKeyId;
+  const expectedTrustRootId =
+    input.expectedRegistryTrustRootId ?? input.registryTrustRootId;
+  if (expectedKeyId !== undefined && expectedKeyId !== evidence.registryKeyId) {
+    return fail("REGISTRY_KEY_MISMATCH");
+  }
+  if (expectedTrustRootId !== undefined &&
+      expectedTrustRootId !== evidence.registryTrustRootId) {
+    return fail("REGISTRY_KEY_MISMATCH");
+  }
+
+  const snapshotBytes = serializeCanonicalSyntheticSnapshotV1(snapshotValue);
+  const snapshotHash = await input.sha256.sha256(snapshotBytes);
+  if (!SHA256_PATTERN.test(snapshotHash) ||
+      snapshotHash !== checkpoint.registryEntrySnapshotHash) {
+    return fail("CHECKPOINT_HASH_MISMATCH");
+  }
+
+  const core: SyntheticCheckpointCoreV1 = {
+    checkpointFormat: SYNTHETIC_CHECKPOINT_FORMAT_V1,
+    checkpointProfileVersion: SYNTHETIC_TRUST_PROFILE_V1,
+    registryId: checkpoint.registryId as string,
+    checkpointId: checkpoint.checkpointId as string,
+    checkpointSequence: checkpoint.checkpointSequence,
+    previousCheckpointId: checkpoint.previousCheckpointId as string | null,
+    registryEntrySnapshotHash: checkpoint.registryEntrySnapshotHash as string,
+  };
+  const coreBytes = serializeSyntheticCheckpointCoreV1(core);
+  const contentHash = await input.sha256.sha256(coreBytes);
+  if (!SHA256_PATTERN.test(contentHash) ||
+      contentHash !== checkpoint.checkpointContentHash) {
+    return fail("CHECKPOINT_HASH_MISMATCH");
+  }
+
+  const signatureHex = evidence.signatureBytes as string;
+  if (!/^[0-9a-f]+$/.test(signatureHex)) {
+    return fail("SIGNATURE_ENCODING_INVALID");
+  }
+  if (signatureHex.length !== 128) {
+    return fail("SIGNATURE_LENGTH_INVALID");
+  }
+  const signatureBytes = new Uint8Array(
+    signatureHex.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16)),
+  );
+  if (!validateP1363SignatureBytes(signatureBytes)) {
+    return fail("SIGNATURE_LENGTH_INVALID");
+  }
+  if (isDerEncodedSignature(signatureBytes)) {
+    return fail("SIGNATURE_ENCODING_INVALID");
+  }
+
+  const signatureInput = buildSyntheticCheckpointSignatureInputV1(
+    coreBytes,
+    contentHash,
+  );
+  let signatureValid: boolean;
+  try {
+    signatureValid = await input.p256P1363.verifyP1363(
+      signatureInput,
+      signatureBytes,
+    );
+  } catch {
+    signatureValid = false;
+  }
+  if (!signatureValid) return fail("INVALID_SIGNATURE");
+  return Object.freeze({
+    status: "PASS",
+    code: "NONE",
+  });
+}
+
+function isDerEncodedSignature(signatureBytes: Uint8Array): boolean {
+  if (signatureBytes.length < 8 || signatureBytes[0] !== 0x30) return false;
+  const sequenceLength = signatureBytes[1];
+  if (sequenceLength === undefined ||
+      signatureBytes.length !== sequenceLength + 2 ||
+      signatureBytes.length < 6) return false;
+  let offset = 2;
+  for (const _ of [0, 1]) {
+    if (signatureBytes[offset] !== 0x02) return false;
+    offset += 1;
+    const integerLength = signatureBytes[offset];
+    if (integerLength === undefined || integerLength === 0 ||
+        integerLength > 33) return false;
+    offset += 1;
+    if (offset + integerLength > signatureBytes.length) return false;
+    offset += integerLength;
+  }
+  return offset === signatureBytes.length;
 }
 
 export type SyntheticD03InputV1 = Readonly<{
