@@ -6,6 +6,7 @@
 
 **CORRECTIVE CONTRACT CONSISTENCY UNIT**
 **UNIT-U5.5.1-PREAUTH-CRYPTO-CONSISTENCY-FIX**
+**UNIT-U5.5.1-PREAUTH-FINAL-BLOCKER-CLOSEOUT**
 
 Task type:
 
@@ -31,7 +32,10 @@ formal publication.
 This corrective revision resolves CFX-01 (ECDSA signature encoding),
 CFX-02 (registry checkpoint hash/signature self-reference), CFX-03
 (G02/G03/G04 cross-contract consistency), and CFX-04 (final freeze
-reassessment). It does not implement U5.5.1.
+reassessment). This closeout additionally resolves U551-FIND-001 through
+U551-FIND-003: canonical Registry Snapshot fields and hashing, independent
+Checkpoint ID generation, and the authenticated Lifecycle Evidence Envelope.
+It does not implement U5.5.1.
 
 Status meanings:
 
@@ -46,7 +50,7 @@ Status meanings:
 The current repository baseline was checked without repository mutation:
 
 - Branch: `working/unit-u5-publication-authority`
-- HEAD: `6b19bad2167aabcb53ec596d057fab97f5efaf1a`
+- HEAD: `668cd0729e926677f8fd7536b838a8265f5339ea`
 - Initial worktree: clean
 - Initial tracked and untracked status: no entries
 - Initial staged and unstaged name status: no entries
@@ -55,6 +59,7 @@ The latest contract-lineage commits are both contained in the current HEAD:
 
 - `adc205416e9f5ab58f2ed9019fb46b75dcc0725b`
 - `6b19bad2167aabcb53ec596d057fab97f5efaf1a`
+- `668cd0729e926677f8fd7536b838a8265f5339ea`
 
 No reset or checkout was performed. This freeze is added as the sole
 authorized changed file.
@@ -489,6 +494,125 @@ The selected synthetic and pre-authorization freshness model is
 8. `previousCheckpointId` for sequence 1 is null; every later sequence is the
    exact preceding opaque `checkpointId`.
 
+### 7.1.1 Canonical Registry Snapshot V1
+
+The Registry shall authenticate a complete, immutable snapshot rather than a
+set of Provider-supplied rows or a timestamp-ranked view. The exact snapshot
+object is `CanonicalRegistryEntrySnapshotV1`.
+
+Every snapshot shall contain exactly these fields:
+
+```text
+snapshotFormat
+snapshotVersion
+registryId
+checkpointSequence
+entries
+lifecycleEvidence
+```
+
+The exact values are:
+
+- `snapshotFormat`: `BRMFutureThemeChainCanonicalRegistrySnapshot`
+- `snapshotVersion`: integer `1`
+- `registryId`: exact opaque Registry identity
+- `checkpointSequence`: positive safe integer equal to the containing Checkpoint
+- `entries`: ordered array of exact Registry Entry objects
+- `lifecycleEvidence`: ordered array of exact Authenticated Lifecycle Evidence
+  Envelope objects
+
+An absent entry list or lifecycle list is represented by `[]`; neither field
+may be null or omitted. Unknown fields, duplicate fields and extra fields are
+rejected.
+
+### 7.1.2 Registry Entry Fields
+
+Each Registry Entry shall contain exactly:
+
+```text
+publicationId
+receiptId
+receiptCanonicalPayloadHash
+formulaId
+datasetId
+revisionId
+revisionNumber
+sourceIdentity
+preparedContentSha256
+manifestSha256
+sqliteSha256
+manifestByteLength
+sqliteByteLength
+productSchemaId
+schemaVersion
+applicationId
+userVersion
+publicationEvidenceMethod
+publicationStatus
+entryLifecycleState
+publishedAt
+```
+
+All identity and evidence fields are non-empty NFC strings except:
+
+- `revisionNumber`, `manifestByteLength`, `sqliteByteLength`, `schemaVersion`
+  and `applicationId`, `userVersion`: positive safe integers where governed;
+- `publishedAt`: RFC 3339 UTC display/evidence text; never freshness authority;
+- `publicationStatus`: exactly `PUBLISHED`;
+- `productSchemaId`: exactly `BRMFutureThemeChainProductSQLite`;
+- `entryLifecycleState`: exactly `ACTIVE`, `SUPERSEDED` or `REVOKED`;
+- `publicationEvidenceMethod`: exactly
+  `ISOLATED_SQLJS_REOPEN_VERIFIED_V1` for the synthetic profile.
+
+Any Registry Entry missing an exact field, using a duplicate field or
+containing an unknown field is `SCHEMA_MISMATCH`. No row may omit asset hashes,
+byte lengths, Product schema values or Lifecycle state.
+
+### 7.1.3 Snapshot Deterministic Ordering
+
+Snapshot arrays are sorted before canonical serialization:
+
+1. sort `entries` by exact UTF-8 byte lexicographic tuple
+   `(formulaId, datasetId, revisionId, revisionNumber, publicationId,
+   receiptId, receiptCanonicalPayloadHash)`;
+2. sort `lifecycleEvidence` by exact UTF-8 byte lexicographic tuple
+   `(bindingCheckpointSequence, bindingCheckpointId,
+   lifecycleEvidenceId, lifecycleEvidenceType, subjectType, subjectId)`;
+3. compare UTF-8 bytes unsigned byte-by-byte; never compare locale, filenames,
+   timestamps, Provider insertion order or JavaScript `localeCompare`;
+4. duplicate tuple identities are forbidden:
+   two entries with the same exact `publicationId` or receipt identity conflict;
+   two lifecycle envelopes with the same `lifecycleEvidenceId` conflict;
+5. output arrays contain no omitted, inferred or synthesized rows.
+
+All snapshot strings are NFC. JSON strings use lowercase control escaping,
+no leading/trailing whitespace and no insignificant whitespace. Integer fields
+are JSON positive safe integers, and all 64-character SHA-256 fields are
+lowercase hexadecimal ASCII.
+
+### 7.1.4 Canonical Snapshot Bytes and Hash
+
+The canonical Registry snapshot object uses the exact field names and array
+order above, with field order in each Entry fixed to the 7.1.2 list and each
+Lifecycle Envelope fixed to the G04 authenticated envelope list. It is encoded
+as canonical UTF-8 JSON without BOM or formatting.
+
+The exact snapshot hash is:
+
+```text
+registryEntrySnapshotHash =
+SHA256(canonicalRegistrySnapshotBytes)
+```
+
+The snapshot hash range is exactly all `CanonicalRegistryEntrySnapshotV1`
+bytes, including `snapshotFormat`, `snapshotVersion`, `registryId`,
+`checkpointSequence`, every Entry object and every Lifecycle Envelope object.
+It excludes no Entry field and excludes no Lifecycle field. It does not include
+an external snapshot hash field, a timestamp chosen by the Provider, a
+Checkpoint field or any signature. A byte/field/order/NFC/integer difference
+changes the snapshot hash. Directory order and insertion order have no effect
+only after the frozen deterministic sorts are applied.
+
 This model is selected instead of "revision maxima" or provider timestamps
 because only a trusted append chain provides rollback/fork evidence. Revision
 numbers are not monotonic Registry state. Ledger replay is not consulted for
@@ -549,6 +673,11 @@ timestamp. It shall not equal a Publication or Ledger identity.
 `registryEntrySnapshotHash` seals the exact complete Registry entries
 represented by the checkpoint.
 
+`registryEntrySnapshotHash` shall equal SHA-256 over the exact canonical
+Registry Snapshot bytes defined in 7.1.4. It shall not be a hash of
+a Provider row subset, a Ledger replay, a file directory, a sorted filename
+list or a timestamped output.
+
 #### 7.2.2 B. Canonical Checkpoint Core Bytes
 
 Canonical Checkpoint Core serialization shall use:
@@ -566,6 +695,34 @@ Canonical Checkpoint Core serialization shall use:
 10. no filename, timestamp, directory order or insertion-order substitution.
 
 The exact canonical bytes are `canonicalCheckpointCoreBytes`.
+
+#### 7.2.2.1 Checkpoint ID Generation V1
+
+Checkpoint ID generation is independent of Checkpoint content and signature:
+
+1. generate 32 cryptographically random bytes from an independently approved
+   CSPRNG;
+2. encode the bytes as lowercase RFC 4648 Base32 with no padding and no hidden
+   separator;
+3. set `checkpointId` to exactly
+   `BRM-RC1-` + the 52-character lowercase alphabet string;
+4. `checkpointId` shall not equal or be derived from `checkpointContentHash`,
+   `registryEntrySnapshotHash`, canonical Checkpoint Core bytes, signature bytes,
+   `previousCheckpointId`, `publishedAt`, `checkpointSequence`, a timestamp,
+   filename or Ledger/Publication/Receipt identity;
+5. the CSPRNG output, but no replayed hash or signature, is the sole entropy
+   source for initial ID generation;
+6. a generated collision with an existing `checkpointId` in the same
+   `registryId` is `REGISTRY_FORK_CONFLICT`; do not truncate, rewrite or retry
+   a request with the colliding ID;
+7. Checkpoint ID construction shall not use any function whose input includes
+   Checkpoint Hash or Authentication Evidence.
+
+The independent ID rule eliminates the hash/signature self-reference: `checkpointId`
+is chosen before content hashing, but is not computed from content, and neither
+the Checkpoint Core Hash nor Signature Input may feed ID generation. Replacing
+the snapshot or signature requires a new independently random Checkpoint ID
+only as a distinct checkpoint; it shall not mutate or re-use an existing ID.
 
 #### 7.2.3 C. Checkpoint Content Hash
 
@@ -776,6 +933,177 @@ a display field or as an ordering hint after an independently authenticated
 sequence establishes both evidence order and applicability. If no active
 authentic lifecycle checkpoint proves the required state, classify
 `LIFECYCLE_STATE_UNPROVABLE`.
+
+### 8.1.1 Authenticated Lifecycle Evidence Envelope V1
+
+Every Key activation, Key sunset, Key revocation, Issuer revocation,
+Publication revocation and rotation-overlap assertion shall use one exact
+authenticated envelope:
+
+```text
+lifecycleEnvelopeFormat
+lifecycleEnvelopeVersion
+lifecycleEvidenceId
+lifecycleEvidenceType
+subjectType
+subjectId
+issuerId
+keyId
+registryId
+bindingCheckpointId
+bindingCheckpointSequence
+previousLifecycleEvidenceId
+lifecycleState
+effectiveAtCheckpointId
+effectiveAtCheckpointSequence
+sunsetAtCheckpointId
+sunsetAtCheckpointSequence
+revocationEvidenceId
+rotationOverlapEvidenceId
+lifecycleEvidencePayloadHash
+authenticationEvidence
+```
+
+The exact formats and values are:
+
+- `lifecycleEnvelopeFormat`: `BRMFutureThemeChainAuthenticatedLifecycleEvidence`
+- `lifecycleEnvelopeVersion`: integer `1`
+- `lifecycleEvidenceId`: opaque, non-empty, exact independent evidence identity
+- `lifecycleEvidenceType`: exactly `KEY_ACTIVATION`, `KEY_SUNSET`,
+  `KEY_REVOCATION`, `ISSUER_REVOCATION`, `PUBLICATION_REVOCATION` or
+  `ROTATION_OVERLAP`
+- `subjectType`: exactly `ISSUER`, `ISSUER_KEY`, `REGISTRY`, `REGISTRY_KEY`
+  or `PUBLICATION`
+- `subjectId`: exact opaque identity of the lifecycle subject
+- `issuerId`: exact Issuer identity or `null` for Registry-only lifecycle
+- `keyId`: exact Key ID or `null` only for Issuer/Publication revocation
+- `registryId`: exact Registry identity
+- `bindingCheckpointId`: exact authenticated Registry Checkpoint that records
+  this lifecycle state
+- `bindingCheckpointSequence`: exact positive safe integer of that Checkpoint
+- `previousLifecycleEvidenceId`: exact prior envelope ID or `null` for the
+  first evidence of the exact subject
+- `lifecycleState`: exactly `ACTIVE`, `SUNSET`, `REVOKED`, `OVERLAP` or
+  `NOT_PROVEN`
+- `effectiveAtCheckpointId` / `effectiveAtCheckpointSequence`: exact start
+  binding or `null` pair for unknown/not-yet-active evidence
+- `sunsetAtCheckpointId` / `sunsetAtCheckpointSequence`: exact sunset binding
+  or `null` pair
+- `revocationEvidenceId`: exact opaque evidence identity or `null`
+- `rotationOverlapEvidenceId`: exact opaque evidence identity or `null`
+- `lifecycleEvidencePayloadHash`: exactly SHA-256 over canonical Lifecycle Core
+- `authenticationEvidence`: exact authentication object defined below
+
+No field may be omitted. A `null` pair is allowed only for a field that has no
+start/sunset binding. Null is not an alternative to a required opaque evidence
+identity for `KEY_REVOCATION`, `ISSUER_REVOCATION` or
+`PUBLICATION_REVOCATION`. Unknown fields and duplicate fields are rejected.
+
+### 8.1.2 Lifecycle Core and Canonical Bytes
+
+The Lifecycle Core excludes `lifecycleEvidencePayloadHash` and
+`authenticationEvidence`. It is exactly:
+
+```text
+lifecycleEnvelopeFormat
+lifecycleEnvelopeVersion
+lifecycleEvidenceId
+lifecycleEvidenceType
+subjectType
+subjectId
+issuerId
+keyId
+registryId
+bindingCheckpointId
+bindingCheckpointSequence
+previousLifecycleEvidenceId
+lifecycleState
+effectiveAtCheckpointId
+effectiveAtCheckpointSequence
+sunsetAtCheckpointId
+sunsetAtCheckpointSequence
+revocationEvidenceId
+rotationOverlapEvidenceId
+```
+
+Canonical Lifecycle bytes shall use exact named field order, canonical UTF-8,
+no BOM or whitespace, NFC strings, exact JSON escaping, 64 lowercase SHA
+fields where present, positive safe integers and null only as frozen above.
+Unknown, duplicate, reordered and noncanonical input is
+`NONCANONICAL_LIFECYCLE_PAYLOAD`.
+
+The exact Lifecycle Payload Hash is:
+
+```text
+lifecycleEvidencePayloadHash =
+SHA256(canonicalLifecycleCoreBytes)
+```
+
+It shall be exactly 64 lowercase hexadecimal ASCII characters. It binds the
+Core fields but excludes its own hash field and Authentication Evidence.
+
+### 8.1.3 Lifecycle Authentication Evidence
+
+`authenticationEvidence` shall contain exactly:
+
+```text
+signerTrustRootId
+signerId
+signerKeyId
+signatureProfileVersion
+signatureBytes
+```
+
+- `signerTrustRootId`: exact independently provisioned Issuer or Registry trust
+  root identity;
+- `signerId`: exact Issuer or Registry identity bound to that trust root;
+- `signerKeyId`: exact active or overlap-authorized signing Key ID in that root;
+- `signatureProfileVersion`: exactly
+  `BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1` for Issuer lifecycle
+  or `BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-P256-SHA256-P1363-V1` for
+  Registry lifecycle;
+- `signatureBytes`: exactly 64 P1363 bytes.
+
+Issuer lifecycle revocation shall be signed under the approved Issuer root.
+Registry publication revocation and supersession shall be signed under the
+approved Registry root and shall bind the exact `bindingCheckpointId`.
+Authentication Evidence is not signed as an object field and shall not
+participate in the Lifecycle Core or Payload Hash.
+
+The Lifecycle Signature Input is:
+
+```text
+ASCII("BRM-FUTURE-THEME-CHAIN-LIFECYCLE-EVIDENCE-SIGNATURE-V1\0")
++ UINT32_BE(canonicalLifecycleCoreByteLength)
++ canonicalLifecycleCoreBytes
++ UINT32_BE(lifecycleEvidencePayloadHashByteLength)
++ ASCII(lifecycleEvidencePayloadHash)
+```
+
+The Payload Hash length is 64. No Lifecycle Envelope signature may sign or
+recompute `bindingCheckpointId` from its own Signature or Payload Hash.
+
+### 8.1.4 Lifecycle Verification and Binding Rules
+
+Every verifier shall:
+
+1. reject unknown or duplicate Lifecycle Envelope fields;
+2. validate canonical Lifecycle Core bytes and recompute the Payload Hash;
+3. verify the exact trust root and signer identity/key binding;
+4. verify P1363 length/encoding and the Lifecycle Signature Input;
+5. independently verify the exact `bindingCheckpointId` and sequence;
+6. verify that the Registry snapshot contains this exact envelope and Lifecycle
+   Event identity;
+7. verify `previousLifecycleEvidenceId` against the exact predecessor for the
+   subject, without timestamp or insertion-order substitution;
+8. verify effective/sunset checkpoint ordering and exact overlap intervals;
+9. apply lifecycle precedence in 8.3.
+
+Lifecycle evidence shall be valid only for the exact authenticated Checkpoint
+that binds it. If the binding Checkpoint is stale, absent, forked or cannot be
+replayed, return `FRESHNESS_UNPROVABLE` or `REGISTRY_CHAIN_CONFLICT`.
+No wall clock, publishedAt, file time or Provider timestamp establishes
+activation or revocation.
 
 ### 8.2 Lifecycle Definitions
 
@@ -1029,10 +1357,11 @@ Required consistency rules:
 Cross-contract findings:
 
 ```text
-FINDING: NONE
+FINDING: U551-FIND-001/U551-FIND-002/U551-FIND-003 CLOSED
 G01/G05 MODIFIED: NO
 G02-G04 CONTRACT CONFLICT: NONE
-G02-G04 CAPABILITY CLAIM: SYNTHETIC_ONLY_CONTRACT
+G01-G05 CONTRACT CAPABILITY: FROZEN_PREAUTHORIZATION_CONTRACT
+G01-G05 CAPABILITY CLAIM: SYNTHETIC_ONLY_CONTRACT
 ```
 
 ### 10.1 CFX-03 Cross-Contract Findings
@@ -1053,6 +1382,19 @@ The 12 required cross-contract checks are resolved as follows:
 | CFX03-10 | Receipt replay re-verifies current Registry/lifecycle/asset gates and cannot bypass revocation. |
 | CFX03-11 | Registry/Ledger partial commit remains `RECOVERY_REQUIRED` or a rejection; no fallback or winner. |
 | CFX03-12 | Synthetic verification cannot produce formal Reader READY or formal publication eligibility. |
+
+### 10.1.1 U551-FIND-001 through U551-FIND-003 Closeout
+
+The three synthetic closeout blockers are resolved in contract-only evidence:
+
+| Finding | Required closeout | Frozen resolution |
+|---|---|---|
+| `U551-FIND-001` | Complete Canonical Registry Snapshot fields, deterministic sort, canonical bytes and SHA-256 range | 7.1.1 through 7.1.4 freeze the exact snapshot, Entry and Lifecycle arrays, UTF-8 byte sort, canonical JSON and exact snapshot-hash input. |
+| `U551-FIND-002` | Independent Checkpoint ID generation without Hash/signature self-reference | 7.2.2.1 freezes a 32-byte CSPRNG ID with lowercase 52-character Base32 and forbids ID derivation from any Checkpoint, Snapshot, Hash or Signature value. |
+| `U551-FIND-003` | Authenticated Lifecycle Evidence Envelope, canonical fields, signature, Checkpoint binding and revocation/rotation states | 8.1.1 through 8.1.4 freeze the exact envelope/core, P-256 P1363 signature input, independent trust-root authentication, exact Checkpoint binding and activation/sunset/revocation precedence. |
+
+The closeout has no implementation, issuer, registry, key, publication or
+formal evidence outcome. It changes only technical contract completeness.
 
 ### 10.2 S01-S18 Future Synthetic Negative Acceptance Matrix
 
@@ -1079,6 +1421,31 @@ been executed and do not establish implementation or formal capability.
 | S16 | Revoked Issuer and cryptographically valid old Receipt | Reject current eligibility | `ISSUER_REVOKED` or `REVOKED_PUBLICATION` | Independent revocation/lifecycle and Registry evidence | No valid signature or old asset bypass |
 | S17 | Registry success and Ledger failure, or equivalent partial commit | Reject; keep recovery state | `RECOVERY_REQUIRED` or `MIXED_PAIR` | Independent Registry/Ledger/asset observations | No retry, pointer switch or synthetic READY |
 | S18 | Any synthetic fixture or synthetic signature passes | No formal READY or formal publication | `SYNTHETIC_ONLY` / no eligible formal state | Synthetic classification and evidence boundary | No Reader/Production/ formal authority cutover |
+
+### 10.2.1 S19-S34 Future Synthetic Closeout Matrix
+
+These scenarios validate only the future synthetic contracts. They have not
+been executed and do not establish formal, implementation or publication
+authority.
+
+| ID | Input | Expected Result | Failure Classification | Required Evidence | No-Fallback Rule |
+|---|---|---|---|---|---|
+| S19 | Canonical Registry Snapshot with every frozen Entry and Lifecycle field | Snapshot canonicalization succeeds | `VALID_SNAPSHOT` only; formal eligibility separate | Exact snapshot bytes, Entry tuple order and Lifecycle tuple order | No inferred/omitted fields |
+| S20 | Registry Snapshot missing one exact Entry field or Lifecycle field | Reject snapshot | `SCHEMA_MISMATCH` | Missing/unknown/duplicate field trace | No defaulting or repair |
+| S21 | Identical snapshot entries reordered by Provider insertion or filename order | Canonical sort reproduces identical bytes and hash | `VALID_SNAPSHOT` / exact replay | Frozen byte sort and canonical snapshot bytes | Provider order never identity |
+| S22 | Snapshot Entry tuple differs only by NFC/NFD, escaped character or integer encoding | Reject noncanonical input | `NONCANONICAL_SNAPSHOT` or `SCHEMA_MISMATCH` | Received and NFC canonical byte hashes | No Unicode/number normalization after signature |
+| S23 | Snapshot hash changed because Entry, Lifecycle or field ordering changed | Checkpoint snapshot mismatch | `CHECKPOINT_HASH_MISMATCH` | Old/new canonical snapshot hashes and exact Checkpoint | No old snapshot fallback |
+| S24 | Snapshot omits a revocation or supersession row | Reject exact registry state | `MISSING_ENTRY` or `REGISTRY_CHAIN_CONFLICT` | Complete snapshot and authenticated checkpoint chain | No Ledger/Provider row completion |
+| S25 | Checkpoint ID equals or is SHA-256 of Checkpoint Core, snapshot or signature | Reject | `CHECKPOINT_SELF_REFERENCE` | Independent random-ID proof trace | No reconstructed or derived ID |
+| S26 | Checkpoint ID has wrong prefix/length/Base32 alphabet or padding | Reject | `SCHEMA_MISMATCH` or `NONCANONICAL_CHECKPOINT_PAYLOAD` | Exact received ID bytes | No format guessing or padding |
+| S27 | Same Checkpoint content is replayed with a new random Checkpoint ID | Fork conflict | `REGISTRY_FORK_CONFLICT` | Same sequence/core replay with divergent ID | No ID replacement winner |
+| S28 | Two Lifecycle Events share one `lifecycleEvidenceId` with differing payload | Reject identity conflict | `IDENTITY_CONFLICT` | Exact envelope IDs and canonical payload hashes | No winner or timestamp fallback |
+| S29 | Lifecycle Envelope omits signature, trust root, Checkpoint binding or canonical Payload Hash | Reject | `SCHEMA_MISMATCH` or `LIFECYCLE_STATE_UNPROVABLE` | Complete envelope field set | No partial lifecycle eligibility |
+| S30 | Lifecycle DER signature or wrong Signature Profile/Key trust root | Reject authentication | `SIGNATURE_ENCODING_INVALID`, `SIGNATURE_PROFILE_MISMATCH` or `REGISTRY_KEY_MISMATCH` | 64-byte P1363 trace and trust-root lookup | No cross-domain/key substitution |
+| S31 | Lifecycle Envelope is validly signed but bound to stale, absent or forked Checkpoint | Reject current eligibility | `STALE_STATE`, `FRESHNESS_UNPROVABLE` or `REGISTRY_FORK_CONFLICT` | Independent checkpoint chain and exact binding pair | No signed-envelope freshness override |
+| S32 | Key activation, rotation overlap and new active Key evidence conflict | Reject | `ROTATION_CONFLICT` or `IDENTITY_CONFLICT` | Complete signed lifecycle chain and exact overlap interval | No implicit overlap or latest-time winner |
+| S33 | Publication, Issuer or Key revocation conflicts with active valid Receipt/Checkpoint | Reject all affected current eligibility | `REVOKED_PUBLICATION`, `ISSUER_REVOKED` or `KEY_REVOKED` | Independent revocation envelope and fresh binding Checkpoint | Revocation/sunset precedence cannot be overridden |
+| S34 | All snapshot, checkpoint, lifecycle, receipt, Registry, Ledger and asset evidence agree synthetically | Synthetic contract validation may pass | `SYNTHETIC_ONLY_VALIDATION_PASS` only | Complete synthetic evidence bundle | No formal Reader READY or formal publication authority |
 
 ## 11. NOT_PROVEN Register
 
@@ -1158,10 +1525,17 @@ CFX-04 reassesses the complete G01-G05 freeze after CFX-01, CFX-02 and CFX-03:
 8. G01/G05 role boundaries and partial-commit conclusions are unchanged.
 9. S01-S18 are specified as future synthetic scenarios only and are not claims
    that tests have executed.
+10. U551-FIND-001 freezes the full Canonical Registry Snapshot field set,
+    sort, canonical bytes and SHA-256 range.
+11. U551-FIND-002 freezes an independently CSPRNG-generated Checkpoint ID
+    and rejects every Hash/signature-derived or timestamp-derived substitution.
+12. U551-FIND-003 freezes the exact Authenticated Lifecycle Evidence Envelope,
+    signature, Checkpoint binding and revocation/rotation precedence.
 
-G01-G05 are frozen as technical pre-authorization contracts. Their proposed
-future implementation and formal acceptance evidence remain unresolved and are
-recorded above.
+G01-G05 are frozen as complete technical pre-authorization contracts. Their
+proposed future implementation and formal acceptance evidence remain unresolved
+and are recorded above. S19-S34 are future synthetic closeout scenarios and
+are not formal or independently executed evidence.
 
 | Gate | Contract verdict | Formal evidence verdict |
 |---|---|---|
@@ -1172,9 +1546,10 @@ recorded above.
 | G05 Registry / Ledger Partial Commit | `FROZEN_CONTRACT` | `NOT_PROVEN` |
 
 The overall freeze is permitted because G02-G04 now provide deterministic
-technical contracts and no contradiction with G01 or G05 was found. Formal
-implementation, formal key custody, formal Registry provisioning, formal
-revocation evidence and formal publication remain unproven.
+technical contracts, U551-FIND-001 through U551-FIND-003 are closed in
+contract-only evidence, and no contradiction with G01 or G05 was found.
+Formal implementation, formal key custody, formal Registry provisioning,
+formal revocation evidence and formal publication remain unproven.
 
 ```text
 CONTRACT_FROZEN
