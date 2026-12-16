@@ -71,6 +71,7 @@ export type SyntheticSignedReceiptEnvelopeV1 = Readonly<{
 export interface SyntheticIssuerTrustRootV1 {
   readonly issuerId: string;
   readonly keyId: string;
+  readonly trustRootId?: string;
   readonly p256P1363: SyntheticP256P1363ProviderV1;
   readonly issuerState?: "ACTIVE" | "REVOKED";
   readonly keyState?: "ACTIVE" | "SUNSET" | "REVOKED";
@@ -125,6 +126,9 @@ export interface RunSyntheticTrustChainV1Input {
   readonly trustedRegistryTrustRootId?: string;
   readonly expectedRegistryKeyId?: string;
   readonly expectedRegistryTrustRootId?: string;
+  readonly trustedIssuerId?: string;
+  readonly trustedIssuerKeyId?: string;
+  readonly trustedIssuerTrustRootId?: string;
   readonly syntheticRegistry?: FutureThemeChainSyntheticRegistryV1;
   readonly signedReceipt?: SyntheticSignedReceiptEnvelopeV1;
   readonly checkpointId?: string;
@@ -986,8 +990,14 @@ export async function runSyntheticTrustChainV1(
     expectedRegistryId: input.registry.registryId,
     expectedRegistryKeyId: trustedRegistryKeyId,
     expectedRegistryTrustRootId: trustedRegistryTrustRootId,
+    trustedIssuerId: input.trustedIssuerId ?? input.issuer.issuerId,
+    trustedIssuerKeyId: input.trustedIssuerKeyId ?? input.issuer.keyId,
+    trustedIssuerTrustRootId: input.trustedIssuerTrustRootId ?? input.issuer.trustRootId,
     trustedVerificationProvider: {
       verifyP1363: input.registry.p256P1363.verifyP1363,
+    },
+    trustedIssuerVerificationProvider: {
+      verifyP1363: input.issuer.p256P1363.verifyP1363,
     },
     sha256: input.sha256,
     checkpoint,

@@ -516,7 +516,14 @@ export interface VerifySyntheticLifecycleEvidenceV1Input {
   readonly expectedRegistryId: unknown;
   readonly expectedRegistryKeyId: unknown;
   readonly expectedRegistryTrustRootId: unknown;
+  readonly trustedIssuerId?: unknown;
+  readonly trustedIssuerKeyId?: unknown;
+  readonly trustedIssuerTrustRootId?: unknown;
   readonly trustedVerificationProvider: Readonly<Pick<
+    SyntheticP256P1363ProviderV1,
+    "verifyP1363"
+  >>;
+  readonly trustedIssuerVerificationProvider?: Readonly<Pick<
     SyntheticP256P1363ProviderV1,
     "verifyP1363"
   >>;
@@ -622,10 +629,20 @@ export async function verifySyntheticLifecycleEvidenceV1(
       return fail("SIGNATURE_PROFILE_MISMATCH");
     }
     if (isIssuerLifecycle) {
-      if (auth.signerId !== evidence.issuerId ||
+      if (input.trustedIssuerVerificationProvider === null ||
+          typeof input.trustedIssuerVerificationProvider !== "object" ||
+          typeof input.trustedIssuerVerificationProvider.verifyP1363 !== "function" ||
+          !isNonEmptyString(input.trustedIssuerId) ||
+          !isNonEmptyString(input.trustedIssuerKeyId) ||
+          !isNonEmptyString(input.trustedIssuerTrustRootId)) {
+        return fail("SCHEMA_MISMATCH");
+      }
+      if (evidence.issuerId !== input.trustedIssuerId ||
           evidence.issuerId === null ||
-          !isNonEmptyString(auth.signerKeyId) ||
-          !isNonEmptyString(auth.signerTrustRootId)) {
+          auth.signerId !== input.trustedIssuerId ||
+          auth.signerKeyId !== input.trustedIssuerKeyId ||
+          auth.signerTrustRootId !== input.trustedIssuerTrustRootId ||
+          evidence.subjectType !== "ISSUER") {
         return fail("ISSUER_KEY_CONFLICT");
       }
     } else {
@@ -670,7 +687,13 @@ export async function verifySyntheticLifecycleEvidenceV1(
     );
     let signatureValid = false;
     try {
-      signatureValid = await input.trustedVerificationProvider.verifyP1363(
+      const verificationProvider = isIssuerLifecycle
+        ? input.trustedIssuerVerificationProvider
+        : input.trustedVerificationProvider;
+      if (verificationProvider === undefined) {
+        return fail("SCHEMA_MISMATCH");
+      }
+      signatureValid = await verificationProvider.verifyP1363(
         signatureInput,
         signatureBytes,
       );
@@ -693,7 +716,14 @@ export interface VerifySyntheticLifecycleEvidenceChainV1Input {
   readonly expectedRegistryId: string;
   readonly expectedRegistryKeyId: string;
   readonly expectedRegistryTrustRootId: string;
+  readonly trustedIssuerId?: string;
+  readonly trustedIssuerKeyId?: string;
+  readonly trustedIssuerTrustRootId?: string;
   readonly trustedVerificationProvider: Readonly<Pick<
+    SyntheticP256P1363ProviderV1,
+    "verifyP1363"
+  >>;
+  readonly trustedIssuerVerificationProvider?: Readonly<Pick<
     SyntheticP256P1363ProviderV1,
     "verifyP1363"
   >>;
@@ -736,7 +766,11 @@ export async function verifySyntheticLifecycleEvidenceChainV1(
       expectedRegistryId: input.expectedRegistryId,
       expectedRegistryKeyId: input.expectedRegistryKeyId,
       expectedRegistryTrustRootId: input.expectedRegistryTrustRootId,
+      trustedIssuerId: input.trustedIssuerId,
+      trustedIssuerKeyId: input.trustedIssuerKeyId,
+      trustedIssuerTrustRootId: input.trustedIssuerTrustRootId,
       trustedVerificationProvider: input.trustedVerificationProvider,
+      trustedIssuerVerificationProvider: input.trustedIssuerVerificationProvider,
       sha256: input.sha256,
       checkpoint: input.checkpoint,
       snapshot: input.snapshot,
@@ -744,43 +778,98 @@ export async function verifySyntheticLifecycleEvidenceChainV1(
     if (verified.status !== "PASS") return fail(verified.code);
   }
 
+  const successorIdsByEvidenceId = new Map<string, string[]>();
+  const rootsBySubject = new Map<string, SyntheticLifecycleEvidenceV1[]>();
+  const subjectEvidence = new Map<string, SyntheticLifecycleEvidenceV1[]>();
+
+  for (const evidence of byId.values()) {
+    const subjectKey =
+      `${evidence.registryId}\u0000${evidence.subjectType}\u0000${evidence.subjectId}`;
+    const subjectItems = subjectEvidence.get(subjectKey) ?? [];
+    subjectItems.push(evidence);
+    subjectEvidence.set(subjectKey, subjectItems);
+
+    if (evidence.previousLifecycleEvidenceId === null) {
+      const roots = rootsBySubject.get(subjectKey) ?? [];
+      roots.push(evidence);
+      rootsBySubject.set(subjectKey, roots);
+      continue;
+    }
+
+    if (evidence.lifecycleEvidenceId === evidence.previousLifecycleEvidenceId) {
+      return fail("IDENTITY_CONFLICT");
+    }
+
+    const predecessor = byId.get(evidence.previousLifecycleEvidenceId);
+    if (!predecessor ||
+        predecessor.registryId !== evidence.registryId ||
+        predecessor.subjectType !== evidence.subjectType ||
+        predecessor.subjectId !== evidence.subjectId) {
+      return fail("REGISTRY_CHAIN_CONFLICT");
+    }
+
+    const successors = successorIdsByEvidenceId.get(predecessor.lifecycleEvidenceId) ?? [];
+    successors.push(evidence.lifecycleEvidenceId);
+    successorIdsByEvidenceId.set(predecessor.lifecycleEvidenceId, successors);
+  }
+
+  for (const roots of rootsBySubject.values()) {
+    if (roots.length !== 1) return fail("REGISTRY_CHAIN_CONFLICT");
+  }
+
+  for (const [predecessorId, successors] of successorIdsByEvidenceId) {
+    if (successors.length > 1) {
+      const allAuthorizedOverlap = successors.every((successorId) => {
+        const successor = byId.get(successorId);
+        return successor?.lifecycleEvidenceType === "ROTATION_OVERLAP";
+      });
+      if (!allAuthorizedOverlap) return fail("REGISTRY_CHAIN_CONFLICT");
+    }
+  }
+
   const visiting = new Set<string>();
   const visited = new Set<string>();
-  const hasPreviousAcrossChain = (evidence: SyntheticLifecycleEvidenceV1): boolean => {
-    if (evidence.previousLifecycleEvidenceId === null) return true;
+  const traceToRoot = (evidence: SyntheticLifecycleEvidenceV1): boolean => {
     if (visiting.has(evidence.lifecycleEvidenceId)) return false;
     if (visited.has(evidence.lifecycleEvidenceId)) return true;
+    if (evidence.previousLifecycleEvidenceId === null) {
+      visited.add(evidence.lifecycleEvidenceId);
+      return true;
+    }
     visiting.add(evidence.lifecycleEvidenceId);
     const predecessor = byId.get(evidence.previousLifecycleEvidenceId);
     if (!predecessor ||
+        predecessor.registryId !== evidence.registryId ||
         predecessor.subjectType !== evidence.subjectType ||
-        predecessor.subjectId !== evidence.subjectId ||
-        predecessor.registryId !== evidence.registryId) {
+        predecessor.subjectId !== evidence.subjectId) {
       visiting.delete(evidence.lifecycleEvidenceId);
       return false;
     }
-    const complete = hasPreviousAcrossChain(predecessor);
+    const complete = traceToRoot(predecessor);
     visiting.delete(evidence.lifecycleEvidenceId);
     if (complete) visited.add(evidence.lifecycleEvidenceId);
     return complete;
   };
 
   for (const evidence of byId.values()) {
-    if (!hasPreviousAcrossChain(evidence)) {
-      return fail("REGISTRY_CHAIN_CONFLICT");
-    }
+    if (!traceToRoot(evidence)) return fail("REGISTRY_CHAIN_CONFLICT");
   }
 
-  const latestBySubject = new Map<string, SyntheticLifecycleEvidenceV1>();
-  for (const evidence of input.evidence as readonly SyntheticLifecycleEvidenceV1[]) {
-    const subjectKey = `${evidence.subjectType}\u0000${evidence.subjectId}`;
-    const latest = latestBySubject.get(subjectKey);
-    if (latest !== undefined &&
-        latest.previousLifecycleEvidenceId === evidence.lifecycleEvidenceId) {
-      latestBySubject.set(subjectKey, evidence);
-    } else if (evidence.previousLifecycleEvidenceId === null ||
-               evidence.previousLifecycleEvidenceId !== null) {
-      if (latest === undefined) latestBySubject.set(subjectKey, evidence);
+  const terminalBySubject = new Map<string, SyntheticLifecycleEvidenceV1[]>();
+  for (const [subjectKey, items] of subjectEvidence) {
+    const terminals = items.filter((item) =>
+      !(successorIdsByEvidenceId.get(item.lifecycleEvidenceId)?.length));
+    if (terminals.length === 0) return fail("REGISTRY_CHAIN_CONFLICT");
+    terminalBySubject.set(subjectKey, terminals);
+  }
+
+  for (const terminals of terminalBySubject.values()) {
+    if (terminals.length !== 1) return fail("LIFECYCLE_STATE_UNPROVABLE");
+  }
+
+  for (const evidence of byId.values()) {
+    if (evidence.lifecycleState === "NOT_PROVEN") {
+      return fail("LIFECYCLE_STATE_UNPROVABLE");
     }
   }
 
@@ -827,10 +916,11 @@ export async function verifySyntheticLifecycleEvidenceChainV1(
   }
 
   let latestEvidenceId: string | null = null;
-  if (input.evidence.length > 0) {
-    latestEvidenceId =
-      (input.evidence[input.evidence.length - 1] as SyntheticLifecycleEvidenceV1)
-        .lifecycleEvidenceId;
+  if (terminalBySubject.size === 1) {
+    const onlyTerminals = Array.from(terminalBySubject.values())[0];
+    if (onlyTerminals?.length === 1) {
+      latestEvidenceId = onlyTerminals[0].lifecycleEvidenceId;
+    }
   }
   return Object.freeze({
     status: "PASS",
