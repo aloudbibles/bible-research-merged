@@ -14,10 +14,10 @@ Task type:
 ARCHITECTURE CONTRACT FREEZE ONLY
 ```
 
-Final verdict:
+Final verdict (post D03/D08/D12 documentation correction; independent acceptance pending):
 
 ```text
-CONTRACT_FROZEN
+CONTRACT_FREEZE_PENDING_INDEPENDENT_ACCEPTANCE
 IMPLEMENTATION_NOT_AUTHORIZED
 FORMAL_PUBLICATION_AUTHORITY_NOT_PROVEN
 PRODUCTION_INTEGRATION_NOT_AUTHORIZED
@@ -47,22 +47,15 @@ Status meanings:
 
 ## 2. Repository Baseline
 
-The current repository baseline was checked without repository mutation:
+Repository evidence is recorded as a lineage rather than a claim that the Git HEAD remains fixed for every subsequent revision:
 
-- Branch: `working/unit-u5-publication-authority`
-- HEAD: `668cd0729e926677f8fd7536b838a8265f5339ea`
-- Initial worktree: clean
-- Initial tracked and untracked status: no entries
-- Initial staged and unstaged name status: no entries
+- Historical freeze commit: `adc205416e9f5ab58f2ed9019fb46b75dcc0725b`.
+- Contract closeout commit: `6b19bad2167aabcb53ec596d057fab97f5efaf1a`.
+- Crypto consistency commit: `668cd0729e926677f8fd7536b838a8265f5339ea`.
+- Final blocker closeout commit: `5acf8db74f6c1c10398af5071c5ae1aeb40f4c3d`.
+- The independent D03/D08/D12 acceptance report observed branch `working/unit-u5-publication-authority`, HEAD `5acf8db74f6c1c10398af5071c5ae1aeb40f4c3d`, and a modified, unstaged target document after manual replacement.
 
-The latest contract-lineage commits are both contained in the current HEAD:
-
-- `adc205416e9f5ab58f2ed9019fb46b75dcc0725b`
-- `6b19bad2167aabcb53ec596d057fab97f5efaf1a`
-- `668cd0729e926677f8fd7536b838a8265f5339ea`
-
-No reset or checkout was performed. This freeze is added as the sole
-authorized changed file.
+These are **historical observations**, not assertions about the HEAD or worktree at the time this revised file is later installed or committed. The installer/reviewer must record the actual branch, HEAD, staged/unstaged state and exact changed-file set independently. This document itself does not perform Git operations.
 
 ## 3. Governing Decisions and Existing Contracts
 
@@ -814,6 +807,41 @@ Frozen additional Registry failures:
 | `REGISTRY_KEY_MISMATCH` | Registry Key ID or trust root is wrong |
 | `INVALID_SIGNATURE` | Registry cryptographic signature verification failed |
 
+### 7.2.7 D03/D12 Deterministic Binding Resolution and Failure Precedence V1
+
+**Status: FROZEN_CONTRACT (documentation-only; not implemented or independently accepted).**
+This contract applies to Lifecycle `bindingCheckpointId` / `bindingCheckpointSequence` and the exact `registryId`. A verifier shall evaluate each ordered step below and **return the first failing code**. It shall not continue to a lower-priority code, choose a different checkpoint, or infer a missing binding. The authenticated chain and its trusted lower bound must be obtained independently of the Lifecycle Envelope.
+
+1. **Trust root and Registry namespace:** if the declared `registryId` does not match the independently selected approved Registry identity, return `REGISTRY_KEY_MISMATCH`. A cryptographically invalid checkpoint is rejected by the earlier §7.2.6 signature checks, not by binding classification.
+2. **Authenticated fork evidence:** if two authenticated checkpoints conflict at the same `(registryId, checkpointSequence)` or one checkpoint identity has conflicting authenticated content, return `REGISTRY_FORK_CONFLICT`. This check precedes ordinary missing-ID or sequence errors when the conflicting evidence is available.
+3. **Binding ID lookup:** if a complete independently authenticated chain is available but `bindingCheckpointId` is absent from it, return `REGISTRY_CHAIN_CONFLICT`. If the chain cannot be obtained or its completeness cannot be authenticated, return `FRESHNESS_UNPROVABLE`; absence must not be inferred from a partial response.
+4. **Binding sequence:** if the resolved checkpoint's sequence differs from `bindingCheckpointSequence`, return `REGISTRY_CHAIN_CONFLICT`. A mismatch is not a fork unless independent conflicting checkpoint evidence satisfies step 2.
+5. **Predecessor and chain:** if the checkpoint is not on the exact authenticated predecessor chain or a required previous reference is broken, return `REGISTRY_CHAIN_CONFLICT`.
+6. **Checkpoint/snapshot integrity:** if the canonical snapshot bytes do not match the authenticated `registryEntrySnapshotHash`, return `CHECKPOINT_HASH_MISMATCH`; if the hash matches but the exact Lifecycle Envelope is absent or its binding fields differ from the authenticated snapshot member, return `MISSING_ENTRY`. No row may be synthesized or repaired.
+7. **Proven rollback:** if the authenticated checkpoint sequence is below the independently retained trusted lower bound, return `STALE_STATE`.
+8. **Freshness unproven:** if no independently authenticated latest-state or explicitly authorized pinning evidence establishes freshness, return `FRESHNESS_UNPROVABLE`. Do not call this `STALE_STATE` without proof of a lower-than-required sequence.
+9. **Lifecycle eligibility:** only after steps 1-8 pass may G04 revocation, sunset, overlap and Receipt eligibility be evaluated. Any lifecycle failure returns its applicable G04 code; successful binding alone never yields formal READY.
+
+The **first-failure rule** applies when multiple defects coexist. A trusted fork detected in step 2 outranks a broken chain, a known sequence mismatch outranks later freshness uncertainty, and a proven rollback outranks an unproven-current-state classification only after integrity and membership have passed. A missing independent Registry source is `REGISTRY_UNAVAILABLE` at source acquisition; if a source responds but cannot establish an authenticated complete chain, the binding result is `FRESHNESS_UNPROVABLE`. No fallback to Provider, Ledger, cached state, timestamps or Revision maxima is allowed.
+
+| Scenario | Exact condition | Required code | Retry / no fallback |
+|---|---|---|---|
+| D03-A | Complete authenticated chain proves binding ID absent | `REGISTRY_CHAIN_CONFLICT` | Only new independent complete evidence; no inferred ID |
+| D03-B | ID cannot be established as member of trusted chain | `REGISTRY_CHAIN_CONFLICT` if complete chain disproves membership; otherwise `FRESHNESS_UNPROVABLE` | Classification depends on explicit completeness proof, never guessing |
+| D03-C | Resolved ID's sequence differs from binding sequence, no proven fork | `REGISTRY_CHAIN_CONFLICT` | No sequence-based replacement |
+| D03-D | Authenticated checkpoint below retained trusted lower bound | `STALE_STATE` | No rewind |
+| D03-E | Valid checkpoint but independent latest proof missing | `FRESHNESS_UNPROVABLE` | No offline old-checkpoint eligibility |
+| D03-F | Authenticated same-sequence or identity fork | `REGISTRY_FORK_CONFLICT` | Manual intervention; no winner |
+| D12-A | Correct ID, incorrect sequence | `REGISTRY_CHAIN_CONFLICT` | No ID replacement |
+| D12-B | Correct sequence, wrong ID, no proven fork | `REGISTRY_CHAIN_CONFLICT` | No alternate ID selection |
+| D12-C | Binding points to another Registry namespace | `REGISTRY_KEY_MISMATCH` | No cross-root key substitution |
+| D12-D | Snapshot hash invalid; or hash valid but exact member absent | `CHECKPOINT_HASH_MISMATCH` in first case; `MISSING_ENTRY` in second | Hash validation precedes membership; no row repair |
+| D12-E | Proven below lower bound | `STALE_STATE` | No cached fallback |
+| D12-F | Proven fork | `REGISTRY_FORK_CONFLICT` | No fork winner |
+| D12-G | Previous checkpoint reference broken without proven fork | `REGISTRY_CHAIN_CONFLICT` | No Ledger-based chain repair |
+
+This section is the specific classification rule for D03 and D12. The broader alternatives in §§7.4-7.5, §8.1.4 and S31 remain descriptions of distinct conditions and **shall not override this ordered rule**.
+
 ### 7.3 Checkpoint Ordering Contract
 
 Checkpoints are compared only as follows:
@@ -1101,9 +1129,41 @@ Every verifier shall:
 
 Lifecycle evidence shall be valid only for the exact authenticated Checkpoint
 that binds it. If the binding Checkpoint is stale, absent, forked or cannot be
-replayed, return `FRESHNESS_UNPROVABLE` or `REGISTRY_CHAIN_CONFLICT`.
+replayed, apply the exact ordered classification in §7.2.7 (D03/D12),
+not a discretionary choice between `FRESHNESS_UNPROVABLE` and
+`REGISTRY_CHAIN_CONFLICT`.
 No wall clock, publishedAt, file time or Provider timestamp establishes
 activation or revocation.
+
+### 8.1.5 D08 Registry Checkpoint Construction Epoch and Key-State Revalidation V1
+
+**Status: FROZEN_CONTRACT (documentation-only; formal Writer exclusion and durable confirmation NOT_PROVEN).**
+A construction epoch is an isolated, non-reusable attempt identified by `constructionEpochId` (opaque, independently generated). It binds exactly one `registryId`, `registryTrustRootId`, `checkpointId`, `checkpointSequence`, `previousCheckpointId`, `registryKeyId` and authenticated `keyStateVersion`. These are frozen at construction start. The epoch is a future coordination contract, **not** a new field in the already frozen Checkpoint Core or Lifecycle Envelope and not a claim that the repository implements an exclusive lock.
+
+Three authenticated observations are mandatory:
+
+1. **START:** before constructing the snapshot, capture the exact Registry key identity, key-state version, active/overlap/sunset/revocation status, trusted checkpoint lower bound and independent freshness evidence as `constructionStartKeySnapshot`. Failure to obtain authoritative evidence is `LIFECYCLE_STATE_UNPROVABLE`; an unavailable independent Registry source is `REGISTRY_UNAVAILABLE`.
+2. **SIGN:** immediately before signing, obtain a fresh `signingKeySnapshot` from the same independent trust source and compare its `registryId`, root, Key ID and key-state version with START. The signer cannot silently change. An explicitly authenticated overlap may permit the *same originally selected key* only while it remains active and unrevoked. A changed version or uncertain overlap requires stopping and independently revalidating the epoch; it never authorizes switching keys within the same checkpoint. Sunset is `KEY_SUNSET`; key revocation is `KEY_REVOKED`; contradictory overlap is `ROTATION_CONFLICT`.
+3. **FINAL:** immediately before final Registry/Ledger/asset confirmation, obtain `finalConfirmationKeySnapshot` and independently revalidate the selected key, checkpoint identity, lifecycle chain, current revocation/sunset state and the exclusive Writer/final-state evidence. A revocation that became applicable after signing rejects confirmation (`KEY_REVOKED`); a sunset rejects (`KEY_SUNSET`). An unprovable current state returns `LIFECYCLE_STATE_UNPROVABLE`; source unavailable returns `REGISTRY_UNAVAILABLE`. A partial or ambiguous publication/Writer outcome returns `RECOVERY_REQUIRED` under G05. No successful signature can override FINAL.
+
+**Single precedence authority:** §8.3 governs all lifecycle failure classification, including a construction epoch. There is no separate D08 precedence list. First classify **conflicting authenticated lifecycle evidence** as `ROTATION_CONFLICT` when it concerns rotation/overlap or as `IDENTITY_CONFLICT` for another contradictory subject identity; this takes precedence over publication, issuer and key revocation when contradictory authenticated evidence actually exists. Otherwise apply §8.3 in order: publication revocation (`REVOKED_PUBLICATION`), issuer revocation (`ISSUER_REVOKED`), key revocation (`KEY_REVOKED`), key sunset (`KEY_SUNSET`), unknown identity, then unprovable state (`LIFECYCLE_STATE_UNPROVABLE`). An unreachable Registry source is `REGISTRY_UNAVAILABLE` at acquisition; an unresolved Writer or partial final-publication state is `RECOVERY_REQUIRED` under G05 after the lifecycle classification. Return the **first applicable code** in this ordered evaluation. A valid authenticated revocation is not treated as a conflict merely because an older ACTIVE record exists; the newer applicable revocation supersedes the old state. No timestamp-based tie-break or discretionary code choice is allowed.
+
+A key-state version change that is fully authenticated and still proves the *same selected key* active and eligible at SIGN and FINAL may continue **only** if independent authenticated policy explicitly authorizes the applicable rotation-overlap interval. If the key-state version changes but the same key remains ACTIVE and there is **no explicit overlap authorization**, abort the epoch with exactly `ROTATION_CONFLICT` (unless an earlier §8.3 condition applies). If the changed version cannot be independently authenticated, return `LIFECYCLE_STATE_UNPROVABLE` instead; if the source is unreachable, return `REGISTRY_UNAVAILABLE`. This rule applies at SIGN and FINAL and prohibits a discretionary generic abort without a failure code. No automatic retry, silent re-sign, new-key substitution, re-use of the same `checkpointId`, or pointer switch is permitted. A restart uses a new `constructionEpochId` and a newly generated independent Checkpoint ID; previously observed partial publication must first be independently reconciled. Concurrent Writers or unverifiable exclusive ownership require `CONCURRENT_WRITER_CONFLICT` when conflict is proved or `RECOVERY_REQUIRED` when final state is ambiguous.
+
+| Scenario | Decision / exact code | Retry and no-fallback |
+|---|---|---|
+| D08-A Same key ACTIVE at START/SIGN/FINAL, all fresh | Continue (`NONE` at this gate only) | Other gates still required |
+| D08-B Authenticated rotation overlap before SIGN | Continue only if original key explicitly remains active throughout and overlap policy is authenticated; otherwise `ROTATION_CONFLICT` (subject to §8.3 higher priority) | No automatic key substitution |
+| D08-C Original key sunset before SIGN | Reject `KEY_SUNSET` | New epoch, new ID, separately authorized key |
+| D08-D Original key revoked before SIGN | Reject `KEY_REVOKED` | No exact replay/re-sign |
+| D08-E Key revoked after SIGN but before FINAL | Reject `KEY_REVOKED` | No publication confirmation |
+| D08-F Contradictory authenticated rotation and checkpoint lifecycle | Reject `ROTATION_CONFLICT` as the §8.3 conflicting-evidence priority | Manual authoritative reconciliation |
+| D08-G Fresh key lifecycle unavailable | `REGISTRY_UNAVAILABLE` if source unreachable; otherwise `LIFECYCLE_STATE_UNPROVABLE` if state not provable | No assume-active; new independent evidence required |
+| D08-H Attempt to switch keys within same checkpoint | Reject `IDENTITY_CONFLICT` | Start a distinct epoch/checkpoint only after reconciliation |
+
+**Additional D08 version-change acceptance case:** START version `v1`, SIGN or FINAL version `v2`, same Key ID still ACTIVE, no authenticated overlap permission: `ROTATION_CONFLICT`, abort and require a new epoch/Checkpoint ID only after independent reconciliation. If the same input also contains contradictory authenticated lifecycle evidence, the §8.3 conflict classification is evaluated first. If a newer valid revocation simply supersedes an older ACTIVE state without contradictory evidence, use the applicable revocation code instead. These cases are future contract acceptance specifications, not executed tests.
+
+These classifications govern the construction boundary only. They do not grant production mutation, formal exclusive Writer capability, or atomic Registry/Ledger publication.
 
 ### 8.2 Lifecycle Definitions
 
@@ -1447,6 +1507,10 @@ authority.
 | S33 | Publication, Issuer or Key revocation conflicts with active valid Receipt/Checkpoint | Reject all affected current eligibility | `REVOKED_PUBLICATION`, `ISSUER_REVOKED` or `KEY_REVOKED` | Independent revocation envelope and fresh binding Checkpoint | Revocation/sunset precedence cannot be overridden |
 | S34 | All snapshot, checkpoint, lifecycle, receipt, Registry, Ledger and asset evidence agree synthetically | Synthetic contract validation may pass | `SYNTHETIC_ONLY_VALIDATION_PASS` only | Complete synthetic evidence bundle | No formal Reader READY or formal publication authority |
 
+### 10.3 D03/D08/D12 Deterministic Dependency Closeout (proposed, awaiting independent acceptance)
+
+The ordered D03/D12 binding decision contract is §7.2.7; the D08 construction-epoch contract is §8.1.5. These additions resolve the previously reported missing decision rules at the **documentation design** level only. Independent acceptance of their completeness remains pending. No new implementation or formal authorization is implied.
+
 ## 11. NOT_PROVEN Register
 
 The following remain NOT_PROVEN by this freeze:
@@ -1520,7 +1584,7 @@ CFX-04 reassesses the complete G01-G05 freeze after CFX-01, CFX-02 and CFX-03:
 4. Checkpoint Signature Input binds Core and Core Hash without a
    hash/signature cycle.
 5. Canonical field order, UTF-8, NFC, integer and null rules are defined.
-6. Verification order and every fail-closed classification are defined.
+6. Proposed D03/D12 binding verification and D08 construction classifications are defined in §§7.2.7 and 8.1.5, pending independent acceptance.
 7. G02/G03/G04 have no conflicting key lifecycle or profile rules.
 8. G01/G05 role boundaries and partial-commit conclusions are unchanged.
 9. S01-S18 are specified as future synthetic scenarios only and are not claims
@@ -1532,8 +1596,9 @@ CFX-04 reassesses the complete G01-G05 freeze after CFX-01, CFX-02 and CFX-03:
 12. U551-FIND-003 freezes the exact Authenticated Lifecycle Evidence Envelope,
     signature, Checkpoint binding and revocation/rotation precedence.
 
-G01-G05 are frozen as complete technical pre-authorization contracts. Their
-proposed future implementation and formal acceptance evidence remain unresolved
+G01, G02 and G05 retain their prior contract-frozen findings. G03 and G04 now
+contain proposed D03/D08/D12 deterministic closeout rules pending independent
+acceptance. Their proposed future implementation and formal acceptance evidence remain unresolved
 and are recorded above. S19-S34 are future synthetic closeout scenarios and
 are not formal or independently executed evidence.
 
@@ -1541,18 +1606,16 @@ are not formal or independently executed evidence.
 |---|---|---|
 | G01 Issuer / Registry Trust Boundary | `FROZEN_CONTRACT` | `NOT_PROVEN` |
 | G02 Signature & Key Governance | `FROZEN_CONTRACT` | `NOT_PROVEN` |
-| G03 Registry Authentication & Freshness | `FROZEN_CONTRACT` | `NOT_PROVEN` |
-| G04 Receipt Lifecycle | `FROZEN_CONTRACT` | `NOT_PROVEN` |
+| G03 Registry Authentication & Freshness | `PENDING_INDEPENDENT_ACCEPTANCE` | `NOT_PROVEN` |
+| G04 Receipt Lifecycle | `PENDING_INDEPENDENT_ACCEPTANCE` | `NOT_PROVEN` |
 | G05 Registry / Ledger Partial Commit | `FROZEN_CONTRACT` | `NOT_PROVEN` |
 
-The overall freeze is permitted because G02-G04 now provide deterministic
-technical contracts, U551-FIND-001 through U551-FIND-003 are closed in
-contract-only evidence, and no contradiction with G01 or G05 was found.
+The original G01-G05 freeze was documented after U551-FIND-001 through U551-FIND-003. Subsequent independent dependency review identified D03, D08 and D12 decision-rule gaps. Sections 7.2.7 and 8.1.5 now propose exact rules for those gaps; their independent closeout has not yet been established.
 Formal implementation, formal key custody, formal Registry provisioning,
 formal revocation evidence and formal publication remain unproven.
 
 ```text
-CONTRACT_FROZEN
+CONTRACT_FREEZE_PENDING_INDEPENDENT_ACCEPTANCE
 IMPLEMENTATION_NOT_AUTHORIZED
 FORMAL_PUBLICATION_AUTHORITY_NOT_PROVEN
 PRODUCTION_INTEGRATION_NOT_AUTHORIZED
