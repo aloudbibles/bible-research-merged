@@ -12,6 +12,7 @@ import {
   serializeCanonicalSyntheticSnapshotV1,
   validateP1363SignatureBytes,
   verifySyntheticRegistryCheckpointV1,
+  verifyTrustedSyntheticRegistryCheckpointV1,
   type SyntheticP256P1363ProviderV1,
   type SyntheticRegistryCheckpointV1,
   type SyntheticSha256ProviderV1,
@@ -309,7 +310,7 @@ describe("UNIT-U5.5.1 synthetic trust contract", () => {
     })).code).toBe("REGISTRY_KEY_MISMATCH");
   });
 
-  it("SIG-07: rejects DER-encoded signatures without P1363 conversion", async () => {
+  it("SIG03-02: accepts a real P1363-length signature even if bytes are DER-like", async () => {
     const keyPair = syntheticKeyPairProvider();
     const canonicalSnapshot = snapshot();
     const checkpoint = await buildSyntheticRegistryCheckpointV1({
@@ -340,15 +341,38 @@ describe("UNIT-U5.5.1 synthetic trust contract", () => {
           .join(""),
       },
     };
+    let verifyCalls = 0;
+    const injectedProvider: SyntheticP256P1363ProviderV1 = {
+      signP1363: keyPair.provider.signP1363,
+      verifyP1363: async () => {
+        verifyCalls += 1;
+        return true;
+      },
+    };
     const result = await verifySyntheticRegistryCheckpointV1({
       checkpoint: checkpointWithDer,
       snapshot: canonicalSnapshot,
       registryKeyId: "synthetic-registry-key-1",
       registryTrustRootId: "synthetic-registry-root-1",
       sha256: sha256Provider,
-      p256P1363: keyPair.provider,
+      p256P1363: injectedProvider,
     });
-    expect(["SIGNATURE_ENCODING_INVALID", "SIGNATURE_LENGTH_INVALID"]).toContain(result.code);
+    expect(result).toEqual({ status: "PASS", code: "NONE" });
+    expect(verifyCalls).toBe(1);
+  });
+
+  it("SIG03-03/SIG03-10: rejects a real DER signature by its 64-byte P1363 length contract", async () => {
+    const derProvider = syntheticKeyPairProvider(true);
+    await expect(buildSyntheticRegistryCheckpointV1({
+      snapshot: snapshot(),
+      checkpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(20)),
+      checkpointSequence: 1,
+      previousCheckpointId: null,
+      registryKeyId: "synthetic-registry-key-1",
+      registryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: derProvider.provider,
+    })).rejects.toThrow("SIGNATURE_LENGTH_INVALID");
   });
 
   it("SIG-08: rejects checkpoint signature lengths other than 64 bytes", async () => {
@@ -414,6 +438,191 @@ describe("UNIT-U5.5.1 synthetic trust contract", () => {
     });
     expect(result.code).toBe("INVALID_SIGNATURE");
     expect(verifyCalls).toBe(1);
+  });
+
+  it("SIG03-04/SIG03-05/SIG03-06: distinguishes invalid, non-Hex, and wrong-length signatures", async () => {
+    const keyPair = syntheticKeyPairProvider();
+    const canonicalSnapshot = snapshot();
+    const checkpoint = await buildSyntheticRegistryCheckpointV1({
+      snapshot: canonicalSnapshot,
+      checkpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(21)),
+      checkpointSequence: 1,
+      previousCheckpointId: null,
+      registryKeyId: "synthetic-registry-key-1",
+      registryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: keyPair.provider,
+    });
+
+    const invalidSignature = {
+      ...checkpoint,
+      authenticationEvidence: {
+        ...checkpoint.authenticationEvidence,
+        signatureBytes: "f".repeat(128),
+      },
+    };
+    expect((await verifySyntheticRegistryCheckpointV1({
+      checkpoint: invalidSignature,
+      snapshot: canonicalSnapshot,
+      sha256: sha256Provider,
+      p256P1363: keyPair.provider,
+      registryKeyId: "synthetic-registry-key-1",
+      registryTrustRootId: "synthetic-registry-root-1",
+    })).code).toBe("INVALID_SIGNATURE");
+
+    const nonHex = {
+      ...checkpoint,
+      authenticationEvidence: {
+        ...checkpoint.authenticationEvidence,
+        signatureBytes: "z".repeat(128),
+      },
+    };
+    expect((await verifySyntheticRegistryCheckpointV1({
+      checkpoint: nonHex,
+      snapshot: canonicalSnapshot,
+      sha256: sha256Provider,
+      p256P1363: keyPair.provider,
+    })).code).toBe("SIGNATURE_ENCODING_INVALID");
+
+    const wrongHexLength = {
+      ...checkpoint,
+      authenticationEvidence: {
+        ...checkpoint.authenticationEvidence,
+        signatureBytes: "a".repeat(126),
+      },
+    };
+    expect((await verifySyntheticRegistryCheckpointV1({
+      checkpoint: wrongHexLength,
+      snapshot: canonicalSnapshot,
+      sha256: sha256Provider,
+      p256P1363: keyPair.provider,
+    })).code).toBe("SIGNATURE_LENGTH_INVALID");
+  });
+
+  it("TRUST03-01/02/03/04/08/09: binds the trusted registry, key, root, and public key", async () => {
+    const keyPair = syntheticKeyPairProvider();
+    const canonicalSnapshot = snapshot();
+    const checkpoint = await buildSyntheticRegistryCheckpointV1({
+      snapshot: canonicalSnapshot,
+      checkpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(22)),
+      checkpointSequence: 1,
+      previousCheckpointId: null,
+      registryKeyId: "synthetic-registry-key-1",
+      registryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: keyPair.provider,
+    });
+    const trustedVerifier = { verifyP1363: keyPair.provider.verifyP1363 };
+
+    expect((await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint,
+      snapshot: canonicalSnapshot,
+      registryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: trustedVerifier,
+    }))).toEqual({ status: "PASS", code: "NONE" });
+
+    expect((await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint,
+      snapshot: canonicalSnapshot,
+      registryId: "wrong-registry",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: trustedVerifier,
+    })).code).toBe("REGISTRY_KEY_MISMATCH");
+    expect((await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint,
+      snapshot: canonicalSnapshot,
+      registryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "wrong-key",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: trustedVerifier,
+    })).code).toBe("REGISTRY_KEY_MISMATCH");
+    expect((await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint,
+      snapshot: canonicalSnapshot,
+      registryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "wrong-root",
+      sha256: sha256Provider,
+      p256P1363: trustedVerifier,
+    })).code).toBe("REGISTRY_KEY_MISMATCH");
+
+    const wrongPublicVerifier = syntheticWrongPublicKeyProvider();
+    expect((await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint,
+      snapshot: canonicalSnapshot,
+      registryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: { verifyP1363: wrongPublicVerifier.verifyP1363 },
+    })).code).toBe("INVALID_SIGNATURE");
+
+    const checkpointWithWrongRoot = {
+      ...checkpoint,
+      authenticationEvidence: {
+        ...checkpoint.authenticationEvidence,
+        registryTrustRootId: "wrong-root",
+      },
+    };
+    expect((await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint: checkpointWithWrongRoot,
+      snapshot: canonicalSnapshot,
+      registryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: trustedVerifier,
+    })).code).toBe("REGISTRY_KEY_MISMATCH");
+  });
+
+  it("TRUST03-05/06/07/10: rejects missing trusted identities and caller-derived trust", async () => {
+    const keyPair = syntheticKeyPairProvider();
+    const canonicalSnapshot = snapshot();
+    const checkpoint = await buildSyntheticRegistryCheckpointV1({
+      snapshot: canonicalSnapshot,
+      checkpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(23)),
+      checkpointSequence: 1,
+      previousCheckpointId: null,
+      registryKeyId: "synthetic-registry-key-1",
+      registryTrustRootId: "synthetic-registry-root-1",
+      sha256: sha256Provider,
+      p256P1363: keyPair.provider,
+    });
+    const trustedVerifier = { verifyP1363: keyPair.provider.verifyP1363 };
+
+    const missingCases = [
+      { registryId: "", expectedRegistryKeyId: "synthetic-registry-key-1", expectedRegistryTrustRootId: "synthetic-registry-root-1" },
+      { registryId: "synthetic-registry-1", expectedRegistryKeyId: "", expectedRegistryTrustRootId: "synthetic-registry-root-1" },
+      { registryId: "synthetic-registry-1", expectedRegistryKeyId: "synthetic-registry-key-1", expectedRegistryTrustRootId: "" },
+    ];
+    for (const missing of missingCases) {
+      const result = await verifyTrustedSyntheticRegistryCheckpointV1({
+        checkpoint,
+        snapshot: canonicalSnapshot,
+        ...missing,
+        sha256: sha256Provider,
+        p256P1363: trustedVerifier,
+      });
+      expect(result).toEqual({ status: "FAIL", code: "SCHEMA_MISMATCH" });
+    }
+
+    const callerDerivedWithWrongPublicKey = syntheticWrongPublicKeyProvider();
+    const callerDerived = await verifyTrustedSyntheticRegistryCheckpointV1({
+      checkpoint,
+      snapshot: canonicalSnapshot,
+      registryId: checkpoint.registryId,
+      expectedRegistryKeyId: checkpoint.authenticationEvidence.registryKeyId,
+      expectedRegistryTrustRootId: checkpoint.authenticationEvidence.registryTrustRootId,
+      sha256: sha256Provider,
+      p256P1363: { verifyP1363: callerDerivedWithWrongPublicKey.verifyP1363 },
+    });
+    expect(callerDerived.code).toBe("INVALID_SIGNATURE");
   });
 
   it("DUP-01/DUP-02/DUP-10: accepts all-unique identities and canonical bytes are deterministic", () => {

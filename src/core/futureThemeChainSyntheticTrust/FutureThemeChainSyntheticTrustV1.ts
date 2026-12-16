@@ -491,7 +491,6 @@ export async function buildSyntheticRegistryCheckpointV1(input: {
   const signatureInput = buildSyntheticCheckpointSignatureInputV1(coreBytes, contentHash);
   const signature = await input.p256P1363.signP1363(signatureInput);
   if (signature.byteLength !== 64) throw new TypeError("SIGNATURE_LENGTH_INVALID");
-  if (isDerEncodedSignature(signature)) throw new TypeError("SIGNATURE_ENCODING_INVALID");
 
   return Object.freeze({
     ...core,
@@ -661,9 +660,6 @@ export async function verifySyntheticRegistryCheckpointV1(input: {
   if (!validateP1363SignatureBytes(signatureBytes)) {
     return fail("SIGNATURE_LENGTH_INVALID");
   }
-  if (isDerEncodedSignature(signatureBytes)) {
-    return fail("SIGNATURE_ENCODING_INVALID");
-  }
 
   const signatureInput = buildSyntheticCheckpointSignatureInputV1(
     coreBytes,
@@ -685,24 +681,50 @@ export async function verifySyntheticRegistryCheckpointV1(input: {
   });
 }
 
-function isDerEncodedSignature(signatureBytes: Uint8Array): boolean {
-  if (signatureBytes.length < 8 || signatureBytes[0] !== 0x30) return false;
-  const sequenceLength = signatureBytes[1];
-  if (sequenceLength === undefined ||
-      signatureBytes.length !== sequenceLength + 2 ||
-      signatureBytes.length < 6) return false;
-  let offset = 2;
-  for (const _ of [0, 1]) {
-    if (signatureBytes[offset] !== 0x02) return false;
-    offset += 1;
-    const integerLength = signatureBytes[offset];
-    if (integerLength === undefined || integerLength === 0 ||
-        integerLength > 33) return false;
-    offset += 1;
-    if (offset + integerLength > signatureBytes.length) return false;
-    offset += integerLength;
+export async function verifyTrustedSyntheticRegistryCheckpointV1(input: {
+  readonly checkpoint: unknown;
+  readonly snapshot: unknown;
+  readonly registryId: unknown;
+  readonly expectedRegistryKeyId: unknown;
+  readonly expectedRegistryTrustRootId: unknown;
+  readonly sha256: SyntheticSha256ProviderV1;
+  readonly p256P1363: Readonly<Pick<
+    SyntheticP256P1363ProviderV1,
+    "verifyP1363"
+  >>;
+}): Promise<SyntheticRegistryCheckpointVerificationResultV1> {
+  if (!isNonEmptyString(input.registryId) ||
+      !isNonEmptyString(input.expectedRegistryKeyId) ||
+      !isNonEmptyString(input.expectedRegistryTrustRootId) ||
+      input.sha256 === null ||
+      typeof input.sha256 !== "object" ||
+      typeof input.sha256.sha256 !== "function" ||
+      input.p256P1363 === null ||
+      typeof input.p256P1363 !== "object" ||
+      typeof input.p256P1363.verifyP1363 !== "function") {
+    return Object.freeze({
+      status: "FAIL",
+      code: "SCHEMA_MISMATCH",
+    });
   }
-  return offset === signatureBytes.length;
+
+  const verificationProvider: SyntheticP256P1363ProviderV1 = {
+    signP1363: async () => {
+      throw new TypeError("Trusted verification provider does not authorize signing.");
+    },
+    verifyP1363: input.p256P1363.verifyP1363,
+  };
+  return verifySyntheticRegistryCheckpointV1({
+    checkpoint: input.checkpoint,
+    snapshot: input.snapshot,
+    registryId: input.registryId,
+    registryKeyId: input.expectedRegistryKeyId,
+    registryTrustRootId: input.expectedRegistryTrustRootId,
+    expectedRegistryKeyId: input.expectedRegistryKeyId,
+    expectedRegistryTrustRootId: input.expectedRegistryTrustRootId,
+    sha256: input.sha256,
+    p256P1363: verificationProvider,
+  });
 }
 
 export type SyntheticD03InputV1 = Readonly<{
