@@ -12,6 +12,7 @@ import {
   SYNTHETIC_TRUST_PROFILE_V1,
   buildSyntheticRegistryCheckpointV1,
   encodeSyntheticCheckpointId,
+  validateSyntheticCheckpointId,
   normalizeSyntheticRegistrySnapshotV1,
   serializeCanonicalSyntheticSnapshotV1,
   verifyTrustedSyntheticRegistryCheckpointV1,
@@ -22,6 +23,7 @@ import {
   type SyntheticSha256ProviderV1,
   type SyntheticCanonicalRegistrySnapshotV1,
   type SyntheticLifecycleEvidenceV1,
+  type SyntheticFreshnessEvidenceV1,
   type SyntheticRegistryCheckpointV1,
   type SyntheticRegistryCheckpointVerificationResultV1,
   type SyntheticTrustFailureCodeV1,
@@ -88,6 +90,31 @@ export interface SyntheticTrustPackageV1 {
   readonly receipt: FutureThemeChainPublicationReceiptV1;
 }
 
+export type SyntheticForkEvidenceV1 = Readonly<{
+  forkEvidenceFormat: "BRMFutureThemeChainAuthenticatedForkEvidence";
+  forkEvidenceVersion: 1;
+  forkEvidenceId: string;
+  registryId: string;
+  checkpointSequence: number;
+  leftSnapshot: SyntheticCanonicalRegistrySnapshotV1;
+  leftCheckpoint: SyntheticRegistryCheckpointV1;
+  rightSnapshot: SyntheticCanonicalRegistrySnapshotV1;
+  rightCheckpoint: SyntheticRegistryCheckpointV1;
+}>;
+
+export type SyntheticPartialCommitEvidenceV1 = Readonly<{
+  partialCommitEnvelopeFormat: "BRMFutureThemeChainAuthenticatedPartialCommitEvidence";
+  partialCommitEnvelopeVersion: 1;
+  partialCommitEvidenceId: string;
+  registryId: string;
+  checkpointId: string;
+  checkpointSequence: number;
+  registryEntrySnapshotHash: string;
+  ledgerFinalState: "UNDETERMINABLE";
+  partialCommitEvidencePayloadHash: string;
+  signatureBytes: string;
+}>;
+
 export interface RunSyntheticTrustChainV1Input {
   readonly package: SyntheticTrustPackageV1;
   readonly sha256: SyntheticSha256ProviderV1;
@@ -101,9 +128,13 @@ export interface RunSyntheticTrustChainV1Input {
   readonly signedReceipt?: SyntheticSignedReceiptEnvelopeV1;
   readonly checkpointId?: string;
   readonly checkpointRandom32?: Uint8Array;
+  readonly checkpointRandom32Provider?: () => Uint8Array | Promise<Uint8Array>;
   readonly previousCheckpointId?: string | null;
   readonly checkpointSequence?: number;
   readonly lifecycleEvidence?: readonly SyntheticLifecycleEvidenceV1[];
+  readonly freshnessEvidence?: SyntheticFreshnessEvidenceV1;
+  readonly forkEvidence?: SyntheticForkEvidenceV1;
+  readonly partialCommitEvidence?: SyntheticPartialCommitEvidenceV1;
   readonly verificationSnapshot?: unknown;
   readonly verificationCheckpoint?: unknown;
   readonly freshnessProven?: boolean;
@@ -157,6 +188,293 @@ function failure(code: SyntheticTrustFailureCodeV1, message: string): SyntheticT
 
 function isNonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
+}
+
+function syntheticEvidenceUtf8(value: string): Uint8Array {
+  return new TextEncoder().encode(value);
+}
+
+function hexToUint8Array(value: string): Uint8Array {
+  return new Uint8Array(value.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16)));
+}
+
+export interface BuildSyntheticFreshnessEvidenceV1Input {
+  readonly freshnessEvidenceId: string;
+  readonly registryId: string;
+  readonly checkpointId: string;
+  readonly checkpointSequence: number;
+  readonly registryEntrySnapshotHash: string;
+  readonly trustedLowerBoundCheckpointId: string;
+  readonly trustedLowerBoundCheckpointSequence: number;
+  readonly freshnessState: "CURRENT" | "STALE";
+  readonly p256P1363: Pick<SyntheticP256P1363ProviderV1, "signP1363">;
+  readonly sha256: Pick<SyntheticSha256ProviderV1, "sha256">;
+}
+
+export async function buildSyntheticFreshnessEvidenceV1(
+  input: BuildSyntheticFreshnessEvidenceV1Input,
+): Promise<SyntheticFreshnessEvidenceV1> {
+  if (!isNonEmpty(input.freshnessEvidenceId) ||
+      !isNonEmpty(input.registryId) ||
+      !validateSyntheticCheckpointId(input.checkpointId) ||
+      !validateSyntheticCheckpointId(input.trustedLowerBoundCheckpointId) ||
+      !Number.isSafeInteger(input.checkpointSequence) || input.checkpointSequence < 1 ||
+      !Number.isSafeInteger(input.trustedLowerBoundCheckpointSequence) ||
+      input.trustedLowerBoundCheckpointSequence < 1 ||
+      !SHA256_PATTERN.test(input.registryEntrySnapshotHash)) {
+    throw new TypeError("SCHEMA_MISMATCH");
+  }
+  const payload = {
+    freshnessEnvelopeFormat: "BRMFutureThemeChainAuthenticatedFreshnessEvidence",
+    freshnessEnvelopeVersion: 1,
+    freshnessEvidenceId: input.freshnessEvidenceId,
+    registryId: input.registryId,
+    checkpointId: input.checkpointId,
+    checkpointSequence: input.checkpointSequence,
+    registryEntrySnapshotHash: input.registryEntrySnapshotHash,
+    trustedLowerBoundCheckpointId: input.trustedLowerBoundCheckpointId,
+    trustedLowerBoundCheckpointSequence: input.trustedLowerBoundCheckpointSequence,
+    freshnessState: input.freshnessState,
+  } as const;
+  const payloadBytes = syntheticEvidenceUtf8(
+    "BRM-FUTURE-THEME-CHAIN-SYNTHETIC-FRESHNESS-EVIDENCE-V1\0" +
+    JSON.stringify(payload),
+  );
+  const freshnessEvidencePayloadHash = await input.sha256.sha256(payloadBytes);
+  if (!SHA256_PATTERN.test(freshnessEvidencePayloadHash)) {
+    throw new TypeError("SCHEMA_MISMATCH");
+  }
+  const signature = await input.p256P1363.signP1363(payloadBytes);
+  if (signature.byteLength !== 64) throw new TypeError("SIGNATURE_LENGTH_INVALID");
+  let signatureBytes = "";
+  for (const byte of signature) signatureBytes += byte.toString(16).padStart(2, "0");
+  return Object.freeze({
+    ...payload,
+    freshnessEvidencePayloadHash,
+    signatureBytes,
+  });
+}
+
+export interface BuildSyntheticPartialCommitEvidenceV1Input {
+  readonly partialCommitEvidenceId: string;
+  readonly registryId: string;
+  readonly checkpointId: string;
+  readonly checkpointSequence: number;
+  readonly registryEntrySnapshotHash: string;
+  readonly p256P1363: Pick<SyntheticP256P1363ProviderV1, "signP1363">;
+  readonly sha256: Pick<SyntheticSha256ProviderV1, "sha256">;
+}
+
+export async function buildSyntheticPartialCommitEvidenceV1(
+  input: BuildSyntheticPartialCommitEvidenceV1Input,
+): Promise<SyntheticPartialCommitEvidenceV1> {
+  if (!isNonEmpty(input.partialCommitEvidenceId) ||
+      !isNonEmpty(input.registryId) ||
+      !validateSyntheticCheckpointId(input.checkpointId) ||
+      !Number.isSafeInteger(input.checkpointSequence) || input.checkpointSequence < 1 ||
+      !SHA256_PATTERN.test(input.registryEntrySnapshotHash)) {
+    throw new TypeError("SCHEMA_MISMATCH");
+  }
+  const payload = {
+    partialCommitEnvelopeFormat: "BRMFutureThemeChainAuthenticatedPartialCommitEvidence",
+    partialCommitEnvelopeVersion: 1,
+    partialCommitEvidenceId: input.partialCommitEvidenceId,
+    registryId: input.registryId,
+    checkpointId: input.checkpointId,
+    checkpointSequence: input.checkpointSequence,
+    registryEntrySnapshotHash: input.registryEntrySnapshotHash,
+    ledgerFinalState: "UNDETERMINABLE",
+  } as const;
+  const payloadBytes = syntheticEvidenceUtf8(
+    "BRM-FUTURE-THEME-CHAIN-SYNTHETIC-PARTIAL-COMMIT-EVIDENCE-V1\0" +
+    JSON.stringify(payload),
+  );
+  const partialCommitEvidencePayloadHash = await input.sha256.sha256(payloadBytes);
+  if (!SHA256_PATTERN.test(partialCommitEvidencePayloadHash)) {
+    throw new TypeError("SCHEMA_MISMATCH");
+  }
+  const signature = await input.p256P1363.signP1363(payloadBytes);
+  if (signature.byteLength !== 64) throw new TypeError("SIGNATURE_LENGTH_INVALID");
+  let signatureBytes = "";
+  for (const byte of signature) signatureBytes += byte.toString(16).padStart(2, "0");
+  return Object.freeze({
+    ...payload,
+    partialCommitEvidencePayloadHash,
+    signatureBytes,
+  });
+}
+
+async function verifySyntheticFreshnessEvidenceV1(input: {
+  readonly evidence: unknown;
+  readonly checkpoint: SyntheticRegistryCheckpointV1;
+  readonly snapshotHash: string;
+  readonly registryId: string;
+  readonly registryKeyId: string;
+  readonly p256P1363: Pick<SyntheticP256P1363ProviderV1, "verifyP1363">;
+  readonly sha256: Pick<SyntheticSha256ProviderV1, "sha256">;
+}): Promise<{ readonly valid: boolean; readonly stale: boolean }> {
+  if (input.evidence === null || typeof input.evidence !== "object" || Array.isArray(input.evidence)) {
+    return { valid: false, stale: false };
+  }
+  const evidence = input.evidence as SyntheticFreshnessEvidenceV1;
+  if (evidence.freshnessEnvelopeFormat !== "BRMFutureThemeChainAuthenticatedFreshnessEvidence" ||
+      evidence.freshnessEnvelopeVersion !== 1 ||
+      !isNonEmpty(evidence.freshnessEvidenceId) ||
+      evidence.registryId !== input.registryId ||
+      evidence.checkpointId !== input.checkpoint.checkpointId ||
+      evidence.checkpointSequence !== input.checkpoint.checkpointSequence ||
+      evidence.registryEntrySnapshotHash !== input.snapshotHash ||
+      !validateSyntheticCheckpointId(evidence.trustedLowerBoundCheckpointId) ||
+      !Number.isSafeInteger(evidence.trustedLowerBoundCheckpointSequence) ||
+      evidence.trustedLowerBoundCheckpointSequence < 1 ||
+      (evidence.freshnessState !== "CURRENT" && evidence.freshnessState !== "STALE") ||
+      !SHA256_PATTERN.test(evidence.freshnessEvidencePayloadHash) ||
+      typeof evidence.signatureBytes !== "string" ||
+      evidence.signatureBytes.length !== 128 ||
+      !/^[0-9a-f]{128}$/.test(evidence.signatureBytes)) {
+    return { valid: false, stale: false };
+  }
+  const payload = {
+    freshnessEnvelopeFormat: "BRMFutureThemeChainAuthenticatedFreshnessEvidence",
+    freshnessEnvelopeVersion: 1,
+    freshnessEvidenceId: evidence.freshnessEvidenceId,
+    registryId: evidence.registryId,
+    checkpointId: evidence.checkpointId,
+    checkpointSequence: evidence.checkpointSequence,
+    registryEntrySnapshotHash: evidence.registryEntrySnapshotHash,
+    trustedLowerBoundCheckpointId: evidence.trustedLowerBoundCheckpointId,
+    trustedLowerBoundCheckpointSequence: evidence.trustedLowerBoundCheckpointSequence,
+    freshnessState: evidence.freshnessState,
+  } as const;
+  const payloadBytes = syntheticEvidenceUtf8(
+    "BRM-FUTURE-THEME-CHAIN-SYNTHETIC-FRESHNESS-EVIDENCE-V1\0" +
+    JSON.stringify(payload),
+  );
+  const actualHash = await input.sha256.sha256(payloadBytes);
+  if (actualHash !== evidence.freshnessEvidencePayloadHash) {
+    return { valid: false, stale: false };
+  }
+  try {
+    const valid = await input.p256P1363.verifyP1363(
+      payloadBytes,
+      hexToUint8Array(evidence.signatureBytes),
+    );
+    if (!valid) return { valid: false, stale: false };
+  } catch {
+    return { valid: false, stale: false };
+  }
+  let stale = evidence.freshnessState === "STALE";
+  if (evidence.trustedLowerBoundCheckpointSequence > evidence.checkpointSequence) {
+    stale = true;
+  } else if (evidence.trustedLowerBoundCheckpointSequence === evidence.checkpointSequence &&
+             evidence.trustedLowerBoundCheckpointId !== evidence.checkpointId) {
+    stale = true;
+  }
+  return { valid: true, stale };
+}
+
+async function verifySyntheticPartialCommitEvidenceV1(input: {
+  readonly evidence: unknown;
+  readonly checkpoint: SyntheticRegistryCheckpointV1;
+  readonly snapshotHash: string;
+  readonly registryId: string;
+  readonly p256P1363: Pick<SyntheticP256P1363ProviderV1, "verifyP1363">;
+  readonly sha256: Pick<SyntheticSha256ProviderV1, "sha256">;
+}): Promise<boolean> {
+  if (input.evidence === null || typeof input.evidence !== "object" || Array.isArray(input.evidence)) {
+    return false;
+  }
+  const evidence = input.evidence as SyntheticPartialCommitEvidenceV1;
+  if (evidence.partialCommitEnvelopeFormat !== "BRMFutureThemeChainAuthenticatedPartialCommitEvidence" ||
+      evidence.partialCommitEnvelopeVersion !== 1 ||
+      !isNonEmpty(evidence.partialCommitEvidenceId) ||
+      evidence.registryId !== input.registryId ||
+      evidence.checkpointId !== input.checkpoint.checkpointId ||
+      evidence.checkpointSequence !== input.checkpoint.checkpointSequence ||
+      evidence.registryEntrySnapshotHash !== input.snapshotHash ||
+      evidence.ledgerFinalState !== "UNDETERMINABLE" ||
+      !SHA256_PATTERN.test(evidence.partialCommitEvidencePayloadHash) ||
+      typeof evidence.signatureBytes !== "string" ||
+      evidence.signatureBytes.length !== 128 ||
+      !/^[0-9a-f]{128}$/.test(evidence.signatureBytes)) {
+    return false;
+  }
+  const payload = {
+    partialCommitEnvelopeFormat: "BRMFutureThemeChainAuthenticatedPartialCommitEvidence",
+    partialCommitEnvelopeVersion: 1,
+    partialCommitEvidenceId: evidence.partialCommitEvidenceId,
+    registryId: evidence.registryId,
+    checkpointId: evidence.checkpointId,
+    checkpointSequence: evidence.checkpointSequence,
+    registryEntrySnapshotHash: evidence.registryEntrySnapshotHash,
+    ledgerFinalState: "UNDETERMINABLE",
+  } as const;
+  const payloadBytes = syntheticEvidenceUtf8(
+    "BRM-FUTURE-THEME-CHAIN-SYNTHETIC-PARTIAL-COMMIT-EVIDENCE-V1\0" +
+    JSON.stringify(payload),
+  );
+  if (await input.sha256.sha256(payloadBytes) !== evidence.partialCommitEvidencePayloadHash) return false;
+  try {
+    return await input.p256P1363.verifyP1363(
+      payloadBytes,
+      hexToUint8Array(evidence.signatureBytes),
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function verifySyntheticForkEvidenceV1(input: {
+  readonly evidence: unknown;
+  readonly registryId: string;
+  readonly registryKeyId: string;
+  readonly registryTrustRootId: string;
+  readonly sha256: SyntheticSha256ProviderV1;
+  readonly p256P1363: SyntheticP256P1363ProviderV1;
+}): Promise<boolean> {
+  if (input.evidence === null || typeof input.evidence !== "object" || Array.isArray(input.evidence)) {
+    return false;
+  }
+  const evidence = input.evidence as SyntheticForkEvidenceV1;
+  if (evidence.forkEvidenceFormat !== "BRMFutureThemeChainAuthenticatedForkEvidence" ||
+      evidence.forkEvidenceVersion !== 1 ||
+      !isNonEmpty(evidence.forkEvidenceId) ||
+      evidence.registryId !== input.registryId ||
+      evidence.checkpointSequence < 1 ||
+      evidence.leftCheckpoint.registryId !== input.registryId ||
+      evidence.rightCheckpoint.registryId !== input.registryId ||
+      evidence.leftSnapshot.registryId !== input.registryId ||
+      evidence.rightSnapshot.registryId !== input.registryId ||
+      evidence.leftCheckpoint.checkpointSequence !== evidence.checkpointSequence ||
+      evidence.rightCheckpoint.checkpointSequence !== evidence.checkpointSequence ||
+      evidence.leftSnapshot.checkpointSequence !== evidence.checkpointSequence ||
+      evidence.rightSnapshot.checkpointSequence !== evidence.checkpointSequence) {
+    return false;
+  }
+  const left = await verifyTrustedSyntheticRegistryCheckpointV1({
+    checkpoint: evidence.leftCheckpoint,
+    snapshot: evidence.leftSnapshot,
+    registryId: input.registryId,
+    expectedRegistryKeyId: input.registryKeyId,
+    expectedRegistryTrustRootId: input.registryTrustRootId,
+    sha256: input.sha256,
+    p256P1363: { verifyP1363: input.p256P1363.verifyP1363 },
+  });
+  const right = await verifyTrustedSyntheticRegistryCheckpointV1({
+    checkpoint: evidence.rightCheckpoint,
+    snapshot: evidence.rightSnapshot,
+    registryId: input.registryId,
+    expectedRegistryKeyId: input.registryKeyId,
+    expectedRegistryTrustRootId: input.registryTrustRootId,
+    sha256: input.sha256,
+    p256P1363: { verifyP1363: input.p256P1363.verifyP1363 },
+  });
+  if (left.status !== "PASS" || right.status !== "PASS") return false;
+  return evidence.leftCheckpoint.registryEntrySnapshotHash !==
+    evidence.rightCheckpoint.registryEntrySnapshotHash ||
+    evidence.leftSnapshot.entries.length !== evidence.rightSnapshot.entries.length ||
+    evidence.leftSnapshot.entries.some((entry, index) =>
+      JSON.stringify(entry) !== JSON.stringify(evidence.rightSnapshot.entries[index]));
 }
 
 function canonicalJsonString(value: string): string {
@@ -386,7 +704,8 @@ export async function runSyntheticTrustChainV1(
     return failure("SCHEMA_MISMATCH", "A complete synthetic package is required.");
   }
 
-  const syntheticRegistry = input.syntheticRegistry ?? new FutureThemeChainSyntheticRegistryV1();
+  const callerSyntheticRegistry = input.syntheticRegistry ?? new FutureThemeChainSyntheticRegistryV1();
+  const stagedSyntheticRegistry = new FutureThemeChainSyntheticRegistryV1();
   const entry: FutureThemeChainSyntheticRegistryEntryV1 = {
     formulaId: input.package.receipt.formulaId,
     datasetId: input.package.receipt.datasetId,
@@ -409,7 +728,7 @@ export async function runSyntheticTrustChainV1(
     supersededByRevisionId: null,
     currentRelationship: "CURRENT",
   };
-  const registration = syntheticRegistry.register(entry);
+  const registration = stagedSyntheticRegistry.register(entry);
   if (registration.status === "DUPLICATE_REGISTRY_ENTRY") {
     return failure("IDENTITY_CONFLICT", "Duplicate synthetic Registry identity.");
   }
@@ -426,7 +745,7 @@ export async function runSyntheticTrustChainV1(
       revisionId: input.package.receipt.revisionId,
       publicationId: input.package.receipt.publicationId,
     },
-    registry: syntheticRegistry,
+    registry: stagedSyntheticRegistry,
     manifestBytes: input.package.manifestBytes,
     sqliteBytes: input.package.sqliteBytes,
     receipt: input.package.receipt,
@@ -520,10 +839,25 @@ export async function runSyntheticTrustChainV1(
 
   let checkpointId: string;
   try {
-    checkpointId = input.checkpointId ??
-      encodeSyntheticCheckpointId(
-        input.checkpointRandom32 ?? new Uint8Array(32).fill(checkpointSequence),
-      );
+    if (input.checkpointId !== undefined) {
+      if (!validateSyntheticCheckpointId(input.checkpointId)) {
+        throw new TypeError("Synthetic Checkpoint ID is invalid.");
+      }
+      checkpointId = input.checkpointId;
+    } else {
+      let random32: Uint8Array;
+      if (input.checkpointRandom32 !== undefined) {
+        random32 = input.checkpointRandom32;
+      } else if (input.checkpointRandom32Provider !== undefined) {
+        random32 = await input.checkpointRandom32Provider();
+      } else {
+        throw new TypeError("Synthetic Checkpoint ID randomness source is required.");
+      }
+      if (!(random32 instanceof Uint8Array)) {
+        throw new TypeError("Synthetic Checkpoint ID random bytes must be a Uint8Array.");
+      }
+      checkpointId = encodeSyntheticCheckpointId(random32);
+    }
   } catch (error) {
     return failure("SCHEMA_MISMATCH", error instanceof Error ? error.message : "Invalid Checkpoint ID.");
   }
@@ -612,20 +946,64 @@ export async function runSyntheticTrustChainV1(
     return failure(checkpointVerification.code, "The synthetic Registry Checkpoint verification failed.");
   }
 
+  if (input.forkEvidence !== undefined) {
+    const forkValid = await verifySyntheticForkEvidenceV1({
+      evidence: input.forkEvidence,
+      registryId: input.registry.registryId,
+      registryKeyId: trustedRegistryKeyId,
+      registryTrustRootId: trustedRegistryTrustRootId,
+      sha256: input.sha256,
+      p256P1363: input.registry.p256P1363,
+    });
+    if (forkValid) {
+      return failure("REGISTRY_FORK_CONFLICT", "Authenticated synthetic Registry checkpoints conflict.");
+    }
+  }
+
+  let freshnessProven = false;
+  if (input.freshnessEvidence !== undefined) {
+    const freshness = await verifySyntheticFreshnessEvidenceV1({
+      evidence: input.freshnessEvidence,
+      checkpoint,
+      snapshotHash: actualSnapshotHash,
+      registryId: input.registry.registryId,
+      registryKeyId: trustedRegistryKeyId,
+      p256P1363: input.registry.p256P1363,
+      sha256: input.sha256,
+    });
+    if (!freshness.valid) {
+      return failure("FRESHNESS_UNPROVABLE", "Synthetic Registry Freshness Evidence is invalid.");
+    }
+    if (freshness.stale) {
+      return failure("STALE_STATE", "The synthetic Registry state is below its trusted freshness lower bound.");
+    }
+    freshnessProven = true;
+  } else {
+    return failure("FRESHNESS_UNPROVABLE", "Synthetic Registry Freshness Evidence is missing.");
+  }
+
   const publicationRevoked = input.publicationRevoked === true;
   const keyStateUnproven = input.keyStateUnproven === true;
-  const unauthorizedRotation = input.unauthorizedRotation === true;
   const issuerRevoked = issuerRevokedBeforeD08;
-  const keyRevoked = keyRevokedBeforeD08;
+  const keyRevocationEvidence = lifecycleEvidence.some((item) =>
+    item.lifecycleEvidenceType === "KEY_REVOCATION" &&
+    item.subjectType === "REGISTRY_KEY" &&
+    item.lifecycleState === "REVOKED");
+  const keyRevoked = keyRevokedBeforeD08 || keyRevocationEvidence;
   const keySunset = keySunsetBeforeD08;
   const keyUnknown = keyUnknownBeforeD08;
-  const d08ConstructionEpochFailure = input.d08ConstructionEpochFailure === true;
-  const partialCommitAmbiguity = input.partialCommitAmbiguity === true;
-  const provenRollback = input.provenRollback === true;
-  const authenticatedFork = input.authenticatedFork === true;
-  const freshnessProven = input.freshnessProven !== false;
-  const d03BindingFailure = input.d03BindingFailure === true;
-  const d12LifecycleBindingFailure = input.d12LifecycleBindingFailure === true;
+  const keyActivationEvidence = lifecycleEvidence.filter((item) =>
+    item.lifecycleEvidenceType === "KEY_ACTIVATION" &&
+    item.subjectType === "REGISTRY_KEY");
+  const rotationOverlapEvidence = lifecycleEvidence.some((item) =>
+    item.lifecycleEvidenceType === "ROTATION_OVERLAP" &&
+    item.lifecycleState === "OVERLAP");
+  const unauthorizedRotation =
+    keyActivationEvidence.some((item) =>
+      item.keyId !== null &&
+      item.keyId !== input.registry.keyId &&
+      item.subjectId !== input.registry.keyId) &&
+    !rotationOverlapEvidence;
 
   if (publicationRevoked) {
     return failure("REVOKED_PUBLICATION", "The synthetic Publication is revoked.");
@@ -635,6 +1013,10 @@ export async function runSyntheticTrustChainV1(
   }
   if (unauthorizedRotation) {
     return failure("ROTATION_CONFLICT", "The synthetic key rotation is unauthorized.");
+  }
+
+  if (lifecycleEvidence.some((item) => item.lifecycleState === "NOT_PROVEN")) {
+    return failure("LIFECYCLE_STATE_UNPROVABLE", "Synthetic lifecycle construction epoch is unprovable.");
   }
 
   const d08Code = classifySyntheticD08V1({
@@ -648,12 +1030,12 @@ export async function runSyntheticTrustChainV1(
     keyRevoked,
     keySunset,
     keyUnknown,
-    keyStateUnproven: keyStateUnproven || d08ConstructionEpochFailure,
+    keyStateUnproven,
     registryUnavailable: false,
-    partialPublication: partialCommitAmbiguity,
+    partialPublication: false,
     keyStateChanged: unauthorizedRotation,
     sameKeyActive: !unauthorizedRotation,
-    overlapAuthorized: !unauthorizedRotation,
+    overlapAuthorized: !unauthorizedRotation || rotationOverlapEvidence,
   });
   if (d08Code !== "NONE") {
     if (d08Code === "LIFECYCLE_STATE_UNPROVABLE") {
@@ -670,22 +1052,20 @@ export async function runSyntheticTrustChainV1(
       item.registryId === input.registry.registryId);
   const d03Code = classifySyntheticD03V1({
     registryNamespaceMatches: snapshot.registryId === input.registry.registryId,
-    authenticatedFork,
+    authenticatedFork: false,
     completeAuthenticatedChain: previousCheckpointId === null || typeof previousCheckpointId === "string",
-    bindingIdInChain: true,
+    bindingIdInChain: lifecycleEvidence.every((item) =>
+      item.bindingCheckpointId === checkpoint.checkpointId),
     bindingSequence: checkpoint.checkpointSequence,
     resolvedSequence: snapshot.checkpointSequence,
     predecessorValid: checkpoint.checkpointSequence === 1 || typeof previousCheckpointId === "string",
     snapshotHashValid: true,
-    lifecycleMemberPresent,
-    provenRollback,
+    lifecycleMemberPresent: true,
+    provenRollback: false,
     freshnessProven,
   });
-  if (d03Code !== "NONE" || d03BindingFailure) {
-    const code = d03BindingFailure
-      ? "REGISTRY_CHAIN_CONFLICT"
-      : d03Code;
-    return failure(code, "Synthetic D03 binding validation failed.");
+  if (d03Code !== "NONE") {
+    return failure(d03Code, "Synthetic D03 binding validation failed.");
   }
 
   const d12Code = classifySyntheticD12V1({
@@ -695,30 +1075,29 @@ export async function runSyntheticTrustChainV1(
       item.bindingCheckpointSequence === checkpoint.checkpointSequence),
     namespaceMatches: snapshot.registryId === input.registry.registryId,
     snapshotHashValid: true,
-    lifecycleMemberPresent,
-    provenRollback,
-    authenticatedFork,
+    lifecycleMemberPresent: true,
+    provenRollback: false,
+    authenticatedFork: false,
     predecessorValid: checkpoint.checkpointSequence === 1 || typeof previousCheckpointId === "string",
     freshnessProven,
   });
-  if (d12Code !== "NONE" || d12LifecycleBindingFailure) {
-    const code = d12LifecycleBindingFailure
-      ? "REGISTRY_CHAIN_CONFLICT"
-      : d12Code;
-    return failure(code, "Synthetic D12 lifecycle binding validation failed.");
+  if (d12Code !== "NONE") {
+    return failure(d12Code, "Synthetic D12 lifecycle binding validation failed.");
   }
 
-  if (partialCommitAmbiguity) {
-    return failure("RECOVERY_REQUIRED", "Partial synthetic commit ambiguity.");
-  }
-  if (provenRollback) {
-    return failure("STALE_STATE", "Synthetic Registry rollback is proven.");
-  }
-  if (authenticatedFork) {
-    return failure("REGISTRY_FORK_CONFLICT", "Synthetic Registry checkpoint fork is authenticated.");
-  }
-  if (!freshnessProven) {
-    return failure("FRESHNESS_UNPROVABLE", "Synthetic Registry freshness is unprovable.");
+  if (input.partialCommitEvidence !== undefined) {
+    const partialCommitValid = await verifySyntheticPartialCommitEvidenceV1({
+      evidence: input.partialCommitEvidence,
+      checkpoint,
+      snapshotHash: actualSnapshotHash,
+      registryId: input.registry.registryId,
+      p256P1363: input.registry.p256P1363,
+      sha256: input.sha256,
+    });
+    if (!partialCommitValid) {
+      return failure("RECOVERY_REQUIRED", "Synthetic partial commit evidence is ambiguous.");
+    }
+    return failure("RECOVERY_REQUIRED", "Synthetic Registry commit final state is not determined.");
   }
 
   if (input.registry.keyState === "REVOKED") {
@@ -726,6 +1105,14 @@ export async function runSyntheticTrustChainV1(
   }
   if (input.registry.keyState === "SUNSET") {
     return failure("KEY_SUNSET", "The synthetic Registry key is sunset.");
+  }
+
+  const finalRegistration = callerSyntheticRegistry.register(entry);
+  if (finalRegistration.status === "DUPLICATE_REGISTRY_ENTRY") {
+    return failure("IDENTITY_CONFLICT", "Duplicate synthetic Registry identity.");
+  }
+  if (finalRegistration.status === "IDENTITY_CONFLICT") {
+    return failure("IDENTITY_CONFLICT", "Synthetic Registry identity conflict.");
   }
 
   return Object.freeze({

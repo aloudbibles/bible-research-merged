@@ -76,6 +76,21 @@ export type SyntheticLifecycleEvidenceV1 = Readonly<{
   lifecycleEvidencePayloadHash: string;
 }>;
 
+export type SyntheticFreshnessEvidenceV1 = Readonly<{
+  freshnessEnvelopeFormat: "BRMFutureThemeChainAuthenticatedFreshnessEvidence";
+  freshnessEnvelopeVersion: 1;
+  freshnessEvidenceId: string;
+  registryId: string;
+  checkpointId: string;
+  checkpointSequence: number;
+  registryEntrySnapshotHash: string;
+  trustedLowerBoundCheckpointId: string;
+  trustedLowerBoundCheckpointSequence: number;
+  freshnessState: "CURRENT" | "STALE";
+  freshnessEvidencePayloadHash: string;
+  signatureBytes: string;
+}>;
+
 export type SyntheticCanonicalRegistrySnapshotV1 = Readonly<{
   snapshotFormat: "BRMFutureThemeChainCanonicalRegistrySnapshot";
   snapshotVersion: 1;
