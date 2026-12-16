@@ -23,17 +23,48 @@ by this Agent execution and is not represented as an independent audit.
 
 ## 2. Git Baseline
 
+### Historical Git Lineage
+
+- Historical Preparation Baseline: `bca25c347055c0340893d6bcb22051420c3bd17d`
+- Historical subject: `docs(theme-chain): clarify U5.5.1 readiness baseline`
+- Historical parent: `443e1ef3cb0e82638811d4f3d7370c8791c1c5b1`
+- This commit is a historical preparation point. It is not this task's final or
+  permanent Current HEAD.
+
+### Evidence Register Creation
+
+- Evidence Register Creation Commit:
+  `5c662894e8c70b557918f4699c5faad14fffa006`
+- Creation subject: `docs(theme-chain): record U5.5.1 G08 review evidence`
+- Creation parent: `bca25c347055c0340893d6bcb22051420c3bd17d`
+- The creation commit did not exist when the historical baseline commit was
+  created. It was created later as a direct child of the historical baseline.
+
+### Current Correction Baseline
+
 - Branch: `working/unit-u5-publication-authority`
-- HEAD: `bca25c347055c0340893d6bcb22051420c3bd17d`
-- Head subject: `docs(theme-chain): clarify U5.5.1 readiness baseline`
-- Head parent: `443e1ef3cb0e82638811d4f3d7370c8791c1c5b1`
-- Known baseline commit: present and contained in current HEAD history.
-- Worktree: clean.
-- Staged changes: none.
-- Unstaged changes: none.
-- Untracked files: none.
-- `git diff --name-status`: empty.
-- `git diff --cached --name-status`: empty.
+- Reviewed Commit (fixed static review snapshot):
+  `5c662894e8c70b557918f4699c5faad14fffa006`
+- Current HEAD at task start:
+  `5c662894e8c70b557918f4699c5faad14fffa006`
+- Current correction HEAD is observed again after each commit; a historical
+  commit is never promoted into a permanent Current HEAD.
+- Worktree at task start: clean.
+- Staged changes at task start: none.
+- Unstaged changes at task start: none.
+- Untracked files at task start: none.
+- `git diff --name-status` at task start: empty.
+- `git diff --cached --name-status` at task start: empty.
+
+### Interpretation and Provenance
+
+Historical observations identify evidence at a fixed source or snapshot commit;
+they do not establish the state of the repository after a later correction.
+Future G08 reviews must independently re-read the branch and
+`git rev-parse HEAD`, reclassify every source snapshot, and record a new
+Reviewed Commit. This correction preserves the real historical lineage and
+does not convert static Agent evidence into independent acceptance or
+authorization.
 
 ## 3. Reviewed Documents
 
@@ -69,7 +100,8 @@ of independent acceptance.
 
 - Independent Reviewer: `NOT_PROVEN`
 - Review Scope: `NOT_PROVEN`
-- Reviewed Commit: `NOT_PROVEN` for a formally identified independent review
+- Reviewed Commit: `5c662894e8c70b557918f4699c5faad14fffa006` for this Agent
+  static review; independent-review identity and independence remain `NOT_PROVEN`
 - Review Date: `NOT_PROVEN`
 - Original Findings: `NOT_PROVEN`
 - Finding Dispositions: `NOT_PROVEN`
@@ -183,12 +215,25 @@ Evidence status: `G07_EXECUTION_NOT_PROVEN`.
 | G08-E01 | Historical readiness conclusion | Authorization Readiness V1 | `bca25c347055c0340893d6bcb22051420c3bd17d` | `§9`, lines 598-660 | NOT_PROVEN | NOT_PROVEN | G08-INDEPENDENT-RECORD-MISSING | VERIFIED | Repository states that no independent record exists | Obtain independent record |
 | G08-E02 | Historical authorization conclusion | Authorization Readiness V1 | `bca25c347055c0340893d6bcb22051420c3bd17d` | `§9.3`, lines 650-660 | NOT_PROVEN | NOT_PROVEN | G08-SEPARATE-AUTHORIZATION-MISSING | VERIFIED | Authorization Decision and Responsible Authority are NOT_PROVEN | Obtain separate authorization decision |
 | G08-E03 | Contract freeze | Preauth Freeze V1 | `a4533f9a2cfb535a7c11e1c0d5e04102ad65fa06` | `§14`, lines 1576-1620 | NOT_PROVEN | NOT_PROVEN | D03-D08-D12-INDEPENDENT-CLOSEOUT-MISSING | VERIFIED | Contract freeze is explicitly pending independent acceptance | Independent D03/D08/D12 closeout |
-| G08-E04 | Synthetic-only implementation source | `FutureThemeChainPublicationAuthorityV1.ts` | current HEAD | lines 6-14, 93-99 | NOT_PROVEN | NOT_PROVEN | None | PARTIAL | Synthetic-only classification and formal/prod false fields exist | No formal trust evidence |
-| G08-E05 | Synthetic Registry source | `FutureThemeChainSyntheticRegistryV1.ts` | current HEAD | lines 86-123 | NOT_PROVEN | NOT_PROVEN | None | PARTIAL | Exact lookup and conflict behavior is implemented synthetically | Does not prove formal Registry |
-| G08-E06 | Synthetic verification source | `verifyFutureThemeChainPublicationAuthorityV1.ts` | current HEAD | lines 293-305 | NOT_PROVEN | NOT_PROVEN | G07-EXECUTION-NOT-PROVEN | PARTIAL | Success returns synthetic-only and explicitly false formal/prod flags | Named suite execution absent |
-| G08-E07 | Synthetic Receipt source | `FutureThemeChainPublicationReceiptV1.ts` | current HEAD | lines 5-7, 34-37 | NOT_PROVEN | NOT_PROVEN | None | PARTIAL | Issuer remains explicitly `SYNTHETIC_ONLY` | Formal Issuer absent |
-| G08-E08 | Reader source | `readFutureThemeChainSnapshot.ts` | current HEAD | snapshot PUBLISHED_RECEIPT rejection path | NOT_PROVEN | NOT_PROVEN | None | PARTIAL | Production Reader rejects Provider-only PUBLISHED_RECEIPT evidence | Formal Reader cutover absent |
+| G08-E04 | Synthetic-only implementation source | `src/core/futureThemeChainPublicationAuthority/FutureThemeChainPublicationAuthorityV1.ts` | `600c3a141634df29c1d8775d440fae526b9eb2ed` | lines 7-13, 86-97 | NOT_PROVEN | NOT_PROVEN | G08-FIND-002 | PARTIAL | Fixed snapshot is ancestor of Evidence Commit `5c662894…`; it contains `SYNTHETIC_ONLY` classification and explicit `formalAuthorityProven:false` / `productionReady:false` fields | No formal trust evidence |
+| G08-E05 | Synthetic Registry source | `src/core/futureThemeChainPublicationAuthority/FutureThemeChainSyntheticRegistryV1.ts` | `600c3a141634df29c1d8775d440fae526b9eb2ed` | lines 69-71, 83-110, 123-133 | NOT_PROVEN | NOT_PROVEN | G08-FIND-002 | PARTIAL | Fixed snapshot is ancestor of Evidence Commit `5c662894…`; exact lookup, duplicate detection and identity-conflict behavior exist only in the synthetic Registry | Does not prove formal Registry |
+| G08-E06 | Synthetic verification source | `src/core/futureThemeChainPublicationAuthority/verifyFutureThemeChainPublicationAuthorityV1.ts` | `600c3a141634df29c1d8775d440fae526b9eb2ed` | lines 29-35, 293-298 | NOT_PROVEN | NOT_PROVEN | G07-EXECUTION-NOT-PROVEN / G08-FIND-002 | PARTIAL | Fixed snapshot is ancestor of Evidence Commit `5c662894…`; success is `SYNTHETIC_CONTRACT_FEASIBILITY_PASS` with both formal/prod flags explicitly false | Named suite execution absent |
+| G08-E07 | Synthetic Receipt source | `src/core/futureThemeChainPublicationReceipt/FutureThemeChainPublicationReceiptV1.ts` | `fd1e77c5178546caa9741de36718d9f44648d39f` | lines 6-9, 32-36 | NOT_PROVEN | NOT_PROVEN | G08-FIND-002 | PARTIAL | Fixed snapshot is ancestor of Evidence Commit `5c662894…`; issuer identity and receipt interface remain explicitly `SYNTHETIC_ONLY` | Formal Issuer absent |
+| G08-E08 | Reader source | `src/application/futureThemeChainReader/readFutureThemeChainSnapshot.ts` | `7df4f693eaf3f54675415d3934eacf2bc321dbea` | lines 218-223 | NOT_PROVEN | NOT_PROVEN | G08-FIND-002 | PARTIAL | Fixed snapshot is ancestor of Evidence Commit `5c662894…`; `PUBLISHED_RECEIPT` is rejected with `MANUAL_INTERVENTION` rather than Platform-independent verification | Formal Reader cutover absent |
 | G08-E09 | U5.4.1 closeout | Acceptance Closeout V1 | `f372a3109e1714898899f404c09bde90f8c374a6` | `§5-§6`, lines 128-191 | NOT_PROVEN | NOT_PROVEN | G07-EXECUTION-NOT-PROVEN | VERIFIED | Adjacent synthetic passes are recorded and formal authority remains unclaimed | Exact U5.5.1 suite not executed |
+
+### G08 Finding Provenance Correction
+
+- G08-FIND-001 — Fixed Review Commit / Historical Baseline Mismatch:
+  `CORRECTED_NOT_INDEPENDENTLY_CLOSED`. The historical preparation baseline,
+  Evidence Register creation commit, static Reviewed Commit, start-of-task
+  Current HEAD and Worktree Status are now separated in §2.
+- G08-FIND-002 — Unpinned Source Commit Evidence:
+  `CORRECTED_NOT_INDEPENDENTLY_CLOSED`. G08-E04 through G08-E08 now point to
+  complete fixed source snapshot commits. The commits exist and contain the
+  cited files and claims; their PARTIAL status is preserved because each claim
+  demonstrates synthetic-only implementation or boundary behavior, not formal
+  authority or formal production acceptance.
 
 ## 11. Open Blocking Conditions
 
