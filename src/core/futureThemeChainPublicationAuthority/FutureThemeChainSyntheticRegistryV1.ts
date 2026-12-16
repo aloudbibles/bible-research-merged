@@ -9,6 +9,19 @@ const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 function freezeValue<T>(value: T): T {
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return Object.freeze(value.map((item) => freezeValue(item))) as T;
+  if (value instanceof Uint8Array) {
+    return new Uint8Array(value) as T;
+  }
+  if (ArrayBuffer.isView(value)) {
+    if (value instanceof DataView) {
+      return new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)) as T;
+    }
+    const TypedArrayConstructor = value.constructor as {
+      readonly prototype: object;
+      new (input: ArrayLike<number>): ArrayBufferView;
+    };
+    return new TypedArrayConstructor(Array.from(value as unknown as ArrayLike<number>)) as T;
+  }
   const copy: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as object)) copy[key] = freezeValue(item);
   return Object.freeze(copy) as T;

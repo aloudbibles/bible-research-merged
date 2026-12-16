@@ -470,12 +470,22 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     for (const overrides of scenarios) {
       const registry = new FutureThemeChainSyntheticRegistryV1();
       expect(registry.register(entry).status).toBe("REGISTERED");
-      try {
-        expect(registry.register({ ...entry, ...overrides }).status).toBe("IDENTITY_CONFLICT");
-      } catch (error) {
-        expect(error).toBeInstanceOf(TypeError);
+      const originalEntry = registry.list()[0];
+      const originalEntrySnapshot = { ...originalEntry };
+      const candidate = { ...entry, ...overrides };
+      const validation = validateSyntheticRegistryEntryV1(candidate);
+      if (!validation.valid) {
+        expect(() => registry.register(candidate)).toThrow(
+          /INVALID_SYNTHETIC_REGISTRY_ENTRY/,
+        );
+      } else {
+        const conflict = registry.register(candidate);
+        expect(conflict.status).toBe("IDENTITY_CONFLICT");
       }
       expect(registry.list()).toHaveLength(1);
+      expect(registry.list()[0]).toBe(originalEntry);
+      expect(registry.list()[0]).toEqual(originalEntrySnapshot);
+      expect(registry.findExact(exactRequest()).status).toBe("FOUND");
     }
   });
 
@@ -602,7 +612,10 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     });
     const nestedEntry = {
       ...entry,
-      unknownEntryNested: Object.freeze({ items: Object.freeze(["original"]) }),
+      unknownEntryNested: Object.freeze({
+        items: Object.freeze(["original"]),
+        bytes: new Uint8Array([4, 5, 6]),
+      }),
     };
     const registry = new FutureThemeChainSyntheticRegistryV1();
     expect(registry.register(nestedEntry).status).toBe("REGISTERED");
@@ -641,9 +654,30 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     expect(Object.isFrozen(resultReceipt)).toBe(true);
     expect(Object.isFrozen(resultEntry)).toBe(true);
     expect(resultReceipt.unknownReceiptNested.bytes).not.toBe(receipt.unknownReceiptNested.bytes);
+    expect(resultEntry.unknownEntryNested.bytes).not.toBe(nestedEntry.unknownEntryNested.bytes);
     expect(Array.from(resultReceipt.unknownReceiptNested.bytes)).toEqual([1, 2, 3]);
+    expect(Array.from(resultEntry.unknownEntryNested.bytes)).toEqual([4, 5, 6]);
     resultReceipt.unknownReceiptNested.bytes[0] = 9;
+    resultEntry.unknownEntryNested.bytes[0] = 9;
     expect(receipt.unknownReceiptNested.bytes[0]).toBe(1);
+    expect(nestedEntry.unknownEntryNested.bytes[0]).toBe(4);
+    const registeredEntry = registry.list()[0] as typeof nestedEntry;
+    expect(Array.from(registeredEntry.unknownEntryNested.bytes)).toEqual([4, 5, 6]);
+    expect(result.manifestSha256).toBe(manifestHash);
+    expect(result.sqliteSha256).toBe(sqliteHash);
+    const repeatedAfterEvidenceMutation = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry,
+      manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt,
+      sha256,
+    });
+    expect(repeatedAfterEvidenceMutation.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    if (repeatedAfterEvidenceMutation.status === "SYNTHETIC_CONTRACT_FEASIBILITY_PASS") {
+      expect(repeatedAfterEvidenceMutation.manifestSha256).toBe(result.manifestSha256);
+      expect(repeatedAfterEvidenceMutation.sqliteSha256).toBe(result.sqliteSha256);
+    }
 
     expect(() => {
       (resultManifest as unknown as Record<string, unknown>).revisionId = "revision:mutated";
