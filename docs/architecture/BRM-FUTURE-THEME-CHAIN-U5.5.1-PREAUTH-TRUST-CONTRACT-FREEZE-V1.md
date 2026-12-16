@@ -4,6 +4,9 @@
 
 **UNIT-U5.5.1-PREAUTH-CONTRACT-FREEZE**
 
+**CORRECTIVE CONTRACT CONSISTENCY UNIT**
+**UNIT-U5.5.1-PREAUTH-CRYPTO-CONSISTENCY-FIX**
+
 Task type:
 
 ```text
@@ -25,6 +28,11 @@ receipt, ledger record or current relationship. It does not publish an asset,
 modify the reader, modify the ledger or current implementation, or authorize
 formal publication.
 
+This corrective revision resolves CFX-01 (ECDSA signature encoding),
+CFX-02 (registry checkpoint hash/signature self-reference), CFX-03
+(G02/G03/G04 cross-contract consistency), and CFX-04 (final freeze
+reassessment). It does not implement U5.5.1.
+
 Status meanings:
 
 - `DECIDED`: established by a repository decision or current pure contract.
@@ -35,18 +43,18 @@ Status meanings:
 
 ## 2. Repository Baseline
 
-The contract-freeze baseline was checked without repository mutation:
+The current repository baseline was checked without repository mutation:
 
 - Branch: `working/unit-u5-publication-authority`
-- HEAD: `adc205416e9f5ab58f2ed9019fb46b75dcc0725b`
+- HEAD: `6b19bad2167aabcb53ec596d057fab97f5efaf1a`
 - Initial worktree: clean
 - Initial tracked and untracked status: no entries
 - Initial staged and unstaged name status: no entries
 
-Contract-freeze lineage is present in the current HEAD:
+The latest contract-lineage commits are both contained in the current HEAD:
 
-- `e079c8194f66d670c68c005490e4fd1074a0d1d3`
 - `adc205416e9f5ab58f2ed9019fb46b75dcc0725b`
+- `6b19bad2167aabcb53ec596d057fab97f5efaf1a`
 
 No reset or checkout was performed. This freeze is added as the sole
 authorized changed file.
@@ -173,24 +181,92 @@ native/local-host authority adapter and formal operator provisioning.
 The selected minimum synthetic and future-browser-verifiable profile is:
 
 ```text
-algorithm: ECDSA
-curve: P-256
-hash: SHA-256
-encoding: raw DER ECDSA signature is not the canonical envelope
-profileVersion: BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-V1
+Algorithm: ECDSA
+Curve: P-256 (secp256r1)
+Hash: SHA-256
+Signature Encoding: IEEE P1363 fixed-width r || s
+Exact Signature Length: 64 bytes
+r: unsigned big-endian integer in exactly 32 bytes
+s: unsigned big-endian integer in exactly 32 bytes
+Profile Version: BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1
 ```
 
-The repository already provides browser `WebCrypto` SHA-256 and no additional
-Ed25519 package is required for P-256. P-256 is selected for portable
-`crypto.subtle` verification and because it requires no dependency migration.
-Ed25519 remains outside this freeze. This profile is a contract selection,
-not a formal key or formal Publication.
+P1363 fixed-width encoding is the sole canonical signature encoding for this
+profile. WebCrypto P-256 ECDSA with `crypto.subtle.sign` / `verify` uses the
+IEEE P1363 fixed-width `r || s` representation in the browsers/platform APIs
+covered by this contract. It does not use ASN.1 DER as the canonical
+envelope. DER signatures are therefore not accepted as P1363 input, and P1363
+signatures are not parsed as DER.
 
-Signature bytes are the exact algorithm result returned by P-256 ECDSA
-verification over the Signature Input. The profile requires ASN.1 DER ECDSA
-signatures for the synthetic fixture representation. Raw-R/S signatures are
-rejected. The profile name and exact domain separator prevent an ECDSA
-signature over one contract from being accepted over another.
+For P-256:
+
+1. `r` is the unsigned integer encoded as exactly 32 big-endian bytes.
+2. `s` is the unsigned integer encoded as exactly 32 big-endian bytes.
+3. Each integer shorter than 32 bytes in a mathematical encoding shall be
+   left-padded with zero bytes.
+4. The signature byte length shall be exactly 64 bytes.
+5. Extra prefix bytes, trailing bytes, DER encodings, concatenated encodings
+   and alternate curve encodings are rejected.
+6. Format guessing, DER/P1363 probing and silent conversion are forbidden.
+7. P-256, SHA-256 and P1363 shall be bound together by the
+   `Signature Profile Version`; changing any component requires a new profile
+   version and independent contract decision.
+
+The repository's existing browser `WebCryptoSha256Provider` demonstrates
+WebCrypto availability for SHA-256. It is not an ECDSA implementation and does
+not prove formal key custody or formal verification. Ed25519 remains outside
+this freeze. This profile is `SYNTHETIC_ONLY` and not a formal key or formal
+Publication capability.
+
+### 6.1.1 Synthetic Signature Encoding Contract V1
+
+The synthetic future verification envelope shall use these exact properties:
+
+| Property | Frozen value |
+|---|---|
+| Algorithm | `ECDSA` |
+| Curve | P-256 / `secp256r1` |
+| Hash | `SHA-256` |
+| Signature Encoding | IEEE P1363 fixed-width `r || s` |
+| Exact Signature Length | 64 bytes |
+| Verification Input | Receipt domain separator + UINT32_BE length + canonical Receipt payload bytes |
+| Profile Version | `BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1` |
+
+The signature envelope contains the canonical signed payload and one exact
+verification field outside that payload:
+
+```text
+signatureBytes
+```
+
+`signatureProfileVersion`, `issuerId` and `keyId` are exact fields within the
+canonical Receipt payload and therefore are signed. They shall not appear only
+as unsigned envelope metadata. The envelope shall contain no duplicate copies
+of these fields.
+
+These fields are verification metadata. They are not inferred from the
+existing synthetic `issuerIdentity: "SYNTHETIC_ONLY"` field. The existing pure
+[FutureThemeChainPublicationReceiptV1.ts](../../src/core/futureThemeChainPublicationReceipt/FutureThemeChainPublicationReceiptV1.ts)
+contains no formal signature, formal Key ID or formal public-key binding and
+remains synthetic. Future signed Receipt implementation shall add or wrap these
+fields only under separate authorization; it shall not reinterpret the current
+synthetic Receipt field as formal Issuer evidence.
+
+Rejection conditions and classifications are frozen:
+
+| Condition | Failure classification |
+|---|---|
+| Signature length not exactly 64 bytes | `SIGNATURE_LENGTH_INVALID` |
+| DER, SPKI, PEM, ASN.1 or alternate encoding | `SIGNATURE_ENCODING_INVALID` |
+| Prefix or trailing bytes | `SIGNATURE_ENCODING_INVALID` |
+| Length correct but encoding or integer verification fails | `INVALID_SIGNATURE` |
+| Unknown, duplicate or extra envelope field | `SCHEMA_MISMATCH` |
+| Profile, curve or hash not exactly matched | `SIGNATURE_PROFILE_MISMATCH` |
+| Different algorithm or curve | `SIGNATURE_ALGORITHM_MISMATCH` |
+
+Cryptographic success is `VALID_SIGNATURE` only. It does not imply
+`AUTHORIZED_ISSUER`, `ELIGIBLE_PUBLICATION`, Registry freshness or Reader
+eligibility. Formal eligibility requires G02, G03, G04 and G05 to pass.
 
 ### 6.2 Canonical Signed Payload Contract V1
 
@@ -295,10 +371,12 @@ as an unsigned four-byte big-endian integer. Payload lengths above 0xFFFFFFFF
 are invalid. No asset Manifest or SQLite bytes are appended outside the signed
 payload hashes and lengths.
 
-The Signature Input version is the same string as
-`BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-V1`. The Receipt
-`signatureProfileVersion` is signed as a field and is also used to select the
-algorithm, curve, hash and input domain.
+The exact Receipt profile is
+`BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1`. The signed
+`signatureProfileVersion` field shall select exactly ECDSA P-256, SHA-256 and
+P1363 fixed-width encoding. The Receipt domain string
+`BRM-FUTURE-THEME-CHAIN-RECEIPT-SIGNATURE-V1\0` is distinct from the Registry
+domain. Neither domain may be used as the other's Signature Input.
 
 ### 6.4 Key Identity and Issuer Binding Contract V1
 
@@ -340,7 +418,7 @@ Every verifier shall execute and classify in this order:
 
 1. Parse the received Receipt envelope and reject unknown or duplicate fields.
 2. Verify `signatureProfileVersion` exactly
-   `BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-V1`; otherwise
+   `BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1`; otherwise
    `SIGNATURE_PROFILE_MISMATCH`.
 3. Verify canonical payload reconstruction and canonical bytes; otherwise
    `NONCANONICAL_SIGNED_PAYLOAD`.
@@ -348,7 +426,9 @@ Every verifier shall execute and classify in this order:
    Issuer trust root; otherwise `UNKNOWN_ISSUER`.
 5. Resolve `keyId` only against the selected Issuer and independently
    provisioned Key record; otherwise `UNKNOWN_KEY_ID`.
-6. Verify the algorithm, P-256 curve and DER signature form; otherwise
+6. Verify the exact signature length (64 bytes), P-256 P1363 fixed-width
+   encoding and absence of any prefix, suffix or DER wrapper; otherwise
+   `SIGNATURE_LENGTH_INVALID`, `SIGNATURE_ENCODING_INVALID` or
    `SIGNATURE_ALGORITHM_MISMATCH`.
 7. Verify the P-256 ECDSA/SHA-256 signature over the exact Signature Input;
    otherwise `INVALID_SIGNATURE`.
@@ -376,6 +456,8 @@ Frozen additional failure codes:
 | `UNKNOWN_KEY_ID` | Key ID absent or not bound to the exact Issuer |
 | `SIGNATURE_PROFILE_MISMATCH` | Receipt profile/version is unsupported |
 | `SIGNATURE_ALGORITHM_MISMATCH` | Algorithm, curve or signature encoding differs |
+| `SIGNATURE_LENGTH_INVALID` | Signature byte length is not exactly 64 |
+| `SIGNATURE_ENCODING_INVALID` | DER or another encoding, prefix or trailing bytes were received |
 | `NONCANONICAL_SIGNED_PAYLOAD` | Payload fields or bytes are non-canonical |
 | `INVALID_SIGNATURE` | Cryptographic signature verification failed |
 | `ISSUER_KEY_CONFLICT` | Key ID is bound to more than one Issuer |
@@ -414,7 +496,7 @@ Registry freshness.
 
 ### 7.2 Checkpoint Identity V1
 
-Every Registry checkpoint contains exactly:
+Every Registry checkpoint envelope contains exactly the following fields:
 
 ```text
 checkpointFormat
@@ -422,36 +504,158 @@ checkpointProfileVersion
 registryId
 checkpointId
 checkpointSequence
-checkpointContentHash
 previousCheckpointId
-authenticationEvidence
 registryEntrySnapshotHash
+checkpointContentHash
+authenticationEvidence
 ```
 
 `checkpointFormat` shall be exactly
 `BRMFutureThemeChainRegistryCheckpoint`; `checkpointProfileVersion` shall be
-exactly `BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-P256-SHA256-V1`.
+exactly `BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-P256-SHA256-P1363-V1`.
+The profile binds ECDSA P-256, SHA-256 and P1363 fixed-width 64-byte
+signatures. It shall never reuse the Receipt profile or domain.
 
-`checkpointContentHash` is lowercase SHA-256 over the canonical UTF-8 checkpoint
-payload in exact field order, with no unknown or duplicate fields.
-`authenticationEvidence` binds the Registry Key ID and P-256 signature or an
-independently authorized equivalent key profile. `checkpointId` is opaque and
-shall not be constructed from sequence or timestamp. It shall not equal a
-Publication or Ledger identity. `registryEntrySnapshotHash` seals the exact
-complete Registry entries represented by the checkpoint.
+#### 7.2.1 A. Checkpoint Core Payload
 
-Registry checkpoint payload bytes use the same UTF-8, NFC, exact-field-order,
-no-whitespace, integer, null, unknown-field and duplicate-field rules as G02,
-except the field names above replace the Receipt field names. The domain
-separator is:
+The exact fields participating in `checkpointContentHash` are:
 
 ```text
-BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-V1\0
+checkpointFormat
+checkpointProfileVersion
+registryId
+checkpointId
+checkpointSequence
+previousCheckpointId
+registryEntrySnapshotHash
 ```
 
-A Registry checkpoint signature shall use a P-256 Key ID bound in an
-independently provisioned Registry trust root. It shall not use an Issuer Key
-ID or trust material as the Registry signing key.
+This list is the **Checkpoint Core**. It excludes:
+
+```text
+checkpointContentHash
+authenticationEvidence
+```
+
+`checkpointFormat` and `checkpointProfileVersion` are exact strings.
+`registryId`, `checkpointId` and `previousCheckpointId` are opaque strings.
+`checkpointSequence` is a positive safe integer. `previousCheckpointId` is
+JSON `null` only for sequence 1 and shall be a non-empty exact checkpoint ID
+for every later sequence. `registryEntrySnapshotHash` is exactly 64 lowercase
+hexadecimal ASCII characters.
+
+`checkpointId` is opaque and shall not be constructed from sequence or
+timestamp. It shall not equal a Publication or Ledger identity.
+`registryEntrySnapshotHash` seals the exact complete Registry entries
+represented by the checkpoint.
+
+#### 7.2.2 B. Canonical Checkpoint Core Bytes
+
+Canonical Checkpoint Core serialization shall use:
+
+1. one JSON object;
+2. exactly the seven field names above in the exact array order;
+3. no leading/trailing whitespace, line break or insignificant whitespace;
+4. UTF-8 bytes without BOM;
+5. NFC-normalized Unicode strings with no surrogate or non-character;
+6. JSON double-quote escaping only for `"` and `\`, with lowercase `\u` only
+   for U+0000 through U+001F control characters;
+7. positive safe-integer JSON number for `checkpointSequence`;
+8. JSON `null` only for `previousCheckpointId` at sequence 1;
+9. unknown or duplicate fields rejected before decoding;
+10. no filename, timestamp, directory order or insertion-order substitution.
+
+The exact canonical bytes are `canonicalCheckpointCoreBytes`.
+
+#### 7.2.3 C. Checkpoint Content Hash
+
+```text
+checkpointContentHash =
+SHA256(canonicalCheckpointCoreBytes)
+```
+
+The result is exactly 64 lowercase hexadecimal ASCII characters. It shall not
+contain or require `checkpointContentHash`, `authenticationEvidence`,
+`signature` or any other non-Core field. A different encoded object, unknown
+field, duplicate field or noncanonical integer/string/Unicode representation
+shall fail as `NONCANONICAL_CHECKPOINT_PAYLOAD`.
+
+#### 7.2.4 D. Checkpoint Signature Input
+
+The exact signature input is:
+
+```text
+ASCII("BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-SIGNATURE-V1\0")
++ UINT32_BE(canonicalCheckpointCoreByteLength)
++ canonicalCheckpointCoreBytes
++ UINT32_BE(checkpointContentHashByteLength)
++ ASCII(checkpointContentHash)
+```
+
+`canonicalCheckpointCoreByteLength` is unsigned 32-bit big-endian and shall
+fit 0xFFFFFFFF. `checkpointContentHashByteLength` is 64 because the
+ASCII SHA-256 hex string is exactly 64 bytes in the signed layout. It is
+explicitly length-prefixed; no full checkpoint object or
+`authenticationEvidence` is signed. This layout eliminates hash/signature
+self-reference.
+
+#### 7.2.5 E. Authentication Evidence
+
+`authenticationEvidence` shall contain exactly:
+
+```text
+registryKeyId
+signatureProfileVersion
+signatureBytes
+registryTrustRootId
+```
+
+It binds only the independently provisioned Registry trust root. The
+`registryKeyId` shall resolve only in that root and shall never be an Issuer
+Key ID. `signatureProfileVersion` shall exactly equal
+`BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-P256-SHA256-P1363-V1`.
+`signatureBytes` shall be exactly 64 P1363 bytes; DER is rejected.
+`registryTrustRootId` shall identify the independent Registry trust root used
+for verification.
+
+Authentication Evidence is not signed as a field and shall not participate in
+Core Hash or Signature Input. A signature in Authentication Evidence may be
+verified only by the Registry trust root and cannot verify an Issuer Receipt.
+
+#### 7.2.6 Checkpoint Verification Order
+
+Every Registry checkpoint verifier shall execute and classify in this order:
+
+1. Parse the Checkpoint envelope and reject unknown or duplicate fields.
+2. Validate the exact Checkpoint field set and types.
+3. Validate canonical Core encoding and reject noncanonical bytes.
+4. Recompute `SHA256(canonicalCheckpointCoreBytes)`.
+5. Compare the recomputed value with `checkpointContentHash`.
+6. Resolve `registryId` and `registryTrustRootId` only in the independent
+   Registry trust root.
+7. Resolve `registryKeyId` in that exact root and reject an Issuer Key ID.
+8. Validate P1363 signature length and encoding exactly.
+9. Verify the P-256 ECDSA/SHA-256 signature over the exact Signature Input.
+10. Validate checkpoint sequence and `previousCheckpointId` against the exact
+    chain.
+11. Verify freshness against an independently authenticated source.
+12. Verify the Registry Entry snapshot and exact Receipt/asset binding.
+
+Any failure is fail closed. No fallback to an older checkpoint, Ledger replay,
+Provider assertion or historical local cache is permitted. Ledger replay cannot
+replace Registry authentication or freshness.
+
+Frozen additional Registry failures:
+
+| Code | Meaning |
+|---|---|
+| `NONCANONICAL_CHECKPOINT_PAYLOAD` | Field set or canonical Core bytes are invalid |
+| `CHECKPOINT_HASH_MISMATCH` | Recomputed Core hash differs |
+| `CHECKPOINT_SELF_REFERENCE` | Core Hash or Signature Input includes prohibited fields |
+| `SIGNATURE_LENGTH_INVALID` | Registry signature is not exactly 64 bytes |
+| `SIGNATURE_ENCODING_INVALID` | Registry signature is DER or otherwise non-P1363 |
+| `REGISTRY_KEY_MISMATCH` | Registry Key ID or trust root is wrong |
+| `INVALID_SIGNATURE` | Registry cryptographic signature verification failed |
 
 ### 7.3 Checkpoint Ordering Contract
 
@@ -674,6 +878,19 @@ Publication eligibility. A valid historical signature is separate from active
 Registry state and Reader eligibility. Key rotation never implicitly rewrites
 old Receipt identity or payload.
 
+Issuer Key lifecycle and Registry Key lifecycle are independent:
+
+- Issuer rotation activates/revokes/sunsets `issuerId` / Issuer `keyId` values
+  and applies to Receipt signatures.
+- Registry rotation activates/revokes/sunsets `registryId` /
+  Registry `registryKeyId` values and applies to Checkpoint signatures.
+- The two lifecycles may have overlap but are not interchangeable.
+- An Issuer revocation cannot be canceled by an old Registry checkpoint.
+- A valid old Receipt does not bypass a newer authenticated revocation or
+  supersession state.
+- Receipt replay must recheck the independent latest Registry and lifecycle
+  evidence; cryptographic replay and an old signature cannot bypass it.
+
 **NOT_PROVEN:** formal replay authority, formal signature revocation,
 Issuer/Key revocation records and overlap/sunset evidence.
 
@@ -788,6 +1005,26 @@ Required consistency rules:
 14. No G01 or G05 contract change is required. G01 and G05 retain their prior
     frozen conclusions. No G01/G05 conflict was found that requires masking or
     expanding the G02-G04 correction.
+15. Receipt and Checkpoint signatures have separate profiles and separate domain
+    separators: Receipt `...RECEIPT-SIGNATURE-V1\0`, Registry
+    `...REGISTRY-CHECKPOINT-SIGNATURE-V1\0`.
+16. Both profiles use P-256/SHA-256/P1363, but the P1363 encoding is not
+    interchangeable with DER and neither profile accepts the other's signature.
+17. Issuer and Registry trust roots are independent. A Registry Key ID may not
+    replace an Issuer Key ID, and an Issuer Key ID may not authenticate a
+    Checkpoint.
+18. Receipt replay shall recheck Registry freshness and revocation; replay shall
+    not carry forward an old lifecycle or old Registry winner.
+19. Registry rotation is constrained to authenticated Checkpoint and Key
+    lifecycle evidence; it does not revoke Issuer Keys or Receipts without an
+    independent Issuer/Publication revocation record.
+20. Registry freshness shall require an independent latest source or
+    authenticated pinning policy. A timestamp, Ledger replay or cache age cannot
+    prove freshness.
+21. Issuer revocation or publication revocation shall take precedence over
+    cryptographically valid old Receipt/Registry evidence.
+22. Registry/Ledger partial commit, stale evidence or replay ambiguity shall
+    remain fail closed. The synthetic Reader shall never infer production READY.
 
 Cross-contract findings:
 
@@ -798,6 +1035,51 @@ G02-G04 CONTRACT CONFLICT: NONE
 G02-G04 CAPABILITY CLAIM: SYNTHETIC_ONLY_CONTRACT
 ```
 
+### 10.1 CFX-03 Cross-Contract Findings
+
+The 12 required cross-contract checks are resolved as follows:
+
+| ID | Finding |
+|---|---|
+| CFX03-01 | Receipt and Registry domains differ and the canonical payload/range differs; neither is reused. |
+| CFX03-02 | Issuer and Registry trust roots are independently provisioned and verified. |
+| CFX03-03 | The signed Issuer profile and Registry checkpoint profile carry independent profile versions and encoding rules. |
+| CFX03-04 | `issuerKeyId` and `registryKeyId` are separate namespaces/bindings; substitution is rejected. |
+| CFX03-05 | `checkpointContentHash` hashes only Core and excludes itself, Authentication Evidence and Signature. |
+| CFX03-06 | Registry Signature Input excludes Authentication Evidence and Signature and is not a hash/signature cycle. |
+| CFX03-07 | Freshness requires independent authenticated current-chain or trust-policy evidence. |
+| CFX03-08 | Key rotation replaces/activates governed Key IDs only inside the matching Issuer or Registry lifecycle. |
+| CFX03-09 | Issuer or publication revocation is separate and takes precedence over old signatures/checkpoints. |
+| CFX03-10 | Receipt replay re-verifies current Registry/lifecycle/asset gates and cannot bypass revocation. |
+| CFX03-11 | Registry/Ledger partial commit remains `RECOVERY_REQUIRED` or a rejection; no fallback or winner. |
+| CFX03-12 | Synthetic verification cannot produce formal Reader READY or formal publication eligibility. |
+
+### 10.2 S01-S18 Future Synthetic Negative Acceptance Matrix
+
+These scenarios are future synthetic validation specifications. They have not
+been executed and do not establish implementation or formal capability.
+
+| ID | Input | Expected Result | Failure Classification | Required Evidence | No-Fallback Rule |
+|---|---|---|---|---|---|
+| S01 | Valid P1363 P-256 receipt, exact canonical payload and active key | Continue to independent Issuer/Registry/asset/lifecycle gates | `VALID_SIGNATURE` only; final eligibility separate | Profile, canonical payload bytes, 64-byte signature and trusted Key record | Signature success cannot bypass other gates |
+| S02 | DER Receipt signature | Reject envelope before cryptographic verification | `SIGNATURE_ENCODING_INVALID` | Exact DER bytes and expected P1363 rejection evidence | No DER/P1363 conversion or probing |
+| S03 | P1363 signature of length 63 or 65 bytes | Reject | `SIGNATURE_LENGTH_INVALID` | Exact received length and 64-byte requirement | No padding/trimming or format guess |
+| S04 | P-384 or ECDSA signature/Key on P-256 profile | Reject curve mismatch | `SIGNATURE_ALGORITHM_MISMATCH` | Profile, Key, curve and signature metadata | No semantic curve substitution |
+| S05 | Valid P-256 signature produced with SHA-384 or an incorrect hash profile | Reject | `SIGNATURE_PROFILE_MISMATCH` | Profile and actual hash result evidence | No hash selection fallback |
+| S06 | Unsupported signature profile string | Reject | `SIGNATURE_PROFILE_MISMATCH` | Exact profile comparison evidence | No older profile acceptance |
+| S07 | Valid signature over noncanonical bytes or reordered/escaped payload | Reject | `NONCANONICAL_SIGNED_PAYLOAD` | Canonical and received byte hashes | No canonicalization before comparing input |
+| S08 | Checkpoint Core recomputation differs from `checkpointContentHash` | Reject | `CHECKPOINT_HASH_MISMATCH` | Canonical Core bytes and both hash values | No old hash or ledger fallback |
+| S09 | `checkpointContentHash` or Signature depends on `authenticationEvidence`/itself | Reject | `CHECKPOINT_SELF_REFERENCE` | Core and Signature Input byte traces | No self-hash/signature cycle |
+| S10 | Valid Core/Hash but signature mismatch or wrong signature | Reject | `INVALID_SIGNATURE` | 64-byte signature and exact Signature Input trace | No signature reuse across domains |
+| S11 | Checkpoint signed with unknown/wrong Registry Key ID | Reject | `UNKNOWN_KEY_ID` or `REGISTRY_KEY_MISMATCH` | Independent Registry trust-root lookup | No Issuer Key lookup fallback |
+| S12 | Valid Receipt signature submitted as a Registry signature | Reject | `INVALID_SIGNATURE` or `REGISTRY_KEY_MISMATCH` | Profile/domain/key mismatch evidence | No domain or key substitution |
+| S13 | Valid Registry signature submitted as a Receipt signature | Reject | `INVALID_SIGNATURE` or `UNKNOWN_KEY_ID` | Receipt profile/domain/key mismatch evidence | No cross-purpose signature reuse |
+| S14 | Conflicting `previousCheckpointId`, sequence or forked checkpoint | Reject | `REGISTRY_CHAIN_CONFLICT` or `REGISTRY_FORK_CONFLICT` | Exact chain and checkpoint identities | No winner, timestamp or revision fallback |
+| S15 | Fully valid old checkpoint with no independent newer-state proof | Reject fresh eligibility | `STALE_STATE` or `FRESHNESS_UNPROVABLE` | Trusted bound and independent freshness source | No offline cache or old checkpoint fallback |
+| S16 | Revoked Issuer and cryptographically valid old Receipt | Reject current eligibility | `ISSUER_REVOKED` or `REVOKED_PUBLICATION` | Independent revocation/lifecycle and Registry evidence | No valid signature or old asset bypass |
+| S17 | Registry success and Ledger failure, or equivalent partial commit | Reject; keep recovery state | `RECOVERY_REQUIRED` or `MIXED_PAIR` | Independent Registry/Ledger/asset observations | No retry, pointer switch or synthetic READY |
+| S18 | Any synthetic fixture or synthetic signature passes | No formal READY or formal publication | `SYNTHETIC_ONLY` / no eligible formal state | Synthetic classification and evidence boundary | No Reader/Production/ formal authority cutover |
+
 ## 11. NOT_PROVEN Register
 
 The following remain NOT_PROVEN by this freeze:
@@ -807,6 +1089,8 @@ The following remain NOT_PROVEN by this freeze:
 - formal Issuer credential and key custody;
 - formal cryptographic Receipt verification evidence;
 - formal P-256 trust-root distribution and Registry signing-key custody;
+- formal P1363 interoperability, external verification and exact signature
+  acceptance evidence;
 - independent formal Registry trust;
 - Registry authentication and append-only durability;
 - Registry freshness and rollback/fork authority;
@@ -860,9 +1144,24 @@ production integration or P3 execution.
 
 ## 14. Final Freeze Conclusion
 
-G01-G05 are now frozen as technical pre-authorization contracts. Their
-proposed future implementation and formal acceptance evidence remain unresolved
-and are recorded above.
+CFX-04 reassesses the complete G01-G05 freeze after CFX-01, CFX-02 and CFX-03:
+
+1. ECDSA P-256/SHA-256/P1363 encoding is unambiguous and 64 bytes exact.
+2. Receipt and Registry signature domains are separate.
+3. Checkpoint Core Hash excludes `checkpointContentHash`,
+   `authenticationEvidence` and Signature.
+4. Checkpoint Signature Input binds Core and Core Hash without a
+   hash/signature cycle.
+5. Canonical field order, UTF-8, NFC, integer and null rules are defined.
+6. Verification order and every fail-closed classification are defined.
+7. G02/G03/G04 have no conflicting key lifecycle or profile rules.
+8. G01/G05 role boundaries and partial-commit conclusions are unchanged.
+9. S01-S18 are specified as future synthetic scenarios only and are not claims
+   that tests have executed.
+
+G01-G05 are frozen as technical pre-authorization contracts. Their proposed
+future implementation and formal acceptance evidence remain unresolved and are
+recorded above.
 
 | Gate | Contract verdict | Formal evidence verdict |
 |---|---|---|
