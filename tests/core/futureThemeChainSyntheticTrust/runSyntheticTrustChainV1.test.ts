@@ -17,6 +17,7 @@ import {
   buildSyntheticPartialCommitEvidenceV1,
   buildSyntheticCanonicalReceiptPayloadV1,
   buildSyntheticRegistryCheckpointV1,
+  buildSyntheticSignedLifecycleEvidenceV1,
   encodeSyntheticCheckpointId,
   normalizeSyntheticRegistrySnapshotV1,
   runSyntheticTrustChainV1,
@@ -208,8 +209,64 @@ async function e2eInput(overrides: Record<string, unknown> = {}) {
       checkpointRandom32.byteLength === 32) {
     checkpointId = encodeSyntheticCheckpointId(checkpointRandom32);
   }
-  const lifecycleEvidence =
+  let lifecycleEvidence =
     overrides.lifecycleEvidence as readonly any[] | undefined;
+  if (lifecycleEvidence === undefined) {
+    lifecycleEvidence = [await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "lifecycle:u551:activation",
+      lifecycleEvidenceType: "KEY_ACTIVATION",
+      subjectType: "REGISTRY_KEY",
+      subjectId: registry.keyId,
+      issuerId: null,
+      keyId: registry.keyId,
+      registryId: registry.registryId,
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: checkpointSequence,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "ACTIVE",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: checkpointSequence,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: null,
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: registry.trustRootId,
+      signerId: registry.registryId,
+      signerKeyId: registry.keyId,
+      sha256: sha256Provider,
+      p256P1363: registry.p256P1363,
+    })];
+  } else {
+    lifecycleEvidence = await Promise.all(
+      (lifecycleEvidence as readonly any[]).map(async (item) => {
+        if (item.authenticationEvidence !== undefined) return item;
+        return buildSyntheticSignedLifecycleEvidenceV1({
+          lifecycleEvidenceId: item.lifecycleEvidenceId,
+          lifecycleEvidenceType: item.lifecycleEvidenceType,
+          subjectType: item.subjectType,
+          subjectId: item.subjectId,
+          issuerId: item.issuerId,
+          keyId: item.keyId,
+          registryId: item.registryId,
+          bindingCheckpointId: item.bindingCheckpointId,
+          bindingCheckpointSequence: item.bindingCheckpointSequence,
+          previousLifecycleEvidenceId: item.previousLifecycleEvidenceId,
+          lifecycleState: item.lifecycleState,
+          effectiveAtCheckpointId: item.effectiveAtCheckpointId,
+          effectiveAtCheckpointSequence: item.effectiveAtCheckpointSequence,
+          sunsetAtCheckpointId: item.sunsetAtCheckpointId,
+          sunsetAtCheckpointSequence: item.sunsetAtCheckpointSequence,
+          revocationEvidenceId: item.revocationEvidenceId,
+          rotationOverlapEvidenceId: item.rotationOverlapEvidenceId,
+          signerTrustRootId: registry.trustRootId,
+          signerId: item.registryId,
+          signerKeyId: registry.keyId,
+          sha256: sha256Provider,
+          p256P1363: registry.p256P1363,
+        });
+      }),
+    );
+  }
   const snapshot = normalizeSyntheticRegistrySnapshotV1({
     snapshotFormat: "BRMFutureThemeChainCanonicalRegistrySnapshot",
     snapshotVersion: 1,
@@ -275,6 +332,7 @@ async function e2eInput(overrides: Record<string, unknown> = {}) {
     freshnessEvidence,
     checkpointSequence,
     ...overrides,
+    lifecycleEvidence,
   };
 }
 
@@ -525,7 +583,7 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
         rotationOverlapEvidenceId: null,
         lifecycleEvidencePayloadHash: "a".repeat(64),
       }],
-    })), "LIFECYCLE_STATE_UNPROVABLE");
+    })), "REGISTRY_KEY_MISMATCH");
   });
 
   it("EV-08 / EVIDENCE-04 rejects real key revocation evidence", async () => {
@@ -835,7 +893,7 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
         rotationOverlapEvidenceId: null,
         lifecycleEvidencePayloadHash: "a".repeat(64),
       }],
-    })), "LIFECYCLE_STATE_UNPROVABLE");
+    })), "REGISTRY_KEY_MISMATCH");
     expect(callerRegistry.list()).toHaveLength(0);
   });
 

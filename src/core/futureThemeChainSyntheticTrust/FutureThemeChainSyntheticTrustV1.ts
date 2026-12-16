@@ -74,7 +74,22 @@ export type SyntheticLifecycleEvidenceV1 = Readonly<{
   revocationEvidenceId: string | null;
   rotationOverlapEvidenceId: string | null;
   lifecycleEvidencePayloadHash: string;
+  authenticationEvidence: SyntheticLifecycleAuthenticationEvidenceV1;
 }>;
+
+export type SyntheticLifecycleAuthenticationEvidenceV1 = Readonly<{
+  signerTrustRootId: string;
+  signerId: string;
+  signerKeyId: string;
+  signatureProfileVersion:
+    | "BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1"
+    | "BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-P256-SHA256-P1363-V1";
+  signatureBytes: string;
+}>;
+
+export type SyntheticLifecycleVerificationResultV1 =
+  | Readonly<{ status: "PASS"; code: "NONE" }>
+  | Readonly<{ status: "FAIL"; code: SyntheticTrustFailureCodeV1 }>;
 
 export type SyntheticFreshnessEvidenceV1 = Readonly<{
   freshnessEnvelopeFormat: "BRMFutureThemeChainAuthenticatedFreshnessEvidence";
@@ -205,6 +220,627 @@ function exactKeys(value: object, keys: readonly string[]): boolean {
   return actual.length === expected.length &&
     actual.every((key, index) => key === expected[index]);
 }
+
+const LIFECYCLE_ENVELOPE_FORMAT_V1 =
+  "BRMFutureThemeChainAuthenticatedLifecycleEvidence";
+const ISSUER_SIGNATURE_PROFILE_V1 =
+  "BRM-FUTURE-THEME-CHAIN-SIGNATURE-P256-SHA256-P1363-V1";
+const REGISTRY_SIGNATURE_PROFILE_V1 =
+  "BRM-FUTURE-THEME-CHAIN-REGISTRY-CHECKPOINT-P256-SHA256-P1363-V1";
+const LIFECYCLE_SIGNATURE_DOMAIN =
+  "BRM-FUTURE-THEME-CHAIN-LIFECYCLE-EVIDENCE-SIGNATURE-V1\0";
+const HEX_SIGNATURE_PATTERN = /^[0-9a-f]{128}$/;
+
+function canonicalLifecycleString(value: unknown): string {
+  if (typeof value !== "string" || value.length === 0 ||
+      value.trim().length === 0 || !isNfc(value) ||
+      /[\uD800-\uDFFF]/u.test(value)) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  return JSON.stringify(value.normalize("NFC"));
+}
+
+function validateLifecycleCheckpointPair(
+  id: unknown,
+  sequence: unknown,
+): boolean {
+  if (id === null && sequence === null) return true;
+  return typeof id === "string" && validateSyntheticCheckpointId(id) &&
+    isPositiveSafeInteger(sequence);
+}
+
+export function serializeCanonicalSyntheticLifecycleEvidenceV1(
+  evidence: SyntheticLifecycleEvidenceV1,
+): Uint8Array {
+  const keys = [
+    "lifecycleEnvelopeFormat",
+    "lifecycleEnvelopeVersion",
+    "lifecycleEvidenceId",
+    "lifecycleEvidenceType",
+    "subjectType",
+    "subjectId",
+    "issuerId",
+    "keyId",
+    "registryId",
+    "bindingCheckpointId",
+    "bindingCheckpointSequence",
+    "previousLifecycleEvidenceId",
+    "lifecycleState",
+    "effectiveAtCheckpointId",
+    "effectiveAtCheckpointSequence",
+    "sunsetAtCheckpointId",
+    "sunsetAtCheckpointSequence",
+    "revocationEvidenceId",
+    "rotationOverlapEvidenceId",
+  ] as const;
+  const value = evidence as unknown as Record<string, unknown>;
+  if (keys.some((key) => !Object.prototype.hasOwnProperty.call(value, key)) ||
+      !exactKeys(value, [
+        ...keys,
+        "lifecycleEvidencePayloadHash",
+        "authenticationEvidence",
+      ])) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (value.lifecycleEnvelopeFormat !== LIFECYCLE_ENVELOPE_FORMAT_V1 ||
+      value.lifecycleEnvelopeVersion !== 1 ||
+      !canonicalLifecycleString(value.lifecycleEvidenceId) ||
+      !["KEY_ACTIVATION", "KEY_SUNSET", "KEY_REVOCATION", "ISSUER_REVOCATION",
+        "PUBLICATION_REVOCATION", "ROTATION_OVERLAP"].includes(value.lifecycleEvidenceType as string) ||
+      !["ISSUER", "ISSUER_KEY", "REGISTRY", "REGISTRY_KEY", "PUBLICATION"].includes(value.subjectType as string) ||
+      !canonicalLifecycleString(value.subjectId) ||
+      !canonicalLifecycleString(value.registryId) ||
+      !validateSyntheticCheckpointId(value.bindingCheckpointId) ||
+      !isPositiveSafeInteger(value.bindingCheckpointSequence)) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+
+  if (value.issuerId !== null && typeof value.issuerId === "string") {
+    canonicalLifecycleString(value.issuerId);
+  } else if (value.issuerId !== null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (value.keyId !== null && typeof value.keyId === "string") {
+    canonicalLifecycleString(value.keyId);
+  } else if (value.keyId !== null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (value.previousLifecycleEvidenceId !== null &&
+      typeof value.previousLifecycleEvidenceId === "string") {
+    canonicalLifecycleString(value.previousLifecycleEvidenceId);
+  } else if (value.previousLifecycleEvidenceId !== null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (!["ACTIVE", "SUNSET", "REVOKED", "OVERLAP", "NOT_PROVEN"].includes(value.lifecycleState as string)) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (!validateLifecycleCheckpointPair(
+    value.effectiveAtCheckpointId,
+    value.effectiveAtCheckpointSequence,
+  ) || !validateLifecycleCheckpointPair(
+    value.sunsetAtCheckpointId,
+    value.sunsetAtCheckpointSequence,
+  )) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (value.revocationEvidenceId !== null &&
+      typeof value.revocationEvidenceId === "string") {
+    canonicalLifecycleString(value.revocationEvidenceId);
+  } else if (value.revocationEvidenceId !== null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (value.rotationOverlapEvidenceId !== null &&
+      typeof value.rotationOverlapEvidenceId === "string") {
+    canonicalLifecycleString(value.rotationOverlapEvidenceId);
+  } else if (value.rotationOverlapEvidenceId !== null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+
+  if (["KEY_REVOCATION", "ISSUER_REVOCATION", "PUBLICATION_REVOCATION"].includes(
+    value.lifecycleEvidenceType as string,
+  ) && value.revocationEvidenceId === null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+  if (value.lifecycleEvidenceType === "ROTATION_OVERLAP" &&
+      value.rotationOverlapEvidenceId === null) {
+    throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+  }
+
+  const ordered = {
+    lifecycleEnvelopeFormat: value.lifecycleEnvelopeFormat,
+    lifecycleEnvelopeVersion: value.lifecycleEnvelopeVersion,
+    lifecycleEvidenceId: value.lifecycleEvidenceId,
+    lifecycleEvidenceType: value.lifecycleEvidenceType,
+    subjectType: value.subjectType,
+    subjectId: value.subjectId,
+    issuerId: value.issuerId,
+    keyId: value.keyId,
+    registryId: value.registryId,
+    bindingCheckpointId: value.bindingCheckpointId,
+    bindingCheckpointSequence: value.bindingCheckpointSequence,
+    previousLifecycleEvidenceId: value.previousLifecycleEvidenceId,
+    lifecycleState: value.lifecycleState,
+    effectiveAtCheckpointId: value.effectiveAtCheckpointId,
+    effectiveAtCheckpointSequence: value.effectiveAtCheckpointSequence,
+    sunsetAtCheckpointId: value.sunsetAtCheckpointId,
+    sunsetAtCheckpointSequence: value.sunsetAtCheckpointSequence,
+    revocationEvidenceId: value.revocationEvidenceId,
+    rotationOverlapEvidenceId: value.rotationOverlapEvidenceId,
+  };
+  return utf8Bytes(JSON.stringify(ordered));
+}
+
+export async function hashSyntheticLifecyclePayloadV1(
+  evidence: SyntheticLifecycleEvidenceV1,
+  sha256: SyntheticSha256ProviderV1,
+): Promise<string> {
+  const hash = await sha256.sha256(
+    serializeCanonicalSyntheticLifecycleEvidenceV1(evidence),
+  );
+  if (!SHA256_PATTERN.test(hash)) throw new TypeError("SCHEMA_MISMATCH");
+  return hash;
+}
+
+export function buildSyntheticLifecycleSignatureInputV1(
+  canonicalCoreBytes: Uint8Array,
+  payloadHash: string,
+): Uint8Array {
+  if (!SHA256_PATTERN.test(payloadHash)) {
+    throw new TypeError("CHECKPOINT_HASH_MISMATCH");
+  }
+  const lengthBytes = (value: number): Uint8Array => {
+    if (!Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) {
+      throw new TypeError("NONCANONICAL_LIFECYCLE_PAYLOAD");
+    }
+    const output = new Uint8Array(4);
+    new DataView(output.buffer).setUint32(0, value, false);
+    return output;
+  };
+  const domain = utf8Bytes(LIFECYCLE_SIGNATURE_DOMAIN);
+  const output = new Uint8Array(
+    domain.length +
+    4 +
+    canonicalCoreBytes.length +
+    4 +
+    payloadHash.length,
+  );
+  let offset = 0;
+  const append = (bytes: Uint8Array): void => {
+    output.set(bytes, offset);
+    offset += bytes.length;
+  };
+  append(domain);
+  append(lengthBytes(canonicalCoreBytes.length));
+  append(canonicalCoreBytes);
+  append(lengthBytes(payloadHash.length));
+  append(utf8Bytes(payloadHash));
+  return output;
+}
+
+export interface BuildSyntheticSignedLifecycleEvidenceV1Input {
+  readonly lifecycleEvidenceId: string;
+  readonly lifecycleEvidenceType: SyntheticLifecycleEvidenceV1["lifecycleEvidenceType"];
+  readonly subjectType: SyntheticLifecycleEvidenceV1["subjectType"];
+  readonly subjectId: string;
+  readonly issuerId: string | null;
+  readonly keyId: string | null;
+  readonly registryId: string;
+  readonly bindingCheckpointId: string;
+  readonly bindingCheckpointSequence: number;
+  readonly previousLifecycleEvidenceId: string | null;
+  readonly lifecycleState: SyntheticLifecycleEvidenceV1["lifecycleState"];
+  readonly effectiveAtCheckpointId: string | null;
+  readonly effectiveAtCheckpointSequence: number | null;
+  readonly sunsetAtCheckpointId: string | null;
+  readonly sunsetAtCheckpointSequence: number | null;
+  readonly revocationEvidenceId: string | null;
+  readonly rotationOverlapEvidenceId: string | null;
+  readonly signerTrustRootId: string;
+  readonly signerId: string;
+  readonly signerKeyId: string;
+  readonly sha256: SyntheticSha256ProviderV1;
+  readonly p256P1363: Pick<SyntheticP256P1363ProviderV1, "signP1363">;
+}
+
+export async function buildSyntheticSignedLifecycleEvidenceV1(
+  input: BuildSyntheticSignedLifecycleEvidenceV1Input,
+): Promise<SyntheticLifecycleEvidenceV1> {
+  const signatureProfileVersion = input.lifecycleEvidenceType === "ISSUER_REVOCATION"
+    ? ISSUER_SIGNATURE_PROFILE_V1
+    : REGISTRY_SIGNATURE_PROFILE_V1;
+  const unsigned = {
+    lifecycleEnvelopeFormat: LIFECYCLE_ENVELOPE_FORMAT_V1,
+    lifecycleEnvelopeVersion: 1,
+    lifecycleEvidenceId: input.lifecycleEvidenceId,
+    lifecycleEvidenceType: input.lifecycleEvidenceType,
+    subjectType: input.subjectType,
+    subjectId: input.subjectId,
+    issuerId: input.issuerId,
+    keyId: input.keyId,
+    registryId: input.registryId,
+    bindingCheckpointId: input.bindingCheckpointId,
+    bindingCheckpointSequence: input.bindingCheckpointSequence,
+    previousLifecycleEvidenceId: input.previousLifecycleEvidenceId,
+    lifecycleState: input.lifecycleState,
+    effectiveAtCheckpointId: input.effectiveAtCheckpointId,
+    effectiveAtCheckpointSequence: input.effectiveAtCheckpointSequence,
+    sunsetAtCheckpointId: input.sunsetAtCheckpointId,
+    sunsetAtCheckpointSequence: input.sunsetAtCheckpointSequence,
+    revocationEvidenceId: input.revocationEvidenceId,
+    rotationOverlapEvidenceId: input.rotationOverlapEvidenceId,
+    lifecycleEvidencePayloadHash: "0".repeat(64),
+    authenticationEvidence: {
+      signerTrustRootId: input.signerTrustRootId,
+      signerId: input.signerId,
+      signerKeyId: input.signerKeyId,
+      signatureProfileVersion,
+      signatureBytes: "0".repeat(128),
+    },
+  } as SyntheticLifecycleEvidenceV1;
+  const coreBytes = serializeCanonicalSyntheticLifecycleEvidenceV1(
+    unsigned,
+  );
+  const payloadHash = await input.sha256.sha256(coreBytes);
+  if (!SHA256_PATTERN.test(payloadHash)) throw new TypeError("SCHEMA_MISMATCH");
+
+  const signedPayload = {
+    ...unsigned,
+    lifecycleEvidencePayloadHash: payloadHash,
+  } as SyntheticLifecycleEvidenceV1;
+  const canonicalCore = serializeCanonicalSyntheticLifecycleEvidenceV1(
+    signedPayload,
+  );
+  const signatureInput = buildSyntheticLifecycleSignatureInputV1(
+    canonicalCore,
+    payloadHash,
+  );
+  const signature = await input.p256P1363.signP1363(signatureInput);
+  if (signature.byteLength !== 64) throw new TypeError("SIGNATURE_LENGTH_INVALID");
+
+  const evidence: SyntheticLifecycleEvidenceV1 = {
+    ...signedPayload,
+    authenticationEvidence: Object.freeze({
+      signerTrustRootId: input.signerTrustRootId,
+      signerId: input.signerId,
+      signerKeyId: input.signerKeyId,
+      signatureProfileVersion,
+      signatureBytes: bytesToLowerHex(signature),
+    }),
+  };
+  Object.freeze(evidence.authenticationEvidence);
+  return Object.freeze(evidence);
+}
+
+export interface VerifySyntheticLifecycleEvidenceV1Input {
+  readonly evidence: unknown;
+  readonly expectedRegistryId: unknown;
+  readonly expectedRegistryKeyId: unknown;
+  readonly expectedRegistryTrustRootId: unknown;
+  readonly trustedVerificationProvider: Readonly<Pick<
+    SyntheticP256P1363ProviderV1,
+    "verifyP1363"
+  >>;
+  readonly sha256: SyntheticSha256ProviderV1;
+  readonly checkpoint?: unknown;
+  readonly snapshot?: unknown;
+}
+
+export async function verifySyntheticLifecycleEvidenceV1(
+  input: VerifySyntheticLifecycleEvidenceV1Input,
+): Promise<SyntheticLifecycleVerificationResultV1> {
+  const fail = (code: SyntheticTrustFailureCodeV1):
+    SyntheticLifecycleVerificationResultV1 =>
+    Object.freeze({ status: "FAIL", code });
+
+  if (input.evidence === null || typeof input.evidence !== "object" ||
+      Array.isArray(input.evidence) ||
+      !isNonEmptyString(input.expectedRegistryId) ||
+      !isNonEmptyString(input.expectedRegistryKeyId) ||
+      !isNonEmptyString(input.expectedRegistryTrustRootId) ||
+      input.trustedVerificationProvider === null ||
+      typeof input.trustedVerificationProvider !== "object" ||
+      typeof input.trustedVerificationProvider.verifyP1363 !== "function") {
+    return fail("SCHEMA_MISMATCH");
+  }
+
+  const evidence = input.evidence as Record<string, unknown>;
+  const coreKeys = [
+    "lifecycleEnvelopeFormat",
+    "lifecycleEnvelopeVersion",
+    "lifecycleEvidenceId",
+    "lifecycleEvidenceType",
+    "subjectType",
+    "subjectId",
+    "issuerId",
+    "keyId",
+    "registryId",
+    "bindingCheckpointId",
+    "bindingCheckpointSequence",
+    "previousLifecycleEvidenceId",
+    "lifecycleState",
+    "effectiveAtCheckpointId",
+    "effectiveAtCheckpointSequence",
+    "sunsetAtCheckpointId",
+    "sunsetAtCheckpointSequence",
+    "revocationEvidenceId",
+    "rotationOverlapEvidenceId",
+  ] as const;
+  if (!exactKeys(evidence, [
+    ...coreKeys,
+    "lifecycleEvidencePayloadHash",
+    "authenticationEvidence",
+  ])) {
+    return fail("SCHEMA_MISMATCH");
+  }
+  if (evidence.registryId !== input.expectedRegistryId) {
+    return fail("REGISTRY_KEY_MISMATCH");
+  }
+
+  try {
+    const canonicalCore = serializeCanonicalSyntheticLifecycleEvidenceV1(
+      evidence as unknown as SyntheticLifecycleEvidenceV1,
+    );
+    const payloadHash = typeof evidence.lifecycleEvidencePayloadHash === "string"
+      ? evidence.lifecycleEvidencePayloadHash
+      : "";
+    if (!SHA256_PATTERN.test(payloadHash)) {
+      return fail("NONCANONICAL_SIGNED_PAYLOAD");
+    }
+    const actualPayloadHash = await input.sha256.sha256(canonicalCore);
+    if (!SHA256_PATTERN.test(actualPayloadHash) ||
+        actualPayloadHash !== payloadHash) {
+      return fail("NONCANONICAL_SIGNED_PAYLOAD");
+    }
+
+    const authentication = evidence.authenticationEvidence;
+    if (authentication === null || typeof authentication !== "object" ||
+        Array.isArray(authentication) ||
+        !exactKeys(authentication as object, [
+          "signerTrustRootId",
+          "signerId",
+          "signerKeyId",
+          "signatureProfileVersion",
+          "signatureBytes",
+        ])) {
+      return fail("SCHEMA_MISMATCH");
+    }
+    const auth = authentication as Record<string, unknown>;
+    if (typeof auth.signatureBytes !== "string" ||
+        !/^[0-9a-f]+$/.test(auth.signatureBytes)) {
+      return fail("SIGNATURE_ENCODING_INVALID");
+    }
+    if (auth.signatureBytes.length !== 128) {
+      return fail("SIGNATURE_LENGTH_INVALID");
+    }
+
+    const isIssuerLifecycle =
+      evidence.lifecycleEvidenceType === "ISSUER_REVOCATION";
+    const requiredProfile = isIssuerLifecycle
+      ? ISSUER_SIGNATURE_PROFILE_V1
+      : REGISTRY_SIGNATURE_PROFILE_V1;
+    if (auth.signatureProfileVersion !== requiredProfile) {
+      return fail("SIGNATURE_PROFILE_MISMATCH");
+    }
+    if (isIssuerLifecycle) {
+      if (auth.signerId !== evidence.issuerId ||
+          evidence.issuerId === null ||
+          !isNonEmptyString(auth.signerKeyId) ||
+          !isNonEmptyString(auth.signerTrustRootId)) {
+        return fail("ISSUER_KEY_CONFLICT");
+      }
+    } else {
+      if (auth.signerTrustRootId !== input.expectedRegistryTrustRootId ||
+          auth.signerId !== input.expectedRegistryId ||
+          auth.signerKeyId !== input.expectedRegistryKeyId) {
+        return fail("REGISTRY_KEY_MISMATCH");
+      }
+    }
+
+    if (input.checkpoint !== undefined) {
+      const checkpoint = input.checkpoint as Record<string, unknown>;
+      if (checkpoint.registryId !== evidence.registryId ||
+          checkpoint.checkpointId !== evidence.bindingCheckpointId ||
+          checkpoint.checkpointSequence !== evidence.bindingCheckpointSequence) {
+        return fail("REGISTRY_CHAIN_CONFLICT");
+      }
+    }
+    if (input.snapshot !== undefined) {
+      const snapshot = input.snapshot as Record<string, unknown>;
+      if (snapshot.registryId !== evidence.registryId ||
+          !Array.isArray(snapshot.lifecycleEvidence) ||
+          !snapshot.lifecycleEvidence.some((item) =>
+            item !== null &&
+            typeof item === "object" &&
+            (item as Record<string, unknown>).lifecycleEvidenceId ===
+              evidence.lifecycleEvidenceId)) {
+        return fail("MISSING_ENTRY");
+      }
+    }
+
+    const signatureBytes = new Uint8Array(
+      (auth.signatureBytes as string).match(/.{2}/g)!
+        .map((part) => Number.parseInt(part, 16)),
+    );
+    if (!validateP1363SignatureBytes(signatureBytes)) {
+      return fail("SIGNATURE_LENGTH_INVALID");
+    }
+    const signatureInput = buildSyntheticLifecycleSignatureInputV1(
+      canonicalCore,
+      payloadHash,
+    );
+    let signatureValid = false;
+    try {
+      signatureValid = await input.trustedVerificationProvider.verifyP1363(
+        signatureInput,
+        signatureBytes,
+      );
+    } catch {
+      signatureValid = false;
+    }
+    if (!signatureValid) return fail("INVALID_SIGNATURE");
+    return Object.freeze({ status: "PASS", code: "NONE" });
+  } catch (error) {
+    if (error instanceof TypeError &&
+        error.message === "NONCANONICAL_LIFECYCLE_PAYLOAD") {
+      return fail("NONCANONICAL_SIGNED_PAYLOAD");
+    }
+    return fail("SCHEMA_MISMATCH");
+  }
+}
+
+export interface VerifySyntheticLifecycleEvidenceChainV1Input {
+  readonly evidence: readonly unknown[];
+  readonly expectedRegistryId: string;
+  readonly expectedRegistryKeyId: string;
+  readonly expectedRegistryTrustRootId: string;
+  readonly trustedVerificationProvider: Readonly<Pick<
+    SyntheticP256P1363ProviderV1,
+    "verifyP1363"
+  >>;
+  readonly sha256: SyntheticSha256ProviderV1;
+  readonly checkpoint?: unknown;
+  readonly snapshot?: unknown;
+}
+
+export type SyntheticLifecycleChainVerificationResultV1 =
+  | Readonly<{ status: "PASS"; code: "NONE"; latestEvidenceId: string | null }>
+  | Readonly<{ status: "FAIL"; code: SyntheticTrustFailureCodeV1 }>;
+
+export async function verifySyntheticLifecycleEvidenceChainV1(
+  input: VerifySyntheticLifecycleEvidenceChainV1Input,
+): Promise<SyntheticLifecycleChainVerificationResultV1> {
+  const fail = (code: SyntheticTrustFailureCodeV1):
+    SyntheticLifecycleChainVerificationResultV1 =>
+    Object.freeze({ status: "FAIL", code });
+
+  if (!Array.isArray(input.evidence) || input.evidence.length === 0) {
+    return fail("LIFECYCLE_STATE_UNPROVABLE");
+  }
+
+  const byId = new Map<string, SyntheticLifecycleEvidenceV1>();
+  for (const raw of input.evidence) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+      return fail("SCHEMA_MISMATCH");
+    }
+    const evidence = raw as SyntheticLifecycleEvidenceV1;
+    if (!isNonEmptyString(evidence.lifecycleEvidenceId)) {
+      return fail("SCHEMA_MISMATCH");
+    }
+    if (byId.has(evidence.lifecycleEvidenceId)) {
+      return fail("IDENTITY_CONFLICT");
+    }
+    byId.set(evidence.lifecycleEvidenceId, evidence);
+
+    const verified = await verifySyntheticLifecycleEvidenceV1({
+      evidence,
+      expectedRegistryId: input.expectedRegistryId,
+      expectedRegistryKeyId: input.expectedRegistryKeyId,
+      expectedRegistryTrustRootId: input.expectedRegistryTrustRootId,
+      trustedVerificationProvider: input.trustedVerificationProvider,
+      sha256: input.sha256,
+      checkpoint: input.checkpoint,
+      snapshot: input.snapshot,
+    });
+    if (verified.status !== "PASS") return fail(verified.code);
+  }
+
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const hasPreviousAcrossChain = (evidence: SyntheticLifecycleEvidenceV1): boolean => {
+    if (evidence.previousLifecycleEvidenceId === null) return true;
+    if (visiting.has(evidence.lifecycleEvidenceId)) return false;
+    if (visited.has(evidence.lifecycleEvidenceId)) return true;
+    visiting.add(evidence.lifecycleEvidenceId);
+    const predecessor = byId.get(evidence.previousLifecycleEvidenceId);
+    if (!predecessor ||
+        predecessor.subjectType !== evidence.subjectType ||
+        predecessor.subjectId !== evidence.subjectId ||
+        predecessor.registryId !== evidence.registryId) {
+      visiting.delete(evidence.lifecycleEvidenceId);
+      return false;
+    }
+    const complete = hasPreviousAcrossChain(predecessor);
+    visiting.delete(evidence.lifecycleEvidenceId);
+    if (complete) visited.add(evidence.lifecycleEvidenceId);
+    return complete;
+  };
+
+  for (const evidence of byId.values()) {
+    if (!hasPreviousAcrossChain(evidence)) {
+      return fail("REGISTRY_CHAIN_CONFLICT");
+    }
+  }
+
+  const latestBySubject = new Map<string, SyntheticLifecycleEvidenceV1>();
+  for (const evidence of input.evidence as readonly SyntheticLifecycleEvidenceV1[]) {
+    const subjectKey = `${evidence.subjectType}\u0000${evidence.subjectId}`;
+    const latest = latestBySubject.get(subjectKey);
+    if (latest !== undefined &&
+        latest.previousLifecycleEvidenceId === evidence.lifecycleEvidenceId) {
+      latestBySubject.set(subjectKey, evidence);
+    } else if (evidence.previousLifecycleEvidenceId === null ||
+               evidence.previousLifecycleEvidenceId !== null) {
+      if (latest === undefined) latestBySubject.set(subjectKey, evidence);
+    }
+  }
+
+  for (const evidence of byId.values()) {
+    if (evidence.lifecycleEvidenceType === "KEY_ACTIVATION" &&
+        evidence.lifecycleState === "ACTIVE" &&
+        evidence.keyId !== null &&
+        evidence.keyId !== input.expectedRegistryKeyId) {
+      const overlap = Array.from(byId.values()).some((candidate) =>
+        candidate.lifecycleEvidenceType === "ROTATION_OVERLAP" &&
+        candidate.lifecycleState === "OVERLAP" &&
+        candidate.registryId === evidence.registryId &&
+        candidate.rotationOverlapEvidenceId !== null &&
+        candidate.rotationOverlapEvidenceId === evidence.lifecycleEvidenceId &&
+        candidate.effectiveAtCheckpointId !== null &&
+        candidate.sunsetAtCheckpointId !== null &&
+        candidate.effectiveAtCheckpointSequence !== null &&
+        candidate.sunsetAtCheckpointSequence !== null &&
+        candidate.sunsetAtCheckpointSequence >= candidate.effectiveAtCheckpointSequence);
+      if (!overlap) return fail("ROTATION_CONFLICT");
+    }
+  }
+
+  for (const evidence of byId.values()) {
+    if (evidence.lifecycleEvidenceType === "PUBLICATION_REVOCATION" &&
+        evidence.lifecycleState === "REVOKED") {
+      return fail("REVOKED_PUBLICATION");
+    }
+  }
+  for (const evidence of byId.values()) {
+    if (evidence.lifecycleEvidenceType === "ISSUER_REVOCATION" &&
+        evidence.lifecycleState === "REVOKED") {
+      return fail("ISSUER_REVOKED");
+    }
+  }
+  for (const evidence of byId.values()) {
+    if (evidence.lifecycleEvidenceType === "KEY_REVOCATION" &&
+        evidence.lifecycleState === "REVOKED" &&
+        evidence.subjectType === "REGISTRY_KEY" &&
+        evidence.keyId !== null &&
+        evidence.keyId === input.expectedRegistryKeyId) {
+      return fail("KEY_REVOKED");
+    }
+  }
+
+  let latestEvidenceId: string | null = null;
+  if (input.evidence.length > 0) {
+    latestEvidenceId =
+      (input.evidence[input.evidence.length - 1] as SyntheticLifecycleEvidenceV1)
+        .lifecycleEvidenceId;
+  }
+  return Object.freeze({
+    status: "PASS",
+    code: "NONE",
+    latestEvidenceId,
+  });
+}
+
+export const verifySyntheticLifecycleChainV1 =
+  verifySyntheticLifecycleEvidenceChainV1;
 
 export function encodeSyntheticCheckpointId(random32: Uint8Array): string {
   if (!(random32 instanceof Uint8Array) || random32.byteLength !== 32) {
@@ -341,7 +977,98 @@ export function normalizeSyntheticRegistrySnapshotV1(
     seenReceiptIds.add(entry.receiptId);
   }
 
-  const lifecycleEvidence = [...snapshot.lifecycleEvidence] as SyntheticLifecycleEvidenceV1[];
+  const lifecycleIds = new Set<string>();
+  const lifecycleEvidence = snapshot.lifecycleEvidence.map((raw) => {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new TypeError("SCHEMA_MISMATCH");
+    }
+    const item = raw as unknown as SyntheticLifecycleEvidenceV1;
+    const itemKeys = [
+      "lifecycleEnvelopeFormat",
+      "lifecycleEnvelopeVersion",
+      "lifecycleEvidenceId",
+      "lifecycleEvidenceType",
+      "subjectType",
+      "subjectId",
+      "issuerId",
+      "keyId",
+      "registryId",
+      "bindingCheckpointId",
+      "bindingCheckpointSequence",
+      "previousLifecycleEvidenceId",
+      "lifecycleState",
+      "effectiveAtCheckpointId",
+      "effectiveAtCheckpointSequence",
+      "sunsetAtCheckpointId",
+      "sunsetAtCheckpointSequence",
+      "revocationEvidenceId",
+      "rotationOverlapEvidenceId",
+      "lifecycleEvidencePayloadHash",
+      "authenticationEvidence",
+    ] as const;
+    if (!exactKeys(raw, itemKeys) ||
+        item.lifecycleEnvelopeFormat !== LIFECYCLE_ENVELOPE_FORMAT_V1 ||
+        item.lifecycleEnvelopeVersion !== 1 ||
+        !isNonEmptyString(item.lifecycleEvidenceId) ||
+        !isNonEmptyString(item.subjectId) ||
+        !isNonEmptyString(item.registryId) ||
+        !validateSyntheticCheckpointId(item.bindingCheckpointId) ||
+        !isPositiveSafeInteger(item.bindingCheckpointSequence) ||
+        !SHA256_PATTERN.test(item.lifecycleEvidencePayloadHash)) {
+      throw new TypeError("SCHEMA_MISMATCH");
+    }
+    if (lifecycleIds.has(item.lifecycleEvidenceId)) {
+      throw new TypeError("IDENTITY_CONFLICT");
+    }
+    lifecycleIds.add(item.lifecycleEvidenceId);
+    if (item.authenticationEvidence === null ||
+        typeof item.authenticationEvidence !== "object" ||
+        Array.isArray(item.authenticationEvidence) ||
+        !exactKeys(item.authenticationEvidence, [
+          "signerTrustRootId",
+          "signerId",
+          "signerKeyId",
+          "signatureProfileVersion",
+          "signatureBytes",
+        ])) {
+      throw new TypeError("SCHEMA_MISMATCH");
+    }
+    if (!isNonEmptyString(item.authenticationEvidence.signerTrustRootId) ||
+        !isNonEmptyString(item.authenticationEvidence.signerId) ||
+        !isNonEmptyString(item.authenticationEvidence.signerKeyId) ||
+        !HEX_SIGNATURE_PATTERN.test(item.authenticationEvidence.signatureBytes)) {
+      throw new TypeError("SCHEMA_MISMATCH");
+    }
+    return Object.freeze({
+      lifecycleEnvelopeFormat: item.lifecycleEnvelopeFormat,
+      lifecycleEnvelopeVersion: item.lifecycleEnvelopeVersion,
+      lifecycleEvidenceId: item.lifecycleEvidenceId,
+      lifecycleEvidenceType: item.lifecycleEvidenceType,
+      subjectType: item.subjectType,
+      subjectId: item.subjectId,
+      issuerId: item.issuerId,
+      keyId: item.keyId,
+      registryId: item.registryId,
+      bindingCheckpointId: item.bindingCheckpointId,
+      bindingCheckpointSequence: item.bindingCheckpointSequence,
+      previousLifecycleEvidenceId: item.previousLifecycleEvidenceId,
+      lifecycleState: item.lifecycleState,
+      effectiveAtCheckpointId: item.effectiveAtCheckpointId,
+      effectiveAtCheckpointSequence: item.effectiveAtCheckpointSequence,
+      sunsetAtCheckpointId: item.sunsetAtCheckpointId,
+      sunsetAtCheckpointSequence: item.sunsetAtCheckpointSequence,
+      revocationEvidenceId: item.revocationEvidenceId,
+      rotationOverlapEvidenceId: item.rotationOverlapEvidenceId,
+      lifecycleEvidencePayloadHash: item.lifecycleEvidencePayloadHash,
+      authenticationEvidence: Object.freeze({
+        signerTrustRootId: item.authenticationEvidence.signerTrustRootId,
+        signerId: item.authenticationEvidence.signerId,
+        signerKeyId: item.authenticationEvidence.signerKeyId,
+        signatureProfileVersion: item.authenticationEvidence.signatureProfileVersion,
+        signatureBytes: item.authenticationEvidence.signatureBytes,
+      }),
+    });
+  });
   lifecycleEvidence.sort((left, right) =>
     left.bindingCheckpointSequence - right.bindingCheckpointSequence ||
     compareUtf8(left.bindingCheckpointId, right.bindingCheckpointId) ||
@@ -349,12 +1076,6 @@ export function normalizeSyntheticRegistrySnapshotV1(
     compareUtf8(left.lifecycleEvidenceType, right.lifecycleEvidenceType) ||
     compareUtf8(left.subjectType, right.subjectType) ||
     compareUtf8(left.subjectId, right.subjectId));
-
-  const lifecycleIds = new Set<string>();
-  for (const item of lifecycleEvidence) {
-    if (lifecycleIds.has(item.lifecycleEvidenceId)) throw new TypeError("IDENTITY_CONFLICT");
-    lifecycleIds.add(item.lifecycleEvidenceId);
-  }
 
   return {
     snapshotFormat: SYNTHETIC_SNAPSHOT_FORMAT_V1,
@@ -413,6 +1134,13 @@ export function serializeCanonicalSyntheticSnapshotV1(
     revocationEvidenceId: item.revocationEvidenceId,
     rotationOverlapEvidenceId: item.rotationOverlapEvidenceId,
     lifecycleEvidencePayloadHash: item.lifecycleEvidencePayloadHash,
+    authenticationEvidence: {
+      signerTrustRootId: item.authenticationEvidence.signerTrustRootId,
+      signerId: item.authenticationEvidence.signerId,
+      signerKeyId: item.authenticationEvidence.signerKeyId,
+      signatureProfileVersion: item.authenticationEvidence.signatureProfileVersion,
+      signatureBytes: item.authenticationEvidence.signatureBytes,
+    },
   }));
   const ordered = {
     snapshotFormat: snapshot.snapshotFormat,

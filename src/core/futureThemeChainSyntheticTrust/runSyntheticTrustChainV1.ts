@@ -16,6 +16,7 @@ import {
   normalizeSyntheticRegistrySnapshotV1,
   serializeCanonicalSyntheticSnapshotV1,
   verifyTrustedSyntheticRegistryCheckpointV1,
+  verifySyntheticLifecycleEvidenceChainV1,
   classifySyntheticD03V1,
   classifySyntheticD08V1,
   classifySyntheticD12V1,
@@ -816,13 +817,11 @@ export async function runSyntheticTrustChainV1(
   }
 
   const lifecycleEvidence = input.lifecycleEvidence ? [...input.lifecycleEvidence] : [];
-  for (const evidence of lifecycleEvidence) {
-    if (evidence.registryId !== input.registry.registryId ||
-        !isNonEmpty(evidence.lifecycleEvidenceId) ||
-        !isNonEmpty(evidence.subjectId) ||
-        !SHA256_PATTERN.test(evidence.lifecycleEvidencePayloadHash)) {
-      return failure("LIFECYCLE_STATE_UNPROVABLE", "Synthetic Lifecycle Evidence conflicts with the Registry.");
-    }
+  if (lifecycleEvidence.length === 0) {
+    return failure(
+      "LIFECYCLE_STATE_UNPROVABLE",
+      "Authenticated synthetic Registry Key Lifecycle Evidence is missing.",
+    );
   }
 
   const checkpointSequence = input.checkpointSequence ?? 1;
@@ -982,15 +981,49 @@ export async function runSyntheticTrustChainV1(
     return failure("FRESHNESS_UNPROVABLE", "Synthetic Registry Freshness Evidence is missing.");
   }
 
-  const publicationRevoked = input.publicationRevoked === true;
+  const lifecycleChain = await verifySyntheticLifecycleEvidenceChainV1({
+    evidence: lifecycleEvidence,
+    expectedRegistryId: input.registry.registryId,
+    expectedRegistryKeyId: trustedRegistryKeyId,
+    expectedRegistryTrustRootId: trustedRegistryTrustRootId,
+    trustedVerificationProvider: {
+      verifyP1363: input.registry.p256P1363.verifyP1363,
+    },
+    sha256: input.sha256,
+    checkpoint,
+    snapshot,
+  });
+  if (lifecycleChain.status !== "PASS") {
+    return failure(
+      lifecycleChain.code,
+      "The authenticated synthetic Lifecycle Evidence chain verification failed.",
+    );
+  }
+
+  const publicationRevoked =
+    input.publicationRevoked === true ||
+    lifecycleEvidence.some((item) =>
+      item.lifecycleEvidenceType === "PUBLICATION_REVOCATION" &&
+      item.subjectType === "PUBLICATION" &&
+      item.lifecycleState === "REVOKED");
   const keyStateUnproven = input.keyStateUnproven === true;
-  const issuerRevoked = issuerRevokedBeforeD08;
+  const issuerRevoked =
+    issuerRevokedBeforeD08 ||
+    lifecycleEvidence.some((item) =>
+      item.lifecycleEvidenceType === "ISSUER_REVOCATION" &&
+      item.subjectType === "ISSUER" &&
+      item.lifecycleState === "REVOKED");
   const keyRevocationEvidence = lifecycleEvidence.some((item) =>
     item.lifecycleEvidenceType === "KEY_REVOCATION" &&
     item.subjectType === "REGISTRY_KEY" &&
     item.lifecycleState === "REVOKED");
   const keyRevoked = keyRevokedBeforeD08 || keyRevocationEvidence;
-  const keySunset = keySunsetBeforeD08;
+  const keySunset =
+    keySunsetBeforeD08 ||
+    lifecycleEvidence.some((item) =>
+      item.lifecycleEvidenceType === "KEY_SUNSET" &&
+      item.subjectType === "REGISTRY_KEY" &&
+      item.lifecycleState === "SUNSET");
   const keyUnknown = keyUnknownBeforeD08;
   const keyActivationEvidence = lifecycleEvidence.filter((item) =>
     item.lifecycleEvidenceType === "KEY_ACTIVATION" &&
