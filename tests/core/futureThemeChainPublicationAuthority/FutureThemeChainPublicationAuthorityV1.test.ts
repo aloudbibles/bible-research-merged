@@ -8,6 +8,8 @@ import { normalizeFutureThemeChainInputV1 } from "../../../src/core/futureThemeC
 import {
   FutureThemeChainSyntheticRegistryV1,
   verifyFutureThemeChainPublicationAuthorityV1,
+  validateSyntheticRegistryEntryV1,
+  type FutureThemeChainSha256ProviderV1,
   type FutureThemeChainSyntheticRegistryEntryV1,
 } from "../../../src/core/futureThemeChainPublicationAuthority/index.js";
 import { buildSyntheticFutureThemeChainProductPackage } from "../../../src/platform/futureThemeChainProductSnapshot/buildSyntheticFutureThemeChainProductPackage.js";
@@ -376,13 +378,16 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
 
   it("A07 rejects unknown Current relationship", async () => {
     const pkg = await packageFixture();
-    expect((await verifyPackage(pkg, { currentRelationship: "UNKNOWN" })).status).toBe("FEASIBILITY_FAILED");
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    const entry = await entryForPackage(pkg, { currentRelationship: "UNKNOWN" });
+    expect(() => registry.register(entry)).toThrow(/INVALID_SYNTHETIC_REGISTRY_ENTRY/);
+    expect(registry.list()).toHaveLength(0);
   });
 
   it("A08 rejects revoked and recovery-required Publication states", async () => {
     const pkg = await packageFixture();
-    expect((await verifyPackage(pkg, { publicationState: "REVOKED" })).status).toBe("FEASIBILITY_FAILED");
-    expect((await verifyPackage(pkg, { publicationState: "RECOVERY_REQUIRED" })).status).toBe("FEASIBILITY_FAILED");
+    expect((await verifyPackage(pkg, { publicationState: "REVOKED", currentRelationship: "NOT_CURRENT" })).status).toBe("FEASIBILITY_FAILED");
+    expect((await verifyPackage(pkg, { publicationState: "RECOVERY_REQUIRED", currentRelationship: "NOT_CURRENT" })).status).toBe("FEASIBILITY_FAILED");
   });
 
   it("A09 performs no Ledger or Current mutation", async () => {
@@ -465,7 +470,11 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     for (const overrides of scenarios) {
       const registry = new FutureThemeChainSyntheticRegistryV1();
       expect(registry.register(entry).status).toBe("REGISTERED");
-      expect(registry.register({ ...entry, ...overrides }).status).toBe("IDENTITY_CONFLICT");
+      try {
+        expect(registry.register({ ...entry, ...overrides }).status).toBe("IDENTITY_CONFLICT");
+      } catch (error) {
+        expect(error).toBeInstanceOf(TypeError);
+      }
       expect(registry.list()).toHaveLength(1);
     }
   });
@@ -477,11 +486,19 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
       { publicationState: "SUPERSEDED", currentRelationship: "CURRENT", supersededByRevisionId: "revision:n+644:2" },
       { publicationState: "REVOKED", currentRelationship: "CURRENT" },
       { publicationState: "RECOVERY_REQUIRED", currentRelationship: "CURRENT" },
+      { publicationState: "SUPERSEDED", currentRelationship: "NOT_CURRENT", supersededByRevisionId: null },
+      { publicationState: "PUBLISHED", currentRelationship: "UNKNOWN" },
       { supersedesRevisionId: "revision:n+644:1" },
       { supersededByRevisionId: "revision:n+644:1" },
       { supersedesRevisionId: "revision:n+644:2", supersededByRevisionId: "revision:n+755:2" },
       { publicationState: "PUBLISHED", supersededByRevisionId: "revision:n+755:2" },
     ];
+    for (const overrides of invalid) {
+      expect(validateSyntheticRegistryEntryV1({ ...entry, ...overrides }).valid).toBe(false);
+      const registry = new FutureThemeChainSyntheticRegistryV1();
+      expect(() => registry.register({ ...entry, ...overrides })).toThrow(/INVALID_SYNTHETIC_REGISTRY_ENTRY/);
+      expect(registry.list()).toHaveLength(0);
+    }
     for (const overrides of [
       { supersedesRevisionId: entry.revisionId },
       { supersededByRevisionId: entry.revisionId },
@@ -573,7 +590,10 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
       manifestSha256: manifestHash,
       sqliteSha256: sqliteHash,
       manifestByteLength: manifestBytes.byteLength,
-      unknownReceiptNested: Object.freeze({ items: Object.freeze(["original"]) }),
+      unknownReceiptNested: Object.freeze({
+        items: Object.freeze(["original"]),
+        bytes: new Uint8Array([1, 2, 3]),
+      }),
     };
     const entry = await entryForPackage(pkg, {
       manifestSha256: manifestHash,
@@ -601,12 +621,29 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     const resultManifest = result.manifest as typeof manifest;
     const resultReceipt = result.receipt as typeof receipt;
     const resultEntry = result.entry as typeof nestedEntry;
+    const repeated = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry,
+      manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt,
+      sha256,
+    });
+    expect(repeated.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    if (repeated.status === "SYNTHETIC_CONTRACT_FEASIBILITY_PASS") {
+      expect(repeated.manifestSha256).toBe(result.manifestSha256);
+      expect(repeated.sqliteSha256).toBe(result.sqliteSha256);
+    }
     expect(Object.isFrozen(result)).toBe(true);
     expect(Object.isFrozen(resultManifest)).toBe(true);
     expect(Object.isFrozen(resultManifest.unknownNested)).toBe(true);
     expect(Object.isFrozen(resultManifest.unknownNested.items)).toBe(true);
     expect(Object.isFrozen(resultReceipt)).toBe(true);
     expect(Object.isFrozen(resultEntry)).toBe(true);
+    expect(resultReceipt.unknownReceiptNested.bytes).not.toBe(receipt.unknownReceiptNested.bytes);
+    expect(Array.from(resultReceipt.unknownReceiptNested.bytes)).toEqual([1, 2, 3]);
+    resultReceipt.unknownReceiptNested.bytes[0] = 9;
+    expect(receipt.unknownReceiptNested.bytes[0]).toBe(1);
 
     expect(() => {
       (resultManifest as unknown as Record<string, unknown>).revisionId = "revision:mutated";
@@ -627,6 +664,53 @@ describe("UNIT-U5.4.1 synthetic Publication Authority and Registry feasibility",
     expect(resultManifest.revisionId).toBe(pkg.manifest.revisionId);
     expect(resultReceipt.receiptId).toBe(pkg.receipt.receiptId);
     expect(resultEntry.publicationId).toBe(pkg.receipt.publicationId);
+  });
+
+  it("controlled-looking SHA-256 provider objects cannot elevate trust", async () => {
+    const pkg = await packageFixture();
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    const forgedControlledProvider = {
+      providerClass: "CONTROLLED_SHA256_COMPUTATION",
+      digest: sha256,
+    } as unknown as FutureThemeChainSha256ProviderV1;
+    const result = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry,
+      manifestBytes: pkg.manifestBytes,
+      sqliteBytes: pkg.sqliteBytes,
+      receipt: pkg.receipt,
+      sha256: forgedControlledProvider,
+    });
+    expect(result.status).toBe("FEASIBILITY_FAILED");
+    if (result.status === "FEASIBILITY_FAILED") {
+      expect(result.code).toBe("SOURCE_UNAVAILABLE");
+      expect(result.formalAuthorityProven).toBe(false);
+      expect(result.productionReady).toBe(false);
+    }
+  });
+
+  it("verification copies non-empty Uint8Array inputs without freezing or mutating them", async () => {
+    const pkg = await packageFixture();
+    const registry = new FutureThemeChainSyntheticRegistryV1();
+    registry.register(await entryForPackage(pkg));
+    const manifestBytes = new Uint8Array(pkg.manifestBytes);
+    const sqliteBytes = new Uint8Array(pkg.sqliteBytes);
+    const manifestBefore = await sha256(manifestBytes);
+    const sqliteBefore = await sha256(sqliteBytes);
+    const result = await verifyFutureThemeChainPublicationAuthorityV1({
+      request: exactRequest(),
+      registry,
+      manifestBytes,
+      sqliteBytes,
+      receipt: pkg.receipt,
+      sha256,
+    });
+    expect(result.status).toBe("SYNTHETIC_CONTRACT_FEASIBILITY_PASS");
+    expect(await sha256(manifestBytes)).toBe(manifestBefore);
+    expect(await sha256(sqliteBytes)).toBe(sqliteBefore);
+    expect(Object.isFrozen(manifestBytes)).toBe(false);
+    expect(Object.isFrozen(sqliteBytes)).toBe(false);
   });
 
   it("hash providers are explicitly classified and fail closed for malformed or wrong hashes", async () => {

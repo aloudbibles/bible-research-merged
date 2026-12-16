@@ -188,6 +188,28 @@ export function validateSyntheticRegistryEntryV1(value: unknown):
   if (!["CURRENT", "NOT_CURRENT", "UNKNOWN"].includes(entry.currentRelationship as string)) {
     return { valid: false, message: "currentRelationship is invalid." };
   }
+  if (entry.publicationState === "PUBLISHED") {
+    if (entry.currentRelationship === "UNKNOWN") {
+      return { valid: false, message: "PUBLISHED entries cannot have an UNKNOWN Current relationship." };
+    }
+    if (entry.supersededByRevisionId !== null) {
+      return { valid: false, message: "PUBLISHED entries cannot have a supersededByRevisionId." };
+    }
+  }
+  if (entry.publicationState === "SUPERSEDED") {
+    if (entry.currentRelationship === "CURRENT") {
+      return { valid: false, message: "SUPERSEDED entries cannot be CURRENT." };
+    }
+    if (entry.supersededByRevisionId === null) {
+      return { valid: false, message: "SUPERSEDED entries require a successor Revision identity." };
+    }
+  }
+  if (entry.publicationState === "REVOKED" && entry.currentRelationship === "CURRENT") {
+    return { valid: false, message: "REVOKED entries cannot be CURRENT." };
+  }
+  if (entry.publicationState === "RECOVERY_REQUIRED" && entry.currentRelationship === "CURRENT") {
+    return { valid: false, message: "RECOVERY_REQUIRED entries cannot be CURRENT." };
+  }
 
   return { valid: true };
 }

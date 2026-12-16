@@ -114,15 +114,10 @@ export type FutureThemeChainSha256ProviderV1 =
   | {
       readonly providerClass: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY";
       readonly digest: (bytes: Uint8Array) => Promise<string>;
-    }
-  | {
-      readonly providerClass: "CONTROLLED_SHA256_COMPUTATION";
-      readonly digest: (bytes: Uint8Array) => Promise<string>;
     };
 
 export type FutureThemeChainSha256ProviderClassificationV1 =
-  | "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY"
-  | "CONTROLLED_SHA256_COMPUTATION";
+  | "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY";
 
 export function createFutureThemeChainSyntheticSha256ProviderV1(
   digest: (bytes: Uint8Array) => Promise<string>,

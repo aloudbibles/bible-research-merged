@@ -45,7 +45,17 @@ function deepFreezeValue<T>(value: T): T {
     return Object.freeze(value.map((item) => deepFreezeValue(item))) as T;
   }
   if (value instanceof Uint8Array) {
-    return Object.freeze(new Uint8Array(value)) as T;
+    return new Uint8Array(value) as T;
+  }
+  if (ArrayBuffer.isView(value)) {
+    if (value instanceof DataView) {
+      return new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)) as T;
+    }
+    const TypedArrayConstructor = value.constructor as {
+      readonly prototype: object;
+      new (input: ArrayLike<number>): ArrayBufferView;
+    };
+    return new TypedArrayConstructor(Array.from(value as unknown as ArrayLike<number>)) as T;
   }
   const copy: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value as object)) {
@@ -65,11 +75,9 @@ async function computeSha256(
       hash: await provider(ownedBytes),
     };
   }
-  if (provider.providerClass === "CONTROLLED_SHA256_COMPUTATION") {
-    return {
-      classification: "CONTROLLED_SHA256_COMPUTATION",
-      hash: await provider.digest(ownedBytes),
-    };
+  if (provider.providerClass !== "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY" ||
+      typeof provider.digest !== "function") {
+    throw new TypeError("Unsupported synthetic SHA-256 provider.");
   }
   return {
     classification: "INJECTED_SYNTHETIC_SHA256_PROVIDER_ONLY",
