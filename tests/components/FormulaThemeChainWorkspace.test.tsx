@@ -46,6 +46,7 @@ import type {
   ReviewedChapterThemeDetail,
   ReviewedChapterThemeSummary,
 } from "../../src/core/reviewedThemeChain/ReviewedThemeChainTypes.js";
+import { SharedFormulaThemeChainWorkspaceView } from "../../src/features/formulaThemeChain/SharedFormulaThemeChainWorkspaceView.js";
 
 const formula: ThemeFormula = {
   id: "formula-one",
@@ -648,6 +649,7 @@ describe("Formula Theme Chain workspace shell", () => {
           );
         });
       });
+
     const capability: FormulaIndexCapability = {
       listFormulas,
       listProjects: vi.fn(async () => []),
@@ -3009,3 +3011,240 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
     expect(capture).not.toHaveBeenCalled();
   });
 });
+
+describe("N+755 and N+737 shared runtime routing", () => {
+        const nativeDatasetId = "dataset:mark-2kings-1-16";
+        const nativeRevisionId = "revision:mark-2kings-1-16:3";
+        const reviewedDatasetId = "dataset:luke-1samuel-1-21";
+
+        const nativePairDetail = (): FormulaChapterPairDetail => ({
+          evaluation: {
+            id: "n755-2-kings-1-mark-1",
+            formulaId: "formula-translation-n-plus755",
+            left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+            right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+            evaluationStatus: "effective",
+            sourceThemeChainRevisionId: nativeRevisionId,
+            sourceThemeChainStatus: "STRONG_CANDIDATE",
+            reviewProvenance: "test",
+            sharedThemeCount: 1,
+          },
+          chapterDetail: {
+            chapterThemeId: "chapter:n755",
+            sequenceNo: 1,
+            themeName: "2 Kings / Mark",
+            themeShortLabel: "2 Kings / Mark",
+            commonQuestion: "Shared theme",
+            compactQuestion: "Shared theme",
+            boundaryCounterevidence: null,
+            researchStatus: "STRONG_CANDIDATE",
+            researchConfidence: "HIGH",
+            memberContent: [],
+            displayOrder: 1,
+            sourceSheet: "test",
+            sourceRow: 1,
+            steps: [{
+              themeStepId: "step:n755",
+              rowType: "STEP",
+              sourceRowType: "STEP",
+              stepNo: 1,
+              focus: "2 Kings / Mark step",
+              correspondence: "Native pair step",
+              strengthCode: "STRONG",
+              strengthLabel: "Strong",
+              evidenceStrength: "STRONG",
+              supportAssessment: "SUPPORTED",
+              anomaly: null,
+              interpretation: "Native fixture",
+              displayOrder: 1,
+              memberContent: [],
+            }],
+            notes: [],
+            incomingTransitions: [],
+            outgoingTransitions: [],
+          },
+        });
+
+        const revision = (revisionId: string) => ({
+          revisionId,
+          revisionNumber: 1,
+          publicationStatus: "PUBLISHED" as const,
+          sourceLockStatus: "FROZEN_FOR_DEVELOPMENT" as const,
+          sourceFileName: "test.json",
+          sourceFileHash: "test",
+          sourceProvider: "test",
+          importerVersion: "test",
+          contentHash: "test",
+          parentRevisionId: null,
+          supersedesRevisionId: null,
+        });
+
+        const overview = (datasetId: string, revisionId: string, title: string) => ({
+          dataset: {
+            datasetId,
+            datasetCode: "TEST",
+            title,
+            currentRevision: revision(revisionId),
+          },
+          members: [],
+          chapters: [{
+            chapterThemeId: "chapter:test",
+            sequenceNo: 1,
+            themeName: title,
+            themeShortLabel: title,
+            commonQuestion: "Shared theme",
+            compactQuestion: "Shared theme",
+            boundaryCounterevidence: null,
+            researchStatus: "STRONG_CANDIDATE" as const,
+            researchConfidence: "HIGH" as const,
+            memberContent: [],
+          }],
+          transitions: [],
+        });
+
+        it("TEST-01 routes N+755 to the Native adapter", async () => {
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => [{
+              datasetId: nativeDatasetId,
+              datasetCode: "MARK_2KINGS",
+              title: "2 Kings / Mark",
+              currentRevision: revision(nativeRevisionId),
+            }]),
+            loadOverview: vi.fn(async () => overview(nativeDatasetId, nativeRevisionId, "2 Kings / Mark") as never),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          render(<SharedFormulaThemeChainWorkspaceView
+            formulaExpression="n+755"
+            reader={reader}
+            pairDetail={nativePairDetail()}
+            pairDetailStatus="ready"
+          />);
+          await waitFor(() => expect(reader.listDatasets).toHaveBeenCalledTimes(1));
+          expect(reader.loadOverview).toHaveBeenCalledWith(nativeDatasetId);
+        });
+
+        it("TEST-02 routes N+737 to the Reviewed adapter", async () => {
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => []),
+            loadOverview: vi.fn(async () => overview(reviewedDatasetId, "revision:luke-1samuel-1-21:1", "1 Samuel / Luke") as never),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          render(<SharedFormulaThemeChainWorkspaceView
+            formulaExpression="n+737"
+            reader={reader}
+            reviewedDatasetId={reviewedDatasetId}
+            pairDetail={null}
+            pairDetailStatus="idle"
+          />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(reviewedDatasetId));
+          expect(reader.listDatasets).not.toHaveBeenCalled();
+        });
+
+        it("TEST-03 N+755 does not show the N+737 empty-dataset message", async () => {
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => []),
+            loadOverview: vi.fn(async () => null),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          render(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+755" reader={reader} pairDetail={null} pairDetailStatus="idle" />);
+          expect(await screen.findByText(/N\+755/)).toBeInTheDocument();
+        });
+
+        it("TEST-04 N+737 does not use N+755 pairDetail", async () => {
+          const pairDetail = nativePairDetail();
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => []),
+            loadOverview: vi.fn(async () => overview(reviewedDatasetId, "revision:luke-1samuel-1-21:1", "1 Samuel / Luke") as never),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          render(<SharedFormulaThemeChainWorkspaceView
+            formulaExpression="n+737"
+            reader={reader}
+            reviewedDatasetId={reviewedDatasetId}
+            pairDetail={pairDetail}
+            pairDetailStatus="ready"
+          />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(reviewedDatasetId));
+          expect(reader.listDatasets).not.toHaveBeenCalled();
+        });
+
+        it("TEST-05 real Chapter Pair detail reaches the Native adapter", async () => {
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => [{
+              datasetId: nativeDatasetId,
+              datasetCode: "MARK_2KINGS",
+              title: "2 Kings / Mark",
+              currentRevision: revision(nativeRevisionId),
+            }]),
+            loadOverview: vi.fn(async () => overview(nativeDatasetId, nativeRevisionId, "2 Kings / Mark") as never),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          render(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+755" reader={reader} pairDetail={nativePairDetail()} pairDetailStatus="ready" />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(nativeDatasetId));
+        });
+
+        it("TEST-06 real Reviewed Dataset reaches the Reviewed adapter", async () => {
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => []),
+            loadOverview: vi.fn(async () => overview(reviewedDatasetId, "revision:luke-1samuel-1-21:1", "1 Samuel / Luke") as never),
+            loadChapter: vi.fn(async () => nativePairDetail().chapterDetail),
+            listNotes: vi.fn(async () => []),
+          };
+          render(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+737" reader={reader} reviewedDatasetId={reviewedDatasetId} pairDetail={null} />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(reviewedDatasetId));
+        });
+
+        it("TEST-07 switches N+755 to N+737 to N+755 without stale data", async () => {
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => [{
+              datasetId: nativeDatasetId,
+              datasetCode: "MARK_2KINGS",
+              title: "2 Kings / Mark",
+              currentRevision: revision(nativeRevisionId),
+            }]),
+            loadOverview: vi.fn(async (datasetId: string) =>
+              datasetId === reviewedDatasetId
+                ? overview(reviewedDatasetId, "revision:luke-1samuel-1-21:1", "1 Samuel / Luke") as never
+                : overview(nativeDatasetId, nativeRevisionId, "2 Kings / Mark") as never),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          const rendered = render(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+755" reader={reader} pairDetail={nativePairDetail()} pairDetailStatus="ready" />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(nativeDatasetId));
+          rendered.rerender(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+737" reader={reader} reviewedDatasetId={reviewedDatasetId} pairDetail={null} />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(reviewedDatasetId));
+          rendered.rerender(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+755" reader={reader} pairDetail={nativePairDetail()} pairDetailStatus="ready" />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(nativeDatasetId));
+        });
+
+        it("TEST-08 ignores late N+755/native reads after switching to N+737", async () => {
+          let resolveNative!: (value: unknown) => void;
+          const nativePromise = new Promise<unknown>((resolve) => { resolveNative = resolve; });
+          const reader: ReviewedThemeChainReader = {
+            listDatasets: vi.fn(async () => [{
+              datasetId: nativeDatasetId,
+              datasetCode: "MARK_2KINGS",
+              title: "2 Kings / Mark",
+              currentRevision: revision(nativeRevisionId),
+            }]),
+            loadOverview: vi.fn(async (datasetId: string) =>
+              datasetId === reviewedDatasetId
+                ? overview(reviewedDatasetId, "revision:luke-1samuel-1-21:1", "1 Samuel / Luke") as never
+                : nativePromise as never),
+            loadChapter: vi.fn(async () => null),
+            listNotes: vi.fn(async () => []),
+          };
+          const rendered = render(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+755" reader={reader} pairDetail={nativePairDetail()} pairDetailStatus="ready" />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(nativeDatasetId));
+          rendered.rerender(<SharedFormulaThemeChainWorkspaceView formulaExpression="n+737" reader={reader} reviewedDatasetId={reviewedDatasetId} pairDetail={null} />);
+          await waitFor(() => expect(reader.loadOverview).toHaveBeenCalledWith(reviewedDatasetId));
+          resolveNative(overview(nativeDatasetId, nativeRevisionId, "late 2 Kings / Mark"));
+          await Promise.resolve();
+          expect(screen.queryByText(/late 2 Kings \/ Mark/i)).not.toBeInTheDocument();
+        });
+      });

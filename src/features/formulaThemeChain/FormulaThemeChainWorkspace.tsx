@@ -81,6 +81,7 @@ import {
   ThemeResearchLayoutStateProvider,
 } from "./ResizableThemeResearchLayout.js";
 import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
+import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -2073,28 +2074,33 @@ export function FormulaThemeChainWorkspace({
   }, [onSessionChange, session]);
 
   const isReviewedThemeChain = selectedRevision?.sourceKind === "REVIEWED_THEME_CHAIN";
-  const reviewedDatasetId = isReviewedThemeChain ? selectedRevision.reviewedThemeDatasetId : null;
   const normalizedFormulaExpression = selectedFormula?.expression.trim().toLowerCase();
   const unifiedThemeChainExpression =
     reviewedThemeChainReader
       ? (selectedFormula?.id === "formula-translation-n-plus755" &&
-          normalizedFormulaExpression === "n755"
-          ? "n755"
-          : selectedFormula?.id === "formula-translation-n-plus755" &&
-            normalizedFormulaExpression === "n755"
-            ? "n755"
+          normalizedFormulaExpression === "n+755"
+          ? "n+755"
+          : selectedFormula?.id === "formula-translation-n-plus737" &&
+            normalizedFormulaExpression === "n+737"
+            ? "n+737"
             : null)
       : null;
   const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
     ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
     : null;
+  const reviewedDatasetId =
+    unifiedThemeChainExpression === "n+755"
+      ? findReviewedThemeDatasetIdForFormula(normalizedFormulaExpression ?? "")
+      : isReviewedThemeChain
+        ? selectedRevision.reviewedThemeDatasetId
+        : null;
   const showNativeResearchWorkspace =
     unifiedThemeChainExpression === null &&
     !isReviewedThemeChain &&
     session.selectedProjectId === null &&
     session.selectedChapterPairId !== null;
   const nativeReadyPairDetail =
-    showNativeResearchWorkspace &&
+    (showNativeResearchWorkspace || unifiedThemeChainExpression === "n+755") &&
     nativeSelectedChapterPair?.formulaId === session.selectedFormulaId &&
     chapterPairDetail.status === "ready" &&
     chapterPairDetail.pairId === nativeSelectedChapterPair.id
@@ -2200,12 +2206,16 @@ export function FormulaThemeChainWorkspace({
       >
       {unifiedThemeChainExpression && reviewedThemeChainReader && (
         <SharedFormulaThemeChainWorkspaceView
-          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
+          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
           formulaExpression={unifiedThemeChainExpression}
           reader={reviewedThemeChainReader}
           reviewedDatasetId={reviewedDatasetId}
           pairDetail={nativeReadyPairDetail}
-          pairDetailStatus={chapterPairDetail.status}
+          pairDetailStatus={
+            unifiedThemeChainExpression === "n+755"
+              ? chapterPairDetail.status
+              : "idle"
+          }
           pairDetailError={
             chapterPairDetail.status === "error"
               ? chapterPairDetail.message
