@@ -175,6 +175,7 @@ function issuerRoot(provider = keyPairProvider()): SyntheticIssuerTrustRootV1 {
   return {
     issuerId: "synthetic-issuer-u551",
     keyId: "synthetic-issuer-key-u551",
+    trustRootId: "synthetic-issuer-root-u551",
     p256P1363: provider,
     issuerState: "ACTIVE",
     keyState: "ACTIVE",
@@ -325,6 +326,9 @@ async function e2eInput(overrides: Record<string, unknown> = {}) {
     sha256: sha256Provider,
     issuer,
     registry,
+    trustedIssuerId: issuer.issuerId,
+    trustedIssuerKeyId: issuer.keyId,
+    trustedIssuerTrustRootId: issuer.trustRootId,
     checkpointRandom32,
     checkpointId: typeof overrides.checkpointId === "string"
       ? overrides.checkpointId
@@ -523,7 +527,7 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
         forkEvidenceFormat: "BRMFutureThemeChainAuthenticatedForkEvidence",
         forkEvidenceVersion: 1,
         forkEvidenceId: "fork:u551:e2e",
-        registryId: base.registry.registryId,
+        registryId: "synthetic-registry-u551",
         checkpointSequence: 1,
         leftSnapshot: left.registrySnapshot,
         leftCheckpoint: left.checkpoint,
@@ -537,7 +541,7 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
     const base = await e2eInput();
     const freshnessEvidence = await buildSyntheticFreshnessEvidenceV1({
       freshnessEvidenceId: "freshness:u551:rollback",
-      registryId: base.registry.registryId,
+      registryId: "synthetic-registry-u551",
       checkpointId: base.checkpointId as string,
       checkpointSequence: 1,
       registryEntrySnapshotHash: base.freshnessEvidence.registryEntrySnapshotHash,
@@ -735,7 +739,7 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
     const base = await e2eInput();
     const partialCommitEvidence = await buildSyntheticPartialCommitEvidenceV1({
       partialCommitEvidenceId: "partial:u551:e2e",
-      registryId: base.registry.registryId,
+      registryId: "synthetic-registry-u551",
       checkpointId: base.checkpointId as string,
       checkpointSequence: 1,
       registryEntrySnapshotHash: base.freshnessEvidence.registryEntrySnapshotHash,
@@ -769,7 +773,7 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
     const base = await e2eInput();
     const stale = await buildSyntheticFreshnessEvidenceV1({
       freshnessEvidenceId: "freshness:u551:lower-bound",
-      registryId: base.registry.registryId,
+      registryId: "synthetic-registry-u551",
       checkpointId: base.checkpointId as string,
       checkpointSequence: 1,
       registryEntrySnapshotHash: base.freshnessEvidence.registryEntrySnapshotHash,
@@ -894,6 +898,164 @@ describe("UNIT-U5.5.1 synthetic trust chain E2E", () => {
         lifecycleEvidencePayloadHash: "a".repeat(64),
       }],
     })), "REGISTRY_KEY_MISMATCH");
+    expect(callerRegistry.list()).toHaveLength(0);
+  });
+
+  it("TRUST-E2E-15 rejects missing trusted Issuer ID before registration", async () => {
+    const callerRegistry = new FutureThemeChainSyntheticRegistryV1();
+    const issuer = issuerRoot();
+    const base = await e2eInput({ issuer, syntheticRegistry: callerRegistry });
+    const checkpointId = base.checkpointId as string;
+    const revoked = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "lifecycle:u551:issuer-trust-15",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: issuer.issuerId,
+      issuerId: issuer.issuerId,
+      keyId: null,
+      registryId: "synthetic-registry-u551",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 1,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "revocation:u551:issuer-trust-15",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: issuer.trustRootId as string,
+      signerId: issuer.issuerId,
+      signerKeyId: issuer.keyId,
+      sha256: sha256Provider,
+      p256P1363: issuer.p256P1363,
+    });
+    expectFailure(await runSyntheticTrustChainV1({
+      ...base,
+      trustedIssuerId: undefined,
+      lifecycleEvidence: [revoked],
+    }), "SCHEMA_MISMATCH");
+    expect(callerRegistry.list()).toHaveLength(0);
+  });
+
+  it("TRUST-E2E-16 rejects failed Issuer revocation verification before registration", async () => {
+    const callerRegistry = new FutureThemeChainSyntheticRegistryV1();
+    const issuer = issuerRoot();
+    const checkpointId = encodeSyntheticCheckpointId(new Uint8Array(32).fill(44));
+    const revoked = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "lifecycle:u551:issuer-revoked",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: issuer.issuerId,
+      issuerId: issuer.issuerId,
+      keyId: null,
+      registryId: "synthetic-registry-u551",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 1,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "revocation:u551:issuer",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: issuer.trustRootId as string,
+      signerId: issuer.issuerId,
+      signerKeyId: issuer.keyId,
+      sha256: sha256Provider,
+      p256P1363: issuer.p256P1363,
+    });
+    const base = await e2eInput({ issuer, syntheticRegistry: callerRegistry, lifecycleEvidence: [revoked] });
+    expectFailure(await runSyntheticTrustChainV1({
+      ...base,
+      trustedIssuerTrustRootId: "wrong-issuer-trust-root",
+    }), "ISSUER_KEY_CONFLICT");
+    expect(callerRegistry.list()).toHaveLength(0);
+  });
+
+  it("TRUST-E2E-17 rejects attempted ACTIVE restore and no registration", async () => {
+    const callerRegistry = new FutureThemeChainSyntheticRegistryV1();
+    const issuer = issuerRoot();
+    const checkpointId = encodeSyntheticCheckpointId(new Uint8Array(32).fill(44));
+    const active = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "lifecycle:u551:issuer-active",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: issuer.issuerId,
+      issuerId: issuer.issuerId,
+      keyId: null,
+      registryId: "synthetic-registry-u551",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "ACTIVE",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 1,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "revocation:u551:issuer-active-marker",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: issuer.trustRootId as string,
+      signerId: issuer.issuerId,
+      signerKeyId: issuer.keyId,
+      sha256: sha256Provider,
+      p256P1363: issuer.p256P1363,
+    });
+    const revoked = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "lifecycle:u551:issuer-revoked",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: issuer.issuerId,
+      issuerId: issuer.issuerId,
+      keyId: null,
+      registryId: "synthetic-registry-u551",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: active.lifecycleEvidenceId,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 2,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "revocation:u551:issuer",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: issuer.trustRootId as string,
+      signerId: issuer.issuerId,
+      signerKeyId: issuer.keyId,
+      sha256: sha256Provider,
+      p256P1363: issuer.p256P1363,
+    });
+    const restored = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "lifecycle:u551:issuer-restored",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: issuer.issuerId,
+      issuerId: issuer.issuerId,
+      keyId: null,
+      registryId: "synthetic-registry-u551",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: revoked.lifecycleEvidenceId,
+      lifecycleState: "ACTIVE",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 3,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "revocation:u551:issuer-restored-marker",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: issuer.trustRootId as string,
+      signerId: issuer.issuerId,
+      signerKeyId: issuer.keyId,
+      sha256: sha256Provider,
+      p256P1363: issuer.p256P1363,
+    });
+    const base = await e2eInput({
+      issuer,
+      syntheticRegistry: callerRegistry,
+      lifecycleEvidence: [restored, revoked, active],
+    });
+    expectFailure(await runSyntheticTrustChainV1(base), "ISSUER_REVOKED");
     expect(callerRegistry.list()).toHaveLength(0);
   });
 

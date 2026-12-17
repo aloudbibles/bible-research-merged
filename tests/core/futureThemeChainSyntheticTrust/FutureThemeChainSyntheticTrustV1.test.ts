@@ -1533,26 +1533,305 @@ describe("UNIT-U5.5.1 synthetic trust contract", () => {
     expect(result.code).toBe("ISSUER_KEY_CONFLICT");
   });
 
-  it("TRUST-13: does not restore Issuer ACTIVE after revocation", async () => {
-    const result = await verifySyntheticLifecycleEvidenceChainV1({
-      evidence: [await buildLife({
-        evidenceId: "trust-13-revoke",
-        lifecycleEvidenceType: "ISSUER_REVOCATION",
-        lifecycleState: "REVOKED",
-        subjectId: "trusted-issuer",
-        revocationEvidenceId: "trust-13-revocation",
-      })],
+  it("TRUST-15: rejects missing trusted Issuer ID", async () => {
+    const issuer = syntheticKeyPairProvider();
+    const evidence = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-15",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(81)),
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: null,
+      effectiveAtCheckpointSequence: null,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-15-revocation",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const result = await verifySyntheticLifecycleEvidenceV1({
+      evidence,
       expectedRegistryId: "synthetic-registry-1",
       expectedRegistryKeyId: "synthetic-registry-key-1",
       expectedRegistryTrustRootId: "synthetic-registry-root-1",
-      trustedIssuerId: "synthetic-issuer-1",
-      trustedIssuerKeyId: "synthetic-issuer-key",
-      trustedIssuerTrustRootId: "synthetic-issuer-root",
+      trustedIssuerKeyId: "trusted-issuer-key",
+      trustedIssuerTrustRootId: "trusted-issuer-root",
       trustedVerificationProvider: p1363Provider(),
-      trustedIssuerVerificationProvider: p1363Provider(),
+      trustedIssuerVerificationProvider: issuer.provider,
       sha256: sha256Provider,
     });
-    expect(result.status).toBe("FAIL");
+    expect(result.code).toBe("SCHEMA_MISMATCH");
+  });
+
+  it("TRUST-16: rejects missing trusted Issuer Key ID", async () => {
+    const issuer = syntheticKeyPairProvider();
+    const evidence = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-16",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(82)),
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: null,
+      effectiveAtCheckpointSequence: null,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-16-revocation",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const result = await verifySyntheticLifecycleEvidenceV1({
+      evidence,
+      expectedRegistryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      trustedIssuerId: "trusted-issuer",
+      trustedIssuerTrustRootId: "trusted-issuer-root",
+      trustedVerificationProvider: p1363Provider(),
+      trustedIssuerVerificationProvider: issuer.provider,
+      sha256: sha256Provider,
+    });
+    expect(result.code).toBe("SCHEMA_MISMATCH");
+  });
+
+  it("TRUST-17: rejects missing trusted Issuer Trust Root ID", async () => {
+    const issuer = syntheticKeyPairProvider();
+    const evidence = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-17",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(83)),
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: null,
+      effectiveAtCheckpointSequence: null,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-17-revocation",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const result = await verifySyntheticLifecycleEvidenceV1({
+      evidence,
+      expectedRegistryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      trustedIssuerId: "trusted-issuer",
+      trustedIssuerKeyId: "trusted-issuer-key",
+      trustedVerificationProvider: p1363Provider(),
+      trustedIssuerVerificationProvider: issuer.provider,
+      sha256: sha256Provider,
+    });
+    expect(result.code).toBe("SCHEMA_MISMATCH");
+  });
+
+  it("TRUST-18: rejects wrong trusted Issuer Trust Root", async () => {
+    const issuer = syntheticKeyPairProvider();
+    const evidence = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-18",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(84)),
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: null,
+      effectiveAtCheckpointSequence: null,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-18-revocation",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const result = await verifySyntheticLifecycleEvidenceV1({
+      evidence,
+      expectedRegistryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      trustedIssuerId: "trusted-issuer",
+      trustedIssuerKeyId: "trusted-issuer-key",
+      trustedIssuerTrustRootId: "wrong-trusted-issuer-root",
+      trustedVerificationProvider: p1363Provider(),
+      trustedIssuerVerificationProvider: issuer.provider,
+      sha256: sha256Provider,
+    });
+    expect(result.code).toBe("ISSUER_KEY_CONFLICT");
+  });
+
+  it("TRUST-19: accepts correct independent Issuer Trust configuration", async () => {
+    const issuer = syntheticKeyPairProvider();
+    const evidence = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-19",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: encodeSyntheticCheckpointId(new Uint8Array(32).fill(85)),
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: null,
+      effectiveAtCheckpointSequence: null,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-19-revocation",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const result = await verifySyntheticLifecycleEvidenceV1({
+      evidence,
+      expectedRegistryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      trustedIssuerId: "trusted-issuer",
+      trustedIssuerKeyId: "trusted-issuer-key",
+      trustedIssuerTrustRootId: "trusted-issuer-root",
+      trustedVerificationProvider: p1363Provider(),
+      trustedIssuerVerificationProvider: issuer.provider,
+      sha256: sha256Provider,
+    });
+    expect(result).toEqual({ status: "PASS", code: "NONE" });
+  });
+
+  it("TRUST-13: does not restore Issuer ACTIVE after revocation", async () => {
+    const issuer = syntheticKeyPairProvider();
+    const checkpointId = encodeSyntheticCheckpointId(new Uint8Array(32).fill(80));
+    const active = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-13-active",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 1,
+      previousLifecycleEvidenceId: null,
+      lifecycleState: "ACTIVE",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 1,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-13-active-marker",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const revoked = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-13-revoke",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 2,
+      previousLifecycleEvidenceId: active.lifecycleEvidenceId,
+      lifecycleState: "REVOKED",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 2,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-13-revocation",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const restored = await buildSyntheticSignedLifecycleEvidenceV1({
+      lifecycleEvidenceId: "trust-13-restored-active",
+      lifecycleEvidenceType: "ISSUER_REVOCATION",
+      subjectType: "ISSUER",
+      subjectId: "trusted-issuer",
+      issuerId: "trusted-issuer",
+      keyId: null,
+      registryId: "synthetic-registry-1",
+      bindingCheckpointId: checkpointId,
+      bindingCheckpointSequence: 3,
+      previousLifecycleEvidenceId: revoked.lifecycleEvidenceId,
+      lifecycleState: "ACTIVE",
+      effectiveAtCheckpointId: checkpointId,
+      effectiveAtCheckpointSequence: 3,
+      sunsetAtCheckpointId: null,
+      sunsetAtCheckpointSequence: null,
+      revocationEvidenceId: "trust-13-restored-marker",
+      rotationOverlapEvidenceId: null,
+      signerTrustRootId: "trusted-issuer-root",
+      signerId: "trusted-issuer",
+      signerKeyId: "trusted-issuer-key",
+      sha256: sha256Provider,
+      p256P1363: issuer.provider,
+    });
+    const verify = (evidence: readonly unknown[]) =>
+      verifySyntheticLifecycleEvidenceChainV1({
+      evidence,
+      expectedRegistryId: "synthetic-registry-1",
+      expectedRegistryKeyId: "synthetic-registry-key-1",
+      expectedRegistryTrustRootId: "synthetic-registry-root-1",
+      trustedIssuerId: "trusted-issuer",
+      trustedIssuerKeyId: "trusted-issuer-key",
+      trustedIssuerTrustRootId: "trusted-issuer-root",
+      trustedVerificationProvider: p1363Provider(),
+      trustedIssuerVerificationProvider: issuer.provider,
+      sha256: sha256Provider,
+    });
+    for (const evidence of [
+      [active, revoked, restored],
+      [restored, revoked, active],
+      [revoked, active, restored],
+    ]) {
+      const result = await verify(evidence);
+      expect(result.status).toBe("FAIL");
+      expect(result.code).toBe("ISSUER_REVOKED");
+    }
   });
 
   it("TRUST-14: rejects cross-domain key substitution", async () => {

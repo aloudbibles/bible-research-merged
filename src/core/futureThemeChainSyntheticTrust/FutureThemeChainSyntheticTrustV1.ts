@@ -827,6 +827,14 @@ export async function verifySyntheticLifecycleEvidenceChainV1(
     }
   }
 
+  for (const evidence of byId.values()) {
+    if (evidence.lifecycleEvidenceType === "ISSUER_REVOCATION" &&
+        evidence.lifecycleState === "REVOKED") {
+      const successors = successorIdsByEvidenceId.get(evidence.lifecycleEvidenceId) ?? [];
+      if (successors.length > 0) return fail("ISSUER_REVOKED");
+    }
+  }
+
   const visiting = new Set<string>();
   const visited = new Set<string>();
   const traceToRoot = (evidence: SyntheticLifecycleEvidenceV1): boolean => {

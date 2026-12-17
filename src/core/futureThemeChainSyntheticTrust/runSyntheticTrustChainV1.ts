@@ -827,6 +827,23 @@ export async function runSyntheticTrustChainV1(
       "Authenticated synthetic Registry Key Lifecycle Evidence is missing.",
     );
   }
+  if (lifecycleEvidence.some((item) =>
+    item.lifecycleEvidenceType === "ISSUER_REVOCATION")) {
+    if (typeof input.trustedIssuerId !== "string" ||
+        input.trustedIssuerId.trim().length === 0 ||
+        typeof input.trustedIssuerKeyId !== "string" ||
+        input.trustedIssuerKeyId.trim().length === 0 ||
+        typeof input.trustedIssuerTrustRootId !== "string" ||
+        input.trustedIssuerTrustRootId.trim().length === 0 ||
+        input.issuer.p256P1363 === null ||
+        typeof input.issuer.p256P1363 !== "object" ||
+        typeof input.issuer.p256P1363.verifyP1363 !== "function") {
+      return failure(
+        "SCHEMA_MISMATCH",
+        "Independent trusted Issuer identity and verification provider are required.",
+      );
+    }
+  }
 
   const checkpointSequence = input.checkpointSequence ?? 1;
   if (input.previousCheckpointId !== undefined &&
@@ -990,9 +1007,9 @@ export async function runSyntheticTrustChainV1(
     expectedRegistryId: input.registry.registryId,
     expectedRegistryKeyId: trustedRegistryKeyId,
     expectedRegistryTrustRootId: trustedRegistryTrustRootId,
-    trustedIssuerId: input.trustedIssuerId ?? input.issuer.issuerId,
-    trustedIssuerKeyId: input.trustedIssuerKeyId ?? input.issuer.keyId,
-    trustedIssuerTrustRootId: input.trustedIssuerTrustRootId ?? input.issuer.trustRootId,
+    trustedIssuerId: input.trustedIssuerId,
+    trustedIssuerKeyId: input.trustedIssuerKeyId,
+    trustedIssuerTrustRootId: input.trustedIssuerTrustRootId,
     trustedVerificationProvider: {
       verifyP1363: input.registry.p256P1363.verifyP1363,
     },
