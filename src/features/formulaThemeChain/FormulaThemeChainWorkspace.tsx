@@ -61,6 +61,7 @@ import {
   getBranchesForParentNode,
   summarizeBranchStatuses,
 } from "../../core/formulaThemeChain/index.js";
+import { absoluteChapterToBookChapter } from "../../core/scripture/chapterCoordinates.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import {
@@ -79,6 +80,7 @@ import {
   ResizableThemeResearchLayout,
   ThemeResearchLayoutStateProvider,
 } from "./ResizableThemeResearchLayout.js";
+import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -2071,10 +2073,17 @@ export function FormulaThemeChainWorkspace({
 
   const isReviewedThemeChain = selectedRevision?.sourceKind === "REVIEWED_THEME_CHAIN";
   const reviewedDatasetId = isReviewedThemeChain ? selectedRevision.reviewedThemeDatasetId : null;
+  const normalizedFormulaExpression = selectedFormula?.expression.trim().toLowerCase();
+  const unifiedThemeChainExpression =
+    reviewedThemeChainReader &&
+    (normalizedFormulaExpression === "n+644" || normalizedFormulaExpression === "n+737")
+      ? (normalizedFormulaExpression as "n+644" | "n+737")
+      : null;
   const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
     ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
     : null;
   const showNativeResearchWorkspace =
+    unifiedThemeChainExpression === null &&
     !isReviewedThemeChain &&
     session.selectedProjectId === null &&
     session.selectedChapterPairId !== null;
@@ -2085,7 +2094,10 @@ export function FormulaThemeChainWorkspace({
     chapterPairDetail.pairId === nativeSelectedChapterPair.id
       ? chapterPairDetail.detail
       : null;
-  const showLegacyWorkspace = !isReviewedThemeChain && !showNativeResearchWorkspace;
+  const showLegacyWorkspace =
+    unifiedThemeChainExpression === null &&
+    !isReviewedThemeChain &&
+    !showNativeResearchWorkspace;
   const nativeThemeChains: readonly ThemeChainNavigationItem[] =
     chapterPairs.status === "ready"
       ? chapterPairs.items
@@ -2180,7 +2192,65 @@ export function FormulaThemeChainWorkspace({
         onRightPanelViewChange={(rightPanelView) =>
           onSessionChange({ ...session, rightPanelView })}
       >
-      {isReviewedThemeChain && (reviewedDatasetId && reviewedThemeChainReader ? (
+      {unifiedThemeChainExpression && reviewedThemeChainReader && (
+        <SharedFormulaThemeChainWorkspaceView
+          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+644" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
+          formulaExpression={unifiedThemeChainExpression}
+          reader={reviewedThemeChainReader}
+          reviewedDatasetId={reviewedDatasetId}
+          pairDetail={nativeReadyPairDetail}
+          pairDetailStatus={chapterPairDetail.status}
+          pairDetailError={
+            chapterPairDetail.status === "error"
+              ? chapterPairDetail.message
+              : undefined
+          }
+          onOpenScriptureReference={
+            onOpenReadingAndComparison
+              ? (_side, reference) => onOpenReadingAndComparison({
+                  left: reference.workCode === selectedChapterPair?.left.workCode
+                    ? {
+                        workCode: reference.workCode,
+                        absoluteChapterNumber: reference.absoluteChapterNumber,
+                        requestedVerseRange: reference.requestedVerseRange,
+                      }
+                    : {
+                        workCode: selectedChapterPair?.left.workCode ?? reference.workCode,
+                        absoluteChapterNumber: selectedChapterPair?.left.absoluteChapterNumber ?? reference.absoluteChapterNumber,
+                        requestedVerseRange: null,
+                      },
+                  right: {
+                    workCode: selectedChapterPair?.right.workCode ?? reference.workCode,
+                    absoluteChapterNumber: selectedChapterPair?.right.absoluteChapterNumber ?? reference.absoluteChapterNumber,
+                    requestedVerseRange: null,
+                  },
+                })
+              : onOpenScriptureReference
+                ? (side, target) => {
+                    const location = absoluteChapterToBookChapter(target.absoluteChapterNumber);
+                    if (!location.valid) return;
+                    const requestedRange = target.requestedVerseRange;
+                    onOpenScriptureReference(
+                      side,
+                      {
+                        workCode: target.workCode,
+                        bookNumber: location.value.bookNumber,
+                        chapterNumber: location.value.chapterNumber,
+                        absoluteChapterNumber: target.absoluteChapterNumber,
+                        verseStart: requestedRange?.verseStart ?? 1,
+                        verseEnd: requestedRange?.verseEnd ?? 1,
+                        ...(requestedRange === null ? { wholeChapter: true as const } : {}),
+                      },
+                    );
+                  }
+                : undefined
+          }
+        />
+      )}
+      {unifiedThemeChainExpression && !reviewedThemeChainReader && (
+        <p className="formula-workspace-error" role="alert">统一主题链读取能力不可用。</p>
+      )}
+      {isReviewedThemeChain && unifiedThemeChainExpression === null && (reviewedDatasetId && reviewedThemeChainReader ? (
         <ReviewedThemeChainFormulaView
           key={`${selectedFormula?.id ?? "formula"}:${reviewedDatasetId}:${selectedRevision?.id ?? "revision"}`}
           datasetId={reviewedDatasetId}
