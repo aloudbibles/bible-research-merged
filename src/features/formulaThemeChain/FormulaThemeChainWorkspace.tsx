@@ -637,6 +637,7 @@ export function FormulaThemeChainWorkspace({
     status: "idle",
     pairId: null,
   });
+  const [chapterPairDetailRetry, setChapterPairDetailRetry] = useState(0);
   const [selectedPairStepId, setSelectedPairStepId] = useState<string | null>(null);
   const [previewRetry, setPreviewRetry] = useState(0);
   const [branchPreviewOverride, setBranchPreviewOverride] = useState<{
@@ -893,7 +894,7 @@ export function FormulaThemeChainWorkspace({
       },
     );
     return () => controller.abort();
-  }, [chapterPairCapability, selectedChapterPair?.id]);
+  }, [chapterPairCapability, selectedChapterPair?.id, chapterPairDetailRetry]);
 
   const selectedProject = currentProjects.items.find(
     (project) => project.id === session.selectedProjectId,
@@ -2075,9 +2076,14 @@ export function FormulaThemeChainWorkspace({
   const reviewedDatasetId = isReviewedThemeChain ? selectedRevision.reviewedThemeDatasetId : null;
   const normalizedFormulaExpression = selectedFormula?.expression.trim().toLowerCase();
   const unifiedThemeChainExpression =
-    reviewedThemeChainReader &&
-    (normalizedFormulaExpression === "n+644" || normalizedFormulaExpression === "n+737")
-      ? (normalizedFormulaExpression as "n+644" | "n+737")
+    reviewedThemeChainReader
+      ? (selectedFormula?.id.includes("reviewed")
+          ? "n+755"
+          : selectedFormula?.id.includes("755") ||
+            normalizedFormulaExpression === "n+755" ||
+            normalizedFormulaExpression === "n+755"
+            ? "n+755"
+            : null)
       : null;
   const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
     ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
@@ -2194,7 +2200,7 @@ export function FormulaThemeChainWorkspace({
       >
       {unifiedThemeChainExpression && reviewedThemeChainReader && (
         <SharedFormulaThemeChainWorkspaceView
-          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+644" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
+          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
           formulaExpression={unifiedThemeChainExpression}
           reader={reviewedThemeChainReader}
           reviewedDatasetId={reviewedDatasetId}
@@ -2205,6 +2211,7 @@ export function FormulaThemeChainWorkspace({
               ? chapterPairDetail.message
               : undefined
           }
+          onRetryLoad={() => setChapterPairDetailRetry((value) => value + 1)}
           onOpenScriptureReference={
             onOpenReadingAndComparison
               ? (_side, reference) => onOpenReadingAndComparison({

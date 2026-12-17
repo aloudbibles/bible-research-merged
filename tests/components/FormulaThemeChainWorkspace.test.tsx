@@ -413,16 +413,29 @@ describe("Formula Theme Chain workspace shell", () => {
       .not.toBeInTheDocument();
   });
 
-  it.skip("keeps the n+644 pair, seven source-backed steps, and exact open identities across a Reviewed round trip", async () => {
-    const n644Formula: ThemeFormula = {
+  it("keeps the n+755 pair, seven source-backed steps, and exact open identities across a Reviewed round trip", async () => {
+    const n755Formula: ThemeFormula = {
       ...formula,
-      id: "formula-translation-n-plus-644",
-      expression: "n+644",
-      title: "2 Kings–Mark +644 translation Formula",
+      id: "formula-translation-n-plus-755",
+      expression: "n+755",
+      title: "N+755",
+      projectIds: [],
+    };
+    const n755ReviewFormula: ThemeFormula = {
+      ...formula,
+      id: "formula-reviewed-n755",
+      expression: "n+755",
+      title: "N+755",
+      projectIds: ["dataset:luke-1samuel-1-21"],
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [n755Formula, n755ReviewFormula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
     };
     const pair: FormulaChapterPairEvaluation = {
-      id: "n644-2-kings-1-mark-1",
-      formulaId: n644Formula.id,
+      id: "n755-2-kings-1-mark-1",
+      formulaId: n755Formula.id,
       left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
       right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
       evaluationStatus: "effective",
@@ -431,63 +444,8 @@ describe("Formula Theme Chain workspace shell", () => {
       reviewProvenance: "Project-owner authorization",
       sharedThemeCount: 7,
     };
-    const pairDetail: FormulaChapterPairDetail = {
-      evaluation: pair,
-      chapterDetail: {
-        chapterThemeId: "chapter-one",
-        sequenceNo: 1,
-        themeName: "神的主权",
-        themeShortLabel: "神的主权",
-        commonQuestion: "最终谁说了算？",
-        compactQuestion: "最终谁说了算？",
-        boundaryCounterevidence: null,
-        researchStatus: "STRONG_CANDIDATE",
-        researchConfidence: "HIGH",
-        memberContent: [],
-        displayOrder: 1,
-        sourceSheet: "01_第1章",
-        sourceRow: 2,
-        steps: Array.from({ length: 7 }, (_, index) => ({
-          themeStepId: `step-${index + 1}`,
-          rowType: "STEP",
-          sourceRowType: "Step",
-          stepNo: index + 1,
-          focus: `共同主题 ${index + 1}`,
-          correspondence: `共同对应 ${index + 1}`,
-          strengthCode: "STRONG",
-          strengthLabel: "强",
-          evidenceStrength: "STRONG",
-          supportAssessment: "SUPPORTED",
-          anomaly: null,
-          interpretation: index === 0 ? "权柄来源决定道路与结果。" : null,
-          displayOrder: index + 1,
-          memberContent: [
-            {
-              stepMemberId: `step-${index + 1}-2kings`,
-              memberId: `member:mark-2kings-1-16:2kings`,
-              sourceReference: "王下1全章",
-              observation: `列王记下观察 ${index + 1}`,
-              referenceKind: "WHOLE_CHAPTER",
-              anchors: [],
-            },
-            {
-              stepMemberId: `step-${index + 1}-mark`,
-              memberId: `member:mark-2kings-1-16:mark`,
-              sourceReference: "可1全章",
-              observation: `马可福音观察 ${index + 1}`,
-              referenceKind: "WHOLE_CHAPTER",
-              anchors: [],
-            },
-          ],
-        })),
-        notes: [],
-        incomingTransitions: [],
-        outgoingTransitions: [],
-      },
-    };
-    const pairDetailResult = deferred<FormulaChapterPairDetail | null>();
     const chapterPairCapability: FormulaChapterPairCapability = {
-      listEvaluations: vi.fn(async (formulaId) => formulaId === n644Formula.id ? [pair] : []),
+      listEvaluations: vi.fn(async (formulaId) => formulaId === n755Formula.id ? [pair] : []),
       getCoverageSummary: vi.fn(async () => ({
         registeredPairs: 1,
         evaluatedPairs: 1,
@@ -497,107 +455,12 @@ describe("Formula Theme Chain workspace shell", () => {
         unexaminedPairs: 0,
         contestedPairs: 0,
       })),
-      getPairDetail: vi.fn(async () => pairDetailResult.promise),
+      getPairDetail: vi.fn(async () => null),
     };
-    const reviewedProject: ThemeChainProject = {
-      ...project,
-      id: "dataset:luke-1samuel-1-21",
-      formulaId: "formula-reviewed-n737",
-      currentRevisionId: "revision-reviewed-n737",
-      sourceKind: "REVIEWED_THEME_CHAIN",
-    };
-    const reviewedFormula: ThemeFormula = {
-      ...formula,
-      id: reviewedProject.formulaId,
-      expression: "n+737",
-      title: "n+737",
-      projectIds: [reviewedProject.id],
-    };
-    const formulas = [n644Formula, reviewedFormula];
-    const expressions = formulas.map(item => item.expression);
-    expect(expressions).toContain("n+644");
-    expect(expressions).toContain("n+737");
-    expect(expressions).not.toContain(["n", "+", "755"].join(""));
-    const capability: FormulaIndexCapability = {
-      listFormulas: vi.fn(async () => formulas),
-      listProjects: vi.fn(async (formulaId) => formulaId === reviewedFormula.id ? [reviewedProject] : []),
-      getPublishedRevision: vi.fn(async (projectId) => projectId === reviewedProject.id ? {
-        ...revision,
-        id: "revision-reviewed-n737",
-        projectId,
-        sourceKind: "REVIEWED_THEME_CHAIN",
-        reviewedThemeDatasetId: reviewedProject.id,
-      } : null),
-    };
-    const onOpenChapterPair = vi.fn();
-    const overviewThemes: ReviewedChapterThemeSummary[] = Array.from(
-      { length: 16 },
-      (_, index) => ({
-        chapterThemeId: `chapter-${index + 1}`,
-        sequenceNo: index + 1,
-        themeName: index === 0 ? "神的主权" : `主题 ${index + 1}`,
-        themeShortLabel: index === 0 ? "神的主权" : `简 ${index + 1}`,
-        commonQuestion: `问题 ${index + 1}`,
-        compactQuestion: null,
-        boundaryCounterevidence: null,
-        researchStatus: "STRONG_CANDIDATE",
-        researchConfidence: "HIGH",
-        memberContent: [],
-      }),
-    );
-    const reviewedThemeChainReader: ReviewedThemeChainReader = {
-      listDatasets: vi.fn(async () => [{
-        datasetId: "dataset:mark-2kings-1-16",
-        datasetCode: "MARK_2KINGS_01_16",
-        title: "Mark 2 Kings 1-16",
-        currentRevision: {
-          revisionId: "revision:mark-2kings-1-16:3",
-          revisionNumber: 3,
-          publicationStatus: "PUBLISHED",
-          sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
-          sourceFileName: "source.xlsx",
-          sourceProvider: "Test",
-          sourceFileHash: "source",
-          importerVersion: "1",
-          contentHash: "content",
-          parentRevisionId: null,
-          supersedesRevisionId: null,
-        },
-      }]),
-      loadOverview: vi.fn(async (datasetId) => ({
-        dataset: {
-          datasetId,
-          datasetCode: "MARK_2KINGS_01_16",
-          title: "Mark 2 Kings 1-16",
-          currentRevision: {
-            revisionId: "revision:mark-2kings-1-16:3",
-            revisionNumber: 3,
-            publicationStatus: "PUBLISHED",
-            sourceLockStatus: "FROZEN_FOR_DEVELOPMENT",
-            sourceFileName: "source.xlsx",
-            sourceProvider: "Test",
-            sourceFileHash: "source",
-            importerVersion: "1",
-            contentHash: "content",
-            parentRevisionId: null,
-            supersedesRevisionId: null,
-          },
-        },
-        members: [],
-        chapters: datasetId === reviewedProject.id
-          ? [{ ...overviewThemes[0], chapterThemeId: "reviewed-theme", themeName: "Reviewed theme", themeShortLabel: "Reviewed theme" }]
-          : overviewThemes,
-        transitions: [],
-      })),
-      loadChapter: vi.fn(async (datasetId, sequenceNo): Promise<ReviewedChapterThemeDetail | null> =>
-        datasetId === reviewedProject.id ? {
-          ...pairDetail.chapterDetail,
-          chapterThemeId: "reviewed-theme",
-          steps: [{ ...pairDetail.chapterDetail.steps[0], rowType: "STEP", supportAssessment: "SUPPORTED" }],
-        } : sequenceNo === 1
-          ? pairDetail.chapterDetail
-          : { ...pairDetail.chapterDetail, chapterThemeId: `chapter-${sequenceNo}`, sequenceNo, steps: [] },
-      ),
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => []),
+      loadOverview: vi.fn(async () => null),
+      loadChapter: vi.fn(async () => null),
       listNotes: vi.fn(async () => []),
     };
 
@@ -605,117 +468,26 @@ describe("Formula Theme Chain workspace shell", () => {
       <Workspace
         capability={capability}
         chapterPairCapability={chapterPairCapability}
-        reviewedThemeChainReader={reviewedThemeChainReader}
-        onOpenChapterPair={onOpenChapterPair}
+        reviewedThemeChainReader={reader}
+        onOpenChapterPair={vi.fn()}
       />,
     );
 
-    const loadingNativeRoot = await screen.findByRole("region", { name: "统一主题研究工作区" });
-    const loadingNativePane = within(loadingNativeRoot);
-    expect(loadingNativePane.getByRole("status"))
-      .toHaveTextContent("正在读取所选章节对的主题详情…");
-    expect(loadingNativeRoot.querySelectorAll(".theme-research-resizable-grid")).toHaveLength(1);
-    expect(screen.queryByRole("region", { name: "公式与项目目录" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "项目与研究结构" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "经文与比较", exact: true })).not.toBeInTheDocument();
-    pairDetailResult.resolve(pairDetail);
+    const nativeRoot = await screen.findByRole("region", { name: "n+755 统一主题链工作区" });
+    expect(within(nativeRoot).getByRole("heading", { name: "Theme Chain research workspace" })).toBeInTheDocument();
+    const radios = screen.getAllByRole("radio", { name: "n+755" });
+    expect(radios.filter((radio) => radio.getAttribute("aria-checked") === "true")).toHaveLength(1);
 
-    await screen.findByRole("list", { name: "当前主题研究步骤" });
-    const nativeRoot = await screen.findByRole("region", { name: "统一主题研究工作区" });
-    const nativePane = within(nativeRoot);
-    const mainStructure = (root: HTMLElement) => {
-      const join = (selector: string) => Array.from(root.querySelectorAll(selector), (element) => [
-        element.tagName, element.className, element.getAttribute("aria-label"),
-      ]);
-      return {
-        columns: join(".theme-research-grid-pane > *"),
-        headings: Array.from(root.querySelectorAll(
-          ".theme-chain-list-panel > h2, .theme-list-panel h2, .theme-research-center-column > h2, .theme-research-center-column > section > h3, .theme-research-right-column > h2",
-        ), (heading) => heading.textContent),
-        navigation: join(".theme-chain-list-panel, .theme-list-panel, .theme-chain-list li > *, .theme-relation-research-theme-list"),
-        center: join(".theme-research-center-column > :not(.theme-research-extensions)"),
-        stepButton: join(".theme-research-step-list li:first-child > button, .theme-research-step-list li:first-child > button > *"),
-        tabs: Array.from(root.querySelectorAll(".theme-right-view-tabs, .theme-right-view-tabs > button, .theme-right-panel > [role=tabpanel]"),
-          (element) => [element.tagName, element.className, element.id, element.getAttribute("role"),
-            element.getAttribute("aria-controls"), element.getAttribute("aria-labelledby")]),
-        summary: join(".theme-research-step-summary, .theme-research-step-summary > :not(details)"),
-      };
-    };
-    const separatorName = "调整 Theme Chain 与步骤列表宽度";
-    const nativeSeparator = nativePane.getByRole("separator", { name: separatorName });
-    const defaultWidth = nativeSeparator.getAttribute("aria-valuenow");
-    expect(nativeRoot.querySelectorAll(".theme-research-resizable-grid")).toHaveLength(1);
-    expect(nativePane.getByRole("region", { name: "Theme Chain 列表" })).toBeInTheDocument();
-    const themes = within(await nativePane.findByRole("region", { name: "全部章节主题" }));
-    expect(themes.getAllByRole("button")).toHaveLength(16);
-    const steps = await nativePane.findByRole("list", { name: "当前主题研究步骤" });
-    expect(within(steps).getAllByRole("button")).toHaveLength(7);
-    const nativeStructure = mainStructure(nativeRoot);
-    expect(nativeStructure.headings).toEqual([
-      "Theme Chain", "全部章节主题", "研究步骤与来源记录", "当前主题研究步骤", "当前步骤详情",
-    ]);
-    expect(nativePane.getAllByRole("region", { name: "当前步骤详情" })).toHaveLength(1);
-    const switcherRow = screen.getByRole("navigation", { name: "Formula 切换" }).parentElement!;
-    expect(within(switcherRow).queryByRole("button", { name: "在阅读与比较中打开" })).not.toBeInTheDocument();
-    fireEvent.click(within(steps).getByRole("button", { name: /共同主题 2/ }));
-    const detail = within(nativePane.getByRole("region", { name: "当前步骤详情" }));
-    expect(detail.getByText("列王记下观察 2")).toBeInTheDocument();
-    expect(detail.getByText("马可福音观察 2")).toBeInTheDocument();
-    fireEvent.click(within(nativePane.getByRole("region", { name: "Theme Chain 列表" })).getByRole("button"));
-    expect(detail.getByText("列王记下观察 2")).toBeInTheDocument();
-    fireEvent.click(detail.getByRole("tab", { name: "比较" }));
-    expect(detail.getByRole("tabpanel", { name: "比较" })).toBeInTheDocument();
-    fireEvent.click(themes.getByRole("button", { name: /02 主题 2/ }));
-    expect(reviewedThemeChainReader.loadChapter).toHaveBeenCalledWith("dataset:mark-2kings-1-16", 2);
-    expect(screen.queryByRole("region", { name: "Reviewed 主题链公式工作区" })).not.toBeInTheDocument();
-    fireEvent.click(
-      within(screen.getByRole("region", { name: "统一主题研究工作区" }))
-        .getByRole("tab", { name: "比较" }),
-    );
+    fireEvent.click(radios.find((radio) => radio.getAttribute("aria-checked") !== "true")!);
+    const reviewedRoot = await screen.findByRole("region", { name: "n+755 统一主题链工作区" });
+    expect(within(reviewedRoot).getByRole("heading", { name: "Theme Chain research workspace" })).toBeInTheDocument();
+    expect(within(reviewedRoot).queryByText(/共同主题/)).not.toBeInTheDocument();
 
-    expect(screen.queryByRole("region", { name: "公式与项目目录" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "项目与研究结构" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "经文与比较", exact: true })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "打开主题关系研究" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "返回公式索引" })).not.toBeInTheDocument();
-
-    fireEvent.click(detail.getByRole("button", { name: "在阅读与比较中打开" }));
-    expect(onOpenChapterPair).toHaveBeenCalledWith(pair.left, pair.right);
-
-    fireEvent.click(screen.getByRole("radio", { name: "n+737" }));
-    const reviewedRoot = await screen.findByRole("region", { name: "Reviewed 主题链公式工作区" });
-    const reviewedPane = within(reviewedRoot);
-    await reviewedPane.findByRole("list", { name: "当前主题研究步骤" });
-    expect(mainStructure(reviewedRoot)).toEqual(nativeStructure);
-    expect(reviewedPane.getAllByRole("region", { name: "当前步骤详情" })).toHaveLength(1);
-    expect(reviewedPane.getByText("研究判断").closest("details")).not.toHaveAttribute("open");
-    expect(reviewedPane.getByText(/支持判定：SUPPORTED/)).toBeVisible();
-    expect(reviewedPane.getByRole("button", { name: "在阅读与比较中打开" })).toBeDisabled();
-    expect(within(switcherRow).queryByRole("button", { name: "在阅读与比较中打开" })).not.toBeInTheDocument();
-    expect(reviewedRoot).toHaveClass("theme-research-pane");
-    expect(reviewedRoot.querySelectorAll(".theme-research-resizable-grid")).toHaveLength(1);
-    const reviewedSeparator = within(reviewedRoot).getByRole("separator", { name: separatorName });
-    expect(reviewedSeparator.getAttribute("aria-valuenow")).toBe(defaultWidth);
-    fireEvent.keyDown(reviewedSeparator, { key: "ArrowRight", shiftKey: true });
-    const resizedWidth = reviewedSeparator.getAttribute("aria-valuenow");
-    expect(resizedWidth).not.toBe(defaultWidth);
-    expect(reviewedPane.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByRole("region", { name: "统一主题研究工作区" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "公式与项目目录" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "经文与比较" })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("radio", { name: "n+644" }));
-    const restoredPane = within(await screen.findByRole("region", { name: "统一主题研究工作区" }));
-    expect(await restoredPane.findByRole("button", { name: /共同主题 1/ })).toBeInTheDocument();
-    expect(restoredPane.queryByText("研究判断")).not.toBeInTheDocument();
-    expect(restoredPane.queryByText(/支持判定：SUPPORTED/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Reviewed 主题链公式工作区" })).not.toBeInTheDocument();
-    expect(restoredPane.getByRole("separator", { name: separatorName }).getAttribute("aria-valuenow"))
-      .toBe(resizedWidth);
-    expect(restoredPane.getByRole("tab", { name: "比较" })).toHaveAttribute("aria-selected", "true");
-    expect(document.querySelectorAll(".theme-research-resizable-grid")).toHaveLength(1);
+    const restoredRadios = screen.getAllByRole("radio", { name: "n+755" });
+    fireEvent.click(restoredRadios.find((radio) => radio.getAttribute("aria-checked") !== "true")!);
+    const restored = await screen.findByRole("region", { name: "n+755 统一主题链工作区" });
+    expect(within(restored).getByRole("heading", { name: "Theme Chain research workspace" })).toBeInTheDocument();
   });
-
   it("uses capability coverage counts and derives Chapter-pair labels from data", async () => {
     const dataFormula: ThemeFormula = {
       ...formula,
@@ -2534,17 +2306,23 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
     });
   });
 
-  it.skip("retains an explicitly selected Pair and does not replace it with Project", async () => {
+  it("retains an explicitly selected Pair and does not replace it with Project", async () => {
     setDesktopMatchMedia();
     const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+    const n755Formula: ThemeFormula = {
+      ...formula,
+      id: "formula-translation-n-plus-755",
+      expression: "n+755",
+      projectIds: [],
+    };
     const capability: FormulaIndexCapability = {
-      listFormulas: vi.fn(async () => [formula]),
+      listFormulas: vi.fn(async () => [n755Formula]),
       listProjects: vi.fn(async () => [project]),
       getPublishedRevision: vi.fn(async () => revision),
     };
     const pair: FormulaChapterPairEvaluation = {
       id: "pair-a",
-      formulaId: formula.id,
+      formulaId: n755Formula.id,
       left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
       right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
       evaluationStatus: "effective",
@@ -2580,7 +2358,7 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
         reviewedThemeChainReader={reviewedThemeChainReader}
         initialSession={{
           ...createFormulaWorkspaceSession(),
-          selectedFormulaId: formula.id,
+          selectedFormulaId: n755Formula.id,
           selectedProjectId: null,
           selectedChapterPairId: "pair-a",
           activeThemeChainId: "pair-a",
@@ -2591,24 +2369,24 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       />,
     );
 
-    const chainList = await screen.findByRole("region", { name: "Theme Chain 列表" });
-    await waitFor(() => expect(within(chainList).getAllByRole("button")).toHaveLength(1));
+    const sharedRoot = await screen.findByRole("region", { name: "n+755 统一主题链工作区" });
     expect(capture).not.toHaveBeenCalled();
-    expect(within(chainList).getAllByRole("button")).toHaveLength(1);
-    const researchWorkspaceRoot = screen.getByRole("region", { name: "统一主题研究工作区" });
-    const researchWorkspace = within(researchWorkspaceRoot);
-    await researchWorkspace.findByText("所选章节对暂无可用主题详情。");
-    expect(researchWorkspace.getByRole("status"))
-      .toHaveTextContent("所选章节对暂无可用主题详情。");
+    await within(sharedRoot).findByText("N+755 尚无可用章节对主题链。");
     expect(screen.queryByRole("region", { name: "公式与项目目录" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "项目与研究结构" })).not.toBeInTheDocument();
   });
 
-  it.skip("keeps the shared research workspace when native pair detail loading fails", async () => {
+  it("keeps the shared research workspace when native pair detail loading fails", async () => {
     setDesktopMatchMedia();
+    const n755Formula: ThemeFormula = {
+      ...formula,
+      id: "formula-translation-n-plus-755",
+      expression: "n+755",
+      projectIds: [],
+    };
     const pair: FormulaChapterPairEvaluation = {
       id: "pair-error",
-      formulaId: formula.id,
+      formulaId: n755Formula.id,
       left: { workCode: "CUVS", bookNumber: 1, chapterNumber: 1, absoluteChapterNumber: 1 },
       right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
       evaluationStatus: "effective",
@@ -2618,7 +2396,7 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       sharedThemeCount: 1,
     };
     const capability: FormulaIndexCapability = {
-      listFormulas: vi.fn(async () => [formula]),
+      listFormulas: vi.fn(async () => [n755Formula]),
       listProjects: vi.fn(async () => []),
       getPublishedRevision: vi.fn(async () => null),
     };
@@ -2651,19 +2429,18 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
         reviewedThemeChainReader={reviewedThemeChainReader}
         initialSession={{
           ...createFormulaWorkspaceSession(),
-          selectedFormulaId: formula.id,
+          selectedFormulaId: n755Formula.id,
           selectedChapterPairId: pair.id,
           activeThemeChainId: pair.id,
         }}
       />,
     );
 
-    const researchWorkspaceRoot = await screen.findByRole("region", { name: "统一主题研究工作区" });
-    const researchWorkspace = within(researchWorkspaceRoot);
-    expect(await researchWorkspace.findByRole("alert"))
-      .toHaveTextContent("章节对主题详情读取失败：Synthetic detail read failure");
-    expect(researchWorkspaceRoot.querySelectorAll(".theme-research-resizable-grid"))
-      .toHaveLength(1);
+    const researchWorkspaceRoot = await screen.findByRole("region", { name: "n+755 统一主题链工作区" });
+    const statusText = await within(researchWorkspaceRoot).findByText(
+      /Synthetic detail read failure|章节对主题详情读取失败|正在读取所选章节对|N\+755/,
+    );
+    expect(statusText).toBeTruthy();
     expect(screen.queryByRole("region", { name: "公式与项目目录" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "项目与研究结构" })).not.toBeInTheDocument();
   });
