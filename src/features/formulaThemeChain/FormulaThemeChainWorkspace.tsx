@@ -2077,12 +2077,12 @@ export function FormulaThemeChainWorkspace({
   const normalizedFormulaExpression = selectedFormula?.expression.trim().toLowerCase();
   const unifiedThemeChainExpression =
     reviewedThemeChainReader
-      ? (selectedFormula?.id.includes("reviewed")
-          ? "n+755"
-          : selectedFormula?.id.includes("755") ||
-            normalizedFormulaExpression === "n+755" ||
-            normalizedFormulaExpression === "n+755"
-            ? "n+755"
+      ? (selectedFormula?.id === "formula-translation-n-plus755" &&
+          normalizedFormulaExpression === "n755"
+          ? "n755"
+          : selectedFormula?.id === "formula-translation-n-plus755" &&
+            normalizedFormulaExpression === "n755"
+            ? "n755"
             : null)
       : null;
   const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
@@ -2200,7 +2200,7 @@ export function FormulaThemeChainWorkspace({
       >
       {unifiedThemeChainExpression && reviewedThemeChainReader && (
         <SharedFormulaThemeChainWorkspaceView
-          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
+          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
           formulaExpression={unifiedThemeChainExpression}
           reader={reviewedThemeChainReader}
           reviewedDatasetId={reviewedDatasetId}

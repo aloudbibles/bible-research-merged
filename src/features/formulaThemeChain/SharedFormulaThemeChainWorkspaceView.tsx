@@ -11,7 +11,7 @@ import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedTh
 import type { ThemeChainScriptureNavigationHandler } from "../themeChainPresentation/ThemeChainScriptureGroups.js";
 
 export interface SharedFormulaThemeChainWorkspaceViewProps {
-  readonly formulaExpression: "n+755" | "n+755";
+  readonly formulaExpression: "n755" | "n755";
   readonly reader: ReviewedThemeChainReader;
   readonly reviewedDatasetId?: string | null;
   readonly pairDetail?: FormulaChapterPairDetail | null;
@@ -31,7 +31,7 @@ export function SharedFormulaThemeChainWorkspaceView({
   onRetryLoad,
   onOpenScriptureReference,
 }: SharedFormulaThemeChainWorkspaceViewProps) {
-  const identity = formulaExpression === "n+755"
+  const identity = formulaExpression === "n755"
     ? `native:${pairDetail?.evaluation.id ?? "missing"}`
     : `reviewed:${reviewedDatasetId ?? "missing"}`;
   const [attempt, setAttempt] = useState(0);
@@ -45,12 +45,12 @@ export function SharedFormulaThemeChainWorkspaceView({
   const generation = useRef(0);
   const state = stored?.identity === identity && stored.attempt === attempt
     ? stored.state
-    : formulaExpression === "n+755" && !pairDetail &&
+    : formulaExpression === "n755" && !pairDetail &&
       pairDetailStatus === "loading"
       ? { kind: "loading", message: "正在读取所选章节对的主题详情…" } as const
-      : formulaExpression === "n+755" && !pairDetail
+      : formulaExpression === "n755" && !pairDetail
         ? { kind: "empty", message: "N+755 尚无可用章节对主题链。" } as const
-      : formulaExpression === "n+755" && !reviewedDatasetId
+      : formulaExpression === "n755" && !reviewedDatasetId
         ? { kind: "empty", message: "N+755 尚无可用 Reviewed Theme Chain 数据集。" } as const
         : { kind: "loading", message: "正在加载主题链呈现…" } as const;
   const stateWithPairStatus: ThemeChainPresentationViewState =
@@ -87,7 +87,7 @@ export function SharedFormulaThemeChainWorkspaceView({
           publish({ kind: "unavailable", message: "章节对主题详情读取能力尚不可用。" });
           return;
         }
-        if (formulaExpression === "n+755") {
+        if (formulaExpression === "n755") {
           if (!reviewedDatasetId) {
             publish({ kind: "empty", message: "N+737 尚无可用 Reviewed Theme Chain 数据集。" });
             return;
