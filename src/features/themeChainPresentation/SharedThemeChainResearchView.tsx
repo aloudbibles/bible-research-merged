@@ -252,6 +252,34 @@ export function SharedThemeChainResearchView({
                     onSelect={onSelectNavigationItem}
                   />
                 </section>
+                {model.researchCandidates && model.researchCandidates.length > 0 && (
+                  <section aria-label="Research candidates">
+                    <h2>Research candidates</h2>
+                    <ol>
+                      {model.researchCandidates.map((candidate) => (
+                        <li key={candidate.id} data-candidate-id={candidate.id}>
+                          <strong>{candidate.candidateNumber}</strong>
+                          <p>Research candidate — not a formal Step</p>
+                          <p>{candidate.status}</p>
+                          {candidate.evidenceStrength && <p>{candidate.evidenceStrength}</p>}
+                          {candidate.observations.map((observation, index) => (
+                            <p key={`${candidate.id}:observation:${index}`}>{observation}</p>
+                          ))}
+                          {candidate.counterevidence.map((item, index) => (
+                            <p key={`${candidate.id}:counterevidence:${index}`}>{item}</p>
+                          ))}
+                          {candidate.limitations.map((item, index) => (
+                            <p key={`${candidate.id}:limitation:${index}`}>{item}</p>
+                          ))}
+                          <ThemeChainScriptureGroups
+                            groups={candidate.scriptureGroups}
+                            onOpenScriptureReference={onOpenScriptureReference}
+                          />
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
               </>
             ) : (
               <>

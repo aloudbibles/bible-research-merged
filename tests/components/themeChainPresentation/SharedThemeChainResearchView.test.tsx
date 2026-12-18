@@ -541,6 +541,47 @@ describe("SharedThemeChainResearchView", () => {
     expect(selectedStepButton).toHaveAttribute("aria-current", "true");
   });
 
+  it("renders Research Candidates separately from formal Steps", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const provenance = base.summary.provenance;
+    const model = validateThemeChainPresentation({
+      ...base,
+      researchCandidates: [{
+        id: "candidate:n447:01:A01",
+        candidateNumber: "A01",
+        chapterThemeId: "chapter:fixture",
+        status: "候选（未确认）",
+        candidateClass: "RESEARCH_CANDIDATE",
+        formalStepClass: "NOT_CONFIRMED_STEP",
+        sourceReference: "N447-01",
+        scriptureGroups: [],
+        evidenceStrength: "中",
+        observations: ["候选观察"],
+        counterevidence: ["候选反证"],
+        limitations: ["候选限制"],
+        provenance,
+      }],
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    const candidates = screen.getByRole("region", { name: "Research candidates" });
+    expect(within(candidates).getByText("A01")).toBeVisible();
+    expect(within(candidates).getByText("Research candidate — not a formal Step")).toBeVisible();
+    expect(within(candidates).getByText("候选（未确认）")).toBeVisible();
+    expect(within(candidates).getByText("候选观察")).toBeVisible();
+    expect(within(candidates).getByText("候选反证")).toBeVisible();
+    expect(within(candidates).getByText("候选限制")).toBeVisible();
+    expect(within(candidates).getByText("候选观察").closest("[data-candidate-id]")).toHaveAttribute(
+      "data-candidate-id",
+      "candidate:n447:01:A01",
+    );
+  });
+
   it("announces empty Navigation and Step lists as status", () => {
     render(
       <>

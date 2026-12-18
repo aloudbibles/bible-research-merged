@@ -9,6 +9,7 @@ import {
 } from "./reviewedThemeChainMapping.js";
 import type {
   ThemeChainPresentationModel,
+  ThemeChainResearchCandidatePresentation,
 } from "./ThemeChainPresentationModel.js";
 
 export interface ReviewedThemeChainReadModel {
@@ -16,6 +17,7 @@ export interface ReviewedThemeChainReadModel {
   readonly chapterDetailsRevisionId: string;
   readonly chapters: readonly ReviewedChapterThemeDetail[];
   readonly notes?: readonly ReviewedThemeNote[];
+  readonly researchCandidates?: readonly ThemeChainResearchCandidatePresentation[];
 }
 
 export function presentReviewedThemeChain(
@@ -26,6 +28,7 @@ export function presentReviewedThemeChain(
     chapterDetailsRevisionId: input.chapterDetailsRevisionId,
     chapters: input.chapters,
     notes: input.notes,
+    researchCandidates: input.researchCandidates,
   };
   return createReviewedThemeChainPresentation(mappedInput);
 }
