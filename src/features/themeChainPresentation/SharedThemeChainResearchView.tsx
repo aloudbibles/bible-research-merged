@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   ThemeChainNavigationPresentation,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
@@ -44,27 +44,21 @@ function SummaryView({
 }: {
   readonly model: Extract<ThemeChainPresentationViewState, { readonly kind: "ready" }>["model"];
 }) {
-  if (
-    model.entryContext.kind === "FUTURE_THEME_CHAIN" &&
-    model.entryContext.formulaId === "formula:n447:isaiah-1-4-ruth-1-4"
-  ) {
-    return (
-      <header className="theme-chain-presentation-summary theme-chain-presentation-summary-n447">
-        <h2>Theme Chain</h2>
-        <p>N+447 · 以赛亚书 / 路得记</p>
-        <p>研究候选 · 未确认</p>
-        <details className="theme-chain-presentation-summary-metadata">
-          <summary>来源与元数据</summary>
-          <ThemeChainMetadataList metadata={model.summary.metadata} />
-          <ThemeChainProvenanceDisclosure provenance={model.summary.provenance} />
-        </details>
-      </header>
-    );
-  }
+  const rangeStart = model.summary.metadata.find((item) => item.id === "candidate-import:chapter-range-start");
+  const rangeEnd = model.summary.metadata.find((item) => item.id === "candidate-import:chapter-range-end");
+  const chapterCount = model.summary.metadata.find((item) => item.id === "candidate-import:chapter-count");
   return (
     <header className="theme-chain-presentation-summary">
       <h2>{model.summary.title}</h2>
-      <p>{model.summary.subtitle ?? model.summary.title}</p>
+      {rangeStart ? (
+        <>
+          <p className="theme-chain-presentation-range-start">{rangeStart.value}</p>
+          {rangeEnd && <p className="theme-chain-presentation-range-end">至 {rangeEnd.value}</p>}
+          {chapterCount && <p className="theme-chain-presentation-range-count">共{chapterCount.value}章</p>}
+        </>
+      ) : (
+        <p>{model.summary.subtitle ?? model.summary.title}</p>
+      )}
       <p className="theme-chain-presentation-source">{model.summary.sourceLabel}</p>
       <ThemeChainBadges badges={model.summary.badges} />
       <details className="theme-chain-presentation-summary-metadata">
@@ -169,7 +163,6 @@ export function SharedThemeChainResearchView({
   onSelectCandidate,
   repository,
 }: SharedThemeChainResearchViewProps) {
-  const headingId = useId();
   const model = state.kind === "ready" ? state.model : null;
   const [rightView, setRightView] = useState<ThemeResearchRightView>("step-detail");
   const [internalCandidateId, setInternalCandidateId] = useState<string | null>(null);
@@ -231,8 +224,7 @@ export function SharedThemeChainResearchView({
   }, [selectedNavigationItemId, selectedStepId, effectiveCandidateId]);
   return (
     <ThemeChainScriptureNavigationFeedbackContext.Provider value={feedbackContext}>
-      <section className="theme-chain-presentation-workspace" aria-labelledby={headingId}>
-        <h1 id={headingId}>Theme Chain research workspace</h1>
+      <section className="theme-chain-presentation-workspace" aria-label="Theme Chain research workspace">
         {feedback && (
           <p
             key={feedback.sequence}

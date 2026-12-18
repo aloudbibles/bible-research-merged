@@ -6,6 +6,48 @@ import type {
   ThemeChainPresentationModel,
 } from "../themeChainPresentation/ThemeChainPresentationModel.js";
 import { createFutureThemeChainPresentationKey, validateThemeChainPresentation } from "../themeChainPresentation/index.js";
+import { bookChapterToAbsoluteChapter } from "../../core/scripture/chapterCoordinates.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
+
+export interface CandidateChapterRangePresentation {
+  readonly start: string;
+  readonly end: string;
+  readonly chapterCount: number;
+}
+
+export function formatCandidateChapterRange(
+  chapters: CandidateDataset["chapters"],
+): CandidateChapterRangePresentation {
+  if (chapters.length === 0) {
+    throw new Error("Candidate chapter range requires at least one Chapter.");
+  }
+  const sequences = chapters
+    .map((chapter) => chapter.sequenceNo)
+    .filter((sequence) => Number.isSafeInteger(sequence) && sequence >= 1)
+    .sort((left, right) => left - right);
+  if (sequences.length !== chapters.length || new Set(sequences).size !== sequences.length) {
+    throw new Error("Candidate chapter sequence contains an invalid Chapter identity.");
+  }
+  const firstSequence = sequences[0]!;
+  const lastSequence = sequences[sequences.length - 1]!;
+  const ruth = CANONICAL_BOOKS.find((book) => book.osisId === "Ruth");
+  const isaiah = CANONICAL_BOOKS.find((book) => book.osisId === "Isa");
+  if (!ruth || !isaiah) {
+    throw new Error("The canonical Ruth and Isaiah Chapter structure is unavailable.");
+  }
+  const firstRuth = bookChapterToAbsoluteChapter(ruth.bookNumber, firstSequence);
+  const firstIsaiah = bookChapterToAbsoluteChapter(isaiah.bookNumber, firstSequence);
+  const lastRuth = bookChapterToAbsoluteChapter(ruth.bookNumber, lastSequence);
+  const lastIsaiah = bookChapterToAbsoluteChapter(isaiah.bookNumber, lastSequence);
+  if (!firstRuth.valid || !firstIsaiah.valid || !lastRuth.valid || !lastIsaiah.valid) {
+    throw new Error("The Candidate chapter range does not match the canonical Chapter structure.");
+  }
+  return {
+    start: `路得记${firstSequence}（绝对章${firstRuth.value}） ↔ 以赛亚书${firstSequence}（绝对章${firstIsaiah.value}）`,
+    end: `路得记${lastSequence} ↔ 以赛亚书${lastSequence}`,
+    chapterCount: sequences.length,
+  };
+}
 
 export function presentCandidateDatasetForThemeChainPreview(
   dataset: CandidateDataset,
@@ -17,6 +59,7 @@ export function presentCandidateDatasetForThemeChainPreview(
     revisionId,
     datasetId: dataset.datasetId,
   };
+  const chapterRange = formatCandidateChapterRange(dataset.chapters);
 
   const navigationItems: readonly ThemeChainNavigationPresentation[] = dataset.chapters
     .slice()
@@ -89,12 +132,42 @@ export function presentCandidateDatasetForThemeChainPreview(
       identityStatus: "UNVERIFIED_SOURCE_DATA",
     },
     summary: {
-      title: "N+447 Excel Research Candidates",
-      subtitle: "临时导入预览；未升级为正式 Step",
-      sourceLabel: "FUTURE Theme Chain",
+      title: "Theme Chain",
+      subtitle: chapterRange.start,
+      sourceLabel: "N+447",
       revisionLabel: revisionId,
       badges: [],
       metadata: [
+        {
+          id: "candidate-import:formula",
+          label: "Formula",
+          value: "N+447",
+          provenance,
+        },
+        {
+          id: "candidate-import:dataset",
+          label: "Dataset",
+          value: dataset.datasetId,
+          provenance,
+        },
+        {
+          id: "candidate-import:revision",
+          label: "Revision",
+          value: revisionId,
+          provenance,
+        },
+        {
+          id: "candidate-import:chapter-range-start",
+          label: "起始章节",
+          value: chapterRange.start,
+          provenance,
+        },
+        {
+          id: "candidate-import:chapter-range-end",
+          label: "至",
+          value: chapterRange.end,
+          provenance,
+        },
         {
           id: "candidate-import:chapter-count",
           label: "章节数量",

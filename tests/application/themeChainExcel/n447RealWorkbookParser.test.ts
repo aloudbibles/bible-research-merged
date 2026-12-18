@@ -8,6 +8,7 @@ import {
   parseCandidateThemeChainWorkbook,
   tryParseCandidateThemeChainWorkbook,
 } from "../../../src/application/themeChainExcel/index.js";
+import { presentCandidateDatasetForThemeChainPreview } from "../../../src/application/themeChainExcel/presentCandidateDatasetForThemeChainPreview.js";
 import { SqliteThemeChainImportStaging } from "../../../src/platform/sqlite/SqliteThemeChainImportStaging.js";
 
 const sourcePath = "C:\\Works\\fingerprints\\n447_主题链_赛1-4_得1-4_V2_修正版.xlsx";
@@ -37,6 +38,19 @@ beforeAll(async () => {
 });
 
 describe("N+447 real XLSX Candidate workbook parser", () => {
+  it("LAYOUT-05 through LAYOUT-09 presents the N+447 chapter range through canonical Chapter identity", () => {
+    const model = presentCandidateDatasetForThemeChainPreview(
+      parsed.dataset,
+      "revision:n447:isaiah-1-4-ruth-1-4:v2",
+    );
+    expect(model.summary.title).toBe("Theme Chain");
+    expect(model.summary.subtitle).toContain("路得记1（绝对章233）");
+    expect(model.summary.subtitle).toContain("以赛亚书1（绝对章680）");
+    expect(model.summary.metadata.find((item) => item.id === "candidate-import:chapter-range-end")?.value)
+      .toBe("路得记4 ↔ 以赛亚书4");
+    expect(model.summary.metadata.find((item) => item.id === "candidate-import:chapter-count")?.value)
+      .toBe("4");
+  });
   it("PARSER-01 reads the real XLSX and verifies its SHA-256", () => {
     expect(sourceBytes.byteLength).toBe(49961);
     expect(sourceHash).toBe("f178b96b899603f6312fe605c573db73271d390eb1fa1a39d6cbdab9d51a39c2");

@@ -26,7 +26,7 @@ describe("ThemeChainPresentationState", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Theme Chain research workspace" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Theme Chain research workspace" })).toBeVisible();
     expect(screen.getByRole("region", { name: "Theme Chain steps" })).toBeVisible();
     expect(screen.getByRole("region", { name: "Selected Theme Chain detail" })).toBeVisible();
     expect(screen.getByRole(role)).toHaveTextContent(message);

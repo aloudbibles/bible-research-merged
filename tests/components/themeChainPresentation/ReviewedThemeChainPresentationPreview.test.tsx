@@ -557,9 +557,9 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(commitStates[0]).toBe("loading");
     expect(screen.getByRole("status")).toHaveAttribute("data-state", "loading");
-    expect(screen.getByRole("heading", {
+    expect(screen.queryByRole("heading", {
       name: "Theme Chain research workspace",
-    })).not.toHaveFocus();
+    })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Step \d/ })).not.toBeInTheDocument();
 
     const replacementOverview = makeOverview("dataset:identity-change");

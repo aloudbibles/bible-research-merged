@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
@@ -48,6 +49,27 @@ function updateFixtureStep(
 }
 
 describe("SharedThemeChainResearchView", () => {
+  it("LAYOUT-01/02 removes the visible title while preserving the workspace accessible name", () => {
+    renderReady("reviewed");
+    expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Theme Chain research workspace" })).toBeVisible();
+  });
+
+  it("LAYOUT-03/04 gives the three columns independent viewport-height scrolling", () => {
+    renderReady("reviewed");
+    const columns = document.querySelector(".theme-chain-presentation-columns");
+    expect(columns).not.toBeNull();
+    expect(columns?.children).toHaveLength(3);
+    const css = readFileSync(
+      "src/features/themeChainPresentation/themeChainPresentation.css",
+      "utf8",
+    );
+    expect(css).not.toContain("height: min(42rem");
+    expect(css).not.toContain("min-height: 34rem");
+    expect(css).toContain("grid-template-rows: minmax(0, 1fr)");
+    expect(css).toContain("overflow-y: auto");
+  });
+
   it("renders formal-Step-free Candidate data in the shared three-column workspace", () => {
     const base = createThemeChainPresentationFixture("reviewed");
     const chapter = base.navigationItems[0]!;
@@ -663,7 +685,8 @@ describe("SharedThemeChainResearchView", () => {
     fireEvent.click(retryButton);
 
     expect(onRetry).toHaveBeenCalledTimes(1);
-    const workspaceHeading = screen.getByRole("heading", { name: "Theme Chain research workspace" });
+    expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Theme Chain research workspace" })).toBeVisible();
     expect(retryButton).toHaveFocus();
     rerender(
       <SharedThemeChainResearchView
@@ -673,7 +696,7 @@ describe("SharedThemeChainResearchView", () => {
         onRetry={onRetry}
       />,
     );
-    expect(workspaceHeading).not.toHaveFocus();
+    expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
     expect(state).toEqual({
       kind: "error",
       message: "Theme Chain could not be loaded.",
