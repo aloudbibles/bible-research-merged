@@ -22,6 +22,8 @@ import {
 import { ThemeChainResearchItemList } from "./ThemeChainResearchItemList.js";
 import { ThemeChainResearchDetail } from "./ThemeChainResearchDetail.js";
 import { toResearchDisplayItem } from "../../application/themeChainPresentation/ThemeChainResearchDisplayItem.js";
+import { RightViewTabs } from "../formulaThemeChain/RightViewTabs.js";
+import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
 import "./themeChainPresentation.css";
 
 export interface SharedThemeChainResearchViewProps {
@@ -42,12 +44,28 @@ function SummaryView({
 }: {
   readonly model: Extract<ThemeChainPresentationViewState, { readonly kind: "ready" }>["model"];
 }) {
+  if (
+    model.entryContext.kind === "FUTURE_THEME_CHAIN" &&
+    model.entryContext.formulaId === "formula:n447:isaiah-1-4-ruth-1-4"
+  ) {
+    return (
+      <header className="theme-chain-presentation-summary theme-chain-presentation-summary-n447">
+        <h2>Theme Chain</h2>
+        <p>N+447 · 以赛亚书 / 路得记</p>
+        <p>研究候选 · 未确认</p>
+        <details className="theme-chain-presentation-summary-metadata">
+          <summary>来源与元数据</summary>
+          <ThemeChainMetadataList metadata={model.summary.metadata} />
+          <ThemeChainProvenanceDisclosure provenance={model.summary.provenance} />
+        </details>
+      </header>
+    );
+  }
   return (
     <header className="theme-chain-presentation-summary">
       <h2>{model.summary.title}</h2>
-      {model.summary.subtitle && <p>{model.summary.subtitle}</p>}
+      <p>{model.summary.subtitle ?? model.summary.title}</p>
       <p className="theme-chain-presentation-source">{model.summary.sourceLabel}</p>
-      {model.summary.revisionLabel && <p>{model.summary.revisionLabel}</p>}
       <ThemeChainBadges badges={model.summary.badges} />
       <details className="theme-chain-presentation-summary-metadata">
         <summary>来源与元数据</summary>
@@ -153,6 +171,7 @@ export function SharedThemeChainResearchView({
 }: SharedThemeChainResearchViewProps) {
   const headingId = useId();
   const model = state.kind === "ready" ? state.model : null;
+  const [rightView, setRightView] = useState<ThemeResearchRightView>("step-detail");
   const [internalCandidateId, setInternalCandidateId] = useState<string | null>(null);
   const effectiveCandidateId = selectedCandidateId === undefined
     ? internalCandidateId
@@ -207,6 +226,9 @@ export function SharedThemeChainResearchView({
     [feedbackScope],
   );
   const feedback = storedFeedback?.scope === feedbackScope ? storedFeedback : null;
+  useEffect(() => {
+    setRightView("step-detail");
+  }, [selectedNavigationItemId, selectedStepId, effectiveCandidateId]);
   return (
     <ThemeChainScriptureNavigationFeedbackContext.Provider value={feedbackContext}>
       <section className="theme-chain-presentation-workspace" aria-labelledby={headingId}>
@@ -242,7 +264,7 @@ export function SharedThemeChainResearchView({
             )}
           </aside>
           <section role="region" aria-label={candidateMode || candidates.length > 0 ? "Research Candidates" : "Theme Chain steps"}>
-            <h2>{candidateMode ? "Research Candidates" : "Steps"}</h2>
+            <h2>研究步骤与来源记录</h2>
             {model ? (
               selectedNavigation ? (
                 (hasFormalSteps || chapterCandidates.length > 0) ? (
@@ -255,15 +277,6 @@ export function SharedThemeChainResearchView({
                       onSelectStep={onSelectStep}
                       onSelectCandidate={selectCandidate}
                     />
-                    {hasFormalSteps && (
-                      <NavigationDetails
-                        item={selectedNavigation}
-                        onSelectNavigationItem={onSelectNavigationItem}
-                        onSelectStep={onSelectStep}
-                        onOpenScriptureReference={onOpenScriptureReference}
-                        repository={repository}
-                      />
-                    )}
                   </>
                 ) : null
               ) : <p>Select a navigation item to view its research items.</p>
@@ -272,26 +285,74 @@ export function SharedThemeChainResearchView({
             ) : null}
           </section>
           <aside role="region" aria-label="Selected Theme Chain detail">
-            <h2>Selected detail</h2>
+            <h2>当前步骤详情</h2>
             {!selectedStep && !selectedCandidate ? (
               <p>{hasFormalSteps
                 ? "Select a step to view its details."
                 : "Select a research item to view its details."}</p>
             ) : (
-              <ThemeChainResearchDetail
-                item={selectedStep
-                  ? toResearchDisplayItem(selectedStep)
-                  : selectedCandidate
-                    ? toResearchDisplayItem(selectedCandidate)
-                    : null}
-                step={selectedStep}
-                candidate={selectedCandidate}
-                navigationItem={!selectedStep && !selectedCandidate ? selectedNavigation : null}
-                repository={repository}
-                onSelectNavigationItem={onSelectNavigationItem}
-                onSelectStep={onSelectStep}
-                onOpenScriptureReference={onOpenScriptureReference}
-              />
+              <>
+                <RightViewTabs value={rightView} onChange={setRightView} />
+                {selectedNavigation && hasFormalSteps && (
+                  <details className="theme-chain-presentation-navigation-details-disclosure">
+                    <summary>章节研究说明与结构</summary>
+                    <NavigationDetails
+                      item={selectedNavigation}
+                      onSelectNavigationItem={onSelectNavigationItem}
+                      onSelectStep={onSelectStep}
+                      onOpenScriptureReference={onOpenScriptureReference}
+                      repository={repository}
+                    />
+                  </details>
+                )}
+                <div
+                  id="theme-right-panel-step-detail"
+                  role="tabpanel"
+                  aria-labelledby="theme-right-tab-step-detail"
+                  hidden={rightView !== "step-detail"}
+                >
+                  <ThemeChainResearchDetail
+                    item={selectedStep
+                      ? toResearchDisplayItem(selectedStep)
+                      : selectedCandidate
+                        ? toResearchDisplayItem(selectedCandidate)
+                        : null}
+                    step={selectedStep}
+                    candidate={selectedCandidate}
+                    navigationItem={!selectedStep && !selectedCandidate ? selectedNavigation : null}
+                    repository={repository}
+                    onSelectNavigationItem={onSelectNavigationItem}
+                    onSelectStep={onSelectStep}
+                    onOpenScriptureReference={onOpenScriptureReference}
+                  />
+                </div>
+                <div
+                  id="theme-right-panel-parallel-passage"
+                  role="tabpanel"
+                  aria-labelledby="theme-right-tab-parallel-passage"
+                  hidden={rightView !== "parallel-passage"}
+                >
+                  {selectedCandidate ? (
+                    <>
+                      <p role="status">
+                        此内容是未确认研究 Candidate；不存在正式 Step 比较结果。
+                      </p>
+                      <ThemeChainScriptureGroups
+                        groups={selectedCandidate.scriptureGroups}
+                        repository={repository}
+                        onOpenScriptureReference={onOpenScriptureReference}
+                      />
+                    </>
+                  ) : selectedStep?.comparison ? (
+                    <ThemeChainComparisonView
+                      comparison={selectedStep.comparison}
+                      onOpenScriptureReference={onOpenScriptureReference}
+                    />
+                  ) : (
+                    <p role="status">当前 Step 没有已发布的正式比较结果。</p>
+                  )}
+                </div>
+              </>
             )}
           </aside>
         </div>

@@ -36,7 +36,13 @@ function PassageScriptureText({
   const [state, setState] = useState<
     | { readonly kind: "idle" }
     | { readonly kind: "loading" }
-    | { readonly kind: "ready"; readonly workCode: string; readonly verses: readonly Verse[] }
+    | {
+        readonly kind: "ready";
+        readonly works: readonly {
+          readonly workCode: string;
+          readonly verses: readonly Verse[];
+        }[];
+      }
     | { readonly kind: "unavailable"; readonly message: string }
     | { readonly kind: "error"; readonly message: string }
   >({ kind: "idle" });
@@ -51,53 +57,55 @@ function PassageScriptureText({
     setState({ kind: "loading" });
     void (async () => {
       try {
-        const works = await repository.getWorks();
+        const repositoryWorks = await repository.getWorks();
         if (cancelled) return;
         const compatible = new Set(
-          works
+          repositoryWorks
             .filter((work) => work.compatibility === "66/1189")
             .map((work) => work.code),
         );
-        const exactAvailable = compatible.has(passage.workCode);
-        let workCode = passage.workCode;
-        if (!exactAvailable) {
-          const preferredFallback = passage.workCode === "CUVS"
-            ? "KJV"
-            : passage.workCode === "KJV"
-              ? "CUVS"
-              : null;
-          workCode = preferredFallback && compatible.has(preferredFallback)
-            ? preferredFallback
-            : workCode;
-        }
-        if (!compatible.has(workCode)) {
+        const preferredCodes = passage.workCode === "CUVS"
+          ? ["CUVS", "KJV"]
+          : passage.workCode === "KJV"
+            ? ["KJV", "CUVS"]
+            : [passage.workCode];
+        const availableCodes = preferredCodes.filter((workCode) => compatible.has(workCode));
+        if (availableCodes.length === 0) {
           setState({
             kind: "unavailable",
             message: `${passage.workCode} 及可用的 CUVS/KJV Work 均不可用；未显示经文正文。`,
           });
           return;
         }
-        const verses = await repository.getVerses(
+        const workVerses = await Promise.all(availableCodes.map(async (workCode) => ({
           workCode,
-          passage.bookNumber,
-          passage.chapterNumber,
-        );
+          verses: await repository.getVerses(
+            workCode,
+            passage.bookNumber,
+            passage.chapterNumber,
+          ),
+        })));
         if (cancelled) return;
         const start = passage.verseStart;
         const end = passage.verseEnd;
-        const selected = verses.filter((verse) =>
-          start === null || end === null
-            ? true
-            : verse.verseNumber >= start && verse.verseNumber <= end,
-        );
-        if (selected.length === 0) {
+        const worksWithSelectedVerses = workVerses
+          .map(({ workCode, verses }) => ({
+            workCode,
+            verses: verses.filter((verse) =>
+              start === null || end === null
+                ? true
+                : verse.verseNumber >= start && verse.verseNumber <= end,
+            ),
+          }))
+          .filter(({ verses }) => verses.length > 0);
+        if (worksWithSelectedVerses.length === 0) {
           setState({
             kind: "unavailable",
-            message: `${workCode} 中该经文范围不可用；未显示替代经文。`,
+            message: `${passage.workCode} 中该经文范围不可用；未显示替代经文。`,
           });
           return;
         }
-        setState({ kind: "ready", workCode, verses: selected });
+        setState({ kind: "ready", works: worksWithSelectedVerses });
       } catch (error: unknown) {
         if (cancelled) return;
         setState({
@@ -130,15 +138,15 @@ function PassageScriptureText({
   }
   return (
     <section className="theme-chain-presentation-scripture-text" aria-labelledby={textId}>
-      <h5 id={textId}>
-        {state.workCode === passage.workCode
-          ? `${state.workCode} 经文正文`
-          : `${state.workCode} 经文正文（${passage.workCode} 不可用）`}
-      </h5>
-      {state.verses.map((verse) => (
-        <p key={`${verse.workCode}:${verse.bookNumber}:${verse.chapterNumber}:${verse.verseNumber}`}>
-          <sup>{verse.verseNumber}</sup> {verse.text}
-        </p>
+      {state.works.map((work) => (
+        <section key={work.workCode} aria-label={`${work.workCode} 经文正文`}>
+          <h5>{work.workCode} 经文正文</h5>
+          {work.verses.map((verse) => (
+            <p key={`${verse.workCode}:${verse.bookNumber}:${verse.chapterNumber}:${verse.verseNumber}`}>
+              <sup>{verse.verseNumber}</sup> {verse.text}
+            </p>
+          ))}
+        </section>
       ))}
     </section>
   );

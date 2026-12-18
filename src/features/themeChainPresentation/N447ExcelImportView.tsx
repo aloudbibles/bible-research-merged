@@ -251,7 +251,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
       }
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "brm-theme-chain-n447-v1.sqlite";
+      anchor.download = "brm-theme-chain-v1.sqlite";
       anchor.style.display = "none";
       document.body.appendChild(anchor);
       anchor.click();
@@ -465,7 +465,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
   if (!open) return null;
 
   return (
-    <section className="n447-excel-import" aria-label="N+447 数据导入">
+    <section className="n447-excel-import" aria-label="Theme Chain 数据导入">
       <h2>导入 Theme Chain 数据</h2>
       <div className="n447-excel-import-format" role="radiogroup" aria-label="导入格式">
         <button type="button" role="radio" aria-checked={format === "excel"} onClick={() => setFormat("excel")}>
@@ -475,6 +475,9 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
           Saved SQLite (.sqlite / .db)
         </button>
       </div>
+      {format === null && (
+        <p role="status">请先选择 Excel 或 Saved SQLite 格式，再选择文件。</p>
+      )}
       <div className="n447-excel-import-actions">
         {format === "excel" && (
           <>
@@ -519,7 +522,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
       {selectedFile && status.kind !== "preview" && <p role="status">已选择：{selectedFile.name}</p>}
       {status.kind === "parsing" && <p role="status">解析中：{status.fileName}</p>}
       {status.kind === "importing" && <p role="status">正在写入临时 SQLite：{status.fileName}</p>}
-      {savedBusy === "saving" && <p role="status">正在保存并验证 SQLite：brm-theme-chain-n447-v1.sqlite</p>}
+      {savedBusy === "saving" && <p role="status">正在保存并验证 SQLite：brm-theme-chain-v1.sqlite</p>}
       {savedBusy === "opening" && <p role="status">正在打开 Saved SQLite</p>}
       {savedError && (
         <section className="n447-excel-import-error" role="alert" aria-label="Saved SQLite 错误">
@@ -585,3 +588,5 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
     </section>
   );
 });
+
+export const ThemeChainImportView = N447ExcelImportView;

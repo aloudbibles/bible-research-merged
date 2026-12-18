@@ -2195,9 +2195,9 @@ export function FormulaThemeChainWorkspace({
           busy={currentFormulas.status === "loading"}
           onFormulaChange={handleFormulaChange}
         />
-        {unifiedThemeChainExpression === "n+447" && (
-          <div className="formula-workspace-theme-actions" aria-label="Theme Chain 数据操作">
-            <button type="button" onClick={() => setN447ImportOpen(true)}>导入</button>
+        <div className="formula-workspace-theme-actions" aria-label="Theme Chain 数据操作">
+          <button type="button" onClick={() => setN447ImportOpen(true)}>导入 Theme Chain</button>
+          {unifiedThemeChainExpression === "n+447" && (
             <button
               type="button"
               disabled={!n447SaveAvailable}
@@ -2205,8 +2205,8 @@ export function FormulaThemeChainWorkspace({
             >
               保存 SQLite
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
       {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
@@ -2231,8 +2231,7 @@ export function FormulaThemeChainWorkspace({
         onRightPanelViewChange={(rightPanelView) =>
           onSessionChange({ ...session, rightPanelView })}
       >
-      {unifiedThemeChainExpression === "n+447" && (
-        <N447ExcelImportView
+      <N447ExcelImportView
           ref={n447ImportRef}
           open={n447ImportOpen}
           showSaveButton={false}
@@ -2272,7 +2271,6 @@ export function FormulaThemeChainWorkspace({
               : undefined
           }
         />
-      )}
       {unifiedThemeChainExpression === "n+447" && n447Model && (
         <SharedThemeChainResearchView
           state={{ kind: "ready", model: n447Model }}

@@ -77,7 +77,6 @@ describe("Unified Theme Chain research display model", () => {
       <ThemeChainResearchItemCard item={candidate} selected={false} onSelect={onCandidate} />,
     );
     expect(screen.getByText("A01")).toBeVisible();
-    expect(screen.getByText("研究状态：候选")).toBeVisible();
   });
 
   it("DISPLAY-04 uses one detail article and fixed section order for both kinds", () => {

@@ -876,6 +876,7 @@ button {
   display: flex;
   gap: 8px;
   min-width: 0;
+  flex-wrap: nowrap;
 }
 
 .formula-workspace-switcher-row .formula-switcher {
@@ -887,6 +888,8 @@ button {
   align-items: center;
   gap: 6px;
   flex: 0 0 auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   padding: 6px;
   border: 1px solid #dbe1e8;
   border-radius: 10px;

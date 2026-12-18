@@ -29,11 +29,16 @@ export function ThemeChainResearchItemCard({
 }: ThemeChainResearchItemCardProps) {
   const content = (
     <>
-      <strong>{item.number}</strong>
-      <span>{item.title}</span>
-      {item.scriptureSummary && <small>{item.scriptureSummary}</small>}
-      <small>证据强度：{item.evidenceStrength ?? "未提供"}</small>
-      <small>研究状态：{item.researchStatus}</small>
+      <span className="theme-chain-presentation-research-item-first-line">
+        <strong>{item.number}</strong>
+        <span>{item.title}</span>
+      </span>
+      <small>
+        <span>{item.scriptureSummary ?? "经文摘要未提供"}</span>
+        <span className="theme-chain-presentation-research-item-evidence">
+          证据强度：{item.evidenceStrength ?? "未提供"}
+        </span>
+      </small>
     </>
   );
   if (!onSelect) {
@@ -82,47 +87,8 @@ export function ThemeChainResearchItemList({
   if (items.length === 0) {
     return <p role="status">No research items are available.</p>;
   }
-  const selectedIndex = items.findIndex((item) =>
-    item.kind === "step"
-      ? item.id === selectedStepId
-      : item.id === selectedCandidateId,
-  );
-  const previousItem = selectedIndex > 0 ? items[selectedIndex - 1] : undefined;
-  const nextItem = selectedIndex >= 0 ? items[selectedIndex + 1] : undefined;
-  const hasFormalSteps = items.some((item) => item.kind === "step");
-  const browseLabel = hasFormalSteps ? "Browse research items" : "Browse research candidates";
 
   return (
-    <>
-      {items.length > 1 && (onSelectStep || onSelectCandidate) && (
-        <nav className="theme-chain-presentation-sequence-controls" aria-label={browseLabel}>
-          <button
-            type="button"
-            disabled={!previousItem}
-            onClick={() => previousItem?.kind === "step"
-              ? onSelectStep?.(previousItem.id)
-              : onSelectCandidate?.(previousItem!.id)}
-            aria-label={hasFormalSteps ? "Previous step" : "Previous candidate"}
-          >
-            {hasFormalSteps ? "Previous step" : "Previous candidate"}
-          </button>
-          <span>
-            {selectedIndex >= 0
-              ? `${selectedIndex + 1} of ${items.length}`
-              : "Select a research item"}
-          </span>
-          <button
-            type="button"
-            disabled={!nextItem}
-            onClick={() => nextItem?.kind === "step"
-              ? onSelectStep?.(nextItem.id)
-              : onSelectCandidate?.(nextItem!.id)}
-            aria-label={hasFormalSteps ? "Next step" : "Next candidate"}
-          >
-            {hasFormalSteps ? "Next step" : "Next candidate"}
-          </button>
-        </nav>
-      )}
     <ol className="theme-chain-presentation-research-items" aria-label="Research items">
       {items.map((item) => {
         const selected = item.kind === "step"
@@ -139,6 +105,5 @@ export function ThemeChainResearchItemList({
         );
       })}
     </ol>
-    </>
   );
 }

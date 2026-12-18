@@ -7,11 +7,54 @@
   grid-template-columns: minmax(17rem, 0.9fr) minmax(20rem, 1.15fr) minmax(24rem, 1.35fr);
   gap: 1rem;
   align-items: start;
+  height: min(42rem, calc(100dvh - 12rem));
+  min-height: 34rem;
 }
 
 .theme-chain-presentation-columns > * {
   min-width: 0;
   overflow-wrap: normal;
+}
+
+.theme-chain-presentation-columns > aside,
+.theme-chain-presentation-columns > section {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.theme-chain-presentation-research-items {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.theme-chain-presentation-research-item-card {
+  min-height: 3.25rem;
+  grid-template-rows: auto auto;
+  padding: 0.55rem 0.65rem;
+}
+
+.theme-chain-presentation-research-item-first-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.theme-chain-presentation-research-item-card small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.theme-chain-presentation-research-item-card strong,
+.theme-chain-presentation-research-item-card small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .theme-chain-presentation-navigation,
@@ -162,6 +205,20 @@
   padding: 0.75rem;
   border: 1px solid currentColor;
   border-radius: 0.35rem;
+}
+
+.theme-chain-presentation-summary-n447 h2 {
+  white-space: nowrap;
+  margin-block: 0 0.35rem;
+  font-size: 1.25rem;
+}
+
+.theme-chain-presentation-summary-n447 p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-block: 0.25rem;
+  font-size: 0.9rem;
 }
 
 .theme-chain-presentation-navigation,
@@ -323,6 +380,14 @@
 @media (max-width: 900px) {
   .theme-chain-presentation-columns {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .theme-chain-presentation-columns > aside,
+  .theme-chain-presentation-columns > section {
+    max-height: none;
+    overflow-y: visible;
   }
 }
 .theme-chain-presentation-dataset-select {
