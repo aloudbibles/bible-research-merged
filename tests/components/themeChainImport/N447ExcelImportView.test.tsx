@@ -27,6 +27,7 @@ function workbookFile(bytes: Uint8Array, name = "n447.xlsx"): File {
   });
   Object.defineProperty(file, "arrayBuffer", {
     value: async () => bytes.slice().buffer,
+    configurable: true,
   });
   return file;
 }
@@ -100,6 +101,16 @@ function xlsxFile(includeCandidateSheet = true): File {
     type: "array",
   }));
   return workbookFile(bytes);
+}
+
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
 }
 
 async function openRealStaging(): Promise<SqliteThemeChainImportStaging> {
@@ -247,6 +258,275 @@ describe("N447ExcelImportView", () => {
     await waitFor(() => expect(createSession).toHaveBeenCalled());
     view.unmount();
     await waitFor(() => expect(close).toHaveBeenCalled());
+  });
+
+  it("RACE-01 cancels while file.arrayBuffer is pending", async () => {
+    const arrayBuffer = deferred<ArrayBuffer>();
+    const stagingFactory = vi.fn(async () => openRealStaging());
+    const file = workbookFile(new Uint8Array(XLSX.write(makeWorkbook(), { bookType: "xlsx", type: "array" })).slice());
+    Object.defineProperty(file, "arrayBuffer", { value: () => arrayBuffer.promise });
+    render(<N447ExcelImportView stagingFactory={stagingFactory} />);
+    fireEvent.change(screen.getByLabelText("选择 Excel 文件"), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "导入" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    arrayBuffer.resolve(new ArrayBuffer(0));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(stagingFactory).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "导入摘要" })).not.toBeInTheDocument();
+  });
+
+  it("RACE-02 cancels while SHA-256 is pending", async () => {
+    const sha = deferred<string>();
+    const stagingFactory = vi.fn(async () => openRealStaging());
+    render(<N447ExcelImportView stagingFactory={stagingFactory} sha256Provider={() => sha.promise} />);
+    selectAndImport(xlsxFile());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    sha.resolve("a".repeat(64));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(stagingFactory).not.toHaveBeenCalled();
+  });
+
+  it("RACE-03 closes staging returned after cancellation", async () => {
+    const stagingCreated = deferred<ThemeChainImportStaging>();
+    const close = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "late-session" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async () => ({} as CandidateDataset)),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession: vi.fn(async () => undefined),
+      close,
+    };
+    const stagingFactory = vi.fn(() => stagingCreated.promise);
+    render(<N447ExcelImportView stagingFactory={stagingFactory} sha256Provider={async () => "a".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(stagingFactory).toHaveBeenCalledOnce());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    stagingCreated.resolve(staging);
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  });
+
+  it("RACE-04 deletes a session created after cancellation", async () => {
+    const sessionCreated = deferred<{ status: "CREATED"; sessionId: string }>();
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const createSession = vi.fn(() => sessionCreated.promise);
+    const staging: ThemeChainImportStaging = {
+      createSession,
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async () => ({} as CandidateDataset)),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "b".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(createSession).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    sessionCreated.resolve({ status: "CREATED", sessionId: "late-session" });
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("late-session"));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("RACE-05 cleans a write that completes after cancellation", async () => {
+    const writeFinished = deferred<void>();
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const readCandidateDataset = vi.fn(async () => ({} as CandidateDataset));
+    const writeCandidateDataset = vi.fn(() => writeFinished.promise);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "write-session" })),
+      writeCandidateDataset,
+      readCandidateDataset,
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "c".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(writeCandidateDataset).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    writeFinished.resolve();
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("write-session"));
+    expect(readCandidateDataset).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("RACE-06 discards a read that completes after reselect", async () => {
+    const readFinished = deferred<CandidateDataset>();
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const readCandidateDataset = vi.fn(() => readFinished.promise);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "read-session" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset,
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "d".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(readCandidateDataset).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "重新选择文件" }));
+    readFinished.resolve({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 });
+    await Promise.resolve();
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("read-session"));
+    expect(screen.queryByRole("region", { name: "导入摘要" })).not.toBeInTheDocument();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("RACE-07 cancel inside deep comparison prevents preview", async () => {
+    const close = vi.fn(async () => undefined);
+    const deleteSession = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "comparison-session" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async () => ({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 })),
+      compareCandidateDataset: vi.fn(() => {
+        fireEvent.click(screen.getByRole("button", { name: "取消" }));
+        return { equal: true, mismatches: [] };
+      }),
+      deleteSession,
+      close,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "e".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(deleteSession).toHaveBeenCalledWith("comparison-session");
+    expect(screen.queryByRole("region", { name: "导入摘要" })).not.toBeInTheDocument();
+  });
+
+  it("RACE-08/09 old and new imports cannot overwrite each other", async () => {
+    const oldRead = deferred<CandidateDataset>();
+    const closeOld = vi.fn(async () => undefined);
+    const closeNew = vi.fn(async () => undefined);
+    const oldStaging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "old-session" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(() => oldRead.promise),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession: vi.fn(async () => undefined),
+      close: closeOld,
+    };
+    const newStaging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "new-session" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async () => ({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 })),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession: vi.fn(async () => undefined),
+      close: closeNew,
+    };
+    let callCount = 0;
+    render(
+      <N447ExcelImportView
+        stagingFactory={async () => (++callCount === 1 ? oldStaging : newStaging)}
+        sha256Provider={async () => "f".repeat(64)}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("选择 Excel 文件"), { target: { files: [xlsxFile()] } });
+    fireEvent.click(screen.getByRole("button", { name: "导入" }));
+    await waitFor(() => expect(oldStaging.readCandidateDataset).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText("选择 Excel 文件"), { target: { files: [xlsxFile()] } });
+    fireEvent.click(screen.getByRole("button", { name: "导入" }));
+    await screen.findByRole("region", { name: "导入摘要" });
+    oldRead.resolve({ formulaId: "formula:old", datasetId: "dataset:old", chapters: [], candidates: [], formalStepCount: 0 });
+    await Promise.resolve();
+    const summary = screen.getByRole("region", { name: "导入摘要" });
+    expect(within(summary).getAllByText("dataset:n447").length).toBeGreaterThan(0);
+    expect(summary.textContent).not.toContain("dataset:old");
+    await waitFor(() => expect(closeOld).toHaveBeenCalledOnce());
+  });
+
+  it("RACE-10 unmount cleans an unfinished read", async () => {
+    const readFinished = deferred<CandidateDataset>();
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const readCandidateDataset = vi.fn(() => readFinished.promise);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "unmount-race" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset,
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    };
+    const view = render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "1".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(readCandidateDataset).toHaveBeenCalled());
+    view.unmount();
+    readFinished.resolve({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 });
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("unmount-race"));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("RACE-11 repeated cancel uses one cleanup", async () => {
+    const close = vi.fn(async () => undefined);
+    const deleteSession = vi.fn(async () => undefined);
+    const writeFinished = deferred<void>();
+    const writeCandidateDataset = vi.fn(() => writeFinished.promise);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "repeat-cancel" })),
+      writeCandidateDataset,
+      readCandidateDataset: vi.fn(async () => ({} as CandidateDataset)),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "2".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(writeCandidateDataset).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    writeFinished.resolve();
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(deleteSession).toHaveBeenCalledOnce();
+  });
+
+  it("RACE-12 delete failure still closes the database", async () => {
+    const close = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "delete-failure" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async () => ({} as CandidateDataset)),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession: vi.fn(async () => { throw new Error("delete failed"); }),
+      close,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "3".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(staging.createSession).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+  });
+
+  it("RACE-13 repeated cleanup does not close twice", async () => {
+    const close = vi.fn(async () => undefined);
+    const deleteSession = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(async () => ({ status: "CREATED", sessionId: "cleanup-session" })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async () => ({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 })),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    };
+    const view = render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "4".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    fireEvent.click(screen.getByRole("button", { name: "重新选择文件" }));
+    view.unmount();
+    await waitFor(() => expect(close).toHaveBeenCalledOnce());
+    expect(deleteSession).toHaveBeenCalledOnce();
+  });
+
+  it("RACE-14 normal import still previews", async () => {
+    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "5".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    expect(await screen.findByRole("region", { name: "导入摘要" })).toBeVisible();
   });
 
   it("UI-14 keeps N+644/N+737 shared UI behavior unchanged", () => {

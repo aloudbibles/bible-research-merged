@@ -28,6 +28,17 @@ async function defaultSha256(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+interface ImportOperation {
+  readonly id: number;
+  staging: ThemeChainImportStaging | null;
+  sessionId: string | null;
+  cleanupRequested: boolean;
+  cleanupPromise: Promise<void> | null;
+  createSessionPending: boolean;
+  writeCandidatePending: boolean;
+  readCandidatePending: boolean;
+}
+
 export function N447ExcelImportView({
   onOpenScriptureReference,
   stagingFactory = () => SqliteThemeChainImportStaging.open(),
@@ -38,43 +49,66 @@ export function N447ExcelImportView({
   const generation = useRef(0);
   const stagingRef = useRef<ThemeChainImportStaging | null>(null);
   const sessionIdRef = useRef<string | null>(null);
+  const activeOperationRef = useRef<ImportOperation | null>(null);
 
-  const cleanup = async () => {
-    const staging = stagingRef.current;
-    const sessionId = sessionIdRef.current;
-    stagingRef.current = null;
-    sessionIdRef.current = null;
-    if (staging) {
+  const cleanupOperation = (operation: ImportOperation): Promise<void> => {
+    operation.cleanupRequested = true;
+    if (operation.cleanupPromise) return operation.cleanupPromise;
+    if (!operation.staging ||
+        operation.createSessionPending ||
+        operation.writeCandidatePending ||
+        operation.readCandidatePending) {
+      return Promise.resolve();
+    }
+    operation.cleanupPromise = (async () => {
+      const staging = operation.staging;
+      const sessionId = operation.sessionId;
+      operation.sessionId = null;
+      operation.staging = null;
+      if (activeOperationRef.current === operation) {
+        activeOperationRef.current = null;
+        stagingRef.current = null;
+        sessionIdRef.current = null;
+      }
+      if (!staging) return;
       if (sessionId) {
         try {
           await staging.deleteSession(sessionId);
         } catch {
-          // Closing the isolated database remains the final cleanup boundary.
+          // Deletion failure must not skip database closure.
         }
       }
-      await staging.close();
-    }
+      try {
+        await staging.close();
+      } catch {
+        // Cleanup is best-effort and must remain independent of UI state.
+      }
+    })();
+    return operation.cleanupPromise;
   };
 
   useEffect(() => () => {
     generation.current += 1;
-    void cleanup();
+    const operation = activeOperationRef.current;
+    if (operation) void cleanupOperation(operation);
   }, []);
 
   const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     if (!file) return;
     generation.current += 1;
-    void cleanup();
+    const operation = activeOperationRef.current;
+    if (operation) void cleanupOperation(operation);
     setSelectedFile(file);
     setStatus({ kind: "idle" });
   };
 
   const cancelImport = () => {
     generation.current += 1;
+    const operation = activeOperationRef.current;
+    if (operation) void cleanupOperation(operation);
     setSelectedFile(null);
     setStatus({ kind: "idle" });
-    void cleanup();
   };
 
   const reselectFile = () => {
@@ -85,18 +119,36 @@ export function N447ExcelImportView({
     if (!selectedFile) return;
     const fileName = selectedFile.name;
     const currentGeneration = ++generation.current;
-    await cleanup();
-    if (generation.current !== currentGeneration) return;
+    const previousOperation = activeOperationRef.current;
+    if (previousOperation) void cleanupOperation(previousOperation);
+    const operation: ImportOperation = {
+      id: currentGeneration,
+      staging: null,
+      sessionId: null,
+      cleanupRequested: false,
+      cleanupPromise: null,
+      createSessionPending: false,
+      writeCandidatePending: false,
+      readCandidatePending: false,
+    };
+    activeOperationRef.current = operation;
+    if (generation.current !== operation.id) return;
     setStatus({ kind: "parsing", fileName });
 
-    let staging: ThemeChainImportStaging | null = null;
     try {
       if (!/\.xlsx$/iu.test(fileName)) {
         throw Object.assign(new Error("仅接受 .xlsx 文件。"), { parseErrors: [] as CandidateThemeChainParseError[] });
       }
       const bytes = new Uint8Array(await selectedFile.arrayBuffer());
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
       const sourceHash = await sha256Provider(bytes);
-      if (generation.current !== currentGeneration) return;
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
       const workbook = XLSX.read(bytes, {
         type: "array",
         cellText: true,
@@ -108,30 +160,72 @@ export function N447ExcelImportView({
         sourceFileName: fileName,
         sourceHash,
       });
-      if (generation.current !== currentGeneration) return;
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
 
       setStatus({ kind: "importing", fileName });
-      staging = await stagingFactory();
-      stagingRef.current = staging;
-      const session = await staging.createSession({
-        formulaId: parsed.dataset.formulaId,
-        datasetId: parsed.dataset.datasetId,
-        sourceFileName: fileName,
-        sourceHash,
-      });
-      sessionIdRef.current = session.sessionId;
-      await staging.writeCandidateDataset(session.sessionId, parsed.dataset);
-      const reloaded = await staging.readCandidateDataset(session.sessionId);
+      const staging = await stagingFactory();
+      operation.staging = staging;
+      if (activeOperationRef.current === operation) {
+        stagingRef.current = staging;
+      }
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
+      operation.createSessionPending = true;
+      let session: { readonly status: "CREATED" | "ALREADY_STAGED"; readonly sessionId: string };
+      try {
+        session = await staging.createSession({
+          formulaId: parsed.dataset.formulaId,
+          datasetId: parsed.dataset.datasetId,
+          sourceFileName: fileName,
+          sourceHash,
+        });
+      } finally {
+        operation.createSessionPending = false;
+      }
+      operation.sessionId = session.sessionId;
+      if (activeOperationRef.current === operation) {
+        sessionIdRef.current = session.sessionId;
+      }
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
+      operation.writeCandidatePending = true;
+      try {
+        await staging.writeCandidateDataset(session.sessionId, parsed.dataset);
+      } finally {
+        operation.writeCandidatePending = false;
+      }
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
+      operation.readCandidatePending = true;
+      let reloaded: CandidateDataset;
+      try {
+        reloaded = await staging.readCandidateDataset(session.sessionId);
+      } finally {
+        operation.readCandidatePending = false;
+      }
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
       const comparison = staging.compareCandidateDataset(parsed.dataset, reloaded);
       if (!comparison.equal) {
-        await staging.deleteSession(session.sessionId);
-        sessionIdRef.current = null;
-        await staging.close();
-        stagingRef.current = null;
         throw new Error(`SQLite 深度比较失败：${comparison.mismatches.map((item) => item.path).join(", ")}`);
       }
-      if (generation.current !== currentGeneration) return;
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
       const model = presentCandidateDatasetForThemeChainPreview(reloaded, parsed.metadata.revisionId);
+      if (generation.current !== operation.id || activeOperationRef.current !== operation) return;
       setStatus({
         kind: "preview",
         fileName,
@@ -141,18 +235,9 @@ export function N447ExcelImportView({
         model,
       });
     } catch (error: unknown) {
-      if (generation.current !== currentGeneration) return;
-      if (staging) {
-        try {
-          const sessionId = sessionIdRef.current;
-          if (sessionId) await staging.deleteSession(sessionId);
-          await staging.close();
-        } catch {
-          // Preserve the original import error.
-        }
-        stagingRef.current = null;
-        sessionIdRef.current = null;
-      }
+      const isCurrent = generation.current === operation.id && activeOperationRef.current === operation;
+      await cleanupOperation(operation);
+      if (!isCurrent) return;
       if (error instanceof Object && "errors" in error) {
         const parseError = error as { errors: readonly CandidateThemeChainParseError[] };
         setStatus({
