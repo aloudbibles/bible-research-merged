@@ -98,9 +98,10 @@ function exactKeys(
   value: Record<string, unknown>,
   keys: readonly string[],
   path: string,
+  optionalKeys: readonly string[] = [],
 ): void {
   const actual = Object.keys(value).sort();
-  const expected = [...keys].sort();
+  const expected = [...keys, ...optionalKeys.filter((key) => Object.prototype.hasOwnProperty.call(value, key))].sort();
   if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
     fail("Object fields do not match the Presentation contract.", path);
   }
@@ -722,7 +723,7 @@ function validateResearchCandidate(
     "id", "candidateNumber", "chapterThemeId", "status", "candidateClass",
     "formalStepClass", "sourceReference", "scriptureGroups", "evidenceStrength",
     "observations", "counterevidence", "limitations", "provenance",
-  ], path);
+  ], path, ["extensionJson"]);
   uniqueText(item.id, `${path}.id`, candidateIds);
   text(item.candidateNumber, `${path}.candidateNumber`);
   text(item.chapterThemeId, `${path}.chapterThemeId`);

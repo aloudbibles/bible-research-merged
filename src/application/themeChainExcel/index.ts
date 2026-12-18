@@ -13,3 +13,15 @@ export type {
   EditableThemeChainParseError,
   ImmutableColumnMapping,
 } from "./importEditableThemeChainWorkbook.js";
+
+export {
+  CandidateThemeChainWorkbookParseError,
+  parseCandidateThemeChainWorkbook,
+  tryParseCandidateThemeChainWorkbook,
+} from "./parseCandidateThemeChainWorkbook.js";
+export type {
+  CandidateThemeChainParseError,
+  CandidateThemeChainParseOptions,
+  CandidateThemeChainParseResult,
+  CandidateThemeChainWorkbookMetadata,
+} from "./parseCandidateThemeChainWorkbook.js";

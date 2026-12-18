@@ -73,6 +73,7 @@ export interface ThemeChainResearchCandidatePresentation {
   readonly counterevidence: readonly string[];
   readonly limitations: readonly string[];
   readonly provenance: ThemeChainFieldProvenance;
+  readonly extensionJson?: unknown;
 }
 
 export interface ThemeChainSummaryPresentation {
