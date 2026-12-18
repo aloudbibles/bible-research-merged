@@ -13,6 +13,7 @@ import type {
 } from "../../core/reviewedThemeChain/ReviewedThemeChainTypes.js";
 import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedThemeChainResearchView.js";
 import type { ThemeChainScriptureNavigationHandler } from "../themeChainPresentation/ThemeChainScriptureGroups.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 
 export type ReviewedThemeChainPreviewInitialization =
   | "loading"
@@ -54,6 +55,7 @@ export function ReviewedThemeChainPresentationPreview({
   v3Runtime,
   onRetryInitialization,
   onOpenScriptureReference,
+  repository,
 }: {
   readonly reader?: ReviewedThemeChainReader;
   readonly overview: ReviewedThemeChainOverview | null;
@@ -61,6 +63,7 @@ export function ReviewedThemeChainPresentationPreview({
   readonly v3Runtime?: BrowserReviewedThemeChainV3Runtime;
   readonly onRetryInitialization?: () => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly repository?: BibleRepository;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [selectedV3Profile, setSelectedV3Profile] = useState<
@@ -273,6 +276,7 @@ export function ReviewedThemeChainPresentationPreview({
         onSelectStep={handleSelectStep}
         onOpenScriptureReference={onOpenScriptureReference}
         onRetry={retry}
+        repository={repository}
       />
     </div>
   );

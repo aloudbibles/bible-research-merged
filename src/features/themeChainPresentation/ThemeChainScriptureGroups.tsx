@@ -1,5 +1,7 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import type { ThemeChainScriptureGroupPresentation } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
+import type { Verse } from "../../core/scripture/Verse.js";
 import type {
   HistoryPaneSide,
   HistoryPaneSnapshot,
@@ -23,12 +25,133 @@ function isPositiveSafeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
 }
 
+function PassageScriptureText({
+  passage,
+  repository,
+}: {
+  readonly passage: ThemeChainScriptureGroupPresentation["passages"][number];
+  readonly repository?: BibleRepository;
+}) {
+  const textId = useId();
+  const [state, setState] = useState<
+    | { readonly kind: "idle" }
+    | { readonly kind: "loading" }
+    | { readonly kind: "ready"; readonly workCode: string; readonly verses: readonly Verse[] }
+    | { readonly kind: "unavailable"; readonly message: string }
+    | { readonly kind: "error"; readonly message: string }
+  >({ kind: "idle" });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!repository) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    setState({ kind: "loading" });
+    void (async () => {
+      try {
+        const works = await repository.getWorks();
+        if (cancelled) return;
+        const compatible = new Set(
+          works
+            .filter((work) => work.compatibility === "66/1189")
+            .map((work) => work.code),
+        );
+        const exactAvailable = compatible.has(passage.workCode);
+        let workCode = passage.workCode;
+        if (!exactAvailable) {
+          const preferredFallback = passage.workCode === "CUVS"
+            ? "KJV"
+            : passage.workCode === "KJV"
+              ? "CUVS"
+              : null;
+          workCode = preferredFallback && compatible.has(preferredFallback)
+            ? preferredFallback
+            : workCode;
+        }
+        if (!compatible.has(workCode)) {
+          setState({
+            kind: "unavailable",
+            message: `${passage.workCode} 及可用的 CUVS/KJV Work 均不可用；未显示经文正文。`,
+          });
+          return;
+        }
+        const verses = await repository.getVerses(
+          workCode,
+          passage.bookNumber,
+          passage.chapterNumber,
+        );
+        if (cancelled) return;
+        const start = passage.verseStart;
+        const end = passage.verseEnd;
+        const selected = verses.filter((verse) =>
+          start === null || end === null
+            ? true
+            : verse.verseNumber >= start && verse.verseNumber <= end,
+        );
+        if (selected.length === 0) {
+          setState({
+            kind: "unavailable",
+            message: `${workCode} 中该经文范围不可用；未显示替代经文。`,
+          });
+          return;
+        }
+        setState({ kind: "ready", workCode, verses: selected });
+      } catch (error: unknown) {
+        if (cancelled) return;
+        setState({
+          kind: "error",
+          message: error instanceof Error
+            ? `经文读取失败：${error.message}`
+            : "经文读取失败。",
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [repository, passage.workCode, passage.bookNumber, passage.chapterNumber, passage.verseStart, passage.verseEnd]);
+
+  if (!repository) {
+    return null;
+  }
+  if (state.kind === "idle") {
+    return <p role="status">正在读取经文正文…</p>;
+  }
+  if (state.kind === "loading") {
+    return <p role="status">正在读取经文正文…</p>;
+  }
+  if (state.kind === "unavailable") {
+    return <p role="alert">{state.message}</p>;
+  }
+  if (state.kind === "error") {
+    return <p role="alert">{state.message}</p>;
+  }
+  return (
+    <section className="theme-chain-presentation-scripture-text" aria-labelledby={textId}>
+      <h5 id={textId}>
+        {state.workCode === passage.workCode
+          ? `${state.workCode} 经文正文`
+          : `${state.workCode} 经文正文（${passage.workCode} 不可用）`}
+      </h5>
+      {state.verses.map((verse) => (
+        <p key={`${verse.workCode}:${verse.bookNumber}:${verse.chapterNumber}:${verse.verseNumber}`}>
+          <sup>{verse.verseNumber}</sup> {verse.text}
+        </p>
+      ))}
+    </section>
+  );
+}
+
 export function ThemeChainScriptureGroups({
   groups,
   onOpenScriptureReference,
+  repository,
 }: {
   readonly groups: readonly ThemeChainScriptureGroupPresentation[];
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly repository?: BibleRepository;
 }) {
   const feedbackContext = useContext(ThemeChainScriptureNavigationFeedbackContext);
   const [localFeedback, setLocalFeedback] = useState<{
@@ -49,6 +172,7 @@ export function ThemeChainScriptureGroups({
               return (
                 <li key={passage.id}>
                   <strong>{passage.displayReference}</strong>
+                  <PassageScriptureText passage={passage} repository={repository} />
                     {navigation.kind === "unsupported" ? (
                     <p className="theme-chain-presentation-scripture-unsupported">
                         {navigation.reason === "incomplete-range"

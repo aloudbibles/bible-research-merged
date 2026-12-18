@@ -100,17 +100,16 @@ describe("SharedThemeChainResearchView", () => {
     fireEvent.click(screen.getByRole("button", { name: /A01/u }));
     const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
     expect(within(detail).getAllByText("百姓是否真正认识自己的主？").length).toBeGreaterThan(0);
-    expect(within(detail).getByText("赛1:2–3")).toBeVisible();
-    expect(within(detail).getByText("得1:1–6")).toBeVisible();
+    expect(within(detail).getByText(/赛1:2–3/u)).toBeVisible();
+    expect(within(detail).getByText(/得1:1–6/u)).toBeVisible();
     expect(within(detail).getByText("离乡、摩押生活、听闻耶和华赐粮")).toBeVisible();
-    expect(within(detail).getByText("叙述者事实、人物言语、神的直接行动、研究者推论")).toBeVisible();
-    expect(within(detail).getByText("中")).toBeVisible();
-    fireEvent.click(within(detail).getByText("候选元数据"));
+    expect(within(detail).getByText(/叙述者事实、人物言语、神的直接行动、研究者推论/u)).toBeVisible();
+    expect(within(detail).getByText(/中/u)).toBeVisible();
+    fireEvent.click(within(detail).getByText("来源元数据"));
     expect(within(detail).getByText("Candidate ID")).toBeVisible();
     expect(within(detail).getByText("来源记录ID")).toBeVisible();
     expect(within(detail).getByText("Candidate Class")).toBeVisible();
     expect(within(detail).getByText("Formal Step Class")).toBeVisible();
-    expect(within(detail).getByText("研究状态")).toBeVisible();
   });
   it.each([
     ["native-unbound", "Native Formula"],
@@ -222,6 +221,10 @@ describe("SharedThemeChainResearchView", () => {
 
   it("keeps Reviewed provenance distinct when entered through Native metadata", () => {
     const model = renderReady("native-bound");
+    const summaryHeading = screen.getByRole("heading", { name: "native-bound summary" });
+    const summary = summaryHeading.closest("header");
+    if (!summary) throw new Error("Theme Chain summary header is missing.");
+    fireEvent.click(within(summary).getByText("来源与元数据"));
     expect(screen.getByText("Native Formula entry")).toBeVisible();
     expect(model.summary.provenance.authority).toBe("REVIEWED");
     expect(model.summary.metadata.find((item) => item.label === "Native Formula entry")?.provenance.authority)
@@ -270,7 +273,6 @@ describe("SharedThemeChainResearchView", () => {
         selectedStepId="step:fixture"
       />,
     );
-
     const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
     const evidenceLabel = within(detail).getByText("Evidence Strength (provided)");
     const supportLabel = within(detail).getByText("Support Assessment (provided)");
@@ -633,10 +635,10 @@ describe("SharedThemeChainResearchView", () => {
         selectedStepId="step:fixture"
       />,
     );
-    const candidates = screen.getByRole("region", { name: "Research candidates" });
+    const candidates = screen.getByRole("region", { name: "Research Candidates" });
     expect(within(candidates).getByText("A01")).toBeVisible();
     expect(within(candidates).getByText("候选观察")).toBeVisible();
-    expect(within(candidates).getByText("对应等级：中")).toBeVisible();
+    expect(within(candidates).getByText("证据强度：中")).toBeVisible();
     expect(within(candidates).getByText("候选观察").closest("[data-candidate-id]")).toHaveAttribute(
       "data-candidate-id",
       "candidate:n447:01:A01",
@@ -719,6 +721,7 @@ describe("SharedThemeChainResearchView", () => {
     const summaryHeading = screen.getByRole("heading", { name: "native-bound summary" });
     const summary = summaryHeading.closest("header");
     if (!summary) throw new Error("Theme Chain summary header is missing.");
+    fireEvent.click(within(summary).getByText("来源与元数据"));
 
     const badgeProvenance = within(summary)
       .getByText("Badge provenance: Reviewed authority")
@@ -809,6 +812,7 @@ describe("SharedThemeChainResearchView", () => {
         selectedStepId="step:fixture"
       />,
     );
+    fireEvent.click(screen.getByText("来源与元数据"));
 
     const disclosure = screen.getByText("Metadata provenance: Native metadata").closest("details");
     if (!disclosure) throw new Error("Native Metadata provenance disclosure is missing.");

@@ -73,8 +73,13 @@ export function ThemeChainNavigationList({
                 </div>
               )}
               <ThemeChainBadges badges={item.badges} />
-              <ThemeChainMetadataList metadata={item.metadata} />
-              <ThemeChainProvenanceDisclosure provenance={item.provenance} />
+              {(item.metadata.length > 0 || item.provenance) && (
+                <details className="theme-chain-presentation-navigation-metadata">
+                  <summary>章节元数据</summary>
+                  <ThemeChainMetadataList metadata={item.metadata} />
+                  <ThemeChainProvenanceDisclosure provenance={item.provenance} />
+                </details>
+              )}
             </article>
           </li>
         ))}

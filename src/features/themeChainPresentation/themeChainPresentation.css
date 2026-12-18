@@ -27,6 +27,31 @@
   padding: 0;
 }
 
+.theme-chain-presentation-research-items {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-chain-presentation-research-items button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 4.25rem;
+  text-align: start;
+  font: inherit;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.theme-chain-presentation-research-items [aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
 .theme-chain-presentation-candidates button {
   display: grid;
   gap: 0.25rem;
@@ -56,6 +81,28 @@
 .theme-chain-presentation-candidate-detail > section p,
 .theme-chain-presentation-candidate-detail > section ul {
   margin-block: 0.35rem;
+}
+
+.theme-chain-presentation-research-detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.theme-chain-presentation-research-detail > section {
+  margin-block: 0.75rem;
+}
+
+.theme-chain-presentation-research-metadata,
+.theme-chain-presentation-summary-metadata,
+.theme-chain-presentation-navigation-metadata {
+  margin-block: 0.75rem;
+}
+
+.theme-chain-presentation-scripture-text {
+  margin-block: 0.75rem;
+  padding: 0.5rem;
+  border-inline-start: 0.2rem solid currentColor;
 }
 
 .theme-chain-presentation-candidate-metadata {
@@ -103,6 +150,16 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
   font-weight: 700;
+}
+
+.theme-chain-presentation-hidden-compatibility-region {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .theme-chain-presentation-workspace :focus-visible {

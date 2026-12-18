@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import type {
   ThemeChainNavigationPresentation,
-  ThemeChainResearchCandidatePresentation,
-  ThemeChainStepPresentation,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import { ThemeChainBranchList } from "./ThemeChainBranchList.js";
 import { ThemeChainComparisonView } from "./ThemeChainComparisonView.js";
 import { ThemeChainDetailSections } from "./ThemeChainDetailSections.js";
@@ -14,14 +13,14 @@ import {
   ThemeChainDisclosureView,
   ThemeChainMetadataList,
   ThemeChainProvenanceDisclosure,
-  ThemeChainStepAssessmentView,
 } from "./ThemeChainPresentationContent.js";
 import {
   ThemeChainScriptureGroups,
   ThemeChainScriptureNavigationFeedbackContext,
   type ThemeChainScriptureNavigationHandler,
 } from "./ThemeChainScriptureGroups.js";
-import { ThemeChainStepList } from "./ThemeChainStepList.js";
+import { ThemeChainResearchItemList } from "./ThemeChainResearchItemList.js";
+import { ThemeChainResearchDetail } from "./ThemeChainResearchDetail.js";
 import "./themeChainPresentation.css";
 
 export interface SharedThemeChainResearchViewProps {
@@ -34,184 +33,7 @@ export interface SharedThemeChainResearchViewProps {
   readonly onSelectCandidate?: (id: string) => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
   readonly onRetry?: () => void;
-}
-
-function candidatePresentationFields(candidate: ThemeChainResearchCandidatePresentation) {
-  const extension = candidate.extensionJson && typeof candidate.extensionJson === "object"
-    ? candidate.extensionJson as Record<string, unknown>
-    : null;
-  const rawFields = extension?.rawFields && typeof extension.rawFields === "object"
-    ? extension.rawFields as Record<string, unknown>
-    : null;
-  return {
-    researchQuestion: candidate.researchQuestion
-      ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
-        ? rawFields["A提出的问题/观察"].trim()
-        : candidate.observations[0] ?? ""),
-    referenceA: typeof rawFields?.["经文A"] === "string"
-      ? rawFields["经文A"].trim()
-      : "",
-    referenceB: typeof rawFields?.["经文B"] === "string"
-      ? rawFields["经文B"].trim()
-      : "",
-  };
-}
-
-function CandidateDetail({
-  candidate,
-  onOpenScriptureReference,
-}: {
-  readonly candidate: ThemeChainResearchCandidatePresentation;
-  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
-}) {
-  const extension = candidate.extensionJson && typeof candidate.extensionJson === "object"
-    ? candidate.extensionJson as Record<string, unknown>
-    : null;
-  const rawFields = extension?.rawFields && typeof extension.rawFields === "object"
-    ? extension.rawFields as Record<string, unknown>
-    : null;
-  const referenceA = typeof rawFields?.["经文A"] === "string"
-    ? rawFields["经文A"].trim()
-    : "";
-  const referenceB = typeof rawFields?.["经文B"] === "string"
-    ? rawFields["经文B"].trim()
-    : "";
-  const researchQuestion = candidate.researchQuestion
-    ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
-      ? rawFields["A提出的问题/观察"].trim()
-      : candidate.observations[0] ?? null);
-  const scriptureAObservation = candidate.scriptureAObservation
-    ?? researchQuestion;
-  const scriptureBObservation = candidate.scriptureBObservation
-    ?? (typeof rawFields?.["B观察事实"] === "string"
-      ? rawFields["B观察事实"].trim()
-      : candidate.observations[1] ?? null);
-  const evidenceNature = candidate.evidenceNature
-    ?? (typeof rawFields?.["证据性质"] === "string"
-      ? rawFields["证据性质"].trim()
-      : null);
-  const sourceRecordId = candidate.sourceRecordId
-    ?? (typeof rawFields?.["来源记录ID"] === "string"
-      ? rawFields["来源记录ID"].trim()
-      : null);
-
-  return (
-    <article className="theme-chain-presentation-candidate-detail" data-candidate-id={candidate.id}>
-      <h3>{candidate.candidateNumber}</h3>
-      {researchQuestion && (
-        <section aria-label="研究问题">
-          <h4>研究问题</h4>
-          <p>{researchQuestion}</p>
-        </section>
-      )}
-      {referenceA && (
-        <section aria-label="经文A">
-          <h4>经文A</h4>
-          <p>{referenceA}</p>
-        </section>
-      )}
-      {scriptureAObservation && (
-        <section aria-label="A观察或提出的问题">
-          <h4>A观察或提出的问题</h4>
-          <p>{scriptureAObservation}</p>
-        </section>
-      )}
-      {referenceB && (
-        <section aria-label="经文B">
-          <h4>经文B</h4>
-          <p>{referenceB}</p>
-        </section>
-      )}
-      {scriptureBObservation && (
-        <section aria-label="B观察事实">
-          <h4>B观察事实</h4>
-          <p>{scriptureBObservation}</p>
-        </section>
-      )}
-      <ThemeChainMetadataList metadata={[{
-        id: `${candidate.id}:correspondence-level`,
-        label: "对应等级",
-        value: candidate.evidenceStrength ?? "未提供",
-        provenance: candidate.provenance,
-      }]} />
-      {evidenceNature && (
-        <section aria-label="证据性质">
-          <h4>证据性质</h4>
-          <p>{evidenceNature}</p>
-        </section>
-      )}
-      <ThemeChainScriptureGroups
-        groups={candidate.scriptureGroups}
-        onOpenScriptureReference={onOpenScriptureReference}
-      />
-      {candidate.counterevidence.length > 0 && (
-        <section aria-label="反证与限制">
-          <h4>反证</h4>
-          <ul>{candidate.counterevidence.map((item, index) => <li key={index}>{item}</li>)}</ul>
-        </section>
-      )}
-      {candidate.limitations.length > 0 && (
-        <section aria-label="限制与待核查">
-          <h4>限制与待核查</h4>
-          <ul>{candidate.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul>
-        </section>
-      )}
-      <ThemeChainMetadataList metadata={[{
-        id: `${candidate.id}:research-status`,
-        label: "研究状态",
-        value: candidate.status,
-        provenance: candidate.provenance,
-      }]} />
-      <details className="theme-chain-presentation-candidate-metadata">
-        <summary>候选元数据</summary>
-        <ThemeChainMetadataList metadata={[
-          {
-            id: `${candidate.id}:candidate-id`,
-            label: "Candidate ID",
-            value: candidate.id,
-            provenance: candidate.provenance,
-          },
-          ...(sourceRecordId ? [{
-            id: `${candidate.id}:source-record-id`,
-            label: "来源记录ID",
-            value: sourceRecordId,
-            provenance: candidate.provenance,
-          }] : []),
-          {
-            id: `${candidate.id}:candidate-class`,
-            label: "Candidate Class",
-            value: candidate.candidateClass,
-            provenance: candidate.provenance,
-          },
-          {
-            id: `${candidate.id}:formal-step-class`,
-            label: "Formal Step Class",
-            value: candidate.formalStepClass,
-            provenance: candidate.provenance,
-          },
-          {
-            id: `${candidate.id}:dataset-id`,
-            label: "Dataset ID",
-            value: candidate.provenance.datasetId ?? "未提供",
-            provenance: candidate.provenance,
-          },
-          {
-            id: `${candidate.id}:revision`,
-            label: "Revision",
-            value: candidate.provenance.revisionId ?? "未提供",
-            provenance: candidate.provenance,
-          },
-          ...(candidate.sourceReference ? [{
-            id: `${candidate.id}:source-reference`,
-            label: "Provenance",
-            value: candidate.sourceReference,
-            provenance: candidate.provenance,
-          }] : []),
-        ]} />
-        <ThemeChainProvenanceDisclosure provenance={candidate.provenance} />
-      </details>
-    </article>
-  );
+  readonly repository?: BibleRepository;
 }
 
 function SummaryView({
@@ -226,11 +48,14 @@ function SummaryView({
       <p className="theme-chain-presentation-source">{model.summary.sourceLabel}</p>
       {model.summary.revisionLabel && <p>{model.summary.revisionLabel}</p>}
       <ThemeChainBadges badges={model.summary.badges} />
-      <ThemeChainMetadataList metadata={model.summary.metadata} />
-      <ThemeChainProvenanceDisclosure provenance={model.summary.provenance} />
-      {model.disclosures.map((disclosure) => (
-        <ThemeChainDisclosureView key={disclosure.id} disclosure={disclosure} />
-      ))}
+      <details className="theme-chain-presentation-summary-metadata">
+        <summary>来源与元数据</summary>
+        <ThemeChainMetadataList metadata={model.summary.metadata} />
+        <ThemeChainProvenanceDisclosure provenance={model.summary.provenance} />
+        {model.disclosures.map((disclosure) => (
+          <ThemeChainDisclosureView key={disclosure.id} disclosure={disclosure} />
+        ))}
+      </details>
     </header>
   );
 }
@@ -240,11 +65,13 @@ function NavigationDetails({
   onSelectNavigationItem,
   onSelectStep,
   onOpenScriptureReference,
+  repository,
 }: {
   readonly item: ThemeChainNavigationPresentation;
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly repository?: BibleRepository;
 }) {
   const transitions = [
     ...item.incomingTransitions.map((transition) => ({
@@ -285,6 +112,7 @@ function NavigationDetails({
               <h4>{projection.memberLabel}</h4>
               <ThemeChainScriptureGroups
                 groups={projection.scriptureGroups}
+                repository={repository}
                 onOpenScriptureReference={onOpenScriptureReference}
               />
               <ThemeChainDetailSections sections={projection.detailSections} />
@@ -310,65 +138,6 @@ function NavigationDetails({
   );
 }
 
-function StepDetail({
-  step,
-  onSelectNavigationItem,
-  onSelectStep,
-  onOpenScriptureReference,
-}: {
-  readonly step: ThemeChainStepPresentation;
-  readonly onSelectNavigationItem?: (id: string) => void;
-  readonly onSelectStep?: (id: string) => void;
-  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
-}) {
-  return (
-    <article className="theme-chain-presentation-step-detail">
-      <h3>{step.number !== null ? `Step ${step.number}. ${step.title}` : step.title}</h3>
-      {step.typeLabel && <p>{step.typeLabel}</p>}
-      <ThemeChainBadges badges={step.badges} />
-      <ThemeChainScriptureGroups
-        groups={step.scriptureGroups}
-        onOpenScriptureReference={onOpenScriptureReference}
-      />
-      <ThemeChainStepAssessmentView assessment={step.assessment} />
-      <ThemeChainDetailSections sections={step.detailSections} />
-      <ThemeChainMetadataList metadata={step.metadata} />
-      {step.disclosures.map((disclosure) => (
-        <ThemeChainDisclosureView key={disclosure.id} disclosure={disclosure} />
-      ))}
-      {step.memberProjections.length > 0 && (
-        <section aria-label="Step member projections">
-          <h4>Member projections</h4>
-          {step.memberProjections.map((projection) => (
-            <section key={projection.memberId} aria-label={projection.memberLabel}>
-              <h5>{projection.memberLabel}</h5>
-              <ThemeChainScriptureGroups
-                groups={projection.scriptureGroups}
-                onOpenScriptureReference={onOpenScriptureReference}
-              />
-              <ThemeChainDetailSections sections={projection.detailSections} />
-              <ThemeChainProvenanceDisclosure provenance={projection.provenance} />
-            </section>
-          ))}
-        </section>
-      )}
-      <ThemeChainBranchList
-        branches={step.branches}
-        onSelectNavigationItem={onSelectNavigationItem}
-        onSelectStep={onSelectStep}
-        onOpenScriptureReference={onOpenScriptureReference}
-      />
-      {step.comparison && (
-        <ThemeChainComparisonView
-          comparison={step.comparison}
-          onOpenScriptureReference={onOpenScriptureReference}
-        />
-      )}
-      <ThemeChainProvenanceDisclosure provenance={step.provenance} />
-    </article>
-  );
-}
-
 export function SharedThemeChainResearchView({
   state,
   selectedNavigationItemId,
@@ -379,6 +148,7 @@ export function SharedThemeChainResearchView({
   onRetry,
   selectedCandidateId,
   onSelectCandidate,
+  repository,
 }: SharedThemeChainResearchViewProps) {
   const headingId = useId();
   const model = state.kind === "ready" ? state.model : null;
@@ -453,52 +223,15 @@ export function SharedThemeChainResearchView({
           <aside role="region" aria-label="Theme Chain summary and navigation">
             {model ? (
               <>
-                {candidateMode ? (
-                  <section aria-label="Navigation">
-                    <h2>Navigation</h2>
-                    <ThemeChainNavigationList
-                      items={model.navigationItems}
-                      selectedId={selectedNavigationItemId}
-                      onSelect={onSelectNavigationItem}
-                    />
-                  </section>
-                ) : null}
                 <SummaryView model={model} />
-                {!candidateMode ? (
-                  <section aria-label="Navigation">
-                    <h2>Navigation</h2>
-                    <ThemeChainNavigationList
-                      items={model.navigationItems}
-                      selectedId={selectedNavigationItemId}
-                      onSelect={onSelectNavigationItem}
-                    />
-                  </section>
-                ) : null}
-                {hasFormalSteps && candidates.length > 0 && (
-                  <section aria-label="Research candidates">
-                    <h2>Research candidates</h2>
-                    <ol>
-                      {candidates.map((candidate) => (
-                        (() => {
-                          const fields = candidatePresentationFields(candidate);
-                          return (
-                            <li key={candidate.id} data-candidate-id={candidate.id}>
-                              <strong>{candidate.candidateNumber}</strong>
-                              {fields.researchQuestion && <p>{fields.researchQuestion}</p>}
-                              {fields.referenceA && <p>经文A：{fields.referenceA}</p>}
-                              {fields.referenceB && <p>经文B：{fields.referenceB}</p>}
-                              {candidate.evidenceStrength && <p>对应等级：{candidate.evidenceStrength}</p>}
-                              <ThemeChainScriptureGroups
-                                groups={candidate.scriptureGroups}
-                                onOpenScriptureReference={onOpenScriptureReference}
-                              />
-                            </li>
-                          );
-                        })()
-                      ))}
-                    </ol>
-                  </section>
-                )}
+                <section aria-label="Navigation">
+                  <h2>章节主题导航</h2>
+                  <ThemeChainNavigationList
+                    items={model.navigationItems}
+                    selectedId={selectedNavigationItemId}
+                    onSelect={onSelectNavigationItem}
+                  />
+                </section>
               </>
             ) : (
               <>
@@ -507,80 +240,51 @@ export function SharedThemeChainResearchView({
               </>
             )}
           </aside>
-          <section role="region" aria-label={candidateMode ? "Research Candidates" : "Theme Chain steps"}>
-            {hasFormalSteps && <h2>Steps</h2>}
+          <section role="region" aria-label={candidateMode || candidates.length > 0 ? "Research Candidates" : "Theme Chain steps"}>
+            <h2>{candidateMode ? "Research Candidates" : "Steps"}</h2>
             {model ? (
               selectedNavigation ? (
-                hasFormalSteps ? (
+                (hasFormalSteps || chapterCandidates.length > 0) ? (
                   <>
-                    <ThemeChainStepList
+                    <ThemeChainResearchItemList
                       steps={selectedNavigation.steps}
-                      selectedId={selectedStepId}
-                      onSelect={onSelectStep}
-                    />
-                    <NavigationDetails
-                      item={selectedNavigation}
-                      onSelectNavigationItem={onSelectNavigationItem}
+                      candidates={chapterCandidates.length > 0 ? chapterCandidates : candidates}
+                      selectedStepId={selectedStepId}
+                      selectedCandidateId={selectedCandidate?.id ?? null}
                       onSelectStep={onSelectStep}
-                      onOpenScriptureReference={onOpenScriptureReference}
+                      onSelectCandidate={selectCandidate}
                     />
-                  </>
-                ) : chapterCandidates.length > 0 ? (
-                  <>
-                    <h2>Research Candidates</h2>
-                    <ol className="theme-chain-presentation-candidates">
-                      {chapterCandidates.map((candidate) => (
-                        <li key={candidate.id}>
-                          {(() => {
-                            const fields = candidatePresentationFields(candidate);
-                            return (
-                              <button
-                                type="button"
-                                data-candidate-id={candidate.id}
-                                aria-current={candidate.id === selectedCandidate?.id ? "true" : undefined}
-                                onClick={() => selectCandidate(candidate.id)}
-                              >
-                                <strong>{candidate.candidateNumber}</strong>
-                                {fields.researchQuestion && <span>{fields.researchQuestion}</span>}
-                                {(fields.referenceA || fields.referenceB) && (
-                                  <small>
-                                    {[fields.referenceA && `经文A：${fields.referenceA}`,
-                                      fields.referenceB && `经文B：${fields.referenceB}`]
-                                      .filter(Boolean)
-                                      .join("；")}
-                                  </small>
-                                )}
-                                <small>对应等级：{candidate.evidenceStrength ?? "未提供"}</small>
-                              </button>
-                            );
-                          })()}
-                        </li>
-                      ))}
-                    </ol>
+                    {hasFormalSteps && (
+                      <NavigationDetails
+                        item={selectedNavigation}
+                        onSelectNavigationItem={onSelectNavigationItem}
+                        onSelectStep={onSelectStep}
+                        onOpenScriptureReference={onOpenScriptureReference}
+                        repository={repository}
+                      />
+                    )}
                   </>
                 ) : null
-              ) : <p>Select a navigation item to view its steps.</p>
+              ) : <p>Select a navigation item to view its research items.</p>
             ) : state.kind !== "ready" ? (
               <ThemeChainPresentationState state={state} onRetry={onRetry} />
             ) : null}
           </section>
           <aside role="region" aria-label="Selected Theme Chain detail">
             <h2>Selected detail</h2>
-            {selectedCandidate && !hasFormalSteps ? (
-              <CandidateDetail
-                candidate={selectedCandidate}
-                onOpenScriptureReference={onOpenScriptureReference}
-              />
-            ) : selectedStep ? (
-              <StepDetail
+            {hasFormalSteps && !selectedStep ? (
+              <p>Select a step to view its details.</p>
+            ) : (
+              <ThemeChainResearchDetail
                 step={selectedStep}
+                candidate={hasFormalSteps ? null : selectedCandidate}
+                navigationItem={!selectedStep && !selectedCandidate ? selectedNavigation : null}
+                repository={repository}
                 onSelectNavigationItem={onSelectNavigationItem}
                 onSelectStep={onSelectStep}
                 onOpenScriptureReference={onOpenScriptureReference}
               />
-            ) : hasFormalSteps ? (
-              <p>Select a step to view its details.</p>
-            ) : null}
+            )}
           </aside>
         </div>
       </section>

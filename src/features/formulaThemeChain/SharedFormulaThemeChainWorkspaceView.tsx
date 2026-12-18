@@ -9,6 +9,7 @@ import {
 import type { ThemeChainPresentationViewState } from "../themeChainPresentation/ThemeChainPresentationState.js";
 import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedThemeChainResearchView.js";
 import type { ThemeChainScriptureNavigationHandler } from "../themeChainPresentation/ThemeChainScriptureGroups.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
 
 export interface SharedFormulaThemeChainWorkspaceViewProps {
@@ -20,6 +21,7 @@ export interface SharedFormulaThemeChainWorkspaceViewProps {
   readonly pairDetailError?: string;
   readonly onRetryLoad?: () => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly repository?: BibleRepository;
 }
 
 export function SharedFormulaThemeChainWorkspaceView({
@@ -31,6 +33,7 @@ export function SharedFormulaThemeChainWorkspaceView({
   pairDetailError,
   onRetryLoad,
   onOpenScriptureReference,
+  repository,
 }: SharedFormulaThemeChainWorkspaceViewProps) {
   const identity = formulaExpression === "n+755"
     ? `native:${pairDetail?.evaluation.id ?? "missing"}`
@@ -204,6 +207,7 @@ export function SharedFormulaThemeChainWorkspaceView({
         }}
         onSelectStep={setSelectedStepId}
         onOpenScriptureReference={onOpenScriptureReference}
+        repository={repository}
         onRetry={() => {
           setAttempt((value) => value + 1);
           onRetryLoad?.();

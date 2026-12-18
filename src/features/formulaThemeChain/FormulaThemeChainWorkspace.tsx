@@ -2279,6 +2279,7 @@ export function FormulaThemeChainWorkspace({
           selectedNavigationItemId={n447NavigationId}
           selectedStepId={null}
           selectedCandidateId={n447CandidateId}
+          repository={repository}
           onSelectNavigationItem={(id) => {
             setN447NavigationId(id);
             setN447CandidateId(
@@ -2328,6 +2329,7 @@ export function FormulaThemeChainWorkspace({
               ? chapterPairDetail.message
               : undefined
           }
+          repository={repository}
           onRetryLoad={() => setChapterPairDetailRetry((value) => value + 1)}
           onOpenScriptureReference={
             onOpenReadingAndComparison
