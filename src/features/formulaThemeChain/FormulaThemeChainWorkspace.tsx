@@ -82,7 +82,12 @@ import {
 } from "./ResizableThemeResearchLayout.js";
 import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
 import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
-import { N447ExcelImportView } from "../themeChainPresentation/N447ExcelImportView.js";
+import {
+  N447ExcelImportView,
+  type N447ExcelImportViewHandle,
+} from "../themeChainPresentation/N447ExcelImportView.js";
+import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedThemeChainResearchView.js";
+import type { ThemeChainPresentationModel } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -646,6 +651,12 @@ export function FormulaThemeChainWorkspace({
     readonly branchId: string;
     readonly reference: ScriptureReference;
   } | null>(null);
+  const [n447ImportOpen, setN447ImportOpen] = useState(false);
+  const [n447Model, setN447Model] = useState<ThemeChainPresentationModel | null>(null);
+  const [n447SaveAvailable, setN447SaveAvailable] = useState(false);
+  const [n447NavigationId, setN447NavigationId] = useState<string | null>(null);
+  const [n447CandidateId, setN447CandidateId] = useState<string | null>(null);
+  const n447ImportRef = useRef<N447ExcelImportViewHandle | null>(null);
   const [isNarrow, setIsNarrow] = useState(false);
   const mobileStep: FormulaWorkspaceNarrowStep =
     session.narrowActiveStep ?? "formula";
@@ -2184,6 +2195,18 @@ export function FormulaThemeChainWorkspace({
           busy={currentFormulas.status === "loading"}
           onFormulaChange={handleFormulaChange}
         />
+        {unifiedThemeChainExpression === "n+447" && (
+          <div className="formula-workspace-theme-actions" aria-label="Theme Chain 数据操作">
+            <button type="button" onClick={() => setN447ImportOpen(true)}>导入</button>
+            <button
+              type="button"
+              disabled={!n447SaveAvailable}
+              onClick={() => void n447ImportRef.current?.saveSavedSqlite()}
+            >
+              保存 SQLite
+            </button>
+          </div>
+        )}
       </div>
       <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
       {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
@@ -2210,6 +2233,44 @@ export function FormulaThemeChainWorkspace({
       >
       {unifiedThemeChainExpression === "n+447" && (
         <N447ExcelImportView
+          ref={n447ImportRef}
+          open={n447ImportOpen}
+          showSaveButton={false}
+          onClose={() => setN447ImportOpen(false)}
+          onCandidateModel={(model) => {
+            setN447Model(model);
+            setN447NavigationId(model.navigationItems[0]?.id ?? null);
+            setN447CandidateId(
+              model.researchCandidates?.find(
+                (candidate) => candidate.chapterThemeId === model.navigationItems[0]?.id,
+              )?.id ?? null,
+            );
+            setN447ImportOpen(false);
+          }}
+          onSaveAvailabilityChange={setN447SaveAvailable}
+          onOpenScriptureReference={
+            onOpenReadingAndComparison
+              ? (_side, reference) => onOpenReadingAndComparison({
+                  left: reference,
+                  right: reference,
+                })
+              : undefined
+          }
+        />
+      )}
+      {unifiedThemeChainExpression === "n+447" && n447Model && (
+        <SharedThemeChainResearchView
+          state={{ kind: "ready", model: n447Model }}
+          selectedNavigationItemId={n447NavigationId}
+          selectedStepId={null}
+          selectedCandidateId={n447CandidateId}
+          onSelectNavigationItem={(id) => {
+            setN447NavigationId(id);
+            setN447CandidateId(
+              n447Model.researchCandidates?.find((candidate) => candidate.chapterThemeId === id)?.id ?? null,
+            );
+          }}
+          onSelectCandidate={setN447CandidateId}
           onOpenScriptureReference={
             onOpenReadingAndComparison
               ? (_side, reference) => onOpenReadingAndComparison({

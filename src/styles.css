@@ -882,6 +882,56 @@ button {
   flex: 1 1 auto;
 }
 
+.formula-workspace-theme-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 6px;
+  border: 1px solid #dbe1e8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.formula-workspace-theme-actions button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.formula-workspace-theme-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.formula-workspace-theme-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.formula-workspace-theme-actions button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.formula-workspace-theme-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .reviewed-theme-read-status,
 .reviewed-theme-read-error {
   margin: 12px;

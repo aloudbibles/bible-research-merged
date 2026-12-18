@@ -1,6 +1,7 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type {
   ThemeChainNavigationPresentation,
+  ThemeChainResearchCandidatePresentation,
   ThemeChainStepPresentation,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 import { ThemeChainBranchList } from "./ThemeChainBranchList.js";
@@ -27,10 +28,97 @@ export interface SharedThemeChainResearchViewProps {
   readonly state: ThemeChainPresentationViewState;
   readonly selectedNavigationItemId: string | null;
   readonly selectedStepId: string | null;
+  readonly selectedCandidateId?: string | null;
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
+  readonly onSelectCandidate?: (id: string) => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
   readonly onRetry?: () => void;
+}
+
+function CandidateDetail({
+  candidate,
+  onOpenScriptureReference,
+}: {
+  readonly candidate: ThemeChainResearchCandidatePresentation;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+}) {
+  return (
+    <article className="theme-chain-presentation-candidate-detail" data-candidate-id={candidate.id}>
+      <h3>{candidate.candidateNumber}</h3>
+      <p><strong>Research Candidate</strong></p>
+      <p>Not a formal Step</p>
+      <ThemeChainMetadataList metadata={[
+        {
+          id: `${candidate.id}:candidate-id`,
+          label: "Candidate ID",
+          value: candidate.id,
+          provenance: candidate.provenance,
+        },
+        {
+          id: `${candidate.id}:candidate-number`,
+          label: "Candidate Number",
+          value: candidate.candidateNumber,
+          provenance: candidate.provenance,
+        },
+        {
+          id: `${candidate.id}:research-status`,
+          label: "Research Status",
+          value: candidate.status,
+          provenance: candidate.provenance,
+        },
+        {
+          id: `${candidate.id}:candidate-class`,
+          label: "Candidate Class",
+          value: candidate.candidateClass,
+          provenance: candidate.provenance,
+        },
+        {
+          id: `${candidate.id}:formal-step-class`,
+          label: "Formal Step Class",
+          value: candidate.formalStepClass,
+          provenance: candidate.provenance,
+        },
+        {
+          id: `${candidate.id}:evidence`,
+          label: "Evidence Strength",
+          value: candidate.evidenceStrength ?? "未提供",
+          provenance: candidate.provenance,
+        },
+      ]} />
+      <ThemeChainScriptureGroups
+        groups={candidate.scriptureGroups}
+        onOpenScriptureReference={onOpenScriptureReference}
+      />
+      {candidate.observations.length > 0 && (
+        <section aria-label="Observations">
+          <h4>Observations</h4>
+          <ul>{candidate.observations.map((item, index) => <li key={index}>{item}</li>)}</ul>
+        </section>
+      )}
+      {candidate.counterevidence.length > 0 && (
+        <section aria-label="Counterevidence">
+          <h4>Counterevidence</h4>
+          <ul>{candidate.counterevidence.map((item, index) => <li key={index}>{item}</li>)}</ul>
+        </section>
+      )}
+      {candidate.limitations.length > 0 && (
+        <section aria-label="Limitations">
+          <h4>Limitations</h4>
+          <ul>{candidate.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul>
+        </section>
+      )}
+      {candidate.sourceReference && (
+        <ThemeChainMetadataList metadata={[{
+          id: `${candidate.id}:source-reference`,
+          label: "Provenance",
+          value: candidate.sourceReference,
+          provenance: candidate.provenance,
+        }]} />
+      )}
+      <ThemeChainProvenanceDisclosure provenance={candidate.provenance} />
+    </article>
+  );
 }
 
 function SummaryView({
@@ -196,13 +284,42 @@ export function SharedThemeChainResearchView({
   onSelectStep,
   onOpenScriptureReference,
   onRetry,
+  selectedCandidateId,
+  onSelectCandidate,
 }: SharedThemeChainResearchViewProps) {
   const headingId = useId();
   const model = state.kind === "ready" ? state.model : null;
+  const [internalCandidateId, setInternalCandidateId] = useState<string | null>(null);
+  const effectiveCandidateId = selectedCandidateId === undefined
+    ? internalCandidateId
+    : selectedCandidateId;
   const selectedNavigation = model?.navigationItems.find(
     (item) => item.id === selectedNavigationItemId,
   );
   const selectedStep = selectedNavigation?.steps.find((step) => step.id === selectedStepId);
+  const formalSteps = model?.navigationItems.flatMap((item) => item.steps) ?? [];
+  const hasFormalSteps = formalSteps.length > 0;
+  const candidates = model?.researchCandidates ?? [];
+  const chapterCandidates = selectedNavigation
+    ? candidates.filter((candidate) => candidate.chapterThemeId === selectedNavigation.id)
+    : candidates;
+  const selectedCandidate = chapterCandidates.find((candidate) => candidate.id === effectiveCandidateId)
+    ?? chapterCandidates[0]
+    ?? null;
+  const candidateMode = model !== null &&
+    formalSteps.length === 0 &&
+    candidates.length > 0 &&
+    chapterCandidates.length > 0;
+  useEffect(() => {
+    if (selectedCandidateId !== undefined) return;
+    if (selectedCandidate && internalCandidateId !== selectedCandidate.id) {
+      setInternalCandidateId(selectedCandidate.id);
+    }
+  }, [selectedCandidate, selectedCandidateId, internalCandidateId]);
+  const selectCandidate = (id: string) => {
+    if (selectedCandidateId === undefined) setInternalCandidateId(id);
+    onSelectCandidate?.(id);
+  };
   const feedbackScope = useMemo(
     () => ({}),
     [model, selectedNavigationItemId, selectedStepId],
@@ -252,11 +369,11 @@ export function SharedThemeChainResearchView({
                     onSelect={onSelectNavigationItem}
                   />
                 </section>
-                {model.researchCandidates && model.researchCandidates.length > 0 && (
+                {hasFormalSteps && candidates.length > 0 && (
                   <section aria-label="Research candidates">
                     <h2>Research candidates</h2>
                     <ol>
-                      {model.researchCandidates.map((candidate) => (
+                      {candidates.map((candidate) => (
                         <li key={candidate.id} data-candidate-id={candidate.id}>
                           <strong>{candidate.candidateNumber}</strong>
                           <p>Research candidate — not a formal Step</p>
@@ -288,23 +405,46 @@ export function SharedThemeChainResearchView({
               </>
             )}
           </aside>
-          <section aria-label="Theme Chain steps">
-            <h2>Steps</h2>
+          <section role="region" aria-label={candidateMode ? "Research Candidates" : "Theme Chain steps"}>
+            {hasFormalSteps && <h2>Steps</h2>}
             {model ? (
               selectedNavigation ? (
-                <>
-                  <ThemeChainStepList
-                    steps={selectedNavigation.steps}
-                    selectedId={selectedStepId}
-                    onSelect={onSelectStep}
-                  />
-                  <NavigationDetails
-                    item={selectedNavigation}
-                    onSelectNavigationItem={onSelectNavigationItem}
-                    onSelectStep={onSelectStep}
-                    onOpenScriptureReference={onOpenScriptureReference}
-                  />
-                </>
+                hasFormalSteps ? (
+                  <>
+                    <ThemeChainStepList
+                      steps={selectedNavigation.steps}
+                      selectedId={selectedStepId}
+                      onSelect={onSelectStep}
+                    />
+                    <NavigationDetails
+                      item={selectedNavigation}
+                      onSelectNavigationItem={onSelectNavigationItem}
+                      onSelectStep={onSelectStep}
+                      onOpenScriptureReference={onOpenScriptureReference}
+                    />
+                  </>
+                ) : chapterCandidates.length > 0 ? (
+                  <>
+                    <h2>Research Candidates</h2>
+                    <ol className="theme-chain-presentation-candidates">
+                      {chapterCandidates.map((candidate) => (
+                        <li key={candidate.id}>
+                          <button
+                            type="button"
+                            data-candidate-id={candidate.id}
+                            aria-current={candidate.id === selectedCandidate?.id ? "true" : undefined}
+                            onClick={() => selectCandidate(candidate.id)}
+                          >
+                            <strong>{candidate.candidateNumber}</strong>
+                            <span>Research Candidate</span>
+                            <small>Not a formal Step</small>
+                            <small>{candidate.status}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                ) : null
               ) : <p>Select a navigation item to view its steps.</p>
             ) : state.kind !== "ready" ? (
               <ThemeChainPresentationState state={state} onRetry={onRetry} />
@@ -312,16 +452,21 @@ export function SharedThemeChainResearchView({
           </section>
           <aside role="region" aria-label="Selected Theme Chain detail">
             <h2>Selected detail</h2>
-            {selectedStep ? (
+            {selectedCandidate && !hasFormalSteps ? (
+              <CandidateDetail
+                candidate={selectedCandidate}
+                onOpenScriptureReference={onOpenScriptureReference}
+              />
+            ) : selectedStep ? (
               <StepDetail
                 step={selectedStep}
                 onSelectNavigationItem={onSelectNavigationItem}
                 onSelectStep={onSelectStep}
                 onOpenScriptureReference={onOpenScriptureReference}
               />
-            ) : (
+            ) : hasFormalSteps ? (
               <p>Select a step to view its details.</p>
-            )}
+            ) : null}
           </aside>
         </div>
       </section>

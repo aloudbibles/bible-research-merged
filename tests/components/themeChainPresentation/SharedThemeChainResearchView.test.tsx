@@ -48,6 +48,54 @@ function updateFixtureStep(
 }
 
 describe("SharedThemeChainResearchView", () => {
+  it("renders formal-Step-free Candidate data in the shared three-column workspace", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const chapter = base.navigationItems[0]!;
+    const candidate = {
+      id: "candidate:n447:01:A01",
+      candidateNumber: "A01",
+      chapterThemeId: chapter.id,
+      status: "候选（未确认）",
+      candidateClass: "RESEARCH_CANDIDATE",
+      formalStepClass: "NOT_CONFIRMED_STEP",
+      sourceReference: "N447-1-A01",
+      scriptureGroups: [],
+      evidenceStrength: "中",
+      observations: ["观察 A"],
+      counterevidence: ["反证"],
+      limitations: ["待核查"],
+      provenance: {
+        authority: base.summary.provenance.authority,
+        sourceId: base.summary.provenance.sourceId,
+        revisionId: base.summary.provenance.revisionId,
+        datasetId: base.summary.provenance.datasetId,
+      },
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item) => ({ ...item, steps: [] })),
+      researchCandidates: [candidate],
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={chapter.id}
+        selectedStepId={null}
+      />,
+    );
+    expect(screen.queryByText("No steps are available.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Select a step to view its details.")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Research Candidates" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /A01/u }));
+    const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
+    expect(within(detail).getByText("Candidate ID")).toBeVisible();
+    expect(within(detail).getByText("Candidate Number")).toBeVisible();
+    expect(within(detail).getByText("Research Status")).toBeVisible();
+    expect(within(detail).getByText("Evidence Strength")).toBeVisible();
+    expect(within(detail).getByText("Observations")).toBeVisible();
+    expect(within(detail).getByText("Counterevidence")).toBeVisible();
+    expect(within(detail).getByText("Limitations")).toBeVisible();
+  });
   it.each([
     ["native-unbound", "Native Formula"],
     ["native-bound", "Native Formula"],

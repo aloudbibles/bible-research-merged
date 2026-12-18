@@ -6,11 +6,40 @@
   display: grid;
   grid-template-columns: minmax(12rem, 0.85fr) minmax(15rem, 1fr) minmax(18rem, 1.2fr);
   gap: 1rem;
+  align-items: start;
 }
 
 .theme-chain-presentation-columns > * {
   min-width: 0;
+  overflow-wrap: normal;
+}
+
+.theme-chain-presentation-navigation,
+.theme-chain-presentation-candidates {
+  min-width: 0;
+}
+
+.theme-chain-presentation-candidates {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.theme-chain-presentation-candidates button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 3.5rem;
+  text-align: start;
   overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-candidates [aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 700;
 }
 
 .theme-chain-presentation-columns article,
@@ -240,5 +269,32 @@
 .n447-excel-import dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-candidates {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+  list-style: none;
+}
+
+.theme-chain-presentation-candidates button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-candidates button[aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
+.theme-chain-presentation-candidate-detail {
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
