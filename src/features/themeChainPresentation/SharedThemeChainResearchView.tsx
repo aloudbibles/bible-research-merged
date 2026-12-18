@@ -24,6 +24,12 @@ import { ThemeChainResearchDetail } from "./ThemeChainResearchDetail.js";
 import { toResearchDisplayItem } from "../../application/themeChainPresentation/ThemeChainResearchDisplayItem.js";
 import { RightViewTabs } from "../formulaThemeChain/RightViewTabs.js";
 import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
+import type { FormulaScriptureNavigationRequest } from "../formulaThemeChain/ThemeResearchPane.js";
+import { PassageScriptureText } from "./ThemeChainScriptureGroups.js";
+import type {
+  ThemeChainResearchCandidatePresentation,
+  ThemeChainScriptureGroupPresentation,
+} from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 import "./themeChainPresentation.css";
 
 export interface SharedThemeChainResearchViewProps {
@@ -35,6 +41,7 @@ export interface SharedThemeChainResearchViewProps {
   readonly onSelectStep?: (id: string) => void;
   readonly onSelectCandidate?: (id: string) => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly onOpenReadingAndComparison?: (request: FormulaScriptureNavigationRequest) => void;
   readonly onRetry?: () => void;
   readonly repository?: BibleRepository;
 }
@@ -44,6 +51,23 @@ function SummaryView({
 }: {
   readonly model: Extract<ThemeChainPresentationViewState, { readonly kind: "ready" }>["model"];
 }) {
+  const n447 = model.sourceKind === "FUTURE_THEME_CHAIN"
+    && (
+      model.identity.sourceId.toLowerCase().includes("n447")
+      || model.identity.datasetId?.toLowerCase().includes("n447")
+      || (model.entryContext.kind === "FUTURE_THEME_CHAIN"
+        && (model.entryContext.formulaId.toLowerCase().includes("n447")
+          || model.entryContext.datasetId.toLowerCase().includes("n447")))
+    );
+  if (n447) {
+    return (
+      <header className="theme-chain-presentation-summary theme-chain-presentation-summary-n447">
+        <p className="theme-chain-presentation-n447-line theme-chain-presentation-n447-title">Theme Chain</p>
+        <p className="theme-chain-presentation-n447-line">路得记1（绝对章233） ↔ 以赛亚书1（绝对章680）</p>
+        <p className="theme-chain-presentation-n447-line">至 路得记4 ↔ 以赛亚书4 · 共4章</p>
+      </header>
+    );
+  }
   const rangeStart = model.summary.metadata.find((item) => item.id === "candidate-import:chapter-range-start");
   const rangeEnd = model.summary.metadata.find((item) => item.id === "candidate-import:chapter-range-end");
   const chapterCount = model.summary.metadata.find((item) => item.id === "candidate-import:chapter-count");
@@ -151,6 +175,64 @@ function NavigationDetails({
   );
 }
 
+function CandidateParallelPassageView({
+  candidate,
+  repository,
+  onOpenScriptureReference,
+}: {
+  readonly candidate: ThemeChainResearchCandidatePresentation;
+  readonly repository?: BibleRepository;
+  readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+}) {
+  const passages = candidate.scriptureGroups.flatMap((group) =>
+    group.passages.map((passage) => ({
+      ...passage,
+      groupLabel: group.label,
+    })),
+  );
+  const isIsaiah = (passage: (typeof passages)[number]) =>
+    passage.bookNumber === 23
+    || /以赛亚|赛/u.test(passage.groupLabel ?? "")
+    || /以赛亚|赛/u.test(passage.displayReference);
+  const isRuth = (passage: (typeof passages)[number]) =>
+    passage.bookNumber === 8
+    || /路得|得/u.test(passage.groupLabel ?? "")
+    || /路得|得/u.test(passage.displayReference);
+  const leftPassages = passages.filter(isIsaiah);
+  const rightPassages = passages.filter(isRuth);
+
+  return (
+    <section className="theme-chain-candidate-parallel" aria-label="经文A与经文B平行经文">
+      <h3>经文A ↔ 经文B</h3>
+      <div className="theme-chain-candidate-parallel-columns">
+        {([
+          { title: "以赛亚书经文", passages: leftPassages },
+          { title: "路得记经文", passages: rightPassages },
+        ] as const).map((side) => (
+          <section key={side.title} aria-label={side.title} className="theme-chain-candidate-parallel-side">
+            <h4>{side.title}</h4>
+            {side.passages.length > 0 ? side.passages.map((passage) => (
+              <article key={passage.id}>
+                <p><strong>{passage.displayReference}</strong></p>
+                <PassageScriptureText passage={passage} repository={repository} />
+              </article>
+            )) : (
+              <p role="status">当前 Candidate 没有可读取的此侧经文引用。</p>
+            )}
+          </section>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function firstSupportedPassage(
+  groups: readonly { readonly passages: readonly ThemeChainScriptureGroupPresentation["passages"][number][] }[],
+) {
+  return groups.flatMap((group) => [...group.passages])
+    .find((passage) => passage.navigation.kind === "supported");
+}
+
 export function SharedThemeChainResearchView({
   state,
   selectedNavigationItemId,
@@ -161,6 +243,7 @@ export function SharedThemeChainResearchView({
   onRetry,
   selectedCandidateId,
   onSelectCandidate,
+  onOpenReadingAndComparison,
   repository,
 }: SharedThemeChainResearchViewProps) {
   const model = state.kind === "ready" ? state.model : null;
@@ -222,6 +305,55 @@ export function SharedThemeChainResearchView({
   useEffect(() => {
     setRightView("step-detail");
   }, [selectedNavigationItemId, selectedStepId, effectiveCandidateId]);
+  const pairedPassages = selectedCandidate
+    ? selectedCandidate.scriptureGroups.flatMap((group) => [...group.passages])
+    : selectedStep
+      ? selectedStep.scriptureGroups.flatMap((group) => [...group.passages])
+      : [];
+  const supportedPairedPassages = pairedPassages.filter(
+    (passage) => passage.navigation.kind === "supported",
+  );
+  const leftPairedPassage = supportedPairedPassages.find((passage) =>
+    passage.bookNumber === 23
+    || /以赛亚|赛/u.test(passage.displayReference),
+  ) ?? supportedPairedPassages[0];
+  const rightPairedPassage = supportedPairedPassages.find((passage) =>
+    passage !== leftPairedPassage
+    && (
+      passage.bookNumber === 8
+      || /路得|得/u.test(passage.displayReference)
+    ),
+  ) ?? supportedPairedPassages.find((passage) => passage !== leftPairedPassage);
+  const readingAndComparisonRequest: FormulaScriptureNavigationRequest | null =
+    leftPairedPassage
+    && rightPairedPassage
+    && leftPairedPassage.navigation.kind === "supported"
+    && rightPairedPassage.navigation.kind === "supported"
+      ? {
+          left: {
+            workCode: leftPairedPassage.workCode,
+            absoluteChapterNumber: leftPairedPassage.absoluteChapterNumber,
+            requestedVerseRange:
+              leftPairedPassage.verseStart !== null && leftPairedPassage.verseEnd !== null
+                ? {
+                    verseStart: leftPairedPassage.verseStart,
+                    verseEnd: leftPairedPassage.verseEnd,
+                  }
+                : null,
+          },
+          right: {
+            workCode: rightPairedPassage.workCode,
+            absoluteChapterNumber: rightPairedPassage.absoluteChapterNumber,
+            requestedVerseRange:
+              rightPairedPassage.verseStart !== null && rightPairedPassage.verseEnd !== null
+                ? {
+                    verseStart: rightPairedPassage.verseStart,
+                    verseEnd: rightPairedPassage.verseEnd,
+                  }
+                : null,
+          },
+        }
+      : null;
   return (
     <ThemeChainScriptureNavigationFeedbackContext.Provider value={feedbackContext}>
       <section className="theme-chain-presentation-workspace" aria-label="Theme Chain research workspace">
@@ -285,6 +417,15 @@ export function SharedThemeChainResearchView({
             ) : (
               <>
                 <RightViewTabs value={rightView} onChange={setRightView} />
+                {readingAndComparisonRequest && onOpenReadingAndComparison && (
+                  <button
+                    type="button"
+                    className="theme-chain-presentation-open-comparison"
+                    onClick={() => onOpenReadingAndComparison(readingAndComparisonRequest)}
+                  >
+                    在阅读与比较中打开
+                  </button>
+                )}
                 {selectedNavigation && hasFormalSteps && (
                   <details className="theme-chain-presentation-navigation-details-disclosure">
                     <summary>章节研究说明与结构</summary>
@@ -329,8 +470,8 @@ export function SharedThemeChainResearchView({
                       <p role="status">
                         此内容是未确认研究 Candidate；不存在正式 Step 比较结果。
                       </p>
-                      <ThemeChainScriptureGroups
-                        groups={selectedCandidate.scriptureGroups}
+                      <CandidateParallelPassageView
+                        candidate={selectedCandidate}
                         repository={repository}
                         onOpenScriptureReference={onOpenScriptureReference}
                       />

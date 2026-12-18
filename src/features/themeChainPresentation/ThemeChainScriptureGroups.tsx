@@ -25,7 +25,7 @@ function isPositiveSafeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
 }
 
-function PassageScriptureText({
+export function PassageScriptureText({
   passage,
   repository,
 }: {

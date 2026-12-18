@@ -3590,7 +3590,6 @@ export default function App({
           {workspaceView === "comparison" && (
             <h1>经文双栏比较</h1>
           )}
-          {workspaceView === "formula-index" && <h1>公式索引</h1>}
         </div>
         <div
           className="comparison-toolbar"

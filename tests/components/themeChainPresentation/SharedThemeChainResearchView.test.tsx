@@ -49,6 +49,118 @@ function updateFixtureStep(
 }
 
 describe("SharedThemeChainResearchView", () => {
+  it("FINAL-UI-01/03/04 renders N+447 as a three-line introduction without source metadata", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const model = {
+      ...base,
+      identity: {
+        presentationKey: "presentation:n447",
+        sourceId: "dataset:n447",
+        revisionId: "revision:n447",
+        datasetId: "dataset:n447",
+      },
+      sourceKind: "FUTURE_THEME_CHAIN" as const,
+      entryContext: {
+        kind: "FUTURE_THEME_CHAIN" as const,
+        formulaId: "formula:n447",
+        datasetId: "dataset:n447",
+        revisionId: "revision:n447",
+        identityStatus: "VERIFIED_SOURCE_DATA" as const,
+      },
+    };
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    const summary = screen.getByRole("region", { name: "Theme Chain summary and navigation" }).querySelector("header");
+    expect(summary).not.toBeNull();
+    expect(within(summary as HTMLElement).getByText("Theme Chain")).toBeVisible();
+    expect(within(summary as HTMLElement).getByText("路得记1（绝对章233） ↔ 以赛亚书1（绝对章680）")).toBeVisible();
+    expect(within(summary as HTMLElement).getByText("至 路得记4 ↔ 以赛亚书4 · 共4章")).toBeVisible();
+    expect(within(summary as HTMLElement).queryByText("来源与元数据")).not.toBeInTheDocument();
+  });
+
+  it("FINAL-UI-05/06/07/09/10 renders N+447 Candidate scripture and comparison with open action", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const chapter = base.navigationItems[0]!;
+    const passage = (id: string, label: string, bookNumber: number, chapterNumber: number, workCode: string) => ({
+      id,
+      workCode,
+      bookNumber,
+      chapterNumber,
+      absoluteChapterNumber: bookNumber === 23 ? 680 : 233,
+      verseStart: 1,
+      verseEnd: 3,
+      displayReference: label,
+      navigation: {
+        kind: "supported" as const,
+        target: {
+          workCode,
+          absoluteChapterNumber: bookNumber === 23 ? 680 : 233,
+          requestedVerseRange: { verseStart: 1, verseEnd: 3 },
+        },
+      },
+      provenance: base.summary.provenance,
+    });
+    const candidate = {
+      id: "candidate:n447:01:A01",
+      candidateNumber: "A01",
+      chapterThemeId: chapter.id,
+      status: "候选（未确认）",
+      candidateClass: "RESEARCH_CANDIDATE",
+      formalStepClass: "NOT_CONFIRMED_STEP",
+      sourceReference: "N447-01",
+      scriptureGroups: [
+        {
+          id: "scripture-a",
+          label: "经文A",
+          passages: [passage("isaiah", "以赛亚书1:1–3", 23, 1, "CUVS")],
+          provenance: base.summary.provenance,
+        },
+        {
+          id: "scripture-b",
+          label: "经文B",
+          passages: [passage("ruth", "路得记1:1–3", 8, 1, "KJV")],
+          provenance: base.summary.provenance,
+        },
+      ],
+      evidenceStrength: "中",
+      observations: ["观察"],
+      counterevidence: ["反证"],
+      limitations: ["限制"],
+      provenance: base.summary.provenance,
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item) => ({ ...item, steps: [] })),
+      researchCandidates: [candidate],
+    });
+    const onOpen = vi.fn();
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={chapter.id}
+        selectedStepId={null}
+        selectedCandidateId={candidate.id}
+        onOpenReadingAndComparison={onOpen}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "经文" }));
+    expect(screen.getByRole("button", { name: "在阅读与比较中打开" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    expect(screen.getByRole("heading", { name: "经文A ↔ 经文B" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "以赛亚书经文" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "路得记经文" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("未确认研究 Candidate");
+    fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({
+      left: expect.objectContaining({ workCode: "CUVS", absoluteChapterNumber: 680 }),
+      right: expect.objectContaining({ workCode: "KJV", absoluteChapterNumber: 233 }),
+    }));
+  });
   it("LAYOUT-01/02 removes the visible title while preserving the workspace accessible name", () => {
     renderReady("reviewed");
     expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();

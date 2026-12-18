@@ -16,6 +16,7 @@ import { ThemeChainDetailSections } from "./ThemeChainDetailSections.js";
 import { ThemeChainBranchList } from "./ThemeChainBranchList.js";
 import { ThemeChainComparisonView } from "./ThemeChainComparisonView.js";
 import { ThemeChainScriptureGroups, type ThemeChainScriptureNavigationHandler } from "./ThemeChainScriptureGroups.js";
+import type { FormulaScriptureNavigationRequest } from "../formulaThemeChain/ThemeResearchPane.js";
 
 export interface ThemeChainResearchDetailProps {
   readonly item?: ThemeChainResearchDisplayItem | null;
@@ -26,6 +27,7 @@ export interface ThemeChainResearchDetailProps {
   readonly onSelectNavigationItem?: (id: string) => void;
   readonly onSelectStep?: (id: string) => void;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly onOpenReadingAndComparison?: (request: FormulaScriptureNavigationRequest) => void;
 }
 
 export function ThemeChainResearchDetail({
@@ -37,12 +39,48 @@ export function ThemeChainResearchDetail({
   onSelectNavigationItem,
   onSelectStep,
   onOpenScriptureReference,
+  onOpenReadingAndComparison,
 }: ThemeChainResearchDetailProps) {
   const displayItem = item
     ?? (step ? toResearchDisplayItem(step)
       : candidate ? toResearchDisplayItem(candidate)
         : null);
   if (displayItem) {
+    const supportedPassages = displayItem.scriptureGroups
+      .flatMap((group) => [...group.passages])
+      .filter((passage) => passage.navigation.kind === "supported");
+    const leftPassage = supportedPassages.find((passage) =>
+      passage.bookNumber === 23
+      || /以赛亚|赛/u.test(passage.displayReference)
+    ) ?? supportedPassages[0];
+    const rightPassage = supportedPassages.find((passage) =>
+      passage !== leftPassage
+      && (
+        passage.bookNumber === 8
+        || /路得|得/u.test(passage.displayReference)
+      )
+    ) ?? supportedPassages.find((passage) => passage !== leftPassage);
+    const navigationRequest: FormulaScriptureNavigationRequest | null =
+      leftPassage && rightPassage
+      && leftPassage.navigation.kind === "supported"
+      && rightPassage.navigation.kind === "supported"
+        ? {
+            left: {
+              workCode: leftPassage.workCode,
+              absoluteChapterNumber: leftPassage.absoluteChapterNumber,
+              requestedVerseRange: leftPassage.verseStart !== null && leftPassage.verseEnd !== null
+                ? { verseStart: leftPassage.verseStart, verseEnd: leftPassage.verseEnd }
+                : null,
+            },
+            right: {
+              workCode: rightPassage.workCode,
+              absoluteChapterNumber: rightPassage.absoluteChapterNumber,
+              requestedVerseRange: rightPassage.verseStart !== null && rightPassage.verseEnd !== null
+                ? { verseStart: rightPassage.verseStart, verseEnd: rightPassage.verseEnd }
+                : null,
+            },
+          }
+        : null;
     const metadata = displayItem.source.kind === "candidate"
       ? [
           { id: `${displayItem.id}:candidate-id`, label: "Candidate ID", value: displayItem.source.candidate.id, provenance: displayItem.provenance },
@@ -74,6 +112,15 @@ export function ThemeChainResearchDetail({
             ? `${displayItem.number} ${displayItem.title}`
             : displayItem.number}
         </h3>
+        {navigationRequest && onOpenReadingAndComparison && (
+          <button
+            type="button"
+            className="theme-chain-presentation-open-comparison"
+            onClick={() => onOpenReadingAndComparison(navigationRequest)}
+          >
+            在阅读与比较中打开
+          </button>
+        )}
         {displayItem.source.kind === "step" && (
           <>
             {displayItem.source.step.typeLabel && <p>{displayItem.source.step.typeLabel}</p>}

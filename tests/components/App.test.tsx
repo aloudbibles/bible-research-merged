@@ -2803,7 +2803,8 @@ describe("Formula Index workspace navigation", () => {
     await waitForInitialVerses();
 
     fireEvent.click(screen.getByRole("button", { name: "公式索引" }));
-    expect(await screen.findByRole("heading", { name: "公式索引" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "公式索引工作区" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "公式索引" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "公式索引" }))
       .toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("region", { name: "公式索引工作区" })).toBeInTheDocument();

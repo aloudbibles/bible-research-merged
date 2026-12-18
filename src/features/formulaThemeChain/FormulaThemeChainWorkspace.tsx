@@ -2285,6 +2285,7 @@ export function FormulaThemeChainWorkspace({
             );
           }}
           onSelectCandidate={setN447CandidateId}
+          onOpenReadingAndComparison={onOpenReadingAndComparison}
           onOpenScriptureReference={
             onOpenReadingAndComparison
               ? (_side, reference) => {
