@@ -2,7 +2,10 @@ import type {
   ThemeChainResearchCandidatePresentation,
   ThemeChainStepPresentation,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
-import { ThemeChainBadges } from "./ThemeChainPresentationContent.js";
+import {
+  toResearchDisplayItem,
+  type ThemeChainResearchDisplayItem,
+} from "../../application/themeChainPresentation/ThemeChainResearchDisplayItem.js";
 
 export interface ThemeChainResearchItemListProps {
   readonly steps: readonly ThemeChainStepPresentation[];
@@ -13,25 +16,54 @@ export interface ThemeChainResearchItemListProps {
   readonly onSelectCandidate?: (id: string) => void;
 }
 
-function candidateFields(candidate: ThemeChainResearchCandidatePresentation) {
-  const extension = candidate.extensionJson && typeof candidate.extensionJson === "object"
-    ? candidate.extensionJson as Record<string, unknown>
-    : null;
-  const rawFields = extension?.rawFields && typeof extension.rawFields === "object"
-    ? extension.rawFields as Record<string, unknown>
-    : null;
-  return {
-    question: candidate.researchQuestion
-      ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
-        ? rawFields["A提出的问题/观察"].trim()
-        : candidate.observations[0] ?? "研究焦点未提供"),
-    referenceA: typeof rawFields?.["经文A"] === "string"
-      ? rawFields["经文A"].trim()
-      : "",
-    referenceB: typeof rawFields?.["经文B"] === "string"
-      ? rawFields["经文B"].trim()
-      : "",
-  };
+export interface ThemeChainResearchItemCardProps {
+  readonly item: ThemeChainResearchDisplayItem;
+  readonly selected: boolean;
+  readonly onSelect?: (id: string) => void;
+}
+
+export function ThemeChainResearchItemCard({
+  item,
+  selected,
+  onSelect,
+}: ThemeChainResearchItemCardProps) {
+  const content = (
+    <>
+      <strong>{item.number}</strong>
+      <span>{item.title}</span>
+      {item.scriptureSummary && <small>{item.scriptureSummary}</small>}
+      <small>证据强度：{item.evidenceStrength ?? "未提供"}</small>
+      <small>研究状态：{item.researchStatus}</small>
+    </>
+  );
+  if (!onSelect) {
+    return (
+      <div
+        className="theme-chain-presentation-research-item-card"
+        data-research-kind={item.kind}
+        data-research-id={item.id}
+        aria-current={selected ? "true" : undefined}
+      >
+        {content}
+      </div>
+    );
+  }
+  return (
+    <button
+      className="theme-chain-presentation-research-item-card"
+      type="button"
+      data-research-kind={item.kind}
+      data-research-id={item.id}
+      {...(item.kind === "step"
+        ? { "data-step-id": item.id }
+        : { "data-candidate-id": item.id })}
+      aria-label={`${item.number} ${item.title}`}
+      aria-current={selected ? "true" : undefined}
+      onClick={() => onSelect(item.id)}
+    >
+      {content}
+    </button>
+  );
 }
 
 export function ThemeChainResearchItemList({
@@ -43,37 +75,8 @@ export function ThemeChainResearchItemList({
   onSelectCandidate,
 }: ThemeChainResearchItemListProps) {
   const items = [
-    ...steps.map((step) => ({
-      kind: "step" as const,
-      id: step.id,
-      number: step.number !== null ? `Step ${step.number}.` : "Formal Step",
-      question: step.title,
-      reference: null,
-      evidence: step.assessment?.evidenceStrength?.value
-        ?? step.assessment?.supportAssessment?.value
-        ?? "未提供",
-      status: "Formal Step",
-      badges: step.badges,
-    })),
-    ...candidates.map((candidate) => {
-      const fields = candidateFields(candidate);
-      return {
-        kind: "candidate" as const,
-        id: candidate.id,
-        number: candidate.candidateNumber,
-        question: fields.question,
-        reference: [fields.referenceA && `经文A：${fields.referenceA}`,
-          fields.referenceB && `经文B：${fields.referenceB}`].filter(Boolean).join("；") || null,
-        evidence: candidate.evidenceStrength ?? "未提供",
-        status: candidate.status,
-        badges: [{
-          id: `${candidate.id}:candidate`,
-          label: "Research Candidate · Not a formal Step",
-          tone: "neutral" as const,
-          provenance: candidate.provenance,
-        }],
-      };
-    }),
+    ...steps.map((step) => toResearchDisplayItem(step)),
+    ...candidates.map((candidate) => toResearchDisplayItem(candidate)),
   ];
 
   if (items.length === 0) {
@@ -125,47 +128,13 @@ export function ThemeChainResearchItemList({
         const selected = item.kind === "step"
           ? item.id === selectedStepId
           : item.id === selectedCandidateId;
-        const select = () => item.kind === "step"
-          ? onSelectStep?.(item.id)
-          : onSelectCandidate?.(item.id);
         return (
           <li key={item.id}>
-            {(item.kind === "step" ? onSelectStep : onSelectCandidate) ? (
-              <button
-                type="button"
-                data-research-kind={item.kind}
-                {...(item.kind === "step"
-                  ? { "data-step-id": item.id }
-                  : { "data-candidate-id": item.id })}
-                aria-label={item.kind === "step"
-                  ? `${item.number} ${item.question}`
-                  : `${item.number} ${item.question}`}
-                aria-current={selected ? "true" : undefined}
-                onClick={select}
-              >
-                <strong>{item.number}</strong>
-                <span>{item.question}</span>
-                {item.reference && <small>{item.reference}</small>}
-                <small>证据强度：{item.evidence}</small>
-                <small>研究状态：{item.status}</small>
-                <ThemeChainBadges badges={item.badges} />
-              </button>
-            ) : (
-              <div
-                data-research-kind={item.kind}
-                {...(item.kind === "step"
-                  ? { "data-step-id": item.id }
-                  : { "data-candidate-id": item.id })}
-                aria-current={selected ? "true" : undefined}
-              >
-                <strong>{item.number}</strong>
-                <span>{item.question}</span>
-                {item.reference && <small>{item.reference}</small>}
-                <small>证据强度：{item.evidence}</small>
-                <small>研究状态：{item.status}</small>
-                <ThemeChainBadges badges={item.badges} />
-              </div>
-            )}
+            <ThemeChainResearchItemCard
+              item={item}
+              selected={selected}
+              onSelect={item.kind === "step" ? onSelectStep : onSelectCandidate}
+            />
           </li>
         );
       })}

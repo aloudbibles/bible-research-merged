@@ -148,10 +148,12 @@ export function ThemeChainScriptureGroups({
   groups,
   onOpenScriptureReference,
   repository,
+  observationByGroupId,
 }: {
   readonly groups: readonly ThemeChainScriptureGroupPresentation[];
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
   readonly repository?: BibleRepository;
+  readonly observationByGroupId?: Readonly<Record<string, string>>;
 }) {
   const feedbackContext = useContext(ThemeChainScriptureNavigationFeedbackContext);
   const [localFeedback, setLocalFeedback] = useState<{
@@ -181,12 +183,6 @@ export function ThemeChainScriptureGroups({
                     </p>
                   ) : onOpenScriptureReference ? (
                     <>
-                      <p className="theme-chain-presentation-scripture-target">
-                          Navigation target: {navigation.target.workCode}, Book {passage.bookNumber},
-                          {" "}Chapter {passage.chapterNumber}
-                          {navigation.target.requestedVerseRange &&
-                            `, Verses ${navigation.target.requestedVerseRange.verseStart}–${navigation.target.requestedVerseRange.verseEnd}`}
-                      </p>
                       <div
                         className="theme-chain-presentation-scripture-actions"
                         role="group"
@@ -217,21 +213,32 @@ export function ThemeChainScriptureGroups({
                       </div>
                     </>
                   ) : null}
-                  <dl>
-                    <div><dt>Work</dt><dd>{passage.workCode}</dd></div>
-                    {isPositiveSafeInteger(passage.bookNumber) && (
-                      <div><dt>Book</dt><dd>{passage.bookNumber}</dd></div>
+                  <details className="theme-chain-presentation-disclosure">
+                    <summary>来源与导航元数据</summary>
+                    {navigation.kind === "supported" && (
+                      <p className="theme-chain-presentation-scripture-target">
+                        Navigation target: {navigation.target.workCode}, Book {passage.bookNumber},
+                        {" "}Chapter {passage.chapterNumber}
+                        {navigation.target.requestedVerseRange &&
+                          `, Verses ${navigation.target.requestedVerseRange.verseStart}–${navigation.target.requestedVerseRange.verseEnd}`}
+                      </p>
                     )}
-                    {isPositiveSafeInteger(passage.chapterNumber) && (
-                      <div><dt>Chapter</dt><dd>{passage.chapterNumber}</dd></div>
-                    )}
-                    {navigation.kind === "supported" && navigation.target.requestedVerseRange && (
-                      <>
-                        <div><dt>Verse start</dt><dd>{navigation.target.requestedVerseRange.verseStart}</dd></div>
-                        <div><dt>Verse end</dt><dd>{navigation.target.requestedVerseRange.verseEnd}</dd></div>
-                      </>
-                    )}
-                  </dl>
+                    <dl>
+                      <div><dt>Work</dt><dd>{passage.workCode}</dd></div>
+                      {isPositiveSafeInteger(passage.bookNumber) && (
+                        <div><dt>Book</dt><dd>{passage.bookNumber}</dd></div>
+                      )}
+                      {isPositiveSafeInteger(passage.chapterNumber) && (
+                        <div><dt>Chapter</dt><dd>{passage.chapterNumber}</dd></div>
+                      )}
+                      {navigation.kind === "supported" && navigation.target.requestedVerseRange && (
+                        <>
+                          <div><dt>Verse start</dt><dd>{navigation.target.requestedVerseRange.verseStart}</dd></div>
+                          <div><dt>Verse end</dt><dd>{navigation.target.requestedVerseRange.verseEnd}</dd></div>
+                        </>
+                      )}
+                    </dl>
+                  </details>
                   <ThemeChainProvenanceDisclosure
                     provenance={passage.provenance}
                     label="Passage provenance"
@@ -240,6 +247,15 @@ export function ThemeChainScriptureGroups({
               );
             })}
           </ul>
+          {observationByGroupId?.[group.id] && (
+            <section
+              className="theme-chain-presentation-scripture-observation"
+              aria-label={`${group.label ?? "经文"}研究观察`}
+            >
+              <h5>研究观察</h5>
+              <p>{observationByGroupId[group.id]}</p>
+            </section>
+          )}
           <ThemeChainProvenanceDisclosure
             provenance={group.provenance}
             label="Scripture group provenance"

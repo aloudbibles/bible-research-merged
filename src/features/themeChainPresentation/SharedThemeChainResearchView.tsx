@@ -21,6 +21,7 @@ import {
 } from "./ThemeChainScriptureGroups.js";
 import { ThemeChainResearchItemList } from "./ThemeChainResearchItemList.js";
 import { ThemeChainResearchDetail } from "./ThemeChainResearchDetail.js";
+import { toResearchDisplayItem } from "../../application/themeChainPresentation/ThemeChainResearchDisplayItem.js";
 import "./themeChainPresentation.css";
 
 export interface SharedThemeChainResearchViewProps {
@@ -272,12 +273,19 @@ export function SharedThemeChainResearchView({
           </section>
           <aside role="region" aria-label="Selected Theme Chain detail">
             <h2>Selected detail</h2>
-            {hasFormalSteps && !selectedStep ? (
-              <p>Select a step to view its details.</p>
+            {!selectedStep && !selectedCandidate ? (
+              <p>{hasFormalSteps
+                ? "Select a step to view its details."
+                : "Select a research item to view its details."}</p>
             ) : (
               <ThemeChainResearchDetail
+                item={selectedStep
+                  ? toResearchDisplayItem(selectedStep)
+                  : selectedCandidate
+                    ? toResearchDisplayItem(selectedCandidate)
+                    : null}
                 step={selectedStep}
-                candidate={hasFormalSteps ? null : selectedCandidate}
+                candidate={selectedCandidate}
                 navigationItem={!selectedStep && !selectedCandidate ? selectedNavigation : null}
                 repository={repository}
                 onSelectNavigationItem={onSelectNavigationItem}

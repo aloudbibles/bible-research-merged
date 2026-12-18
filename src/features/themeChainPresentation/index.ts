@@ -5,6 +5,7 @@ export { ThemeChainNavigationList } from "./ThemeChainNavigationList.js";
 export { ThemeChainStepList } from "./ThemeChainStepList.js";
 export { ThemeChainScriptureGroups } from "./ThemeChainScriptureGroups.js";
 export { ThemeChainResearchItemList } from "./ThemeChainResearchItemList.js";
+export { ThemeChainResearchItemCard } from "./ThemeChainResearchItemList.js";
 export { ThemeChainResearchDetail } from "./ThemeChainResearchDetail.js";
 export { ThemeChainDetailSections } from "./ThemeChainDetailSections.js";
 export { ThemeChainBranchList } from "./ThemeChainBranchList.js";

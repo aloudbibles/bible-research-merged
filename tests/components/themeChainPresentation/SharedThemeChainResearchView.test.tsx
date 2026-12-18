@@ -239,7 +239,7 @@ describe("SharedThemeChainResearchView", () => {
     expect(step.assessment?.evidenceStrength?.value).toBe("STRONG");
     expect(step.assessment?.supportAssessment?.value).toBe("SUPPORTED");
     expect(step.badges.map((badge) => badge.label)).toEqual(["Step badge"]);
-    expect(screen.getAllByText("Step badge")).toHaveLength(2);
+    expect(screen.getAllByText("Step badge")).toHaveLength(1);
     expect(screen.getAllByText("Evidence Strength")).toHaveLength(1);
     expect(screen.getAllByText("Support Assessment")).toHaveLength(1);
     expect(screen.getAllByText("STRONG")).toHaveLength(1);
@@ -249,7 +249,7 @@ describe("SharedThemeChainResearchView", () => {
     renderReady("native-unbound");
     expect(screen.queryByText("Evidence Strength")).not.toBeInTheDocument();
     expect(screen.queryByText("Support Assessment")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Step badge")).toHaveLength(2);
+    expect(screen.getAllByText("Step badge")).toHaveLength(1);
   });
 
   it("uses each typed assessment field's own Presentation label and value", () => {

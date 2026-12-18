@@ -3,20 +3,22 @@ import type {
   ThemeChainResearchCandidatePresentation,
   ThemeChainStepPresentation,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import type { ThemeChainResearchDisplayItem } from "../../application/themeChainPresentation/ThemeChainResearchDisplayItem.js";
+import { toResearchDisplayItem } from "../../application/themeChainPresentation/ThemeChainResearchDisplayItem.js";
 import type { BibleRepository } from "../../core/repository/BibleRepository.js";
-import { ThemeChainBranchList } from "./ThemeChainBranchList.js";
-import { ThemeChainComparisonView } from "./ThemeChainComparisonView.js";
-import { ThemeChainDetailSections } from "./ThemeChainDetailSections.js";
 import {
-  ThemeChainBadges,
-  ThemeChainDisclosureView,
   ThemeChainMetadataList,
   ThemeChainProvenanceDisclosure,
+  ThemeChainBadges,
   ThemeChainStepAssessmentView,
 } from "./ThemeChainPresentationContent.js";
+import { ThemeChainDetailSections } from "./ThemeChainDetailSections.js";
+import { ThemeChainBranchList } from "./ThemeChainBranchList.js";
+import { ThemeChainComparisonView } from "./ThemeChainComparisonView.js";
 import { ThemeChainScriptureGroups, type ThemeChainScriptureNavigationHandler } from "./ThemeChainScriptureGroups.js";
 
 export interface ThemeChainResearchDetailProps {
+  readonly item?: ThemeChainResearchDisplayItem | null;
   readonly step?: ThemeChainStepPresentation | null;
   readonly candidate?: ThemeChainResearchCandidatePresentation | null;
   readonly navigationItem?: ThemeChainNavigationPresentation | null;
@@ -26,40 +28,8 @@ export interface ThemeChainResearchDetailProps {
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }
 
-function candidateFields(candidate: ThemeChainResearchCandidatePresentation) {
-  const extension = candidate.extensionJson && typeof candidate.extensionJson === "object"
-    ? candidate.extensionJson as Record<string, unknown>
-    : null;
-  const rawFields = extension?.rawFields && typeof extension.rawFields === "object"
-    ? extension.rawFields as Record<string, unknown>
-    : null;
-  return {
-    referenceA: typeof rawFields?.["经文A"] === "string"
-      ? rawFields["经文A"].trim()
-      : "",
-    referenceB: typeof rawFields?.["经文B"] === "string"
-      ? rawFields["经文B"].trim()
-      : "",
-    researchQuestion: candidate.researchQuestion
-      ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
-        ? rawFields["A提出的问题/观察"].trim()
-        : candidate.observations[0] ?? null),
-    scriptureAObservation: candidate.scriptureAObservation
-      ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
-        ? rawFields["A提出的问题/观察"].trim()
-        : candidate.observations[0] ?? null),
-    scriptureBObservation: candidate.scriptureBObservation
-      ?? (typeof rawFields?.["B观察事实"] === "string"
-        ? rawFields["B观察事实"].trim()
-        : candidate.observations[1] ?? null),
-    evidenceNature: candidate.evidenceNature
-      ?? (typeof rawFields?.["证据性质"] === "string"
-        ? rawFields["证据性质"].trim()
-        : null),
-  };
-}
-
 export function ThemeChainResearchDetail({
+  item,
   step,
   candidate,
   navigationItem,
@@ -68,122 +38,109 @@ export function ThemeChainResearchDetail({
   onSelectStep,
   onOpenScriptureReference,
 }: ThemeChainResearchDetailProps) {
-  if (candidate) {
-    const fields = candidateFields(candidate);
+  const displayItem = item
+    ?? (step ? toResearchDisplayItem(step)
+      : candidate ? toResearchDisplayItem(candidate)
+        : null);
+  if (displayItem) {
+    const metadata = displayItem.source.kind === "candidate"
+      ? [
+          { id: `${displayItem.id}:candidate-id`, label: "Candidate ID", value: displayItem.source.candidate.id, provenance: displayItem.provenance },
+          { id: `${displayItem.id}:candidate-number`, label: "Candidate Number", value: displayItem.source.candidate.candidateNumber, provenance: displayItem.provenance },
+          { id: `${displayItem.id}:candidate-class`, label: "Candidate Class", value: displayItem.source.candidate.candidateClass, provenance: displayItem.provenance },
+          { id: `${displayItem.id}:formal-step-class`, label: "Formal Step Class", value: displayItem.source.candidate.formalStepClass, provenance: displayItem.provenance },
+          ...(displayItem.source.candidate.sourceRecordId
+            ? [{ id: `${displayItem.id}:source-record-id`, label: "来源记录ID", value: displayItem.source.candidate.sourceRecordId, provenance: displayItem.provenance }]
+            : []),
+          ...(displayItem.source.candidate.sourceReference
+            ? [{ id: `${displayItem.id}:source-reference`, label: "来源引用", value: displayItem.source.candidate.sourceReference, provenance: displayItem.provenance }]
+            : []),
+        ]
+      : [
+          { id: `${displayItem.id}:step-id`, label: "Step ID", value: displayItem.source.step.id, provenance: displayItem.provenance },
+          { id: `${displayItem.id}:step-number`, label: "Step Number", value: displayItem.number, provenance: displayItem.provenance },
+        ];
     return (
-      <article className="theme-chain-presentation-research-detail" data-research-kind="candidate" data-candidate-id={candidate.id}>
-        <h3>{candidate.candidateNumber}</h3>
-        <ThemeChainBadges badges={[{
-          id: `${candidate.id}:candidate`,
-          label: "Research Candidate · Not a formal Step",
-          tone: "neutral",
-          provenance: candidate.provenance,
-        }]} />
-        {fields.researchQuestion && (
-          <section aria-label="研究焦点/问题">
-            <h4>研究焦点/问题</h4>
-            <p>{fields.researchQuestion}</p>
-          </section>
+      <article
+        className="theme-chain-presentation-research-detail"
+        data-research-kind={displayItem.kind}
+        data-research-id={displayItem.id}
+        {...(displayItem.kind === "step"
+          ? { "data-step-id": displayItem.id }
+          : { "data-candidate-id": displayItem.id })}
+      >
+        <h3>
+          {displayItem.source.kind === "step"
+            ? `${displayItem.number} ${displayItem.title}`
+            : displayItem.number}
+        </h3>
+        {displayItem.source.kind === "step" && (
+          <>
+            {displayItem.source.step.typeLabel && <p>{displayItem.source.step.typeLabel}</p>}
+            <ThemeChainBadges badges={displayItem.source.step.badges} />
+          </>
         )}
-        {(fields.referenceA || fields.referenceB) && (
-          <section aria-label="经文引用摘要">
-            <h4>经文引用摘要</h4>
-            {fields.referenceA && <p>经文A：{fields.referenceA}</p>}
-            {fields.referenceB && <p>经文B：{fields.referenceB}</p>}
-          </section>
-        )}
-        <ThemeChainScriptureGroups
-          groups={candidate.scriptureGroups}
-          repository={repository}
-          onOpenScriptureReference={onOpenScriptureReference}
-        />
-        {fields.scriptureAObservation && (
-          <section aria-label="经文观察A">
-            <h4>经文观察A</h4>
-            <p>{fields.scriptureAObservation}</p>
-          </section>
-        )}
-        {fields.scriptureBObservation && (
-          <section aria-label="经文观察B">
-            <h4>经文观察B</h4>
-            <p>{fields.scriptureBObservation}</p>
-          </section>
-        )}
-        <section aria-label="证据评价">
-          <h4>证据评价</h4>
-          <p>证据强度：{candidate.evidenceStrength ?? "未提供"}</p>
-          {fields.evidenceNature && <p>证据性质：{fields.evidenceNature}</p>}
-          <p>研究状态：{candidate.status}</p>
-        </section>
-        {(candidate.counterevidence.length > 0 || candidate.limitations.length > 0) && (
-          <section aria-label="反证与限制">
-            <h4>反证与限制</h4>
-            {candidate.counterevidence.length > 0 && (
-              <ul>{candidate.counterevidence.map((item, index) => <li key={`counter:${index}`}>{item}</li>)}</ul>
-            )}
-            {candidate.limitations.length > 0 && (
-              <ul>{candidate.limitations.map((item, index) => <li key={`limit:${index}`}>{item}</li>)}</ul>
-            )}
-          </section>
-        )}
-        <details className="theme-chain-presentation-research-metadata">
-          <summary>来源元数据</summary>
-          <ThemeChainMetadataList metadata={[
-            { id: `${candidate.id}:candidate-id`, label: "Candidate ID", value: candidate.id, provenance: candidate.provenance },
-            { id: `${candidate.id}:candidate-number`, label: "Candidate Number", value: candidate.candidateNumber, provenance: candidate.provenance },
-            { id: `${candidate.id}:candidate-class`, label: "Candidate Class", value: candidate.candidateClass, provenance: candidate.provenance },
-            { id: `${candidate.id}:formal-step-class`, label: "Formal Step Class", value: candidate.formalStepClass, provenance: candidate.provenance },
-            ...(candidate.sourceRecordId
-              ? [{ id: `${candidate.id}:source-record-id`, label: "来源记录ID", value: candidate.sourceRecordId, provenance: candidate.provenance }]
-              : []),
-            { id: `${candidate.id}:dataset-id`, label: "Dataset ID", value: candidate.provenance.datasetId ?? "未提供", provenance: candidate.provenance },
-            { id: `${candidate.id}:revision`, label: "Revision", value: candidate.provenance.revisionId ?? "未提供", provenance: candidate.provenance },
-            ...(candidate.sourceReference
-              ? [{ id: `${candidate.id}:source-reference`, label: "Provenance", value: candidate.sourceReference, provenance: candidate.provenance }]
-              : []),
-          ]} />
-          <ThemeChainProvenanceDisclosure provenance={candidate.provenance} />
-        </details>
-      </article>
-    );
-  }
-
-  if (step) {
-    return (
-      <article className="theme-chain-presentation-research-detail" data-research-kind="step" data-step-id={step.id}>
-        <h3>{step.number !== null ? `Step ${step.number}. ${step.title}` : step.title}</h3>
-        {step.typeLabel && <p>{step.typeLabel}</p>}
-        <ThemeChainBadges badges={step.badges} />
         <section aria-label="研究焦点/问题">
           <h4>研究焦点/问题</h4>
-          <p>{step.title}</p>
+          <p>{displayItem.title}</p>
         </section>
-        <ThemeChainScriptureGroups
-          groups={step.scriptureGroups}
-          repository={repository}
-          onOpenScriptureReference={onOpenScriptureReference}
-        />
-        <section aria-label="经文观察">
-          <h4>经文观察</h4>
-          <ThemeChainDetailSections sections={step.detailSections} />
-        </section>
-        {step.assessment && (
-          <section aria-label="证据评价">
-            <h4>证据评价</h4>
-            <ThemeChainStepAssessmentView assessment={step.assessment} />
+        {displayItem.scriptureGroups.length > 0 ? (
+          <ThemeChainScriptureGroups
+            groups={displayItem.scriptureGroups}
+            repository={repository}
+            observationByGroupId={displayItem.kind === "candidate"
+              ? Object.fromEntries(displayItem.scriptureGroups.map((group) => [
+                  group.id,
+                  /经文A|A$/u.test(group.label ?? "")
+                    ? (displayItem.scriptureAObservation &&
+                        displayItem.scriptureAObservation !== displayItem.title
+                      ? displayItem.scriptureAObservation
+                      : "")
+                    : /经文B|B$/u.test(group.label ?? "")
+                      ? displayItem.scriptureBObservation
+                      : "",
+                ]).filter((entry): entry is [string, string] => Boolean(entry[1])))
+              : undefined}
+            onOpenScriptureReference={onOpenScriptureReference}
+          />
+        ) : displayItem.kind === "candidate" && (
+          <section className="theme-chain-presentation-candidate-scripture-fallback" aria-label="经文与观察">
+            {displayItem.scriptureSummary && (
+              <>
+                <h4>经文引用</h4>
+                <p>{displayItem.scriptureSummary}</p>
+              </>
+            )}
+            {displayItem.scriptureAObservation &&
+              displayItem.scriptureAObservation !== displayItem.title && (
+              <section aria-label="经文A研究观察">
+                <h5>经文A研究观察</h5>
+                <p>{displayItem.scriptureAObservation}</p>
+              </section>
+            )}
+            {displayItem.scriptureBObservation && (
+              <section aria-label="经文B研究观察">
+                <h5>经文B研究观察</h5>
+                <p>{displayItem.scriptureBObservation}</p>
+              </section>
+            )}
           </section>
         )}
-        {step.disclosures.length > 0 && (
-          <section aria-label="反证与限制">
-            <h4>反证与限制</h4>
-            {step.disclosures.map((disclosure) => (
-              <ThemeChainDisclosureView key={disclosure.id} disclosure={disclosure} />
-            ))}
+        {displayItem.source.kind === "step" && displayItem.source.step.detailSections.length > 0 ? (
+          <section aria-label="研究观察">
+            <h4>研究观察</h4>
+            <ThemeChainDetailSections sections={displayItem.source.step.detailSections} />
+          </section>
+        ) : displayItem.observations.length > 0 && (
+          <section aria-label="研究观察">
+            <h4>研究观察</h4>
+            <ul>{displayItem.observations.map((observation, index) =>
+              <li key={`observation:${index}`}>{observation}</li>)}</ul>
           </section>
         )}
-        {step.memberProjections.length > 0 && (
+        {displayItem.source.kind === "step" && displayItem.source.step.memberProjections.length > 0 && (
           <section aria-label="Step member projections">
-            {step.memberProjections.map((projection) => (
+            {displayItem.source.step.memberProjections.map((projection) => (
               <section key={projection.memberId}>
                 <h5>{projection.memberLabel}</h5>
                 <ThemeChainScriptureGroups
@@ -196,22 +153,56 @@ export function ThemeChainResearchDetail({
             ))}
           </section>
         )}
-        <ThemeChainMetadataList metadata={step.metadata} />
-        <ThemeChainBranchList
-          branches={step.branches}
-          onSelectNavigationItem={onSelectNavigationItem}
-          onSelectStep={onSelectStep}
-          onOpenScriptureReference={onOpenScriptureReference}
-        />
-        {step.comparison && (
-          <ThemeChainComparisonView
-            comparison={step.comparison}
+        {displayItem.source.kind === "step" && displayItem.source.step.branches.length > 0 && (
+          <ThemeChainBranchList
+            branches={displayItem.source.step.branches}
+            onSelectNavigationItem={onSelectNavigationItem}
+            onSelectStep={onSelectStep}
             onOpenScriptureReference={onOpenScriptureReference}
           />
         )}
+        {displayItem.source.kind === "step" && displayItem.source.step.comparison && (
+          <ThemeChainComparisonView
+            comparison={displayItem.source.step.comparison}
+            onOpenScriptureReference={onOpenScriptureReference}
+          />
+        )}
+        <section aria-label="证据评价">
+          <h4>证据强度与评价</h4>
+          {displayItem.source.kind === "step" && displayItem.source.step.assessment ? (
+            <ThemeChainStepAssessmentView assessment={displayItem.source.step.assessment} />
+          ) : (
+            <>
+              {displayItem.kind === "candidate" ? (
+                <p>对应等级：{displayItem.evidenceStrength ?? "未提供"}</p>
+              ) : (
+                <p>证据强度：{displayItem.evidenceStrength ?? "未提供"}</p>
+              )}
+              {displayItem.evidenceNature && <p>证据性质：{displayItem.evidenceNature}</p>}
+            </>
+          )}
+          <p>研究状态：{displayItem.researchStatus}</p>
+        </section>
+        {(displayItem.counterevidence.length > 0 || displayItem.limitations.length > 0) && (
+          <section aria-label="反证与限制">
+            <h4>反证与限制</h4>
+            {displayItem.counterevidence.length > 0 && (
+              <ul>{displayItem.counterevidence.map((value, index) =>
+                <li key={`counter:${index}`}>{value}</li>)}</ul>
+            )}
+            {displayItem.limitations.length > 0 && (
+              <ul>{displayItem.limitations.map((value, index) =>
+                <li key={`limit:${index}`}>{value}</li>)}</ul>
+            )}
+          </section>
+        )}
+        {displayItem.source.kind === "step" && displayItem.source.step.metadata.length > 0 && (
+          <ThemeChainMetadataList metadata={displayItem.source.step.metadata} />
+        )}
         <details className="theme-chain-presentation-research-metadata">
           <summary>来源元数据</summary>
-          <ThemeChainProvenanceDisclosure provenance={step.provenance} />
+          <ThemeChainMetadataList metadata={metadata} />
+          <ThemeChainProvenanceDisclosure provenance={displayItem.provenance} />
         </details>
       </article>
     );

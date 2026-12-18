@@ -19,6 +19,10 @@ describe("ThemeChainScriptureGroups", () => {
     render(<ThemeChainScriptureGroups groups={groups} />);
 
     expect(screen.getByText("Matt.1:2–4 (source wording)")).toBeVisible();
+    const metadataDisclosure = screen.getByText("来源与导航元数据").closest("details");
+    expect(metadataDisclosure).not.toBeNull();
+    expect(metadataDisclosure).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("来源与导航元数据"));
     expect(screen.getByText("KJV")).toBeVisible();
     expect(screen.getByText("Book")).toBeVisible();
     expect(screen.getByText("40")).toBeVisible();
@@ -48,6 +52,7 @@ describe("ThemeChainScriptureGroups", () => {
       />,
     );
 
+    fireEvent.click(screen.getByText("来源与导航元数据"));
     const leftButton = screen.getByRole("button", {
       name: "Open Label that is not the navigation address in left Scripture pane",
     });
@@ -97,6 +102,7 @@ describe("ThemeChainScriptureGroups", () => {
       />,
     );
 
+    fireEvent.click(screen.getByText("来源与导航元数据"));
     fireEvent.click(screen.getByRole("button", {
       name: "Open Matt.1:2–4 (source wording) in left Scripture pane",
     }));
