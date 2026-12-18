@@ -723,7 +723,14 @@ function validateResearchCandidate(
     "id", "candidateNumber", "chapterThemeId", "status", "candidateClass",
     "formalStepClass", "sourceReference", "scriptureGroups", "evidenceStrength",
     "observations", "counterevidence", "limitations", "provenance",
-  ], path, ["extensionJson"]);
+  ], path, [
+    "researchQuestion",
+    "scriptureAObservation",
+    "scriptureBObservation",
+    "evidenceNature",
+    "sourceRecordId",
+    "extensionJson",
+  ]);
   uniqueText(item.id, `${path}.id`, candidateIds);
   text(item.candidateNumber, `${path}.candidateNumber`);
   text(item.chapterThemeId, `${path}.chapterThemeId`);
@@ -732,6 +739,17 @@ function validateResearchCandidate(
   text(item.formalStepClass, `${path}.formalStepClass`);
   nullableText(item.sourceReference, `${path}.sourceReference`);
   nullableText(item.evidenceStrength, `${path}.evidenceStrength`);
+  for (const optionalTextKey of [
+    "researchQuestion",
+    "scriptureAObservation",
+    "scriptureBObservation",
+    "evidenceNature",
+    "sourceRecordId",
+  ] as const) {
+    if (Object.prototype.hasOwnProperty.call(item, optionalTextKey)) {
+      nullableText(item[optionalTextKey], `${path}.${optionalTextKey}`);
+    }
+  }
   const scriptureGroupIds = new Set<string>();
   list(item.scriptureGroups, `${path}.scriptureGroups`).forEach((group, index) =>
     validateGroup(group, `${path}.scriptureGroups[${index}]`, scriptureGroupIds),

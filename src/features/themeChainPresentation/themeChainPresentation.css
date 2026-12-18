@@ -48,6 +48,22 @@
   word-break: normal;
 }
 
+.theme-chain-presentation-candidate-detail > section,
+.theme-chain-presentation-candidate-detail > dl {
+  margin-block: 0.75rem;
+}
+
+.theme-chain-presentation-candidate-detail > section p,
+.theme-chain-presentation-candidate-detail > section ul {
+  margin-block: 0.35rem;
+}
+
+.theme-chain-presentation-candidate-metadata {
+  margin-block: 1rem;
+  border-block-start: 1px solid currentColor;
+  padding-block-start: 0.5rem;
+}
+
 .theme-chain-presentation-columns article,
 .theme-chain-presentation-summary,
 .theme-chain-presentation-columns > section,

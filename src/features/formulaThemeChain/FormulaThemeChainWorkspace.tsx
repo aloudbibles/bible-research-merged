@@ -2250,10 +2250,25 @@ export function FormulaThemeChainWorkspace({
           onSaveAvailabilityChange={setN447SaveAvailable}
           onOpenScriptureReference={
             onOpenReadingAndComparison
-              ? (_side, reference) => onOpenReadingAndComparison({
-                  left: reference,
-                  right: reference,
-                })
+              ? (_side, reference) => {
+                  void (async () => {
+                    let workCode = reference.workCode;
+                    if (repository) {
+                      try {
+                        const works = await repository.getWorks();
+                        const cuvs = works.find((work) => work.code === "CUVS" && work.compatibility === "66/1189");
+                        const kjv = works.find((work) => work.code === "KJV" && work.compatibility === "66/1189");
+                        workCode = cuvs?.code ?? kjv?.code ?? works.find((work) => work.compatibility === "66/1189")?.code ?? "UNSPECIFIED";
+                      } catch {
+                        workCode = "UNSPECIFIED";
+                      }
+                    }
+                    onOpenReadingAndComparison({
+                      left: { ...reference, workCode },
+                      right: { ...reference, workCode },
+                    });
+                  })();
+                }
               : undefined
           }
         />
@@ -2273,10 +2288,25 @@ export function FormulaThemeChainWorkspace({
           onSelectCandidate={setN447CandidateId}
           onOpenScriptureReference={
             onOpenReadingAndComparison
-              ? (_side, reference) => onOpenReadingAndComparison({
-                  left: reference,
-                  right: reference,
-                })
+              ? (_side, reference) => {
+                  void (async () => {
+                    let workCode = reference.workCode;
+                    if (repository) {
+                      try {
+                        const works = await repository.getWorks();
+                        const cuvs = works.find((work) => work.code === "CUVS" && work.compatibility === "66/1189");
+                        const kjv = works.find((work) => work.code === "KJV" && work.compatibility === "66/1189");
+                        workCode = cuvs?.code ?? kjv?.code ?? works.find((work) => work.compatibility === "66/1189")?.code ?? "UNSPECIFIED";
+                      } catch {
+                        workCode = "UNSPECIFIED";
+                      }
+                    }
+                    onOpenReadingAndComparison({
+                      left: { ...reference, workCode },
+                      right: { ...reference, workCode },
+                    });
+                  })();
+                }
               : undefined
           }
         />

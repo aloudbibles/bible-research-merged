@@ -59,6 +59,11 @@ describe("SharedThemeChainResearchView", () => {
       candidateClass: "RESEARCH_CANDIDATE",
       formalStepClass: "NOT_CONFIRMED_STEP",
       sourceReference: "N447-1-A01",
+      researchQuestion: "百姓是否真正认识自己的主？",
+      scriptureAObservation: "百姓是否真正认识自己的主？",
+      scriptureBObservation: "离乡、摩押生活、听闻耶和华赐粮",
+      evidenceNature: "叙述者事实、人物言语、神的直接行动、研究者推论",
+      sourceRecordId: "N447-01",
       scriptureGroups: [],
       evidenceStrength: "中",
       observations: ["观察 A"],
@@ -69,6 +74,12 @@ describe("SharedThemeChainResearchView", () => {
         sourceId: base.summary.provenance.sourceId,
         revisionId: base.summary.provenance.revisionId,
         datasetId: base.summary.provenance.datasetId,
+      },
+      extensionJson: {
+        rawFields: {
+          经文A: "赛1:2–3",
+          经文B: "得1:1–6",
+        },
       },
     };
     const model = validateThemeChainPresentation({
@@ -88,13 +99,18 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.getByRole("region", { name: "Research Candidates" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /A01/u }));
     const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
+    expect(within(detail).getAllByText("百姓是否真正认识自己的主？").length).toBeGreaterThan(0);
+    expect(within(detail).getByText("赛1:2–3")).toBeVisible();
+    expect(within(detail).getByText("得1:1–6")).toBeVisible();
+    expect(within(detail).getByText("离乡、摩押生活、听闻耶和华赐粮")).toBeVisible();
+    expect(within(detail).getByText("叙述者事实、人物言语、神的直接行动、研究者推论")).toBeVisible();
+    expect(within(detail).getByText("中")).toBeVisible();
+    fireEvent.click(within(detail).getByText("候选元数据"));
     expect(within(detail).getByText("Candidate ID")).toBeVisible();
-    expect(within(detail).getByText("Candidate Number")).toBeVisible();
-    expect(within(detail).getByText("Research Status")).toBeVisible();
-    expect(within(detail).getByText("Evidence Strength")).toBeVisible();
-    expect(within(detail).getByText("Observations")).toBeVisible();
-    expect(within(detail).getByText("Counterevidence")).toBeVisible();
-    expect(within(detail).getByText("Limitations")).toBeVisible();
+    expect(within(detail).getByText("来源记录ID")).toBeVisible();
+    expect(within(detail).getByText("Candidate Class")).toBeVisible();
+    expect(within(detail).getByText("Formal Step Class")).toBeVisible();
+    expect(within(detail).getByText("研究状态")).toBeVisible();
   });
   it.each([
     ["native-unbound", "Native Formula"],
@@ -619,11 +635,8 @@ describe("SharedThemeChainResearchView", () => {
     );
     const candidates = screen.getByRole("region", { name: "Research candidates" });
     expect(within(candidates).getByText("A01")).toBeVisible();
-    expect(within(candidates).getByText("Research candidate — not a formal Step")).toBeVisible();
-    expect(within(candidates).getByText("候选（未确认）")).toBeVisible();
     expect(within(candidates).getByText("候选观察")).toBeVisible();
-    expect(within(candidates).getByText("候选反证")).toBeVisible();
-    expect(within(candidates).getByText("候选限制")).toBeVisible();
+    expect(within(candidates).getByText("对应等级：中")).toBeVisible();
     expect(within(candidates).getByText("候选观察").closest("[data-candidate-id]")).toHaveAttribute(
       "data-candidate-id",
       "candidate:n447:01:A01",

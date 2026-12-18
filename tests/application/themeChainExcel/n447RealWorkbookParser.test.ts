@@ -98,14 +98,14 @@ describe("N+447 real XLSX Candidate workbook parser", () => {
     const sideA = first!.scriptureGroups[0]!;
     const sideB = first!.scriptureGroups[1]!;
     expect(sideA.passages[0]).toMatchObject({
-      workCode: "UNSPECIFIED",
+      workCode: "CUVS",
       bookNumber: 23,
       chapterNumber: 1,
       verseStart: 2,
       verseEnd: 3,
     });
     expect(sideB.passages[0]).toMatchObject({
-      workCode: "UNSPECIFIED",
+      workCode: "CUVS",
       bookNumber: 8,
       chapterNumber: 1,
       verseStart: 1,
@@ -119,12 +119,67 @@ describe("N+447 real XLSX Candidate workbook parser", () => {
       "百姓是否真正认识自己的主？",
       "离乡、摩押生活、听闻耶和华赐粮",
     ]);
+    expect(first).toMatchObject({
+      researchQuestion: "百姓是否真正认识自己的主？",
+      scriptureAObservation: "百姓是否真正认识自己的主？",
+      scriptureBObservation: "离乡、摩押生活、听闻耶和华赐粮",
+      evidenceNature: "未逐条标注；本章证据类型：叙述者事实、人物言语、神的直接行动、研究者推论",
+      sourceRecordId: "N447-01",
+      evidenceStrength: "中",
+    });
   });
 
   it("PARSER-10 restores counterevidence and limitations", () => {
     const first = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:01:A01");
     expect(first!.limitations).toEqual(["知道神的作为与实际顺从需要区分"]);
     expect(first!.counterevidence.length).toBeGreaterThan(0);
+  });
+
+  it("PARSER-10A restores B01 C01 D01 research fields", () => {
+    const b01 = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:02:B01");
+    const c01 = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:03:C01");
+    const d01 = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:04:D01");
+    expect(b01).toMatchObject({
+      researchQuestion: "谁主动寻求耶和华的道路？",
+      scriptureBObservation: "波阿斯说路得投靠耶和华",
+      evidenceStrength: "弱",
+    });
+    expect(c01).toMatchObject({
+      researchQuestion: "原有保障消失后，人依靠谁？",
+      scriptureBObservation: "拿俄米寻找路得的安身之处",
+      evidenceStrength: "中",
+    });
+    expect(d01).toMatchObject({
+      researchQuestion: "女人为什么希望归在男人名下？",
+      scriptureBObservation: "婚姻与保存死者名字联系起来",
+      evidenceStrength: "强候选主题",
+    });
+  });
+
+  it("PARSER-10B handles multiple ranges, cross-chapter ranges, and missing references", () => {
+    const a03 = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:01:A03");
+    expect(a03!.scriptureGroups[1]!.passages.map((passage) => [
+      passage.chapterNumber,
+      passage.verseStart,
+      passage.verseEnd,
+    ])).toEqual([
+      [1, 3, 5],
+      [1, 13, 13],
+      [1, 20, 21],
+    ]);
+
+    const d07 = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:04:D07");
+    expect(d07!.scriptureGroups[1]!.passages.map((passage) => [
+      passage.chapterNumber,
+      passage.verseStart,
+      passage.verseEnd,
+    ])).toEqual([
+      [3, 9, 9],
+      [4, 13, 13],
+    ]);
+
+    const b07 = parsed.dataset.candidates.find((candidate) => candidate.id === "candidate:n447:02:B07");
+    expect(b07!.scriptureGroups).toHaveLength(1);
   });
 
   it("PARSER-11 preserves unknown and raw research fields in extensionJson", () => {
@@ -136,7 +191,7 @@ describe("N+447 real XLSX Candidate workbook parser", () => {
       scriptureReferences: {
         sideA: "赛1:2–3",
         sideB: "得1:1–6",
-        workCode: "UNSPECIFIED",
+        workCode: "CUVS",
       },
     });
     expect((first!.extensionJson as { rawFields: Record<string, unknown> }).rawFields["原始来源"]).toContain("N447-01");

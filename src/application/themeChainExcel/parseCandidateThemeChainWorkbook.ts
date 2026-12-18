@@ -217,7 +217,7 @@ function parseOneReference(
   const ranges: ScriptureRangeInput[] = [];
   const segments = normalized.split(/[；;]/u).map((segment) => segment.trim()).filter(Boolean);
   for (const segment of segments) {
-    const matches = [...segment.matchAll(/([赛得])(\d+)(?::?)([^赛得]*)/gu)];
+    const matches = [...segment.matchAll(/([赛得])(\d+)\s*[:：]?\s*([^赛得；;]*)/gu)];
     for (const match of matches) {
       const bookMarker = match[1]!;
       const bookCode: "Isa" | "Ruth" = bookMarker.includes("赛") ? "Isa" : "Ruth";
@@ -227,7 +227,7 @@ function parseOneReference(
       if (body.length === 0) {
         ranges.push({
           id: `${candidateId}:${side}:whole:${chapter}`,
-          workCode: "UNSPECIFIED",
+          workCode: "CUVS",
           bookCode,
           startChapter: chapter,
           endChapter: chapter,
@@ -245,7 +245,7 @@ function parseOneReference(
         if (!Number.isSafeInteger(startVerse) || !Number.isSafeInteger(endVerse) || startVerse < 1 || endVerse < startVerse) continue;
         ranges.push({
           id: `${candidateId}:${side}:${chapter}:${startVerse}-${endVerse}`,
-          workCode: "UNSPECIFIED",
+          workCode: "CUVS",
           bookCode,
           startChapter: chapter,
           endChapter: chapter,
@@ -512,6 +512,11 @@ export function tryParseCandidateThemeChainWorkbook(
 
     const observationA = text(row["A提出的问题/观察"]);
     const observationB = text(row["B观察事实"]);
+    const researchQuestion = observationA;
+    const scriptureAObservation = observationA;
+    const scriptureBObservation = observationB;
+    const evidenceNature = text(row["证据性质"]);
+    const sourceRecordId = text(row["来源记录ID"]);
     const observations = [observationA, observationB].filter((value): value is string =>
       value !== null && !/^(-|—|未提供)$/u.test(value),
     );
@@ -541,6 +546,11 @@ export function tryParseCandidateThemeChainWorkbook(
       candidateClass,
       formalStepClass,
       sourceReference,
+      researchQuestion,
+      scriptureAObservation,
+      scriptureBObservation,
+      evidenceNature,
+      sourceRecordId,
       scriptureGroups,
       evidenceStrength: text(row["对应等级"]),
       observations,
@@ -551,11 +561,11 @@ export function tryParseCandidateThemeChainWorkbook(
         sourceSheet: "03_候选与证据",
         sourceRow: item.rowNumber,
         rawFields: row,
-        evidenceNature: text(row["证据性质"]),
+        evidenceNature,
         scriptureReferences: {
           sideA: referenceA,
           sideB: referenceB,
-          workCode: "UNSPECIFIED",
+          workCode: "CUVS",
         },
       },
     });
@@ -613,7 +623,7 @@ export function tryParseCandidateThemeChainWorkbook(
         formulaRegistration: "UNREGISTERED_IN_SOURCE",
         noN644Reuse: true,
         noN737Reuse: true,
-        scriptureWorkCode: "UNSPECIFIED",
+        scriptureWorkCode: "CUVS",
       },
     },
   };

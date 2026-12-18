@@ -36,6 +36,27 @@ export interface SharedThemeChainResearchViewProps {
   readonly onRetry?: () => void;
 }
 
+function candidatePresentationFields(candidate: ThemeChainResearchCandidatePresentation) {
+  const extension = candidate.extensionJson && typeof candidate.extensionJson === "object"
+    ? candidate.extensionJson as Record<string, unknown>
+    : null;
+  const rawFields = extension?.rawFields && typeof extension.rawFields === "object"
+    ? extension.rawFields as Record<string, unknown>
+    : null;
+  return {
+    researchQuestion: candidate.researchQuestion
+      ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
+        ? rawFields["A提出的问题/观察"].trim()
+        : candidate.observations[0] ?? ""),
+    referenceA: typeof rawFields?.["经文A"] === "string"
+      ? rawFields["经文A"].trim()
+      : "",
+    referenceB: typeof rawFields?.["经文B"] === "string"
+      ? rawFields["经文B"].trim()
+      : "",
+  };
+}
+
 function CandidateDetail({
   candidate,
   onOpenScriptureReference,
@@ -43,80 +64,152 @@ function CandidateDetail({
   readonly candidate: ThemeChainResearchCandidatePresentation;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
+  const extension = candidate.extensionJson && typeof candidate.extensionJson === "object"
+    ? candidate.extensionJson as Record<string, unknown>
+    : null;
+  const rawFields = extension?.rawFields && typeof extension.rawFields === "object"
+    ? extension.rawFields as Record<string, unknown>
+    : null;
+  const referenceA = typeof rawFields?.["经文A"] === "string"
+    ? rawFields["经文A"].trim()
+    : "";
+  const referenceB = typeof rawFields?.["经文B"] === "string"
+    ? rawFields["经文B"].trim()
+    : "";
+  const researchQuestion = candidate.researchQuestion
+    ?? (typeof rawFields?.["A提出的问题/观察"] === "string"
+      ? rawFields["A提出的问题/观察"].trim()
+      : candidate.observations[0] ?? null);
+  const scriptureAObservation = candidate.scriptureAObservation
+    ?? researchQuestion;
+  const scriptureBObservation = candidate.scriptureBObservation
+    ?? (typeof rawFields?.["B观察事实"] === "string"
+      ? rawFields["B观察事实"].trim()
+      : candidate.observations[1] ?? null);
+  const evidenceNature = candidate.evidenceNature
+    ?? (typeof rawFields?.["证据性质"] === "string"
+      ? rawFields["证据性质"].trim()
+      : null);
+  const sourceRecordId = candidate.sourceRecordId
+    ?? (typeof rawFields?.["来源记录ID"] === "string"
+      ? rawFields["来源记录ID"].trim()
+      : null);
+
   return (
     <article className="theme-chain-presentation-candidate-detail" data-candidate-id={candidate.id}>
       <h3>{candidate.candidateNumber}</h3>
-      <p><strong>Research Candidate</strong></p>
-      <p>Not a formal Step</p>
-      <ThemeChainMetadataList metadata={[
-        {
-          id: `${candidate.id}:candidate-id`,
-          label: "Candidate ID",
-          value: candidate.id,
-          provenance: candidate.provenance,
-        },
-        {
-          id: `${candidate.id}:candidate-number`,
-          label: "Candidate Number",
-          value: candidate.candidateNumber,
-          provenance: candidate.provenance,
-        },
-        {
-          id: `${candidate.id}:research-status`,
-          label: "Research Status",
-          value: candidate.status,
-          provenance: candidate.provenance,
-        },
-        {
-          id: `${candidate.id}:candidate-class`,
-          label: "Candidate Class",
-          value: candidate.candidateClass,
-          provenance: candidate.provenance,
-        },
-        {
-          id: `${candidate.id}:formal-step-class`,
-          label: "Formal Step Class",
-          value: candidate.formalStepClass,
-          provenance: candidate.provenance,
-        },
-        {
-          id: `${candidate.id}:evidence`,
-          label: "Evidence Strength",
-          value: candidate.evidenceStrength ?? "未提供",
-          provenance: candidate.provenance,
-        },
-      ]} />
+      {researchQuestion && (
+        <section aria-label="研究问题">
+          <h4>研究问题</h4>
+          <p>{researchQuestion}</p>
+        </section>
+      )}
+      {referenceA && (
+        <section aria-label="经文A">
+          <h4>经文A</h4>
+          <p>{referenceA}</p>
+        </section>
+      )}
+      {scriptureAObservation && (
+        <section aria-label="A观察或提出的问题">
+          <h4>A观察或提出的问题</h4>
+          <p>{scriptureAObservation}</p>
+        </section>
+      )}
+      {referenceB && (
+        <section aria-label="经文B">
+          <h4>经文B</h4>
+          <p>{referenceB}</p>
+        </section>
+      )}
+      {scriptureBObservation && (
+        <section aria-label="B观察事实">
+          <h4>B观察事实</h4>
+          <p>{scriptureBObservation}</p>
+        </section>
+      )}
+      <ThemeChainMetadataList metadata={[{
+        id: `${candidate.id}:correspondence-level`,
+        label: "对应等级",
+        value: candidate.evidenceStrength ?? "未提供",
+        provenance: candidate.provenance,
+      }]} />
+      {evidenceNature && (
+        <section aria-label="证据性质">
+          <h4>证据性质</h4>
+          <p>{evidenceNature}</p>
+        </section>
+      )}
       <ThemeChainScriptureGroups
         groups={candidate.scriptureGroups}
         onOpenScriptureReference={onOpenScriptureReference}
       />
-      {candidate.observations.length > 0 && (
-        <section aria-label="Observations">
-          <h4>Observations</h4>
-          <ul>{candidate.observations.map((item, index) => <li key={index}>{item}</li>)}</ul>
-        </section>
-      )}
       {candidate.counterevidence.length > 0 && (
-        <section aria-label="Counterevidence">
-          <h4>Counterevidence</h4>
+        <section aria-label="反证与限制">
+          <h4>反证</h4>
           <ul>{candidate.counterevidence.map((item, index) => <li key={index}>{item}</li>)}</ul>
         </section>
       )}
       {candidate.limitations.length > 0 && (
-        <section aria-label="Limitations">
-          <h4>Limitations</h4>
+        <section aria-label="限制与待核查">
+          <h4>限制与待核查</h4>
           <ul>{candidate.limitations.map((item, index) => <li key={index}>{item}</li>)}</ul>
         </section>
       )}
-      {candidate.sourceReference && (
-        <ThemeChainMetadataList metadata={[{
-          id: `${candidate.id}:source-reference`,
-          label: "Provenance",
-          value: candidate.sourceReference,
-          provenance: candidate.provenance,
-        }]} />
-      )}
-      <ThemeChainProvenanceDisclosure provenance={candidate.provenance} />
+      <ThemeChainMetadataList metadata={[{
+        id: `${candidate.id}:research-status`,
+        label: "研究状态",
+        value: candidate.status,
+        provenance: candidate.provenance,
+      }]} />
+      <details className="theme-chain-presentation-candidate-metadata">
+        <summary>候选元数据</summary>
+        <ThemeChainMetadataList metadata={[
+          {
+            id: `${candidate.id}:candidate-id`,
+            label: "Candidate ID",
+            value: candidate.id,
+            provenance: candidate.provenance,
+          },
+          ...(sourceRecordId ? [{
+            id: `${candidate.id}:source-record-id`,
+            label: "来源记录ID",
+            value: sourceRecordId,
+            provenance: candidate.provenance,
+          }] : []),
+          {
+            id: `${candidate.id}:candidate-class`,
+            label: "Candidate Class",
+            value: candidate.candidateClass,
+            provenance: candidate.provenance,
+          },
+          {
+            id: `${candidate.id}:formal-step-class`,
+            label: "Formal Step Class",
+            value: candidate.formalStepClass,
+            provenance: candidate.provenance,
+          },
+          {
+            id: `${candidate.id}:dataset-id`,
+            label: "Dataset ID",
+            value: candidate.provenance.datasetId ?? "未提供",
+            provenance: candidate.provenance,
+          },
+          {
+            id: `${candidate.id}:revision`,
+            label: "Revision",
+            value: candidate.provenance.revisionId ?? "未提供",
+            provenance: candidate.provenance,
+          },
+          ...(candidate.sourceReference ? [{
+            id: `${candidate.id}:source-reference`,
+            label: "Provenance",
+            value: candidate.sourceReference,
+            provenance: candidate.provenance,
+          }] : []),
+        ]} />
+        <ThemeChainProvenanceDisclosure provenance={candidate.provenance} />
+      </details>
     </article>
   );
 }
@@ -386,25 +479,22 @@ export function SharedThemeChainResearchView({
                     <h2>Research candidates</h2>
                     <ol>
                       {candidates.map((candidate) => (
-                        <li key={candidate.id} data-candidate-id={candidate.id}>
-                          <strong>{candidate.candidateNumber}</strong>
-                          <p>Research candidate — not a formal Step</p>
-                          <p>{candidate.status}</p>
-                          {candidate.evidenceStrength && <p>{candidate.evidenceStrength}</p>}
-                          {candidate.observations.map((observation, index) => (
-                            <p key={`${candidate.id}:observation:${index}`}>{observation}</p>
-                          ))}
-                          {candidate.counterevidence.map((item, index) => (
-                            <p key={`${candidate.id}:counterevidence:${index}`}>{item}</p>
-                          ))}
-                          {candidate.limitations.map((item, index) => (
-                            <p key={`${candidate.id}:limitation:${index}`}>{item}</p>
-                          ))}
-                          <ThemeChainScriptureGroups
-                            groups={candidate.scriptureGroups}
-                            onOpenScriptureReference={onOpenScriptureReference}
-                          />
-                        </li>
+                        (() => {
+                          const fields = candidatePresentationFields(candidate);
+                          return (
+                            <li key={candidate.id} data-candidate-id={candidate.id}>
+                              <strong>{candidate.candidateNumber}</strong>
+                              {fields.researchQuestion && <p>{fields.researchQuestion}</p>}
+                              {fields.referenceA && <p>经文A：{fields.referenceA}</p>}
+                              {fields.referenceB && <p>经文B：{fields.referenceB}</p>}
+                              {candidate.evidenceStrength && <p>对应等级：{candidate.evidenceStrength}</p>}
+                              <ThemeChainScriptureGroups
+                                groups={candidate.scriptureGroups}
+                                onOpenScriptureReference={onOpenScriptureReference}
+                              />
+                            </li>
+                          );
+                        })()
                       ))}
                     </ol>
                   </section>
@@ -441,17 +531,29 @@ export function SharedThemeChainResearchView({
                     <ol className="theme-chain-presentation-candidates">
                       {chapterCandidates.map((candidate) => (
                         <li key={candidate.id}>
-                          <button
-                            type="button"
-                            data-candidate-id={candidate.id}
-                            aria-current={candidate.id === selectedCandidate?.id ? "true" : undefined}
-                            onClick={() => selectCandidate(candidate.id)}
-                          >
-                            <strong>{candidate.candidateNumber}</strong>
-                            <span>Research Candidate</span>
-                            <small>Not a formal Step</small>
-                            <small>{candidate.status}</small>
-                          </button>
+                          {(() => {
+                            const fields = candidatePresentationFields(candidate);
+                            return (
+                              <button
+                                type="button"
+                                data-candidate-id={candidate.id}
+                                aria-current={candidate.id === selectedCandidate?.id ? "true" : undefined}
+                                onClick={() => selectCandidate(candidate.id)}
+                              >
+                                <strong>{candidate.candidateNumber}</strong>
+                                {fields.researchQuestion && <span>{fields.researchQuestion}</span>}
+                                {(fields.referenceA || fields.referenceB) && (
+                                  <small>
+                                    {[fields.referenceA && `经文A：${fields.referenceA}`,
+                                      fields.referenceB && `经文B：${fields.referenceB}`]
+                                      .filter(Boolean)
+                                      .join("；")}
+                                  </small>
+                                )}
+                                <small>对应等级：{candidate.evidenceStrength ?? "未提供"}</small>
+                              </button>
+                            );
+                          })()}
                         </li>
                       ))}
                     </ol>
