@@ -360,15 +360,27 @@ export function SharedThemeChainResearchView({
           <aside role="region" aria-label="Theme Chain summary and navigation">
             {model ? (
               <>
+                {candidateMode ? (
+                  <section aria-label="Navigation">
+                    <h2>Navigation</h2>
+                    <ThemeChainNavigationList
+                      items={model.navigationItems}
+                      selectedId={selectedNavigationItemId}
+                      onSelect={onSelectNavigationItem}
+                    />
+                  </section>
+                ) : null}
                 <SummaryView model={model} />
-                <section aria-label="Navigation">
-                  <h2>Navigation</h2>
-                  <ThemeChainNavigationList
-                    items={model.navigationItems}
-                    selectedId={selectedNavigationItemId}
-                    onSelect={onSelectNavigationItem}
-                  />
-                </section>
+                {!candidateMode ? (
+                  <section aria-label="Navigation">
+                    <h2>Navigation</h2>
+                    <ThemeChainNavigationList
+                      items={model.navigationItems}
+                      selectedId={selectedNavigationItemId}
+                      onSelect={onSelectNavigationItem}
+                    />
+                  </section>
+                ) : null}
                 {hasFormalSteps && candidates.length > 0 && (
                   <section aria-label="Research candidates">
                     <h2>Research candidates</h2>

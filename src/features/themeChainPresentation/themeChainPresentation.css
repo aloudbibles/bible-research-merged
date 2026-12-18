@@ -4,7 +4,7 @@
 
 .theme-chain-presentation-columns {
   display: grid;
-  grid-template-columns: minmax(12rem, 0.85fr) minmax(15rem, 1fr) minmax(18rem, 1.2fr);
+  grid-template-columns: minmax(17rem, 0.9fr) minmax(20rem, 1.15fr) minmax(24rem, 1.35fr);
   gap: 1rem;
   align-items: start;
 }
@@ -33,13 +33,19 @@
   width: 100%;
   min-height: 3.5rem;
   text-align: start;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .theme-chain-presentation-candidates [aria-current="true"] {
   outline: 2px solid currentColor;
   outline-offset: 2px;
   font-weight: 700;
+}
+
+.theme-chain-presentation-candidate-detail {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .theme-chain-presentation-columns article,
