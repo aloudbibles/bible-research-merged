@@ -36,9 +36,30 @@ export interface ThemeChainImportStaging {
   createSession(input: ImportSessionInput): Promise<ImportSessionResult>;
   writeCandidateDataset(sessionId: string, dataset: CandidateDataset): Promise<void>;
   readCandidateDataset(sessionId: string): Promise<CandidateDataset>;
+  readSessionMetadata(sessionId: string): Promise<ImportSessionMetadata>;
   compareCandidateDataset(expected: CandidateDataset, actual: CandidateDataset): StructuredCandidateComparison;
   deleteSession(sessionId: string): Promise<void>;
   close(): Promise<void>;
+}
+
+export interface ImportSessionMetadata {
+  readonly sessionId: string;
+  readonly formulaId: string;
+  readonly datasetId: string;
+  readonly sourceFileName: string;
+  readonly sourceHash: string;
+  readonly status: string;
+}
+
+export interface SavedThemeChainMetadataInput {
+  readonly formatId: string;
+  readonly schemaVersion: number;
+  readonly formulaId: string;
+  readonly datasetId: string;
+  readonly sourceHash: string;
+  readonly chapterCount: number;
+  readonly candidateCount: number;
+  readonly formalStepCount: number;
 }
 
 export interface StructuredCandidateMismatch {
@@ -212,9 +233,9 @@ export class SqliteThemeChainImportStaging implements ThemeChainImportStaging {
   private database: Database | null;
   private readonly sql: SqlJsStatic;
 
-  private constructor(sql: SqlJsStatic) {
+  private constructor(sql: SqlJsStatic, database?: Database) {
     this.sql = sql;
-    this.database = new sql.Database();
+    this.database = database ?? new sql.Database();
   }
 
   static async open(options?: { readonly wasmBinary?: Uint8Array }): Promise<SqliteThemeChainImportStaging> {
@@ -228,6 +249,22 @@ export class SqliteThemeChainImportStaging implements ThemeChainImportStaging {
         throw new Error(`Failed to create staging schema: ${statement.slice(0, 80)}\n${String(error)}`, { cause: error });
       }
     }
+    return staging;
+  }
+
+  static async openExisting(
+    bytes: Uint8Array,
+    options?: { readonly wasmBinary?: Uint8Array },
+  ): Promise<SqliteThemeChainImportStaging> {
+    const sql = await initializeSqlJs(options?.wasmBinary);
+    let database: Database;
+    try {
+      database = new sql.Database(bytes.slice());
+    } catch (error) {
+      throw new Error(`Invalid SQLite file: ${String(error)}`, { cause: error });
+    }
+    const staging = new SqliteThemeChainImportStaging(sql, database);
+    staging.requireDatabase().run("PRAGMA foreign_keys = ON;");
     return staging;
   }
 
@@ -478,6 +515,65 @@ export class SqliteThemeChainImportStaging implements ThemeChainImportStaging {
       formalStepCount: 0,
       ...(extensionJson === undefined ? {} : { extensionJson }),
     };
+  }
+
+  async readSessionMetadata(sessionIdValue: string): Promise<ImportSessionMetadata> {
+    const database = this.requireDatabase();
+    const sessionId = text(sessionIdValue, "sessionId");
+    const result = database.exec(
+      `SELECT session_id, formula_id, dataset_id, source_file_name, source_hash, status
+       FROM import_session WHERE session_id = ?;`,
+      [sessionId],
+    );
+    if (result.length === 0 || result[0]!.values.length === 0) {
+      throw new Error(`Unknown staging session: ${sessionId}`);
+    }
+    const row = result[0]!.values[0]!;
+    return {
+      sessionId: String(row[0]),
+      formulaId: String(row[1]),
+      datasetId: String(row[2]),
+      sourceFileName: String(row[3]),
+      sourceHash: String(row[4]),
+      status: String(row[5]),
+    };
+  }
+
+  async exportDatabase(): Promise<Uint8Array> {
+    const database = this.requireDatabase();
+    return new Uint8Array(database.export());
+  }
+
+  async writeSavedThemeChainMetadata(metadata: SavedThemeChainMetadataInput): Promise<void> {
+    const database = this.requireDatabase();
+    database.run(`
+      CREATE TABLE saved_theme_chain_metadata (
+        format_id TEXT NOT NULL,
+        schema_version INTEGER NOT NULL,
+        formula_id TEXT NOT NULL,
+        dataset_id TEXT NOT NULL,
+        source_hash TEXT NOT NULL,
+        chapter_count INTEGER NOT NULL,
+        candidate_count INTEGER NOT NULL,
+        formal_step_count INTEGER NOT NULL
+      );
+    `);
+    database.run(
+      `INSERT INTO saved_theme_chain_metadata
+       (format_id, schema_version, formula_id, dataset_id, source_hash,
+        chapter_count, candidate_count, formal_step_count)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+      [
+        metadata.formatId,
+        metadata.schemaVersion,
+        metadata.formulaId,
+        metadata.datasetId,
+        metadata.sourceHash,
+        metadata.chapterCount,
+        metadata.candidateCount,
+        metadata.formalStepCount,
+      ],
+    );
   }
 
   private readDetails(database: Database, sessionId: string, candidateId: string, detailType: string): string[] {
