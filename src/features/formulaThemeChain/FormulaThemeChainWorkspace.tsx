@@ -82,6 +82,7 @@ import {
 } from "./ResizableThemeResearchLayout.js";
 import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
 import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
+import { N447ExcelImportView } from "../themeChainPresentation/N447ExcelImportView.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -2083,6 +2084,9 @@ export function FormulaThemeChainWorkspace({
           : selectedFormula?.id === "formula-translation-n-plus737" &&
             normalizedFormulaExpression === "n+737"
             ? "n+737"
+            : selectedFormula?.id === "formula-translation-n-plus-447" &&
+              normalizedFormulaExpression === "n+447"
+              ? "n+447"
             : null)
       : null;
   const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
@@ -2204,7 +2208,19 @@ export function FormulaThemeChainWorkspace({
         onRightPanelViewChange={(rightPanelView) =>
           onSessionChange({ ...session, rightPanelView })}
       >
-      {unifiedThemeChainExpression && reviewedThemeChainReader && (
+      {unifiedThemeChainExpression === "n+447" && (
+        <N447ExcelImportView
+          onOpenScriptureReference={
+            onOpenReadingAndComparison
+              ? (_side, reference) => onOpenReadingAndComparison({
+                  left: reference,
+                  right: reference,
+                })
+              : undefined
+          }
+        />
+      )}
+      {unifiedThemeChainExpression && unifiedThemeChainExpression !== "n+447" && reviewedThemeChainReader && (
         <SharedFormulaThemeChainWorkspaceView
           key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
           formulaExpression={unifiedThemeChainExpression}

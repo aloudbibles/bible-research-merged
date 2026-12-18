@@ -1,4 +1,5 @@
 export { SharedThemeChainResearchView } from "./SharedThemeChainResearchView.js";
+export { N447ExcelImportView } from "./N447ExcelImportView.js";
 export type { SharedThemeChainResearchViewProps } from "./SharedThemeChainResearchView.js";
 export { ThemeChainNavigationList } from "./ThemeChainNavigationList.js";
 export { ThemeChainStepList } from "./ThemeChainStepList.js";

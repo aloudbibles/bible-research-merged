@@ -25,3 +25,6 @@ export type {
   CandidateThemeChainParseResult,
   CandidateThemeChainWorkbookMetadata,
 } from "./parseCandidateThemeChainWorkbook.js";
+export {
+  presentCandidateDatasetForThemeChainPreview,
+} from "./presentCandidateDatasetForThemeChainPreview.js";

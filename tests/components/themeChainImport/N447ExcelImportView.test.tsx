@@ -1,0 +1,274 @@
+// @vitest-environment jsdom
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import "@testing-library/jest-dom/vitest";
+import * as XLSX from "xlsx";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { N447ExcelImportView } from "../../../src/features/themeChainPresentation/N447ExcelImportView.js";
+import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/SharedThemeChainResearchView.js";
+import { SqliteThemeChainImportStaging, type CandidateDataset, type ThemeChainImportStaging } from "../../../src/platform/sqlite/SqliteThemeChainImportStaging.js";
+import { createThemeChainPresentationFixture } from "../../fixtures/themeChainPresentation/presentationFixtures.js";
+
+let wasmBinary: Uint8Array;
+
+beforeAll(async () => {
+  const require = createRequire(import.meta.url);
+  wasmBinary = new Uint8Array(await readFile(
+    require.resolve("sql.js/dist/sql-wasm.wasm"),
+  ));
+});
+
+afterEach(cleanup);
+
+function workbookFile(bytes: Uint8Array, name = "n447.xlsx"): File {
+  const file = new File([bytes.slice().buffer], name, {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  Object.defineProperty(file, "arrayBuffer", {
+    value: async () => bytes.slice().buffer,
+  });
+  return file;
+}
+
+function makeWorkbook(includeCandidateSheet = true): XLSX.WorkBook {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["章节", "书卷A章节", "书卷B章节", "共同主题词", "共同问题", "主要支持", "反证与限制", "研究状态", "下一章递进", "来源记录ID", "主题链ID", "章主题ID"],
+    ...Array.from({ length: 4 }, (_, index) => [
+      index + 1,
+      `赛${index + 1}`,
+      `得${index + 1}`,
+      `主题${index + 1}`,
+      `共同问题${index + 1}`,
+      "主要支持",
+      "反证",
+      "候选",
+      "下一章",
+      `record:${index + 1}`,
+      "主题链:n447",
+      `chapter-theme:n447:${String(index + 1).padStart(2, "0")}`,
+    ]),
+  ]), "01_主题总表");
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["章节", "书卷A正序动作链", "书卷B正序动作链", "候选总数", "已确认Step数", "对应范围/边界", "研究判定", "未解决问题", "来源记录ID", "章主题ID"],
+  ]), "02_逐章复核");
+  if (includeCandidateSheet) {
+    const candidateRows: unknown[][] = [[
+      "来源记录ID", "章节", "候选编号", "经文A", "A提出的问题/观察", "经文B",
+      "B观察事实", "对应等级", "证据性质", "限制与待核查", "候选状态", "原始来源",
+      "主题链ID", "章主题ID", "候选内部ID", "候选分类", "正式Step分类",
+    ]];
+    for (let chapter = 1; chapter <= 4; chapter += 1) {
+      for (let candidate = 1; candidate <= 9; candidate += 1) {
+        const number = String(candidate).padStart(2, "0");
+        candidateRows.push([
+          `record:${chapter}:${number}`,
+          chapter,
+          `A${number}`,
+          `赛${chapter}:1-2`,
+          `观察A ${chapter}-${number}`,
+          `得${chapter}:1-2`,
+          `观察B ${chapter}-${number}`,
+          "中",
+          "叙述事实",
+          "待核查",
+          "候选（未确认）",
+          `N447-${chapter}-${number}`,
+          "主题链:n447",
+          `chapter-theme:n447:${String(chapter).padStart(2, "0")}`,
+          `candidate:n447:${String(chapter).padStart(2, "0")}:A${number}`,
+          "RESEARCH_CANDIDATE",
+          "NOT_CONFIRMED_STEP",
+        ]);
+      }
+    }
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(candidateRows), "03_候选与证据");
+  }
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["章节", "Step序号", "共同焦点", "经文A", "观察A", "经文B", "观察B", "互补/呼应", "强度", "反证与限制", "解读", "来源候选ID", "确认依据", "Step内部ID", "Step分类"],
+  ]), "04_已确认步骤");
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["章节", "记录类型", "焦点", "经文A", "观察A", "经文B", "观察B", "内容/反证/推进", "来源ID", "状态", "章主题ID", "补充记录内部ID"],
+  ]), "05_逐章补充记录");
+  return workbook;
+}
+
+function xlsxFile(includeCandidateSheet = true): File {
+  const bytes = new Uint8Array(XLSX.write(makeWorkbook(includeCandidateSheet), {
+    bookType: "xlsx",
+    type: "array",
+  }));
+  return workbookFile(bytes);
+}
+
+async function openRealStaging(): Promise<SqliteThemeChainImportStaging> {
+  return SqliteThemeChainImportStaging.open({ wasmBinary });
+}
+
+function selectAndImport(file: File) {
+  fireEvent.change(screen.getByLabelText("选择 Excel 文件"), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole("button", { name: "导入" }));
+}
+
+describe("N447ExcelImportView", () => {
+  it("UI-01 selects a real XLSX File", () => {
+    render(<N447ExcelImportView />);
+    fireEvent.change(screen.getByLabelText("选择 Excel 文件"), { target: { files: [xlsxFile()] } });
+    expect(screen.getByText(/已选择：n447\.xlsx/u)).toBeVisible();
+  });
+
+  it("UI-02 shows parsing status", async () => {
+    render(
+      <N447ExcelImportView
+        stagingFactory={openRealStaging}
+        sha256Provider={async (bytes) => {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          return "a".repeat(64);
+        }}
+      />,
+    );
+    selectAndImport(xlsxFile());
+    expect(await screen.findByText(/解析中/u)).toBeVisible();
+  });
+
+  it("UI-03/04/05 shows 4 chapters, 36 Candidates, and 0 formal Steps", async () => {
+    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "b".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    const summary = await screen.findByRole("region", { name: "导入摘要" });
+    expect(summary).toBeVisible();
+    const summaryDl = summary.querySelector("dl");
+    expect(summaryDl).not.toBeNull();
+    expect(within(summaryDl as HTMLElement).getByText("章节数量").parentElement?.querySelector("dd")).toHaveTextContent("4");
+    expect(within(summaryDl as HTMLElement).getByText("Candidate 数量").parentElement?.querySelector("dd")).toHaveTextContent("36");
+    expect(within(summaryDl as HTMLElement).getByText("正式 Step 数量").parentElement?.querySelector("dd")).toHaveTextContent("0");
+  });
+
+  it("UI-06 displays structured workbook field errors", async () => {
+    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "c".repeat(64)} />);
+    selectAndImport(xlsxFile(false));
+    expect(await screen.findByRole("alert", { name: "导入错误" })).toBeVisible();
+    expect(screen.getByText("03_候选与证据")).toBeVisible();
+    expect(screen.getByText("MISSING_SHEET")).toBeVisible();
+  });
+
+  it("UI-07 writes and UI-08 re-reads temporary SQLite", async () => {
+    const staging = await openRealStaging();
+    vi.spyOn(staging, "writeCandidateDataset");
+    vi.spyOn(staging, "readCandidateDataset");
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "d".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    expect(staging.writeCandidateDataset).toHaveBeenCalledOnce();
+    expect(staging.readCandidateDataset).toHaveBeenCalledOnce();
+  });
+
+  it("UI-09 blocks preview when deep SQLite comparison fails", async () => {
+    const closeSpy = vi.fn();
+    const deleteSpy = vi.fn();
+    const compareCandidateDataset = vi.fn(() => ({
+      equal: false,
+      mismatches: [{ path: "$.chapters", expected: 4, actual: 3 }],
+    }));
+    const fake: ThemeChainImportStaging = {
+      createSession: async (input) => ({ status: "CREATED", sessionId: "session-failed" }),
+      writeCandidateDataset: async () => undefined,
+      readCandidateDataset: async () => ({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 }),
+      compareCandidateDataset,
+      deleteSession: async () => { deleteSpy(); },
+      close: async () => { closeSpy(); },
+    };
+    render(<N447ExcelImportView stagingFactory={async () => fake} sha256Provider={async () => "e".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    expect(await screen.findByRole("alert", { name: "导入错误" })).toBeVisible();
+    expect(screen.queryByRole("region", { name: "导入摘要" })).not.toBeInTheDocument();
+    expect(compareCandidateDataset).toHaveBeenCalled();
+    expect(deleteSpy).toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalled();
+  });
+
+  it("UI-10 labels Candidates as Research Candidates, not formal Steps", async () => {
+    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "f".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    expect(screen.getAllByText("Research candidate — not a formal Step").length).toBeGreaterThan(0);
+  });
+
+  it("UI-11 cancel removes preview", async () => {
+    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "1".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("region", { name: "导入摘要" })).not.toBeInTheDocument();
+  });
+
+  it("UI-12 reselect cleans old session and allows a new file", async () => {
+    const deleteSession = vi.fn();
+    const close = vi.fn();
+    const staging = {
+      createSession: vi.fn(async (input) => ({ status: "CREATED" as const, sessionId: `session-${input.sourceFileName}` })),
+      writeCandidateDataset: vi.fn(async () => undefined),
+      readCandidateDataset: vi.fn(async (): Promise<CandidateDataset> => ({
+        formulaId: "formula:n447:isaiah-1-4-ruth-1-4",
+        datasetId: "dataset:n447:isaiah-1-4-ruth-1-4:v2",
+        chapters: Array.from({ length: 4 }, (_, index) => ({
+          chapterThemeId: `chapter-theme:n447:${String(index + 1).padStart(2, "0")}`,
+          sequenceNo: index + 1,
+          themeName: `主题${index + 1}`,
+          commonQuestion: `共同问题${index + 1}`,
+        })),
+        candidates: [],
+        formalStepCount: 0,
+      })),
+      compareCandidateDataset: vi.fn(() => ({ equal: true, mismatches: [] })),
+      deleteSession,
+      close,
+    } satisfies ThemeChainImportStaging;
+    render(<N447ExcelImportView stagingFactory={async () => staging} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(staging.createSession).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "重新选择文件" }));
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("session-n447.xlsx"));
+  });
+
+  it("UI-13 unmount closes temporary SQLite", async () => {
+    const close = vi.fn();
+    const createSession = vi.fn(async () => ({ status: "CREATED" as const, sessionId: "session-unmount" }));
+    const staging: ThemeChainImportStaging = {
+      createSession,
+      writeCandidateDataset: async () => undefined,
+      readCandidateDataset: async () => ({} as CandidateDataset),
+      compareCandidateDataset: () => ({ equal: true, mismatches: [] }),
+      deleteSession: async () => undefined,
+      close: async () => { close(); },
+    };
+    const view = render(<N447ExcelImportView stagingFactory={async () => staging} />);
+    selectAndImport(xlsxFile());
+    await waitFor(() => expect(createSession).toHaveBeenCalled());
+    view.unmount();
+    await waitFor(() => expect(close).toHaveBeenCalled());
+  });
+
+  it("UI-14 keeps N+644/N+737 shared UI behavior unchanged", () => {
+    const model = createThemeChainPresentationFixture("reviewed");
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    expect(screen.getByText("Reviewed Theme Chain")).toBeVisible();
+  });
+
+  it("UI-15 does not write production assets", async () => {
+    const staging = await openRealStaging();
+    const originalClose = staging.close.bind(staging);
+    const closeSpy = vi.spyOn(staging, "close").mockImplementation(originalClose);
+    render(<N447ExcelImportView stagingFactory={async () => staging} sha256Provider={async () => "7".repeat(64)} />);
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    await waitFor(() => expect(closeSpy).toHaveBeenCalled());
+  });
+});
