@@ -6,6 +6,13 @@ import { presentCandidateDatasetForThemeChainPreview } from "../../application/t
 import type { ThemeChainPresentationModel } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 import type { CandidateDataset, ThemeChainImportStaging } from "../../platform/sqlite/SqliteThemeChainImportStaging.js";
 import { SqliteThemeChainImportStaging } from "../../platform/sqlite/SqliteThemeChainImportStaging.js";
+import {
+  exportSavedThemeChainSqlite,
+  openSavedThemeChainSqlite,
+  readSavedThemeChainMetadata,
+  SavedThemeChainSqliteError,
+  type SavedThemeChainMetadata,
+} from "../../platform/sqlite/SavedThemeChainSqlite.js";
 import { SharedThemeChainResearchView } from "./SharedThemeChainResearchView.js";
 import type { ThemeChainScriptureNavigationHandler } from "./ThemeChainScriptureGroups.js";
 import "./themeChainPresentation.css";
@@ -14,6 +21,9 @@ export interface N447ExcelImportViewProps {
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
   readonly stagingFactory?: () => Promise<ThemeChainImportStaging>;
   readonly sha256Provider?: (bytes: Uint8Array) => Promise<string>;
+  readonly savedExporter?: (staging: ThemeChainImportStaging, sessionId: string) => Promise<Uint8Array>;
+  readonly savedOpener?: (bytes: Uint8Array) => Promise<CandidateDataset>;
+  readonly savedMetadataReader?: (bytes: Uint8Array) => Promise<SavedThemeChainMetadata>;
 }
 
 type ImportStatus =
@@ -39,10 +49,27 @@ interface ImportOperation {
   readCandidatePending: boolean;
 }
 
+interface OpenedSavedPreview {
+  readonly fileName: string;
+  readonly dataset: CandidateDataset;
+  readonly metadata: SavedThemeChainMetadata | null;
+  readonly model: ThemeChainPresentationModel;
+}
+
+type SavedBusy = "idle" | "saving" | "opening";
+
+interface SavedUiError {
+  readonly code: string;
+  readonly message: string;
+}
+
 export function N447ExcelImportView({
   onOpenScriptureReference,
   stagingFactory = () => SqliteThemeChainImportStaging.open(),
   sha256Provider = defaultSha256,
+  savedExporter = (staging, sessionId) => exportSavedThemeChainSqlite(staging, sessionId),
+  savedOpener = openSavedThemeChainSqlite,
+  savedMetadataReader = readSavedThemeChainMetadata,
 }: N447ExcelImportViewProps) {
   const [status, setStatus] = useState<ImportStatus>({ kind: "idle" });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -50,6 +77,12 @@ export function N447ExcelImportView({
   const stagingRef = useRef<ThemeChainImportStaging | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const activeOperationRef = useRef<ImportOperation | null>(null);
+  const savedGeneration = useRef(0);
+  const savedFileInputRef = useRef<HTMLInputElement | null>(null);
+  const openedPreviewUrls = useRef(new Set<string>());
+  const [savedBusy, setSavedBusy] = useState<SavedBusy>("idle");
+  const [openedPreview, setOpenedPreview] = useState<OpenedSavedPreview | null>(null);
+  const [savedError, setSavedError] = useState<SavedUiError | null>(null);
 
   const cleanupOperation = (operation: ImportOperation): Promise<void> => {
     operation.cleanupRequested = true;
@@ -89,7 +122,16 @@ export function N447ExcelImportView({
 
   useEffect(() => () => {
     generation.current += 1;
+    savedGeneration.current += 1;
     const operation = activeOperationRef.current;
+    for (const url of openedPreviewUrls.current) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Best-effort cleanup.
+      }
+    }
+    openedPreviewUrls.current.clear();
     if (operation) void cleanupOperation(operation);
   }, []);
 
@@ -97,6 +139,10 @@ export function N447ExcelImportView({
     const file = event.target.files?.[0] ?? null;
     if (!file) return;
     generation.current += 1;
+    savedGeneration.current += 1;
+    setSavedBusy("idle");
+    setSavedError(null);
+    setOpenedPreview(null);
     const operation = activeOperationRef.current;
     if (operation) void cleanupOperation(operation);
     setSelectedFile(file);
@@ -105,6 +151,10 @@ export function N447ExcelImportView({
 
   const cancelImport = () => {
     generation.current += 1;
+    savedGeneration.current += 1;
+    setSavedBusy("idle");
+    setSavedError(null);
+    setOpenedPreview(null);
     const operation = activeOperationRef.current;
     if (operation) void cleanupOperation(operation);
     setSelectedFile(null);
@@ -113,6 +163,131 @@ export function N447ExcelImportView({
 
   const reselectFile = () => {
     cancelImport();
+  };
+
+  const readableSavedError = (error: unknown, fallback: string): SavedUiError => {
+    if (error instanceof SavedThemeChainSqliteError) {
+      return { code: error.code, message: error.message };
+    }
+    if (error instanceof Error) {
+      return { code: "INVALID_SQLITE_FILE", message: error.message };
+    }
+    return { code: "INVALID_SQLITE_FILE", message: fallback };
+  };
+
+  const saveSavedSqlite = async () => {
+    if (status.kind !== "preview" || savedBusy !== "idle") return;
+    const staging = stagingRef.current;
+    const sessionId = sessionIdRef.current;
+    if (!staging || !sessionId) return;
+    const operationGeneration = ++savedGeneration.current;
+    setSavedBusy("saving");
+    setSavedError(null);
+
+    try {
+      const bytes = await savedExporter(staging, sessionId);
+      if (savedGeneration.current !== operationGeneration) return;
+      if (bytes.byteLength === 0) {
+        throw new SavedThemeChainSqliteError("INVALID_SQLITE_FILE", "导出的 SQLite 字节为空。");
+      }
+
+      const reopened = await savedOpener(bytes);
+      if (savedGeneration.current !== operationGeneration) return;
+      const comparison = staging.compareCandidateDataset(status.dataset, reopened);
+      if (!comparison.equal) {
+        throw new SavedThemeChainSqliteError(
+          "INCOMPLETE_CANDIDATE_DATA",
+          `导出验证失败：SQLite 数据与当前 Candidate Dataset 不一致（${comparison.mismatches.map((item) => item.path).join(", ")}）。`,
+        );
+      }
+      if (savedGeneration.current !== operationGeneration) return;
+
+      let metadata: SavedThemeChainMetadata | null = null;
+      try {
+        metadata = await savedMetadataReader(bytes);
+      } catch {
+        metadata = null;
+      }
+      if (savedGeneration.current !== operationGeneration) return;
+      if (metadata &&
+          (metadata.formulaId !== reopened.formulaId ||
+           metadata.datasetId !== reopened.datasetId ||
+           metadata.chapterCount !== reopened.chapters.length ||
+           metadata.candidateCount !== reopened.candidates.length ||
+           metadata.formalStepCount !== reopened.formalStepCount)) {
+        throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "导出 SQLite 的元数据与恢复的数据不一致。");
+      }
+
+      if (typeof URL.createObjectURL !== "function") {
+        throw new Error("当前浏览器不支持 SQLite 下载。");
+      }
+      const blob = new Blob([new Uint8Array(bytes)], { type: "application/vnd.sqlite3" });
+      const url = URL.createObjectURL(blob);
+      openedPreviewUrls.current.add(url);
+      if (savedGeneration.current !== operationGeneration) {
+        URL.revokeObjectURL(url);
+        openedPreviewUrls.current.delete(url);
+        return;
+      }
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "brm-theme-chain-n447-v1.sqlite";
+      anchor.style.display = "none";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      openedPreviewUrls.current.delete(url);
+      setSavedBusy("idle");
+    } catch (error: unknown) {
+      if (savedGeneration.current !== operationGeneration) return;
+      setSavedError(readableSavedError(error, "Saved SQLite 导出失败。"));
+      setSavedBusy("idle");
+    }
+  };
+
+  const openSavedSqlite = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (!file) return;
+    const operationGeneration = ++savedGeneration.current;
+    setSavedBusy("opening");
+    setSavedError(null);
+    setOpenedPreview(null);
+
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (savedGeneration.current !== operationGeneration) return;
+      const dataset = await savedOpener(bytes);
+      if (savedGeneration.current !== operationGeneration) return;
+      const metadata = await savedMetadataReader(bytes);
+      if (savedGeneration.current !== operationGeneration) return;
+      if (!metadata ||
+          metadata.formulaId !== dataset.formulaId ||
+          metadata.datasetId !== dataset.datasetId ||
+          metadata.chapterCount !== dataset.chapters.length ||
+          metadata.candidateCount !== dataset.candidates.length ||
+          metadata.formalStepCount !== dataset.formalStepCount) {
+        throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "打开的 SQLite 元数据与 Candidate Dataset 不一致。");
+      }
+      const candidateRevision = dataset.candidates.find(
+        (candidate) => typeof candidate.provenance?.revisionId === "string",
+      )?.provenance.revisionId;
+      const revisionId = candidateRevision ?? `revision:saved-sqlite:${dataset.datasetId}`;
+      const model = presentCandidateDatasetForThemeChainPreview(dataset, revisionId);
+      if (savedGeneration.current !== operationGeneration) return;
+      setOpenedPreview({
+        fileName: file.name,
+        dataset,
+        metadata,
+        model,
+      });
+      setSavedBusy("idle");
+    } catch (error: unknown) {
+      if (savedGeneration.current !== operationGeneration) return;
+      setSavedError(readableSavedError(error, "Saved SQLite 打开失败。"));
+      setSavedBusy("idle");
+    }
   };
 
   const importFile = async () => {
@@ -275,6 +450,28 @@ export function N447ExcelImportView({
         <button type="button" onClick={() => void importFile()} disabled={!selectedFile || status.kind === "parsing" || status.kind === "importing"}>
           导入
         </button>
+        <button
+          type="button"
+          onClick={() => void saveSavedSqlite()}
+          disabled={status.kind !== "preview" || !stagingRef.current || !sessionIdRef.current || savedBusy !== "idle"}
+        >
+          保存 SQLite
+        </button>
+        <button
+          type="button"
+          onClick={() => savedFileInputRef.current?.click()}
+          disabled={savedBusy === "saving" || savedBusy === "opening"}
+        >
+          打开 SQLite
+        </button>
+        <input
+          ref={savedFileInputRef}
+          aria-label="选择 Saved SQLite 文件"
+          type="file"
+          accept=".sqlite,.db,application/vnd.sqlite3"
+          onChange={(event) => void openSavedSqlite(event)}
+          style={{ display: "none" }}
+        />
         <button type="button" onClick={cancelImport}>取消</button>
         <button type="button" onClick={reselectFile}>重新选择文件</button>
       </div>
@@ -284,6 +481,15 @@ export function N447ExcelImportView({
       )}
       {status.kind === "parsing" && <p role="status">解析中：{status.fileName}</p>}
       {status.kind === "importing" && <p role="status">正在写入临时 SQLite：{status.fileName}</p>}
+      {savedBusy === "saving" && <p role="status">正在保存并验证 SQLite：brm-theme-chain-n447-v1.sqlite</p>}
+      {savedBusy === "opening" && <p role="status">正在打开 Saved SQLite</p>}
+      {savedError && (
+        <section className="n447-excel-import-error" role="alert" aria-label="Saved SQLite 错误">
+          <h3>Saved SQLite 错误</h3>
+          <p>{savedError.code}</p>
+          <p>{savedError.message}</p>
+        </section>
+      )}
       {status.kind === "error" && (
         <section className="n447-excel-import-error" role="alert" aria-label="导入错误">
           <h3>解析失败</h3>
@@ -306,7 +512,31 @@ export function N447ExcelImportView({
           )}
         </section>
       )}
-      {preview && (
+      {openedPreview && (
+        <section aria-label="打开的 Saved SQLite 摘要">
+          <h3>打开的 Saved SQLite 摘要</h3>
+          <dl>
+            <div><dt>文件名</dt><dd>{openedPreview.fileName}</dd></div>
+            {openedPreview.metadata && (
+              <>
+                <div><dt>Formula ID</dt><dd>{openedPreview.metadata.formulaId}</dd></div>
+                <div><dt>Dataset ID</dt><dd>{openedPreview.metadata.datasetId}</dd></div>
+                <div><dt>章节数量</dt><dd>{openedPreview.metadata.chapterCount}</dd></div>
+                <div><dt>Candidate 数量</dt><dd>{openedPreview.metadata.candidateCount}</dd></div>
+                <div><dt>正式 Step 数量</dt><dd>{openedPreview.metadata.formalStepCount}</dd></div>
+                <div><dt>来源信息</dt><dd>来源文件：{openedPreview.fileName}；来源 SHA-256：{openedPreview.metadata.sourceHash}</dd></div>
+              </>
+            )}
+          </dl>
+          <SharedThemeChainResearchView
+            state={{ kind: "ready", model: openedPreview.model }}
+            selectedNavigationItemId={openedPreview.model.navigationItems[0]?.id ?? null}
+            selectedStepId={null}
+            onOpenScriptureReference={onOpenScriptureReference}
+          />
+        </section>
+      )}
+      {!openedPreview && preview && (
         <section aria-label="导入摘要">
           <h3>导入摘要</h3>
           <dl>

@@ -2,7 +2,7 @@ import type { Database, SqlJsStatic } from "sql.js";
 import type { CandidateDataset } from "./SqliteThemeChainImportStaging.js";
 import {
   SqliteThemeChainImportStaging,
-  compareCandidateDataset,
+  type ThemeChainImportStaging,
 } from "./SqliteThemeChainImportStaging.js";
 import { initializeSqlJs } from "./initializeSqlJs.js";
 
@@ -27,6 +27,66 @@ export class SavedThemeChainSqliteError extends Error {
     this.name = "SavedThemeChainSqliteError";
     this.code = code;
   }
+}
+
+export interface SavedThemeChainMetadata {
+    readonly formatId: string;
+    readonly schemaVersion: number;
+    readonly formulaId: string;
+    readonly datasetId: string;
+    readonly sourceHash: string;
+    readonly chapterCount: number;
+    readonly candidateCount: number;
+    readonly formalStepCount: number;
+}
+
+export async function readSavedThemeChainMetadata(
+  bytes: Uint8Array,
+  options?: { readonly wasmBinary?: Uint8Array },
+): Promise<SavedThemeChainMetadata> {
+    if (!isSqliteHeader(bytes)) {
+      throw new SavedThemeChainSqliteError("INVALID_SQLITE_FILE", "The provided bytes are not a SQLite database.");
+    }
+
+    const sql = await initializeSqlJs(options?.wasmBinary);
+    let database: Database;
+    try {
+      database = new sql.Database(bytes.slice());
+    } catch (error) {
+      throw new SavedThemeChainSqliteError("INVALID_SQLITE_FILE", "Cannot open the saved SQLite file.", { cause: error });
+    }
+
+    try {
+      requireColumns(database, "saved_theme_chain_metadata", [
+        "format_id", "schema_version", "formula_id", "dataset_id", "source_hash",
+        "chapter_count", "candidate_count", "formal_step_count",
+      ]);
+      const result = database.exec(
+        `SELECT format_id, schema_version, formula_id, dataset_id, source_hash,
+                chapter_count, candidate_count, formal_step_count
+         FROM saved_theme_chain_metadata;`,
+      );
+      if (result.length === 0 || result[0]!.values.length !== 1) {
+        throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved metadata must contain exactly one row.");
+      }
+      const row = result[0]!.values[0]!;
+      return {
+        formatId: String(row[0]),
+        schemaVersion: Number(row[1]),
+        formulaId: String(row[2]),
+        datasetId: String(row[3]),
+        sourceHash: String(row[4]),
+        chapterCount: Number(row[5]),
+        candidateCount: Number(row[6]),
+        formalStepCount: Number(row[7]),
+      };
+    } finally {
+      try {
+        database.close();
+      } catch {
+        // It is already closed.
+      }
+    }
 }
 
 function text(value: unknown, name: string): string {
@@ -110,7 +170,7 @@ function validateCandidateDataset(dataset: CandidateDataset): void {
 }
 
 export async function exportSavedThemeChainSqlite(
-  staging: SqliteThemeChainImportStaging,
+  staging: ThemeChainImportStaging,
   sessionId: string,
   options?: { readonly wasmBinary?: Uint8Array },
 ): Promise<Uint8Array> {
@@ -269,10 +329,6 @@ export async function openSavedThemeChainSqlite(
           dataset.candidates.length !== Number(row[6]) ||
           dataset.formalStepCount !== Number(row[7])) {
         throw new SavedThemeChainSqliteError("COUNT_MISMATCH", "Restored Candidate Dataset does not match saved metadata.");
-      }
-      const comparison = compareCandidateDataset(dataset, dataset);
-      if (!comparison.equal) {
-        throw new SavedThemeChainSqliteError("INCOMPLETE_CANDIDATE_DATA", "Restored Candidate Dataset is incomplete.");
       }
       return dataset;
     } finally {

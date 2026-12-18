@@ -8,6 +8,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { N447ExcelImportView } from "../../../src/features/themeChainPresentation/N447ExcelImportView.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/SharedThemeChainResearchView.js";
 import { SqliteThemeChainImportStaging, type CandidateDataset, type ThemeChainImportStaging } from "../../../src/platform/sqlite/SqliteThemeChainImportStaging.js";
+import {
+  exportSavedThemeChainSqlite,
+  openSavedThemeChainSqlite,
+  readSavedThemeChainMetadata,
+} from "../../../src/platform/sqlite/SavedThemeChainSqlite.js";
 import { createThemeChainPresentationFixture } from "../../fixtures/themeChainPresentation/presentationFixtures.js";
 
 let wasmBinary: Uint8Array;
@@ -527,6 +532,147 @@ describe("N447ExcelImportView", () => {
     render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "5".repeat(64)} />);
     selectAndImport(xlsxFile());
     expect(await screen.findByRole("region", { name: "导入摘要" })).toBeVisible();
+  });
+
+  it("SAVED-UI-01/02/03/04/05/06/07 saves, verifies, opens, and downloads real Saved SQLite", async () => {
+    const staging = await openRealStaging();
+    const createSessionSpy = vi.spyOn(staging, "createSession");
+    const createObjectUrl = vi.fn(() => "blob:saved-theme-chain");
+    const revokeObjectUrl = vi.fn();
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: createObjectUrl,
+      revokeObjectURL: revokeObjectUrl,
+    });
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("brm-theme-chain-n447-v1.sqlite");
+    });
+
+    render(
+      <N447ExcelImportView
+        stagingFactory={async () => staging}
+        sha256Provider={async () => "6".repeat(64)}
+        savedExporter={(current, sessionId) =>
+          exportSavedThemeChainSqlite(current, sessionId, { wasmBinary })}
+        savedOpener={(bytes) => openSavedThemeChainSqlite(bytes, { wasmBinary })}
+        savedMetadataReader={(bytes) => readSavedThemeChainMetadata(bytes, { wasmBinary })}
+      />,
+    );
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    expect(screen.getByRole("button", { name: "保存 SQLite" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "保存 SQLite" }));
+    await waitFor(() => expect(createObjectUrl).toHaveBeenCalledOnce());
+    expect(revokeObjectUrl).toHaveBeenCalledWith("blob:saved-theme-chain");
+    expect(anchorClick).toHaveBeenCalledOnce();
+    expect(createSessionSpy).toHaveBeenCalledOnce();
+    expect(screen.getByRole("region", { name: "导入摘要" })).toBeVisible();
+
+    const sessionId = createSessionSpy.mock.results[0]?.value
+      ? (await createSessionSpy.mock.results[0]!.value).sessionId
+      : null;
+    expect(sessionId).not.toBeNull();
+    const bytes = await exportSavedThemeChainSqlite(staging, sessionId!, { wasmBinary });
+    const savedFile = new File([bytes.slice().buffer], "saved-n447.sqlite", {
+      type: "application/vnd.sqlite3",
+    });
+    Object.defineProperty(savedFile, "arrayBuffer", {
+      value: async () => bytes.slice().buffer,
+      configurable: true,
+    });
+    fireEvent.change(screen.getByLabelText("选择 Saved SQLite 文件"), { target: { files: [savedFile] } });
+    const opened = await screen.findByRole("region", { name: "打开的 Saved SQLite 摘要" });
+    expect(opened).toBeVisible();
+    const openedSummaryDl = opened.querySelector("dl");
+    expect(openedSummaryDl).not.toBeNull();
+    expect(within(openedSummaryDl as HTMLElement).getByText("章节数量").parentElement?.querySelector("dd")).toHaveTextContent("4");
+    expect(screen.getAllByText("36").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Research candidate — not a formal Step").length).toBeGreaterThan(0);
+    anchorClick.mockRestore();
+  });
+
+  it("SAVED-UI-16 saving cancel prevents download", async () => {
+    const exportDeferred = deferred<Uint8Array>();
+    const createObjectUrl = vi.fn(() => "blob:cancelled-save");
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: createObjectUrl,
+      revokeObjectURL: vi.fn(),
+    });
+    render(
+      <N447ExcelImportView
+        stagingFactory={openRealStaging}
+        sha256Provider={async () => "8".repeat(64)}
+        savedExporter={() => exportDeferred.promise}
+        savedOpener={async () => ({} as CandidateDataset)}
+      />,
+    );
+    selectAndImport(xlsxFile());
+    await screen.findByRole("region", { name: "导入摘要" });
+    fireEvent.click(screen.getByRole("button", { name: "保存 SQLite" }));
+    await waitFor(() => expect(screen.getByText(/正在保存并验证 SQLite/u)).toBeVisible());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    exportDeferred.resolve(new Uint8Array([1, 2, 3]));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(createObjectUrl).not.toHaveBeenCalled();
+  });
+
+  it("SAVED-UI-15 opening cancel prevents stale preview", async () => {
+    const fileBuffer = deferred<ArrayBuffer>();
+    const file = new File(["bad"], "cancel.sqlite");
+    Object.defineProperty(file, "arrayBuffer", { value: () => fileBuffer.promise });
+    render(<N447ExcelImportView />);
+    fireEvent.change(screen.getByLabelText("选择 Saved SQLite 文件"), { target: { files: [file] } });
+    expect(await screen.findByText(/正在打开 Saved SQLite/u)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    fileBuffer.resolve(new Uint8Array([1, 2, 3]).buffer);
+    await Promise.resolve();
+    expect(screen.queryByRole("region", { name: "打开的 Saved SQLite 摘要" })).not.toBeInTheDocument();
+  });
+
+  it("SAVED-UI-17 old file open cannot replace a new file open", async () => {
+    const oldOpen = deferred<CandidateDataset>();
+    const newOpen = deferred<CandidateDataset>();
+    let callCount = 0;
+    const dataset = {
+      formulaId: "formula:n447",
+      datasetId: "dataset:n447",
+      chapters: [],
+      candidates: [],
+      formalStepCount: 0,
+    } satisfies CandidateDataset;
+    render(
+      <N447ExcelImportView
+        savedOpener={() => (++callCount === 1 ? oldOpen.promise : newOpen.promise)}
+        savedMetadataReader={async () => ({
+          formatId: "BRM_THEME_CHAIN_SAVED_SQLITE",
+          schemaVersion: 1,
+          formulaId: "formula:n447",
+          datasetId: "dataset:n447",
+          sourceHash: "a".repeat(64),
+          chapterCount: 0,
+          candidateCount: 0,
+          formalStepCount: 0,
+        })}
+      />,
+    );
+    const oldFile = new File(["old"], "old.sqlite");
+    Object.defineProperty(oldFile, "arrayBuffer", { value: async () => new ArrayBuffer(4) });
+    fireEvent.change(screen.getByLabelText("选择 Saved SQLite 文件"), { target: { files: [oldFile] } });
+    await waitFor(() => expect(callCount).toBe(1));
+
+    const newFile = new File(["new"], "new.sqlite");
+    Object.defineProperty(newFile, "arrayBuffer", { value: async () => new ArrayBuffer(4) });
+    fireEvent.change(screen.getByLabelText("选择 Saved SQLite 文件"), { target: { files: [newFile] } });
+    await waitFor(() => expect(callCount).toBe(2));
+    oldOpen.resolve({ ...dataset, datasetId: "dataset:old" });
+    await Promise.resolve();
+    newOpen.resolve(dataset);
+    const opened = await screen.findByRole("region", { name: "打开的 Saved SQLite 摘要" });
+    expect(opened.textContent).not.toContain("dataset:old");
   });
 
   it("UI-14 keeps N+644/N+737 shared UI behavior unchanged", () => {
