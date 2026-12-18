@@ -56,6 +56,7 @@ export interface SavedThemeChainMetadataInput {
   readonly schemaVersion: number;
   readonly formulaId: string;
   readonly datasetId: string;
+  readonly sourceFileName?: string;
   readonly sourceHash: string;
   readonly chapterCount: number;
   readonly candidateCount: number;
@@ -552,6 +553,7 @@ export class SqliteThemeChainImportStaging implements ThemeChainImportStaging {
         schema_version INTEGER NOT NULL,
         formula_id TEXT NOT NULL,
         dataset_id TEXT NOT NULL,
+        source_file_name TEXT,
         source_hash TEXT NOT NULL,
         chapter_count INTEGER NOT NULL,
         candidate_count INTEGER NOT NULL,
@@ -560,14 +562,15 @@ export class SqliteThemeChainImportStaging implements ThemeChainImportStaging {
     `);
     database.run(
       `INSERT INTO saved_theme_chain_metadata
-       (format_id, schema_version, formula_id, dataset_id, source_hash,
+       (format_id, schema_version, formula_id, dataset_id, source_file_name, source_hash,
         chapter_count, candidate_count, formal_step_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
       [
         metadata.formatId,
         metadata.schemaVersion,
         metadata.formulaId,
         metadata.datasetId,
+        metadata.sourceFileName ?? null,
         metadata.sourceHash,
         metadata.chapterCount,
         metadata.candidateCount,

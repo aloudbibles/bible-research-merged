@@ -524,7 +524,9 @@ export function N447ExcelImportView({
                 <div><dt>章节数量</dt><dd>{openedPreview.metadata.chapterCount}</dd></div>
                 <div><dt>Candidate 数量</dt><dd>{openedPreview.metadata.candidateCount}</dd></div>
                 <div><dt>正式 Step 数量</dt><dd>{openedPreview.metadata.formalStepCount}</dd></div>
-                <div><dt>来源信息</dt><dd>来源文件：{openedPreview.fileName}；来源 SHA-256：{openedPreview.metadata.sourceHash}</dd></div>
+                <div><dt>当前打开文件</dt><dd>{openedPreview.fileName}</dd></div>
+                <div><dt>原始来源文件</dt><dd>{openedPreview.metadata.sourceFileName ?? "未记录"}</dd></div>
+                <div><dt>来源 SHA-256</dt><dd>{openedPreview.metadata.sourceHash}</dd></div>
               </>
             )}
           </dl>

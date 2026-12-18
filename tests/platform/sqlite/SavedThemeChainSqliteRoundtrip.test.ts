@@ -9,6 +9,7 @@ import {
   SavedThemeChainSqliteError,
   exportSavedThemeChainSqlite,
   openSavedThemeChainSqlite,
+  readSavedThemeChainMetadata,
 } from "../../../src/platform/sqlite/SavedThemeChainSqlite.js";
 import {
   SqliteThemeChainImportStaging,
@@ -155,6 +156,48 @@ describe("SavedThemeChainSqliteRoundtrip", () => {
     expect(comparison).toEqual({ equal: true, mismatches: [] });
   });
 
+  it("SAVED-SOURCE preserves the original Excel name and source hash in metadata", async () => {
+    const dataset = syntheticDataset("saved-source");
+    const staging = await openStaging();
+    const sourceFileName = "n447_主题链_赛1-4_得1-4_V2_修正版.xlsx";
+    const sourceHash = "a".repeat(64);
+    const session = await staging.createSession({
+      formulaId: dataset.formulaId,
+      datasetId: dataset.datasetId,
+      sourceFileName,
+      sourceHash,
+    });
+    await staging.writeCandidateDataset(session.sessionId, dataset);
+    const bytes = await exportSavedThemeChainSqlite(staging, session.sessionId, { wasmBinary });
+    const { readSavedThemeChainMetadata } = await import("../../../src/platform/sqlite/SavedThemeChainSqlite.js");
+    const metadata = await readSavedThemeChainMetadata(bytes, { wasmBinary });
+    expect(metadata.sourceFileName).toBe(sourceFileName);
+    expect(metadata.sourceHash).toBe(sourceHash);
+  });
+
+  it("SAVED-OLD restores a legacy source name and reports an absent name honestly", async () => {
+    const dataset = syntheticDataset("saved-legacy-source");
+    const staging = await openStaging();
+    const session = await staging.createSession({
+      formulaId: dataset.formulaId,
+      datasetId: dataset.datasetId,
+      sourceFileName: "legacy-source.xlsx",
+      sourceHash: "b".repeat(64),
+    });
+    await staging.writeCandidateDataset(session.sessionId, dataset);
+    const exported = await exportSavedThemeChainSqlite(staging, session.sessionId, { wasmBinary });
+    const legacy = await tamperSaved(exported,
+      "ALTER TABLE saved_theme_chain_metadata DROP COLUMN source_file_name;");
+    const legacyMetadata = await readSavedThemeChainMetadata(legacy, { wasmBinary });
+    expect(legacyMetadata.sourceFileName).toBe("legacy-source.xlsx");
+    await expect(openSavedThemeChainSqlite(legacy, { wasmBinary })).resolves.toBeDefined();
+
+    const withoutName = await tamperSaved(legacy,
+      "UPDATE import_session SET source_file_name = '';");
+    const withoutNameMetadata = await readSavedThemeChainMetadata(withoutName, { wasmBinary });
+    expect(withoutNameMetadata.sourceFileName).toBeNull();
+  });
+
   it("SAVED-05 preserves root and chapter/candidate extensionJson", async () => {
     const dataset = syntheticDataset("saved-extension");
     const { staging, sessionId } = await stageDataset(dataset, "c".repeat(64));
@@ -297,8 +340,18 @@ describe("SavedThemeChainSqliteRoundtrip", () => {
     expect(parsed.dataset.candidates).toHaveLength(36);
     expect(parsed.dataset.formalStepCount).toBe(0);
 
-    const { staging, sessionId } = await stageDataset(parsed.dataset, sourceHash);
-    const bytes = await exportSavedThemeChainSqlite(staging, sessionId, { wasmBinary });
+    const staging = await openStaging();
+    const session = await staging.createSession({
+      formulaId: parsed.dataset.formulaId,
+      datasetId: parsed.dataset.datasetId,
+      sourceFileName: "n447_主题链_赛1-4_得1-4_V2_修正版.xlsx",
+      sourceHash,
+    });
+    await staging.writeCandidateDataset(session.sessionId, parsed.dataset);
+    const bytes = await exportSavedThemeChainSqlite(staging, session.sessionId, { wasmBinary });
+    const metadata = await readSavedThemeChainMetadata(bytes, { wasmBinary });
+    expect(metadata.sourceFileName).toBe("n447_主题链_赛1-4_得1-4_V2_修正版.xlsx");
+    expect(metadata.sourceHash).toBe(sourceHash);
     const restored = await openSavedThemeChainSqlite(bytes, { wasmBinary });
     expect(staging.compareCandidateDataset(parsed.dataset, restored)).toEqual({
       equal: true,

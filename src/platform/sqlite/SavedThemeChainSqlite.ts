@@ -34,6 +34,7 @@ export interface SavedThemeChainMetadata {
     readonly schemaVersion: number;
     readonly formulaId: string;
     readonly datasetId: string;
+    readonly sourceFileName?: string | null;
     readonly sourceHash: string;
     readonly chapterCount: number;
     readonly candidateCount: number;
@@ -61,24 +62,51 @@ export async function readSavedThemeChainMetadata(
         "format_id", "schema_version", "formula_id", "dataset_id", "source_hash",
         "chapter_count", "candidate_count", "formal_step_count",
       ]);
+      const metadataColumns = tableColumns(database, "saved_theme_chain_metadata");
+      const hasSourceFileName = metadataColumns.has("source_file_name");
       const result = database.exec(
-        `SELECT format_id, schema_version, formula_id, dataset_id, source_hash,
-                chapter_count, candidate_count, formal_step_count
-         FROM saved_theme_chain_metadata;`,
+        hasSourceFileName
+          ? `SELECT format_id, schema_version, formula_id, dataset_id, source_file_name, source_hash,
+                    chapter_count, candidate_count, formal_step_count
+             FROM saved_theme_chain_metadata;`
+          : `SELECT format_id, schema_version, formula_id, dataset_id, source_hash,
+                    chapter_count, candidate_count, formal_step_count
+             FROM saved_theme_chain_metadata;`,
       );
       if (result.length === 0 || result[0]!.values.length !== 1) {
         throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved metadata must contain exactly one row.");
       }
       const row = result[0]!.values[0]!;
+      let sourceFileName: string | null = null;
+      let sourceHashIndex = 4;
+      if (hasSourceFileName) {
+        sourceFileName = typeof row[4] === "string" && row[4].length > 0 ? String(row[4]) : null;
+        sourceHashIndex = 5;
+      }
+      if (sourceFileName === null) {
+        const sessionColumns = tableColumns(database, "import_session");
+        if (sessionColumns.has("source_file_name")) {
+          const sessionResult = database.exec(
+            "SELECT source_file_name FROM import_session;",
+          );
+          if (sessionResult.length > 0 && sessionResult[0]!.values.length === 1) {
+            const sessionName = sessionResult[0]!.values[0]![0];
+            if (typeof sessionName === "string" && sessionName.length > 0) {
+              sourceFileName = sessionName;
+            }
+          }
+        }
+      }
       return {
         formatId: String(row[0]),
         schemaVersion: Number(row[1]),
         formulaId: String(row[2]),
         datasetId: String(row[3]),
-        sourceHash: String(row[4]),
-        chapterCount: Number(row[5]),
-        candidateCount: Number(row[6]),
-        formalStepCount: Number(row[7]),
+        sourceFileName,
+        sourceHash: String(row[sourceHashIndex]),
+        chapterCount: Number(row[sourceHashIndex + 1]),
+        candidateCount: Number(row[sourceHashIndex + 2]),
+        formalStepCount: Number(row[sourceHashIndex + 3]),
       };
     } finally {
       try {
@@ -203,6 +231,7 @@ export async function exportSavedThemeChainSqlite(
       schemaVersion: SAVED_THEME_CHAIN_SCHEMA_VERSION,
       formulaId: metadata.formulaId,
       datasetId: metadata.datasetId,
+      sourceFileName: metadata.sourceFileName,
       sourceHash: metadata.sourceHash,
       chapterCount: dataset.chapters.length,
       candidateCount: dataset.candidates.length,
@@ -258,10 +287,16 @@ export async function openSavedThemeChainSqlite(
       throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved SQLite must contain exactly one import Session.");
     }
 
+    const metadataColumns = tableColumns(database, "saved_theme_chain_metadata");
+    const hasSavedSourceFileName = metadataColumns.has("source_file_name");
     const metadataResult = database.exec(
-      `SELECT format_id, schema_version, formula_id, dataset_id, source_hash,
-              chapter_count, candidate_count, formal_step_count
-       FROM saved_theme_chain_metadata;`,
+      hasSavedSourceFileName
+        ? `SELECT format_id, schema_version, formula_id, dataset_id, source_file_name, source_hash,
+                  chapter_count, candidate_count, formal_step_count
+           FROM saved_theme_chain_metadata;`
+        : `SELECT format_id, schema_version, formula_id, dataset_id, source_hash,
+                  chapter_count, candidate_count, formal_step_count
+           FROM saved_theme_chain_metadata;`,
     );
     if (metadataResult.length === 0 || metadataResult[0]!.values.length !== 1) {
       throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved metadata must contain exactly one row.");
@@ -273,17 +308,19 @@ export async function openSavedThemeChainSqlite(
     if (Number(row[1]) !== SAVED_THEME_CHAIN_SCHEMA_VERSION) {
       throw new SavedThemeChainSqliteError("UNSUPPORTED_SCHEMA_VERSION", `Unsupported schema version: ${String(row[1])}`);
     }
-    for (const value of row.slice(2, 5)) {
+    const sourceHashIndex = hasSavedSourceFileName ? 5 : 4;
+    const countIndex = hasSavedSourceFileName ? 6 : 5;
+    for (const value of [row[2], row[3], row[sourceHashIndex]]) {
       if (typeof value !== "string" || value.length === 0) {
         throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved metadata contains an invalid identity or source hash.");
       }
     }
-    if (!/^[a-f0-9]{64}$/u.test(String(row[4]))) {
+    if (!/^[a-f0-9]{64}$/u.test(String(row[sourceHashIndex]))) {
       throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved sourceHash is not a SHA-256.");
     }
-    if (!Number.isSafeInteger(Number(row[5])) || Number(row[5]) < 0 ||
-        !Number.isSafeInteger(Number(row[6])) || Number(row[6]) < 0 ||
-        !Number.isSafeInteger(Number(row[7])) || Number(row[7]) < 0) {
+    if (!Number.isSafeInteger(Number(row[countIndex])) || Number(row[countIndex]) < 0 ||
+        !Number.isSafeInteger(Number(row[countIndex + 1])) || Number(row[countIndex + 1]) < 0 ||
+        !Number.isSafeInteger(Number(row[countIndex + 2])) || Number(row[countIndex + 2]) < 0) {
       throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved counts must be non-negative safe integers.");
     }
 
@@ -293,7 +330,7 @@ export async function openSavedThemeChainSqlite(
     }
 
     const sessionRow = database.exec(
-      "SELECT session_id, formula_id, dataset_id, source_hash FROM import_session;",
+      "SELECT session_id, formula_id, dataset_id, source_file_name, source_hash FROM import_session;",
     );
     if (sessionRow.length === 0 || sessionRow[0]!.values.length !== 1) {
       throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved SQLite has no unique Session.");
@@ -301,14 +338,23 @@ export async function openSavedThemeChainSqlite(
     const storedSession = sessionRow[0]!.values[0]!;
     if (String(storedSession[1]) !== String(row[2]) ||
         String(storedSession[2]) !== String(row[3]) ||
-        String(storedSession[3]) !== String(row[4])) {
+        String(storedSession[4]) !== String(row[sourceHashIndex])) {
       throw new SavedThemeChainSqliteError("INVALID_DATASET_IDENTITY", "Saved metadata does not match the import Session.");
+    }
+    if (hasSavedSourceFileName) {
+      const savedSourceFileName = row[4];
+      if (savedSourceFileName !== null &&
+          (typeof savedSourceFileName !== "string" ||
+           String(savedSourceFileName).length === 0 ||
+           String(savedSourceFileName) !== String(storedSession[3]))) {
+        throw new SavedThemeChainSqliteError("INVALID_SAVED_METADATA", "Saved sourceFileName does not match the import Session.");
+      }
     }
 
     const chapterCount = Number(database.exec("SELECT COUNT(*) FROM import_chapter;")[0]!.values[0]![0]);
     const candidateCount = Number(database.exec("SELECT COUNT(*) FROM import_candidate;")[0]!.values[0]![0]);
     const detailCount = Number(database.exec("SELECT COUNT(*) FROM import_candidate_detail;")[0]!.values[0]![0]);
-    if (chapterCount !== Number(row[5]) || candidateCount !== Number(row[6]) || !Number.isSafeInteger(detailCount)) {
+    if (chapterCount !== Number(row[countIndex]) || candidateCount !== Number(row[countIndex + 1]) || !Number.isSafeInteger(detailCount)) {
       throw new SavedThemeChainSqliteError("COUNT_MISMATCH", "Saved chapter or candidate counts do not match metadata.");
     }
 
@@ -325,9 +371,9 @@ export async function openSavedThemeChainSqlite(
       validateCandidateDataset(dataset);
       if (dataset.formulaId !== String(row[2]) ||
           dataset.datasetId !== String(row[3]) ||
-          dataset.chapters.length !== Number(row[5]) ||
-          dataset.candidates.length !== Number(row[6]) ||
-          dataset.formalStepCount !== Number(row[7])) {
+          dataset.chapters.length !== Number(row[countIndex]) ||
+          dataset.candidates.length !== Number(row[countIndex + 1]) ||
+          dataset.formalStepCount !== Number(row[countIndex + 2])) {
         throw new SavedThemeChainSqliteError("COUNT_MISMATCH", "Restored Candidate Dataset does not match saved metadata.");
       }
       return dataset;
