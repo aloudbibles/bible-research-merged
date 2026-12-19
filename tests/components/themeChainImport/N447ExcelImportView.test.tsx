@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import * as XLSX from "xlsx";
@@ -28,12 +29,15 @@ function workbookFile(bytes: Uint8Array, name = "n447.xlsx"): File {
   return file;
 }
 
-function makeWorkbook(includeCandidates = true): XLSX.WorkBook {
+function makeWorkbook(includeCandidates = true, absoluteDifferenceMismatch = false): XLSX.WorkBook {
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
     ["章节", "书卷A章节", "书卷B章节", "共同主题词", "共同问题", "主要支持", "反证与限制", "研究状态", "下一章递进", "来源记录ID", "主题链ID", "章主题ID"],
     ...Array.from({ length: 4 }, (_, index) => [
-      index + 1, `赛${index + 1}`, `得${index + 1}`, `主题${index + 1}`,
+      index + 1,
+      `赛${index + 1}`,
+      `得${absoluteDifferenceMismatch && index === 0 ? index + 2 : index + 1}`,
+      `主题${index + 1}`,
       `共同问题${index + 1}`, "主要支持", "反证", "候选", "下一章",
       `record:${index + 1}`, "主题链:n447", `chapter-theme:n447:${String(index + 1).padStart(2, "0")}`,
     ]),
@@ -72,6 +76,21 @@ function xlsxFile(includeCandidates = true): File {
   return workbookFile(bytes);
 }
 
+function mismatchedXlsxFile(): File {
+  const bytes = new Uint8Array(XLSX.write(makeWorkbook(true, true), { bookType: "xlsx", type: "array" }));
+  return workbookFile(bytes);
+}
+
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
 async function openRealStaging(): Promise<SqliteThemeChainImportStaging> {
   return SqliteThemeChainImportStaging.open({ wasmBinary });
 }
@@ -94,6 +113,8 @@ describe("N447ExcelImportView unified data operation", () => {
     const onClose = vi.fn();
     render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "b".repeat(64)} onCandidateModel={onCandidateModel} onClose={onClose} />);
     selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
     await waitFor(() => expect(onCandidateModel).toHaveBeenCalledOnce());
     const [model, dataset] = onCandidateModel.mock.calls[0]!;
     expect(model.navigationItems).toHaveLength(4);
@@ -126,6 +147,8 @@ describe("N447ExcelImportView unified data operation", () => {
     };
     render(<N447ExcelImportView stagingFactory={async () => staging} />);
     selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
     await waitFor(() => expect(createSession).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("session-cancel"));
@@ -143,6 +166,8 @@ describe("N447ExcelImportView unified data operation", () => {
     };
     const rendered = render(<N447ExcelImportView stagingFactory={async () => staging} />);
     selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
     await waitFor(() => expect(staging.createSession).toBeDefined());
     rendered.unmount();
     await waitFor(() => expect(close).toHaveBeenCalled());
@@ -157,5 +182,158 @@ describe("N447ExcelImportView unified data operation", () => {
   it("does not render any shared research layout internally", () => {
     render(<N447ExcelImportView />);
     expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
+  });
+
+  it("DIALOG-01: opens with focus inside the dialog", () => {
+    render(<N447ExcelImportView />);
+    expect(screen.getByRole("dialog", { name: "导入 Theme Chain" })).toHaveFocus();
+  });
+
+  it("DIALOG-02: Tab and Shift+Tab keep focus inside the dialog", () => {
+    render(<N447ExcelImportView />);
+    const dialog = screen.getByRole("dialog", { name: "导入 Theme Chain" });
+    const formatButtons = screen.getAllByRole("radio");
+    formatButtons[0]!.focus();
+    for (let index = 0; index < 12; index += 1) {
+      fireEvent.keyDown(dialog, { key: "Tab", shiftKey: index % 2 === 1 });
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    }
+  });
+
+  it("DIALOG-03: Escape closes and restores focus to the opener", async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>打开导入</button>
+          <N447ExcelImportView open={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    render(<Harness />);
+    const opener = screen.getByRole("button", { name: "打开导入" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "导入 Theme Chain" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it("DIALOG-04: validation failure preserves four pairs and disables confirmation", async () => {
+    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "d".repeat(64)} />);
+    selectExcelAndImport(mismatchedXlsxFile());
+    const alert = await screen.findByRole("alert", { name: "导入错误" });
+    expect(alert).toBeVisible();
+    expect(screen.getByRole("region", { name: "四组绝对章校验结果" })).toBeVisible();
+    const validationRegion = screen.getByRole("region", { name: "四组绝对章校验结果" });
+    expect(validationRegion.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(screen.getAllByText("FAIL").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "确认导入" })).toBeDisabled();
+  });
+
+  it("DIALOG-05: validation failure never calls stagingFactory", async () => {
+    const stagingFactory = vi.fn(async () => openRealStaging());
+    render(<N447ExcelImportView stagingFactory={stagingFactory} sha256Provider={async () => "e".repeat(64)} />);
+    selectExcelAndImport(mismatchedXlsxFile());
+    await screen.findByRole("alert", { name: "导入错误" });
+    expect(stagingFactory).not.toHaveBeenCalled();
+  });
+
+  it("DIALOG-06: cancellation during createSession prevents writes", async () => {
+    const createSession = deferred<{ readonly status: "CREATED"; readonly sessionId: string }>();
+    const writeCandidateDataset = vi.fn(async () => undefined);
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: vi.fn(() => createSession.promise),
+      writeCandidateDataset,
+      readCandidateDataset: async (): Promise<CandidateDataset> => ({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 }),
+      compareCandidateDataset: () => ({ equal: true, mismatches: [] }),
+      deleteSession,
+      close,
+    };
+    const onCandidateModel = vi.fn();
+    render(<N447ExcelImportView stagingFactory={async () => staging} onCandidateModel={onCandidateModel} />);
+    selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
+    await waitFor(() => expect(staging.createSession).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    createSession.resolve({ status: "CREATED", sessionId: "session-create-cancel" });
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("session-create-cancel"));
+    expect(writeCandidateDataset).not.toHaveBeenCalled();
+    expect(onCandidateModel).not.toHaveBeenCalled();
+  });
+
+  it("DIALOG-07: cancellation during write prevents model publication and cleans Session", async () => {
+    const writeCandidateDataset = deferred<void>();
+    const readCandidateDataset = vi.fn(async (): Promise<CandidateDataset> => ({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 }));
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: async () => ({ status: "CREATED", sessionId: "session-write-cancel" }),
+      writeCandidateDataset: vi.fn(() => writeCandidateDataset.promise),
+      readCandidateDataset,
+      compareCandidateDataset: () => ({ equal: true, mismatches: [] }),
+      deleteSession,
+      close,
+    };
+    const onCandidateModel = vi.fn();
+    render(<N447ExcelImportView stagingFactory={async () => staging} onCandidateModel={onCandidateModel} />);
+    selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
+    await waitFor(() => expect(staging.writeCandidateDataset).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    writeCandidateDataset.resolve();
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("session-write-cancel"));
+    expect(readCandidateDataset).not.toHaveBeenCalled();
+    expect(onCandidateModel).not.toHaveBeenCalled();
+  });
+
+  it("DIALOG-08: cancellation during read prevents model publication", async () => {
+    const readCandidateDataset = deferred<CandidateDataset>();
+    const deleteSession = vi.fn(async () => undefined);
+    const close = vi.fn(async () => undefined);
+    const staging: ThemeChainImportStaging = {
+      createSession: async () => ({ status: "CREATED", sessionId: "session-read-cancel" }),
+      writeCandidateDataset: async () => undefined,
+      readCandidateDataset: vi.fn(() => readCandidateDataset.promise),
+      compareCandidateDataset: () => ({ equal: true, mismatches: [] }),
+      deleteSession,
+      close,
+    };
+    const onCandidateModel = vi.fn();
+    render(<N447ExcelImportView stagingFactory={async () => staging} onCandidateModel={onCandidateModel} />);
+    selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
+    await waitFor(() => expect(staging.readCandidateDataset).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    readCandidateDataset.resolve({ formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0 });
+    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith("session-read-cancel"));
+    expect(onCandidateModel).not.toHaveBeenCalled();
+  });
+
+  it("DIALOG-09: double confirmation creates only one Session", async () => {
+    const createSession = vi.fn(async () => ({ status: "CREATED" as const, sessionId: "session-double" }));
+    const staging: ThemeChainImportStaging = {
+      createSession,
+      writeCandidateDataset: async () => undefined,
+      readCandidateDataset: async (): Promise<CandidateDataset> => ({
+        formulaId: "formula:n447", datasetId: "dataset:n447", chapters: [], candidates: [], formalStepCount: 0,
+      }),
+      compareCandidateDataset: () => ({ equal: true, mismatches: [] }),
+      deleteSession: async () => undefined,
+      close: async () => undefined,
+    };
+    render(<N447ExcelImportView stagingFactory={async () => staging} />);
+    selectExcelAndImport(xlsxFile());
+    await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
+    const confirm = screen.getByRole("button", { name: "确认导入" });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
   });
 });

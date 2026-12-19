@@ -1,8 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ChangeEvent } from "react";
 import * as XLSX from "xlsx";
 import { parseCandidateThemeChainWorkbook } from "../../application/themeChainExcel/parseCandidateThemeChainWorkbook.js";
-import type { CandidateThemeChainParseError } from "../../application/themeChainExcel/parseCandidateThemeChainWorkbook.js";
+import type { CandidateThemeChainParseError, CandidateThemeChainWorkbookMetadata } from "../../application/themeChainExcel/parseCandidateThemeChainWorkbook.js";
 import { presentCandidateDatasetForThemeChainPreview } from "../../application/themeChainExcel/presentCandidateDatasetForThemeChainPreview.js";
+import { validateThemeChainAbsoluteChapterPairs, type ThemeChainAbsoluteChapterValidation } from "../../application/themeChainExcel/validateThemeChainAbsoluteChapterPairs.js";
 import type { ThemeChainPresentationModel } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 import type { CandidateDataset, ThemeChainImportStaging } from "../../platform/sqlite/SqliteThemeChainImportStaging.js";
 import { SqliteThemeChainImportStaging } from "../../platform/sqlite/SqliteThemeChainImportStaging.js";
@@ -28,6 +29,7 @@ export interface N447ExcelImportViewProps {
   readonly onCandidateModel?: (model: ThemeChainPresentationModel, dataset: CandidateDataset) => void;
   readonly onSaveAvailabilityChange?: (available: boolean) => void;
   readonly showSaveButton?: boolean;
+  readonly targetFormulaExpression?: string;
 }
 
 export interface N447ExcelImportViewHandle {
@@ -38,8 +40,8 @@ type ImportStatus =
   | { readonly kind: "idle" }
   | { readonly kind: "parsing"; readonly fileName: string }
   | { readonly kind: "importing"; readonly fileName: string }
-  | { readonly kind: "preview"; readonly fileName: string; readonly sourceHash: string; readonly revisionId: string; readonly dataset: CandidateDataset; readonly model: ThemeChainPresentationModel }
-  | { readonly kind: "error"; readonly fileName: string | null; readonly message: string; readonly errors: readonly CandidateThemeChainParseError[] };
+  | { readonly kind: "preview"; readonly fileName: string; readonly sourceHash: string; readonly revisionId: string; readonly dataset: CandidateDataset; readonly model: ThemeChainPresentationModel; readonly metadata: CandidateThemeChainWorkbookMetadata }
+  | { readonly kind: "error"; readonly fileName: string | null; readonly message: string; readonly errors: readonly CandidateThemeChainParseError[]; readonly absoluteChapterValidation?: ThemeChainAbsoluteChapterValidation };
 
 async function defaultSha256(bytes: Uint8Array): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer);
@@ -55,6 +57,7 @@ interface ImportOperation {
   createSessionPending: boolean;
   writeCandidatePending: boolean;
   readCandidatePending: boolean;
+  confirmPending: boolean;
 }
 
 interface OpenedSavedPreview {
@@ -83,6 +86,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
   onCandidateModel,
   onSaveAvailabilityChange,
   showSaveButton = true,
+  targetFormulaExpression: _targetFormulaExpression = "n+447",
 }: N447ExcelImportViewProps, ref) {
   const [status, setStatus] = useState<ImportStatus>({ kind: "idle" });
   const [format, setFormat] = useState<"excel" | "saved-sqlite" | null>(null);
@@ -97,6 +101,8 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
   const [savedBusy, setSavedBusy] = useState<SavedBusy>("idle");
   const [openedPreview, setOpenedPreview] = useState<OpenedSavedPreview | null>(null);
   const [savedError, setSavedError] = useState<SavedUiError | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const effectiveTargetFormulaExpression = "n+447";
 
   const cleanupOperation = (operation: ImportOperation): Promise<void> => {
     operation.cleanupRequested = true;
@@ -152,6 +158,57 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
   useEffect(() => {
     onSaveAvailabilityChange?.(status.kind === "preview");
   }, [status.kind, onSaveAvailabilityChange]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousActiveElement = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const dialog = dialogRef.current;
+    dialog?.focus();
+    const getFocusableElements = (): HTMLElement[] => {
+      if (!dialog) return [];
+      const candidates = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      ));
+      return candidates.filter((element) =>
+        element.getAttribute("aria-hidden") !== "true" &&
+        element.closest("[hidden]") === null &&
+        element.tabIndex >= 0);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelImport();
+        return;
+      }
+      if (event.key === "Tab") {
+        const focusable = getFocusableElements();
+        if (focusable.length === 0) {
+          event.preventDefault();
+          dialog?.focus();
+          return;
+        }
+        const first = focusable[0]!;
+        const last = focusable[focusable.length - 1]!;
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (active === first || active === dialog || !dialog?.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || active === dialog || !dialog?.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    dialog?.addEventListener("keydown", handleKeyDown);
+    return () => {
+      dialog?.removeEventListener("keydown", handleKeyDown);
+      previousActiveElement?.focus();
+    };
+  }, [open]);
 
   const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
@@ -331,11 +388,13 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
       createSessionPending: false,
       writeCandidatePending: false,
       readCandidatePending: false,
+      confirmPending: false,
     };
     activeOperationRef.current = operation;
     if (generation.current !== operation.id) return;
     setStatus({ kind: "parsing", fileName });
 
+    let workbook: XLSX.WorkBook | null = null;
     try {
       if (!/\.xlsx$/iu.test(fileName)) {
         throw Object.assign(new Error("仅接受 .xlsx 文件。"), { parseErrors: [] as CandidateThemeChainParseError[] });
@@ -350,7 +409,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         await cleanupOperation(operation);
         return;
       }
-      const workbook = XLSX.read(bytes, {
+      workbook = XLSX.read(bytes, {
         type: "array",
         cellText: true,
         cellFormula: true,
@@ -360,94 +419,76 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         workbook,
         sourceFileName: fileName,
         sourceHash,
+        targetFormulaExpression: effectiveTargetFormulaExpression,
       });
       if (generation.current !== operation.id || activeOperationRef.current !== operation) {
         await cleanupOperation(operation);
         return;
       }
-
-      setStatus({ kind: "importing", fileName });
-      const staging = await stagingFactory();
-      operation.staging = staging;
-      if (activeOperationRef.current === operation) {
-        stagingRef.current = staging;
-      }
-      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
-        await cleanupOperation(operation);
-        return;
-      }
-      operation.createSessionPending = true;
-      let session: { readonly status: "CREATED" | "ALREADY_STAGED"; readonly sessionId: string };
-      try {
-        session = await staging.createSession({
-          formulaId: parsed.dataset.formulaId,
-          datasetId: parsed.dataset.datasetId,
-          sourceFileName: fileName,
-          sourceHash,
-        });
-      } finally {
-        operation.createSessionPending = false;
-      }
-      operation.sessionId = session.sessionId;
-      if (activeOperationRef.current === operation) {
-        sessionIdRef.current = session.sessionId;
-      }
-      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
-        await cleanupOperation(operation);
-        return;
-      }
-      operation.writeCandidatePending = true;
-      try {
-        await staging.writeCandidateDataset(session.sessionId, parsed.dataset);
-      } finally {
-        operation.writeCandidatePending = false;
-      }
-      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
-        await cleanupOperation(operation);
-        return;
-      }
-      operation.readCandidatePending = true;
-      let reloaded: CandidateDataset;
-      try {
-        reloaded = await staging.readCandidateDataset(session.sessionId);
-      } finally {
-        operation.readCandidatePending = false;
-      }
-      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
-        await cleanupOperation(operation);
-        return;
-      }
-      const comparison = staging.compareCandidateDataset(parsed.dataset, reloaded);
-      if (!comparison.equal) {
-        throw new Error(`SQLite 深度比较失败：${comparison.mismatches.map((item) => item.path).join(", ")}`);
-      }
-      if (generation.current !== operation.id || activeOperationRef.current !== operation) {
-        await cleanupOperation(operation);
-        return;
-      }
-      const model = presentCandidateDatasetForThemeChainPreview(reloaded, parsed.metadata.revisionId);
+      const model = presentCandidateDatasetForThemeChainPreview(parsed.dataset, parsed.metadata.revisionId);
       if (generation.current !== operation.id || activeOperationRef.current !== operation) return;
       setStatus({
         kind: "preview",
         fileName,
         sourceHash,
         revisionId: parsed.metadata.revisionId,
-        dataset: reloaded,
+        dataset: parsed.dataset,
         model,
+        metadata: parsed.metadata,
       });
-      onCandidateModel?.(model, reloaded);
-      onClose?.();
     } catch (error: unknown) {
       const isCurrent = generation.current === operation.id && activeOperationRef.current === operation;
       await cleanupOperation(operation);
       if (!isCurrent) return;
       if (error instanceof Object && "errors" in error) {
         const parseError = error as { errors: readonly CandidateThemeChainParseError[] };
+        const validationCodes = new Set<CandidateThemeChainParseError["code"]>([
+          "ABSOLUTE_CHAPTER_VALIDATION",
+          "MISSING_PAIR",
+          "DUPLICATE_PAIR",
+          "UNKNOWN_BOOK",
+          "INVALID_CHAPTER",
+          "DIFFERENCE_MISMATCH",
+          "FORMULA_MISMATCH",
+        ]);
+        const hasValidationFailure = parseError.errors.some((item) => validationCodes.has(item.code));
+        let absoluteChapterValidation: ThemeChainAbsoluteChapterValidation | undefined;
+        if (hasValidationFailure && workbook) {
+          const sheet = workbook.Sheets["01_主题总表"];
+          if (sheet) {
+            const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
+              header: 1,
+              defval: null,
+              raw: false,
+            });
+            const pairs = rows.slice(1).flatMap((row, index) => {
+              const chapterSequence = typeof row[0] === "number"
+                ? row[0]
+                : typeof row[0] === "string" && /^\d+$/u.test(row[0])
+                  ? Number(row[0])
+                  : null;
+              if (chapterSequence === null) return [];
+              return [{
+                sourceRow: index + 2,
+                chapterSequence,
+                referenceA: typeof row[1] === "string" ? row[1] : null,
+                referenceB: typeof row[2] === "string" ? row[2] : null,
+              }];
+            });
+            if (pairs.length === 4) {
+              absoluteChapterValidation = validateThemeChainAbsoluteChapterPairs({
+                targetFormulaExpression: effectiveTargetFormulaExpression,
+                pairs,
+              });
+            }
+          }
+        }
         setStatus({
           kind: "error",
           fileName,
           message: "Excel 解析失败。",
           errors: parseError.errors,
+          absoluteChapterValidation,
         });
       } else {
         setStatus({
@@ -460,13 +501,124 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
     }
   };
 
+  const confirmImport = async () => {
+    if (status.kind !== "preview") return;
+    if (status.metadata.absoluteChapterValidation?.passed !== true) return;
+    const operation = activeOperationRef.current;
+    if (!operation || operation.cleanupRequested) return;
+    if (operation.confirmPending) return;
+    operation.confirmPending = true;
+    const operationGeneration = generation.current;
+    setStatus({ kind: "importing", fileName: status.fileName });
+    try {
+      const staging = await stagingFactory();
+      operation.staging = staging;
+      stagingRef.current = staging;
+      if (generation.current !== operationGeneration || activeOperationRef.current !== operation) {
+        await cleanupOperation(operation);
+        return;
+      }
+      operation.createSessionPending = true;
+      let session: { readonly status: "CREATED" | "ALREADY_STAGED"; readonly sessionId: string };
+      try {
+        session = await staging.createSession({
+          formulaId: status.dataset.formulaId,
+          datasetId: status.dataset.datasetId,
+          sourceFileName: status.fileName,
+          sourceHash: status.sourceHash,
+        });
+      } finally {
+        operation.createSessionPending = false;
+      }
+      operation.sessionId = session.sessionId;
+      sessionIdRef.current = session.sessionId;
+      if (generation.current !== operationGeneration ||
+          activeOperationRef.current !== operation ||
+          operation.cleanupRequested) {
+        await cleanupOperation(operation);
+        return;
+      }
+      operation.writeCandidatePending = true;
+      try {
+        await staging.writeCandidateDataset(session.sessionId, status.dataset);
+      } finally {
+        operation.writeCandidatePending = false;
+      }
+      if (generation.current !== operationGeneration ||
+          activeOperationRef.current !== operation ||
+          operation.cleanupRequested) {
+        await cleanupOperation(operation);
+        return;
+      }
+      operation.readCandidatePending = true;
+      let reloaded: CandidateDataset;
+      try {
+        reloaded = await staging.readCandidateDataset(session.sessionId);
+      } finally {
+        operation.readCandidatePending = false;
+      }
+      if (generation.current !== operationGeneration ||
+          activeOperationRef.current !== operation ||
+          operation.cleanupRequested) {
+        await cleanupOperation(operation);
+        return;
+      }
+      const comparison = staging.compareCandidateDataset(status.dataset, reloaded);
+      if (!comparison.equal) {
+        throw new Error(`SQLite 深度比较失败：${comparison.mismatches.map((item) => item.path).join(", ")}`);
+      }
+      if (generation.current !== operationGeneration || activeOperationRef.current !== operation) return;
+      const model = presentCandidateDatasetForThemeChainPreview(reloaded, status.revisionId);
+      if (generation.current !== operationGeneration ||
+          activeOperationRef.current !== operation ||
+          operation.cleanupRequested) {
+        await cleanupOperation(operation);
+        return;
+      }
+      setStatus({
+        ...status,
+        kind: "preview",
+        dataset: reloaded,
+        model,
+      });
+      onCandidateModel?.(model, reloaded);
+      onClose?.();
+    } catch (error: unknown) {
+      if (generation.current !== operationGeneration ||
+          activeOperationRef.current !== operation ||
+          operation.cleanupRequested) {
+        await cleanupOperation(operation);
+        return;
+      }
+      await cleanupOperation(operation);
+      setStatus({
+        kind: "error",
+        fileName: status.fileName,
+        message: error instanceof Error ? error.message : "Excel 导入失败。",
+        errors: [],
+        absoluteChapterValidation: status.metadata.absoluteChapterValidation,
+      });
+    } finally {
+      operation.confirmPending = false;
+    }
+  };
+
   const preview = status.kind === "preview";
 
   if (!open) return null;
 
   return (
-    <section className="n447-excel-import" aria-label="Theme Chain 数据导入">
-      <h2>导入 Theme Chain 数据</h2>
+    <div className="theme-chain-import-modal-backdrop" role="presentation">
+      <div
+        ref={dialogRef}
+        className="n447-excel-import"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="theme-chain-import-title"
+        tabIndex={-1}
+      >
+      <h2 id="theme-chain-import-title">导入 Theme Chain</h2>
+      <p aria-label="目标公式">目标公式：<strong>{effectiveTargetFormulaExpression}</strong></p>
       <div className="n447-excel-import-format" role="radiogroup" aria-label="导入格式">
         <button type="button" role="radio" aria-checked={format === "excel"} onClick={() => setFormat("excel")}>
           Excel (.xlsx)
@@ -493,6 +645,14 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
             <button type="button" onClick={() => void importFile()} disabled={!selectedFile || status.kind === "parsing" || status.kind === "importing"}>
               导入
             </button>
+            <button
+              type="button"
+              onClick={() => void confirmImport()}
+              disabled={status.kind !== "preview" ||
+                status.metadata.absoluteChapterValidation?.passed !== true}
+            >
+              确认导入
+            </button>
           </>
         )}
         {format === "saved-sqlite" && (
@@ -517,7 +677,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         )}
         <button type="button" onClick={cancelImport}>取消</button>
         <button type="button" onClick={reselectFile}>重新选择文件</button>
-        {onClose && <button type="button" onClick={onClose}>关闭</button>}
+        {onClose && <button type="button" onClick={cancelImport}>关闭</button>}
       </div>
       {selectedFile && status.kind !== "preview" && <p role="status">已选择：{selectedFile.name}</p>}
       {status.kind === "parsing" && <p role="status">解析中：{status.fileName}</p>}
@@ -551,6 +711,48 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         </section>
       )}
       {status.kind === "idle" && format === null && <p role="status">请选择 Excel 或 Saved SQLite 格式。</p>}
+      {(status.kind === "preview" || status.kind === "error") &&
+       (status.kind === "preview"
+         ? status.metadata.absoluteChapterValidation
+         : status.absoluteChapterValidation) && (
+        <section aria-label="四组绝对章校验结果">
+          <h3>四组绝对章校验结果</h3>
+          <p role="status">
+            目标差值：{status.kind === "preview"
+              ? status.metadata.absoluteChapterValidation?.targetDifference
+              : status.absoluteChapterValidation?.targetDifference}；
+            {(status.kind === "preview"
+              ? status.metadata.absoluteChapterValidation?.passed
+              : status.absoluteChapterValidation?.passed) ? "全部通过" : "存在失败"}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Excel 来源行</th><th>经文 A</th><th>经文 B</th>
+                <th>A 绝对章</th><th>B 绝对章</th><th>实际差</th>
+                <th>目标差</th><th>结果</th><th>错误原因</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(status.kind === "preview"
+                ? status.metadata.absoluteChapterValidation?.pairs
+                : status.absoluteChapterValidation?.pairs)?.map((pair) => (
+                <tr key={`${pair.sourceRow}:${pair.chapterSequence ?? "none"}`}>
+                  <td>{pair.sourceRow}</td>
+                  <td>{pair.bookA ?? ""} {pair.chapterA ?? ""}</td>
+                  <td>{pair.bookB ?? ""} {pair.chapterB ?? ""}</td>
+                  <td>{pair.absoluteA ?? ""}</td>
+                  <td>{pair.absoluteB ?? ""}</td>
+                  <td>{pair.absoluteDifference ?? ""}</td>
+                  <td>{pair.targetDifference}</td>
+                  <td>{pair.passed ? "PASS" : "FAIL"}</td>
+                  <td>{pair.errorReason ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       {!onCandidateModel && openedPreview && (
         <section aria-label="打开的 Saved SQLite 摘要">
           <h3>打开的 Saved SQLite 摘要</h3>
@@ -585,7 +787,8 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
           </dl>
         </section>
       )}
-    </section>
+      </div>
+    </div>
   );
 });
 
