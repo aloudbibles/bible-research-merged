@@ -397,6 +397,60 @@ describe("Formula Theme Chain workspace shell", () => {
     }, expect.any(AbortSignal));
   });
 
+  it.each([
+    ["default selection", null],
+    ["removed n-447 selection", "formula-translation-n-minus-447"],
+  ] as const)("falls back to the first available Formula for a %s", async (_caseName, selectedFormulaId) => {
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+    const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
+
+    render(
+      <Workspace
+        capability={capability}
+        initialSession={{
+          ...createFormulaWorkspaceSession(),
+          selectedFormulaId,
+        }}
+        onSessionChangeCapture={capture}
+      />,
+    );
+
+    const availableFormula = await screen.findByRole("radio", { name: /N\+644/ });
+    await waitFor(() => expect(availableFormula).toHaveAttribute("aria-checked", "true"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(capture).toHaveBeenCalledWith(expect.objectContaining({
+      selectedFormulaId: formula.id,
+    }));
+  });
+
+  it("keeps the n+447 Formula Excel import entry available", async () => {
+    const n447Formula: ThemeFormula = {
+      ...formula,
+      id: "formula-translation-n-plus-447",
+      expression: "n+447",
+      title: "N plus 447",
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [n447Formula]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    expect(await screen.findByRole("radio", { name: "n+447" }))
+      .toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("button", { name: "导入 Theme Chain" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "导入 Theme Chain" });
+    expect(within(dialog).getByLabelText("目标公式")).toHaveTextContent("n+447");
+    expect(within(dialog).getByRole("radio", { name: /Excel/ })).toBeInTheDocument();
+  });
+
   it("shows a valid empty Project state for a Formula without published Projects", async () => {
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula]),

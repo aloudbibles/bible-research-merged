@@ -75,6 +75,7 @@ describe("candidate chapter transforms", () => {
     expect(isFixedCustomCandidateFormula("n+447")).toBe(true);
     expect(isFixedCustomCandidateFormula("1200-n")).toBe(true);
     expect(isFixedCustomCandidateFormula("n+644")).toBe(true);
+    expect(isFixedCustomCandidateFormula("n+737")).toBe(true);
     expect(isFixedCustomCandidateFormula("644+n")).toBe(false);
     expect(isFixedCustomCandidateFormula("n+10")).toBe(false);
     expect(isFixedCustomCandidateFormula("n+0")).toBe(true);

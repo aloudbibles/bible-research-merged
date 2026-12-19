@@ -150,6 +150,7 @@ export function isFixedCustomCandidateFormula(normalized: string): boolean {
     "1200-n",
     "n+447",
     "n+644",
+    "n+737",
     "n+0",
   ];
   return fixedLabels.includes(normalized);
