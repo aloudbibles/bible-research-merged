@@ -59,6 +59,8 @@ export function presentCandidateDatasetForThemeChainPreview(
     revisionId,
     datasetId: dataset.datasetId,
   };
+  const formulaMatch = dataset.formulaId.match(/n(\d+)/iu);
+  const formulaLabel = formulaMatch ? `N+${formulaMatch[1]}` : "N+447";
   const chapterRange = formatCandidateChapterRange(dataset.chapters);
 
   const navigationItems: readonly ThemeChainNavigationPresentation[] = dataset.chapters
@@ -134,14 +136,14 @@ export function presentCandidateDatasetForThemeChainPreview(
     summary: {
       title: "Theme Chain",
       subtitle: chapterRange.start,
-      sourceLabel: "N+447",
+      sourceLabel: formulaLabel,
       revisionLabel: revisionId,
       badges: [],
       metadata: [
         {
           id: "candidate-import:formula",
           label: "Formula",
-          value: "N+447",
+          value: formulaLabel,
           provenance,
         },
         {

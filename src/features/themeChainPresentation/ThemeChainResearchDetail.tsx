@@ -49,17 +49,13 @@ export function ThemeChainResearchDetail({
     const supportedPassages = displayItem.scriptureGroups
       .flatMap((group) => [...group.passages])
       .filter((passage) => passage.navigation.kind === "supported");
-    const leftPassage = supportedPassages.find((passage) =>
-      passage.bookNumber === 23
-      || /以赛亚|赛/u.test(passage.displayReference)
-    ) ?? supportedPassages[0];
-    const rightPassage = supportedPassages.find((passage) =>
-      passage !== leftPassage
-      && (
-        passage.bookNumber === 8
-        || /路得|得/u.test(passage.displayReference)
-      )
-    ) ?? supportedPassages.find((passage) => passage !== leftPassage);
+    const sideAGroup = displayItem.scriptureGroups.find((group) => /经文A|A$/iu.test(group.label ?? ""));
+    const sideBGroup = displayItem.scriptureGroups.find((group) => /经文B|B$/iu.test(group.label ?? ""));
+    const leftPassage = sideAGroup?.passages.find((passage) => passage.navigation.kind === "supported")
+      ?? supportedPassages[0];
+    const rightPassage = sideBGroup?.passages.find((passage) =>
+      passage !== leftPassage && passage.navigation.kind === "supported")
+      ?? supportedPassages.find((passage) => passage !== leftPassage);
     const navigationRequest: FormulaScriptureNavigationRequest | null =
       leftPassage && rightPassage
       && leftPassage.navigation.kind === "supported"

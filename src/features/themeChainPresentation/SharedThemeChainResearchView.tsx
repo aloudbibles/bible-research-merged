@@ -184,30 +184,25 @@ function CandidateParallelPassageView({
   readonly repository?: BibleRepository;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
-  const passages = candidate.scriptureGroups.flatMap((group) =>
-    group.passages.map((passage) => ({
-      ...passage,
-      groupLabel: group.label,
-    })),
-  );
-  const isIsaiah = (passage: (typeof passages)[number]) =>
-    passage.bookNumber === 23
-    || /以赛亚|赛/u.test(passage.groupLabel ?? "")
-    || /以赛亚|赛/u.test(passage.displayReference);
-  const isRuth = (passage: (typeof passages)[number]) =>
-    passage.bookNumber === 8
-    || /路得|得/u.test(passage.groupLabel ?? "")
-    || /路得|得/u.test(passage.displayReference);
-  const leftPassages = passages.filter(isIsaiah);
-  const rightPassages = passages.filter(isRuth);
+  const findSideGroup = (side: "A" | "B") =>
+    candidate.scriptureGroups.find((group) =>
+      new RegExp(`经文${side}$|${side}$|\\b${side}\\b`, "iu").test(group.label ?? ""));
+  const groupA = findSideGroup("A");
+  const groupB = findSideGroup("B");
+  const leftPassages = groupA?.passages
+    ?? candidate.scriptureGroups[0]?.passages
+    ?? [];
+  const rightPassages = groupB?.passages
+    ?? candidate.scriptureGroups[1]?.passages
+    ?? [];
 
   return (
     <section className="theme-chain-candidate-parallel" aria-label="经文A与经文B平行经文">
       <h3>经文A ↔ 经文B</h3>
       <div className="theme-chain-candidate-parallel-columns">
         {([
-          { title: "以赛亚书经文", passages: leftPassages },
-          { title: "路得记经文", passages: rightPassages },
+          { title: "经文A", passages: leftPassages },
+          { title: "经文B", passages: rightPassages },
         ] as const).map((side) => (
           <section key={side.title} aria-label={side.title} className="theme-chain-candidate-parallel-side">
             <h4>{side.title}</h4>
@@ -313,17 +308,17 @@ export function SharedThemeChainResearchView({
   const supportedPairedPassages = pairedPassages.filter(
     (passage) => passage.navigation.kind === "supported",
   );
-  const leftPairedPassage = supportedPairedPassages.find((passage) =>
-    passage.bookNumber === 23
-    || /以赛亚|赛/u.test(passage.displayReference),
-  ) ?? supportedPairedPassages[0];
-  const rightPairedPassage = supportedPairedPassages.find((passage) =>
-    passage !== leftPairedPassage
-    && (
-      passage.bookNumber === 8
-      || /路得|得/u.test(passage.displayReference)
-    ),
-  ) ?? supportedPairedPassages.find((passage) => passage !== leftPairedPassage);
+  const sourceGroups = selectedCandidate?.scriptureGroups
+    ?? selectedStep?.scriptureGroups
+    ?? [];
+  const sideAGroup = sourceGroups.find((group) => /经文A|A$/iu.test(group.label ?? ""));
+  const sideBGroup = sourceGroups.find((group) => /经文B|B$/iu.test(group.label ?? ""));
+  const leftPairedPassage = (sideAGroup?.passages ?? [])
+    .find((passage) => passage.navigation.kind === "supported")
+    ?? supportedPairedPassages[0];
+  const rightPairedPassage = (sideBGroup?.passages ?? [])
+    .find((passage) => passage !== leftPairedPassage && passage.navigation.kind === "supported")
+    ?? supportedPairedPassages.find((passage) => passage !== leftPairedPassage);
   const readingAndComparisonRequest: FormulaScriptureNavigationRequest | null =
     leftPairedPassage
     && rightPairedPassage

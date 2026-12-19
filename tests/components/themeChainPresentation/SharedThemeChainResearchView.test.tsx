@@ -152,8 +152,8 @@ describe("SharedThemeChainResearchView", () => {
     expect(screen.getByRole("button", { name: "在阅读与比较中打开" })).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "比较" }));
     expect(screen.getByRole("heading", { name: "经文A ↔ 经文B" })).toBeVisible();
-    expect(screen.getByRole("region", { name: "以赛亚书经文" })).toBeVisible();
-    expect(screen.getByRole("region", { name: "路得记经文" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "经文A" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "经文B" })).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("未确认研究 Candidate");
     fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({
