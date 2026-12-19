@@ -677,14 +677,14 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
 
     for (const [pane, side] of [[leftPane, "left"], [rightPane, "right"]] as const) {
       const actions = within(pane).getByLabelText(`${side} passage actions`);
-      const copyButton = within(actions).getByRole("button", { name: /^复制 ONE .*全章$/ });
+      const locator = within(pane).getByRole("group", { name: `${side} chapter locator` });
+      const copyButton = within(locator).getByRole("button", { name: /^复制 ONE .*全章$/ });
       const controls = within(actions).getByRole("group", { name: "结构" });
       const firstRadio = within(controls).getByRole("radio", { name: `${side} overlay SUBTLE` });
       expect(within(pane).getAllByRole("radio")).toHaveLength(3);
-      expect(copyButton.compareDocumentPosition(firstRadio) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(controls.compareDocumentPosition(within(pane).getByRole("group", {
-        name: `${side} chapter locator`,
-      })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(copyButton).toBeInTheDocument();
+      expect(locator).toContainElement(copyButton);
+      expect(controls).toContainElement(firstRadio);
     }
 
     fireEvent.click(within(leftPane).getByRole("radio", { name: "left overlay OFF" }));
@@ -716,29 +716,36 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     }
   });
 
-  it("groups versions and layout separately from the shared chapter display controls", async () => {
+  it("keeps side, version, navigation and copy controls in each pane toolbar", async () => {
     const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
     const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
     renderApp(new SyntheticBibleRepository(), history,
       new ResearchService(researchPersistence, () => crypto.randomUUID()),
       { getForPassage: async (query) => structuredAppModel(query) });
     await waitForInitialVerses();
-    const toolbar = within(screen.getByRole("group", { name: "版本" }));
     const comparisonActions = within(screen.getByRole("region", { name: "比较操作" }));
     const sharedDisplay = within(screen.getByRole("group", { name: "章节显示" }));
     expect(screen.queryByRole("group", { name: /^(显示|经文导航与布局)$/ })).not.toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
     for (const side of ["left", "right"]) {
-      expect(toolbar.getByRole("combobox", { name: `${side} Work` })).toBeInTheDocument();
-      const locator = within(screen.getByRole("group", { name: `${side} chapter locator` }));
+      const locatorElement = screen.getByRole("group", { name: `${side} chapter locator` });
+      const locator = within(locatorElement);
+      expect(locator.getByRole("combobox", { name: `${side} Work` })).toBeInTheDocument();
       expect(locator.getByRole("combobox", { name: `${side} Book` })).toBeInTheDocument();
       expect(locator.getByRole("combobox", { name: `${side} Chapter` })).toBeInTheDocument();
       expect(locator.getByRole("textbox", { name: `${side} Absolute chapter` })).toBeInTheDocument();
+      expect(locator.getByRole("button", { name: /复制 .* 全章/ })).toBeInTheDocument();
+      const children = Array.from(locatorElement.children);
+      expect(children[0]).toHaveTextContent(side === "left" ? "左侧经文" : "右侧经文");
+      expect(children[1].querySelector("select")).toHaveAttribute("aria-label", `${side} Work`);
+      expect(children[2].querySelector("select")).toHaveAttribute("aria-label", `${side} Book`);
+      expect(children[3].querySelector("select")).toHaveAttribute("aria-label", `${side} Chapter`);
+      expect(children[4].querySelector("input")).toHaveAttribute("aria-label", `${side} Absolute chapter`);
+      expect(children[5]).toHaveTextContent("复制本章");
+      expect(children[5].getAttribute("aria-label")).toMatch(/复制 .* 全章/);
     }
     expect(sharedDisplay.getByRole("checkbox", { name: "Structure" })).toBeChecked();
     expect(sharedDisplay.getByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeChecked();
-    expect(toolbar.queryByRole("button", { name: "left comparison base" })).not.toBeInTheDocument();
-    expect(toolbar.queryByRole("button", { name: "History" })).not.toBeInTheDocument();
     expect(comparisonActions.getByRole("button", { name: "left comparison base" }))
       .toHaveAttribute("aria-pressed", "true");
     expect(comparisonActions.getByRole("button", { name: "Back in comparison history" })).toBeDisabled();
@@ -1404,6 +1411,17 @@ describe("Repository-backed dual-pane UI", () => {
     expect(css).toMatch(/\.candidate-list\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/);
     expect(css).toMatch(/\.candidate-item\s*\{[^}]*position:\s*relative/);
     expect(css).toMatch(/\.candidate-custom-delete\s*\{[^}]*position:\s*absolute[^}]*top:[^}]*right:/);
+  });
+
+  it("keeps pane toolbars on one row wide and removes side labels narrow", () => {
+    const css = readFileSync(
+      `${process.cwd()}/src/styles.css`,
+      "utf8",
+    );
+    expect(css).toMatch(/\.locator\s*\{[^}]*display:\s*flex[^}]*align-items:\s*center[^}]*flex-wrap:\s*nowrap/s);
+    expect(css).toContain("@media (max-width: 760px)");
+    expect(css).toMatch(/\.pane-side-label\s*\{[^}]*display:\s*none/s);
+    expect(css).toMatch(/\.locator\s*\{[^}]*flex-wrap:\s*wrap/s);
   });
 
   it("defines full-width Verse rows without character-breaking text layout", () => {

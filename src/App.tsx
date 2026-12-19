@@ -646,6 +646,8 @@ function Passage({
   isBase,
   scriptureClipboard,
   repository,
+  works,
+  onWorkChange,
   themeStepAnchors,
   selectedThemeStepId,
   themeChainReader,
@@ -684,6 +686,8 @@ function Passage({
   readonly side: PaneSide;
   readonly isBase: boolean;
   readonly repository: BibleRepository;
+  readonly works: readonly BibleWork[];
+  readonly onWorkChange: (workCode: string) => void;
   readonly scriptureClipboard?: ScriptureClipboard;
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
@@ -1083,18 +1087,6 @@ function Passage({
               </button>
               <button
                 type="button"
-                className="copy-action"
-                disabled={copyDisabled}
-                aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void copyChapter();
-                }}
-              >
-                复制本章
-              </button>
-              <button
-                type="button"
                 className="copy-action copy-clear"
                 onClick={(event) => {
                   event.stopPropagation();
@@ -1104,24 +1096,27 @@ function Passage({
                 清除
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              className="copy-action chapter-copy"
-              disabled={copyDisabled}
-              aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
-              onClick={(event) => {
-                event.stopPropagation();
-                void copyChapter();
-              }}
-            >
-              复制本章
-            </button>
-          )}
+          ) : null}
           {overlayModeControls}
         </div>
       </div>
       <div className="locator" role="group" aria-label={`${side} chapter locator`}>
+        <span className="pane-side-label" aria-hidden="true">
+          {side === "left" ? "左侧经文" : "右侧经文"}
+        </span>
+        <label className="locator-work">
+          <select
+            aria-label={`${side} Work`}
+            value={pane.workCode ?? ""}
+            onChange={(event) => onWorkChange(event.target.value)}
+          >
+            {works.map((work) => (
+              <option key={work.code} value={work.code}>
+                {work.name} ({work.code})
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="locator-book">
           Book
           <select
@@ -1175,6 +1170,18 @@ function Passage({
             {chapterEditor.error}
           </p>
         )}
+        <button
+          type="button"
+          className="copy-action chapter-copy"
+          disabled={copyDisabled}
+          aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
+          onClick={(event) => {
+            event.stopPropagation();
+            void copyChapter();
+          }}
+        >
+          复制本章
+        </button>
       </div>
       {overlayPreview}
       {copyStatus.kind !== "idle" && (
@@ -3598,18 +3605,6 @@ export default function App({
         >
           <fieldset className="toolbar-group toolbar-version-controls">
             <legend>版本</legend>
-            {(["left", "right"] as const).map((side) => (
-              <label key={side}>
-                {side === "left" ? "Left version" : "Right version"}
-                <select aria-label={`${side} Work`}
-                  value={(side === "left" ? leftPane : rightPane).workCode ?? ""}
-                  onChange={(event) => changeWork(side, event.target.value)}>
-                  {works.map((work) => <option key={work.code} value={work.code}>
-                    {work.name} ({work.code})
-                  </option>)}
-                </select>
-              </label>
-            ))}
             {bibleLibraryManagement && <BibleVersionManager
               capability={bibleLibraryManagement}
               leftWorkCode={leftPane.workCode}
@@ -3846,6 +3841,8 @@ export default function App({
           pane={leftPane}
           side="left"
           repository={repository}
+          works={works}
+          onWorkChange={(workCode) => changeWork("left", workCode)}
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}
@@ -3896,6 +3893,8 @@ export default function App({
           pane={rightPane}
           side="right"
           repository={repository}
+          works={works}
+          onWorkChange={(workCode) => changeWork("right", workCode)}
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}

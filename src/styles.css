@@ -2123,17 +2123,26 @@ aside {
 
 .locator {
   display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
+  align-items: center;
+  flex-wrap: nowrap;
   gap: 4px 10px;
   padding: 4px 10px 6px;
   border-bottom: 1px solid #e5e7eb;
 }
 
+.pane-side-label {
+  flex: 0 0 auto;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .locator label {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   font-size: 12px;
   font-weight: 700;
@@ -2149,8 +2158,22 @@ aside {
   font-size: 14px;
 }
 
+.locator-work {
+  flex: 0 1 155px;
+}
+
+.locator-work select {
+  width: 100%;
+  max-width: 155px;
+}
+
 .locator-book {
   flex: 0 1 11rem;
+}
+
+.locator label:not(.locator-work):not(.locator-book) select,
+.locator label:not(.locator-work):not(.locator-book) input {
+  max-width: 8ch;
 }
 
 .locator select {
@@ -4332,5 +4355,20 @@ article pre {
   .comparison-display-controls {
     margin-left: 0;
     flex-wrap: wrap;
+  }
+  .pane-side-label {
+    display: none;
+  }
+  .locator {
+    flex-wrap: wrap;
+  }
+  .locator-work {
+    flex-basis: 110px;
+  }
+  .locator-work select {
+    max-width: 100%;
+  }
+  .locator-book {
+    flex-basis: 125px;
   }
 }
