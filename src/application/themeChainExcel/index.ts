@@ -28,3 +28,13 @@ export type {
 export {
   presentCandidateDatasetForThemeChainPreview,
 } from "./presentCandidateDatasetForThemeChainPreview.js";
+export {
+  parseThemeChainFormulaOffset,
+  resolveThemeChainBookChapter,
+  validateThemeChainAbsoluteChapterPairs,
+} from "./validateThemeChainAbsoluteChapterPairs.js";
+export type {
+  ThemeChainAbsoluteChapterPairResult,
+  ThemeChainAbsoluteChapterValidation,
+  ThemeChainChapterPairInput,
+} from "./validateThemeChainAbsoluteChapterPairs.js";

@@ -9,6 +9,8 @@ import type {
   ThemeChainScriptureGroupPresentation,
 } from "../themeChainPresentation/ThemeChainPresentationModel.js";
 import { makeProvenance, makeScriptureGroup } from "../themeChainPresentation/presentationPrimitives.js";
+import { parseThemeChainFormulaOffset, validateThemeChainAbsoluteChapterPairs } from "./validateThemeChainAbsoluteChapterPairs.js";
+import { CANONICAL_BOOKS } from "../../core/scripture/standardBookStructure.js";
 
 export interface CandidateThemeChainParseError {
   readonly sheet: string;
@@ -24,7 +26,14 @@ export interface CandidateThemeChainParseError {
     | "INVALID_CANDIDATE"
     | "DUPLICATE_CANDIDATE_ID"
     | "INVALID_CHAPTER_ID"
-    | "INVALID_PROVENANCE";
+    | "INVALID_PROVENANCE"
+    | "ABSOLUTE_CHAPTER_VALIDATION"
+    | "MISSING_PAIR"
+    | "DUPLICATE_PAIR"
+    | "UNKNOWN_BOOK"
+    | "INVALID_CHAPTER"
+    | "DIFFERENCE_MISMATCH"
+    | "FORMULA_MISMATCH";
   readonly message: string;
 }
 
@@ -33,6 +42,7 @@ export interface CandidateThemeChainWorkbookMetadata {
   readonly sourceHash: string | null;
   readonly workbookSheetNames: readonly string[];
   readonly sheetRowCounts: Readonly<Record<string, number>>;
+  readonly absoluteChapterValidation?: import("./validateThemeChainAbsoluteChapterPairs.js").ThemeChainAbsoluteChapterValidation;
   readonly formulaId: string;
   readonly datasetId: string;
   readonly revisionId: string;
@@ -44,6 +54,7 @@ export interface CandidateThemeChainParseOptions {
   readonly workbook: XLSX.WorkBook;
   readonly sourceFileName: string;
   readonly sourceHash?: string;
+  readonly targetFormulaExpression?: string;
 }
 
 export type CandidateThemeChainParseResult =
@@ -196,7 +207,7 @@ function normalizeReferenceText(value: string): string {
 interface ScriptureRangeInput {
   readonly id: string;
   readonly workCode: string;
-  readonly bookCode: "Isa" | "Ruth";
+  readonly bookCode: string;
   readonly startChapter: number;
   readonly endChapter: number;
   readonly startVerse: number | null;
@@ -217,10 +228,56 @@ function parseOneReference(
   const ranges: ScriptureRangeInput[] = [];
   const segments = normalized.split(/[；;]/u).map((segment) => segment.trim()).filter(Boolean);
   for (const segment of segments) {
+    const genericCandidates = CANONICAL_BOOKS
+      .flatMap((book) => [
+        { book, name: book.title },
+        { book, name: book.abbreviation },
+        { book, name: book.osisId },
+      ])
+      .sort((left, right) => right.name.length - left.name.length);
+    for (const candidate of genericCandidates) {
+      const escapedName = candidate.name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+      const genericMatch = segment.match(new RegExp(`^\\s*${escapedName}\\s*(\\d+)\\s*[:：]?\\s*(.*)$`, "iu"));
+      if (!genericMatch) continue;
+      const chapter = Number(genericMatch[1]);
+      const body = genericMatch[2]!.replace(/跨章|\(.*?\)/gu, "").trim();
+      if (!Number.isSafeInteger(chapter) || chapter < 1 || chapter > candidate.book.chapterCount) continue;
+      if (body.length === 0) {
+        ranges.push({
+          id: `${candidateId}:${side}:whole:${chapter}`,
+          workCode: "CUVS",
+          bookCode: candidate.book.osisId,
+          startChapter: chapter,
+          endChapter: chapter,
+          startVerse: null,
+          endVerse: null,
+          sourceReference: rawReference,
+        });
+        continue;
+      }
+      for (const part of body.split(/[、,]/u).map((value) => value.trim()).filter(Boolean)) {
+        const rangeMatch = part.match(/^(\d+)(?:-(\d+))?/u);
+        if (!rangeMatch) continue;
+        const startVerse = Number(rangeMatch[1]);
+        const endVerse = rangeMatch[2] === undefined ? startVerse : Number(rangeMatch[2]);
+        if (!Number.isSafeInteger(startVerse) || !Number.isSafeInteger(endVerse) || startVerse < 1 || endVerse < startVerse) continue;
+        ranges.push({
+          id: `${candidateId}:${side}:${chapter}:${startVerse}-${endVerse}`,
+          workCode: "CUVS",
+          bookCode: candidate.book.osisId,
+          startChapter: chapter,
+          endChapter: chapter,
+          startVerse,
+          endVerse,
+          sourceReference: rawReference,
+        });
+      }
+      break;
+    }
     const matches = [...segment.matchAll(/([赛得])(\d+)\s*[:：]?\s*([^赛得；;]*)/gu)];
     for (const match of matches) {
       const bookMarker = match[1]!;
-      const bookCode: "Isa" | "Ruth" = bookMarker.includes("赛") ? "Isa" : "Ruth";
+      const bookCode = bookMarker.includes("赛") ? "Isa" : "Ruth";
       const chapter = Number(match[2]);
       const body = match[3]!.replace(/跨章|\(.*?\)/gu, "").trim();
       if (!Number.isSafeInteger(chapter) || chapter < 1) continue;
@@ -298,6 +355,21 @@ function chapterExtension(
   };
 }
 
+function scanWorkbookFormulaExpression(workbook: XLSX.WorkBook): string | null {
+  const mappingSheet = workbook.Sheets["00_项目与映射"];
+  if (!mappingSheet) return null;
+  const rows = sheetRows(workbook, "00_项目与映射");
+  for (const row of rows) {
+    const label = typeof row[0] === "string" ? row[0].trim() : "";
+    if (label === "公式表达式") {
+      const value = typeof row[1] === "string" ? row[1] : "";
+      const match = value.match(/n\s*[+＋]\s*(\d+)/iu);
+      if (match) return `n+${Number(match[1])}`;
+    }
+  }
+  return null;
+}
+
 export function tryParseCandidateThemeChainWorkbook(
   options: CandidateThemeChainParseOptions,
 ): CandidateThemeChainParseResult {
@@ -312,9 +384,27 @@ export function tryParseCandidateThemeChainWorkbook(
     });
   }
 
-  const formulaId = "formula:n447:isaiah-1-4-ruth-1-4";
-  const datasetId = "dataset:n447:isaiah-1-4-ruth-1-4:v2";
-  const revisionId = "revision:n447:isaiah-1-4-ruth-1-4:v2";
+  const targetFormulaExpression = (options.targetFormulaExpression ?? "n+447").trim().toLowerCase();
+  const targetOffset = parseThemeChainFormulaOffset(targetFormulaExpression);
+  if (targetOffset === null) {
+    errors.push({
+      sheet: "$",
+      row: null,
+      column: "targetFormulaExpression",
+      code: "FORMULA_MISMATCH",
+      message: "目标公式必须是可解析的 N+数字。",
+    });
+  }
+  const formulaSlug = `n${targetOffset ?? 447}`;
+  const formulaId = targetOffset === 447
+    ? "formula:n447:isaiah-1-4-ruth-1-4"
+    : `formula:${formulaSlug}:theme-chain-v1`;
+  const datasetId = targetOffset === 447
+    ? "dataset:n447:isaiah-1-4-ruth-1-4:v2"
+    : `dataset:${formulaSlug}:theme-chain-v1`;
+  const revisionId = targetOffset === 447
+    ? "revision:n447:isaiah-1-4-ruth-1-4:v2"
+    : `revision:${formulaSlug}:theme-chain-v1`;
   const provenance = makeProvenance("FUTURE", formulaId, revisionId, datasetId);
 
   const chapterDefinition = headersAndRows(options.workbook, "01_主题总表", [
@@ -366,6 +456,54 @@ export function tryParseCandidateThemeChainWorkbook(
 
   const chapterThemeIds = new Map<number, string>();
   const chapterRows = dataRows(chapterDefinition.rows);
+  const absoluteChapterPairs = chapterRows.map((item) => {
+    const row = rowObject(chapterDefinition.headers, item.row);
+    const sequenceNo = Number(row["章节"]);
+    return {
+      sourceRow: item.rowNumber,
+      chapterSequence: Number.isSafeInteger(sequenceNo) ? sequenceNo : null,
+      referenceA: text(row["书卷A章节"]),
+      referenceB: text(row["书卷B章节"]),
+    };
+  });
+  const sourceFormulaExpression = scanWorkbookFormulaExpression(options.workbook);
+  const absoluteChapterValidation = validateThemeChainAbsoluteChapterPairs({
+    targetFormulaExpression,
+    pairs: absoluteChapterPairs,
+    sourceFormulaExpression,
+  });
+  if (!absoluteChapterValidation.passed) {
+    for (const result of absoluteChapterValidation.pairs) {
+      if (result.passed) continue;
+      errors.push({
+        sheet: "01_主题总表",
+        row: result.sourceRow,
+        column: "书卷A章节 / 书卷B章节",
+        code: result.errorCode === "PASS"
+          ? "ABSOLUTE_CHAPTER_VALIDATION"
+          : result.errorCode === "DUPLICATE_PAIR"
+            ? "DUPLICATE_PAIR"
+            : result.errorCode === "MISSING_PAIR"
+              ? "MISSING_PAIR"
+              : result.errorCode === "UNKNOWN_BOOK"
+                ? "UNKNOWN_BOOK"
+              : result.errorCode === "DIFFERENCE_MISMATCH"
+                ? "DIFFERENCE_MISMATCH"
+                : "ABSOLUTE_CHAPTER_VALIDATION",
+        message: result.errorReason ?? "绝对章差校验失败。",
+      });
+    }
+    if (absoluteChapterValidation.errors.some((error) => error.includes("目标公式与 Excel 内容不一致"))) {
+      errors.push({
+        sheet: "$",
+        row: null,
+        column: "目标公式",
+        code: "FORMULA_MISMATCH",
+        message: absoluteChapterValidation.errors.find((error) =>
+          error.includes("目标公式与 Excel 内容不一致"))!,
+      });
+    }
+  }
   const supplementByChapter = new Map<number, Record<string, unknown>[]>();
   for (const item of dataRows(supplementDefinition.rows)) {
     const supplementRow = rowObject(supplementDefinition.headers, item.row);
@@ -398,14 +536,15 @@ export function tryParseCandidateThemeChainWorkbook(
       continue;
     }
     const suppliedId = text(chapterRow["章主题ID"]);
-    const chapterThemeId = suppliedId ?? `chapter-theme:n447:${String(sequenceNo).padStart(2, "0")}`;
-    if (!/^chapter-theme:n447:/u.test(chapterThemeId)) {
+    const chapterThemeId = suppliedId ?? `chapter-theme:${formulaSlug}:${String(sequenceNo).padStart(2, "0")}`;
+    const chapterIdentityPrefix = targetOffset === 447 ? "chapter-theme:n447:" : `chapter-theme:${formulaSlug}:`;
+    if (!chapterThemeId.startsWith(chapterIdentityPrefix)) {
       errors.push({
         sheet: "01_主题总表",
         row: item.rowNumber,
         column: "章主题ID",
         code: "INVALID_CHAPTER_ID",
-        message: "The Chapter Theme ID must belong to the N+447 identity.",
+        message: `The Chapter Theme ID must belong to the ${targetFormulaExpression} identity.`,
       });
       continue;
     }
@@ -473,14 +612,15 @@ export function tryParseCandidateThemeChainWorkbook(
       continue;
     }
     const suppliedId = text(row["候选内部ID"]);
-    const candidateId = suppliedId ?? `candidate:n447:${String(chapterNumber).padStart(2, "0")}:${candidateNumber}`;
-    if (!/^candidate:n447:/u.test(candidateId)) {
+    const candidateId = suppliedId ?? `candidate:${formulaSlug}:${String(chapterNumber).padStart(2, "0")}:${candidateNumber}`;
+    const candidateIdentityPrefix = targetOffset === 447 ? "candidate:n447:" : `candidate:${formulaSlug}:`;
+    if (!candidateId.startsWith(candidateIdentityPrefix)) {
       errors.push({
         sheet: "03_候选与证据",
         row: item.rowNumber,
         column: "候选内部ID",
         code: "INVALID_CANDIDATE",
-        message: "The Candidate ID must belong to the N+447 identity.",
+        message: `The Candidate ID must belong to the ${targetFormulaExpression} identity.`,
       });
       continue;
     }
@@ -625,6 +765,7 @@ export function tryParseCandidateThemeChainWorkbook(
         noN737Reuse: true,
         scriptureWorkCode: "CUVS",
       },
+      absoluteChapterValidation,
     },
   };
 
@@ -644,6 +785,7 @@ export function tryParseCandidateThemeChainWorkbook(
       revisionId,
       candidateCount: candidates.length,
       formalStepCount: 0,
+      absoluteChapterValidation,
     },
   };
 }

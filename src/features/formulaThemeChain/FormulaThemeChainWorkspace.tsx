@@ -2235,6 +2235,7 @@ export function FormulaThemeChainWorkspace({
           ref={n447ImportRef}
           open={n447ImportOpen}
           showSaveButton={false}
+          targetFormulaExpression={unifiedThemeChainExpression ?? "n+447"}
           onClose={() => setN447ImportOpen(false)}
           onCandidateModel={(model) => {
             setN447Model(model);
