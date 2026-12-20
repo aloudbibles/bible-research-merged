@@ -31,7 +31,12 @@ interface InterfaceLanguageContextValue {
 const defaultContext: InterfaceLanguageContextValue = {
   language: "zh-CN",
   setLanguage: () => undefined,
-  t: (key) => translations["zh-CN"][key],
+  t: (key) => {
+    const zhValue = translations["zh-CN"][key];
+    return typeof zhValue === "string" && zhValue.trim().length > 0
+      ? zhValue
+      : "";
+  },
 };
 
 const InterfaceLanguageContext =
@@ -60,7 +65,16 @@ export function InterfaceLanguageProvider({
   const value = useMemo<InterfaceLanguageContextValue>(() => ({
     language,
     setLanguage,
-    t: (key) => translations[language][key] ?? translations["zh-CN"][key],
+    t: (key) => {
+      const activeValue = translations[language][key];
+      if (typeof activeValue === "string" && activeValue.trim().length > 0) {
+        return activeValue;
+      }
+      const zhValue = translations["zh-CN"][key];
+      return typeof zhValue === "string" && zhValue.trim().length > 0
+        ? zhValue
+        : "";
+    },
   }), [language]);
 
   return (

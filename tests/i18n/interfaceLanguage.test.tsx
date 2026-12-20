@@ -12,6 +12,12 @@ import {
   type InterfaceLanguage,
   type TranslationKey,
 } from "../../src/i18n/translations.js";
+import Ajv2020 from "ajv/dist/2020.js";
+import zhCN from "../../src/i18n/locales/zh-CN.json";
+import en from "../../src/i18n/locales/en.json";
+import translationSchema from "../../src/i18n/schema/translations.schema.json";
+import zhCNRaw from "../../src/i18n/locales/zh-CN.json?raw";
+import enRaw from "../../src/i18n/locales/en.json?raw";
 
 afterEach(() => {
   cleanup();
@@ -29,6 +35,77 @@ function LanguageProbe() {
       <button type="button" onClick={() => setLanguage("zh-CN")}>中文</button>
     </div>
   );
+}
+
+const BASELINE_ZH_CN = {
+  "settings.title": "设置",
+  "settings.bibleVersions": "圣经版本管理",
+  "settings.interface": "界面管理",
+  "interface.title": "界面管理",
+  "interface.language": "界面语言",
+  "interface.zhCN": "简体中文",
+  "interface.en": "English",
+  "interface.close": "关闭",
+  "toolbar.left": "左侧",
+  "toolbar.right": "右侧",
+  "toolbar.back": "后退",
+  "toolbar.forward": "前进",
+  "toolbar.history": "历史记录",
+  "toolbar.swap": "交换",
+  "toolbar.structure": "结构",
+  "toolbar.controls": "阅读与比较工具栏",
+  "toolbar.baseGroup": "物理比较基准",
+  "toolbar.leftBaseAria": "左侧比较基准",
+  "toolbar.rightBaseAria": "右侧比较基准",
+  "history.backAria": "比较历史后退",
+  "history.forwardAria": "比较历史前进",
+  "history.entriesAria": "比较历史条目",
+  "history.entryAria": "历史条目",
+  "history.current": "当前",
+} as const;
+
+const BASELINE_EN = {
+  "settings.title": "Settings",
+  "settings.bibleVersions": "Bible Version Management",
+  "settings.interface": "Interface Settings",
+  "interface.title": "Interface Settings",
+  "interface.language": "Interface language",
+  "interface.zhCN": "Simplified Chinese",
+  "interface.en": "English",
+  "interface.close": "Close",
+  "toolbar.left": "Left",
+  "toolbar.right": "Right",
+  "toolbar.back": "Back",
+  "toolbar.forward": "Forward",
+  "toolbar.history": "History",
+  "toolbar.swap": "Swap",
+  "toolbar.structure": "Structure",
+  "toolbar.controls": "Reading and comparison toolbar",
+  "toolbar.baseGroup": "Physical comparison base",
+  "toolbar.leftBaseAria": "Left comparison base",
+  "toolbar.rightBaseAria": "Right comparison base",
+  "history.backAria": "Back in comparison history",
+  "history.forwardAria": "Forward in comparison history",
+  "history.entriesAria": "Comparison history entries",
+  "history.entryAria": "History entry",
+  "history.current": "Current",
+} as const;
+
+function placeholders(value: string): string[] {
+  return Array.from(value.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g), (match) =>
+    match[1] ?? "").sort();
+}
+
+function duplicateKeys(raw: string): string[] {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const match of raw.matchAll(/^\s*"([^"]+)":/gm)) {
+    const key = match[1];
+    if (!key) continue;
+    if (seen.has(key)) duplicates.add(key);
+    seen.add(key);
+  }
+  return Array.from(duplicates);
 }
 
 describe("interface language foundation", () => {
@@ -107,5 +184,82 @@ describe("interface language foundation", () => {
         expect(translations[language][key]).not.toBe("");
       }
     }
+  });
+});
+
+describe("JSON translation resources", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  const validate = ajv.compile(translationSchema);
+
+  it("validates zh-CN against the translation schema", () => {
+    expect(validate(zhCN), ajv.errorsText(validate.errors)).toBe(true);
+  });
+
+  it("validates en against the translation schema", () => {
+    expect(validate(en), ajv.errorsText(validate.errors)).toBe(true);
+  });
+
+  it("has exactly the same key sets", () => {
+    expect(Object.keys(zhCN).sort()).toEqual(Object.keys(en).sort());
+  });
+
+  it("has no missing or extra keys relative to the baseline", () => {
+    const baselineZhKeys = Object.keys(BASELINE_ZH_CN).sort();
+    const baselineEnKeys = Object.keys(BASELINE_EN).sort();
+    expect(Object.keys(zhCN).sort()).toEqual(baselineZhKeys);
+    expect(Object.keys(en).sort()).toEqual(baselineEnKeys);
+  });
+
+  it("has no empty or whitespace-only values", () => {
+    for (const resource of [zhCN, en]) {
+      for (const value of Object.values(resource)) {
+        expect(value.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("preserves placeholder sets across languages", () => {
+    for (const key of Object.keys(zhCN) as TranslationKey[]) {
+      expect(placeholders(translations.en[key])).toEqual(
+        placeholders(translations["zh-CN"][key]),
+      );
+    }
+  });
+
+  it("contains no duplicate JSON keys", () => {
+    expect(duplicateKeys(zhCNRaw)).toEqual([]);
+    expect(duplicateKeys(enRaw)).toEqual([]);
+  });
+
+  it("matches the independent migration baseline exactly", () => {
+    expect(zhCN).toEqual(BASELINE_ZH_CN);
+    expect(en).toEqual(BASELINE_EN);
+  });
+
+  it("exposes only the declared translation key type", () => {
+    const validKey: TranslationKey = "settings.title";
+    expect(validKey).toBe("settings.title");
+
+    // @ts-expect-error TranslationKey is a closed union of current JSON keys.
+    const invalidKey: TranslationKey = "missing.translation";
+    expect(invalidKey).toBe("missing.translation");
+  });
+
+  it("never shows a raw key or blank text for an unavailable runtime value", () => {
+    function MissingProbe() {
+      const { t } = useInterfaceLanguage();
+      return (
+        <span>
+          {t("missing.translation" as unknown as TranslationKey)}
+        </span>
+      );
+    }
+
+    render(
+      <InterfaceLanguageProvider>
+        <MissingProbe />
+      </InterfaceLanguageProvider>,
+    );
+    expect(screen.queryByText("missing.translation")).not.toBeInTheDocument();
   });
 });
