@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { createHistoryTimeline } from "../../src/core/comparison-history/index.js";
 import { ComparisonHistoryControls } from "../../src/components/ComparisonHistoryControls.js";
+import { InterfaceLanguageProvider } from "../../src/i18n/InterfaceLanguageProvider.js";
 
 function timelineWithTwoEntries() {
   const first = createHistoryTimeline().push({
@@ -55,16 +56,19 @@ describe("ComparisonHistoryControls", () => {
     const onBack = vi.fn();
     const onForward = vi.fn();
     const onSelect = vi.fn();
+    window.localStorage.setItem("brm.interface-language", "en");
     render(
-      <ComparisonHistoryControls
-        timeline={timeline}
-        labels={["Initial comparison", "John 3 comparison"]}
-        replaying={false}
-        disabled={false}
-        onBack={onBack}
-        onForward={onForward}
-        onSelect={onSelect}
-      />,
+      <InterfaceLanguageProvider>
+        <ComparisonHistoryControls
+          timeline={timeline}
+          labels={["Initial comparison", "John 3 comparison"]}
+          replaying={false}
+          disabled={false}
+          onBack={onBack}
+          onForward={onForward}
+          onSelect={onSelect}
+        />
+      </InterfaceLanguageProvider>,
     );
 
     const back = screen.getByRole("button", {

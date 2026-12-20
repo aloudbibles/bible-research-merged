@@ -12,7 +12,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import App, { type ScripturePaneNavigation } from "../../src/App.js";
+import App, { historyLabel, type ScripturePaneNavigation } from "../../src/App.js";
 import { loadAbFingerprintOverlayPreview } from "../../src/dev/abFingerprintOverlayPreview.js";
 import type { ReviewedThemeChainReader } from "../../src/application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type {
@@ -490,6 +490,53 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe("localized comparison history chapter labels", () => {
+  function entry(leftAbsolute: number, rightAbsolute: number) {
+    return {
+      id: "history-chapter-label",
+      sequence: 1,
+      left: {
+        workCode: "CUVS",
+        absoluteChapterNumber: leftAbsolute,
+        requestedVerseRange: null,
+      },
+      right: {
+        workCode: "KJV",
+        absoluteChapterNumber: rightAbsolute,
+        requestedVerseRange: null,
+      },
+      baseSide: "left" as const,
+      candidate: { status: "none" as const },
+      cause: { type: "initial" as const },
+      createdAt: "test",
+    };
+  }
+
+  it("shows CUVS Chinese book and chapter names", () => {
+    expect(historyLabel(entry(233, 680), WORKS, "zh-CN"))
+      .toBe("1. 路得记 1 ↔ 以赛亚书 1");
+  });
+
+  it("shows KJV English book and chapter names", () => {
+    expect(historyLabel(entry(998, 1000), WORKS, "en"))
+      .toBe("1. John 1 ↔ John 3");
+  });
+
+  it("resolves absolute chapters through the canonical 66/1189 structure", () => {
+    expect(historyLabel(entry(233, 680), WORKS, "en"))
+      .toBe("1. Ruth 1 ↔ Isaiah 1");
+  });
+
+  it("does not show Chapter only and gives an explicit invalid fallback", () => {
+    const zh = historyLabel(entry(0, 1190), WORKS, "zh-CN");
+    const en = historyLabel(entry(0, 1190), WORKS, "en");
+    expect(zh).not.toContain("Chapter only");
+    expect(en).not.toContain("Chapter only");
+    expect(zh).toContain("无效绝对章号");
+    expect(en).toContain("Invalid absolute chapter");
+  });
+});
+
 describe("Reading/Comparison Theme Chain entry retirement", () => {
   it("does not expose the independent Theme Chain button or sidebar", async () => {
     render(
@@ -723,7 +770,7 @@ describe("Bible library management integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "历史记录" }));
     const oldEntry = within(screen.getByRole("group", { name: "比较历史条目" }))
       .getAllByRole("button", { name: /^历史条目/ })
-      .find((button) => button.textContent?.includes("TWO 190"));
+      .find((button) => button.textContent?.includes("约书亚记 3"));
     expect(oldEntry).toBeDefined();
     fireEvent.click(oldEntry!);
     await waitFor(() => expect(within(screen.getByLabelText("left Scripture passage"))
@@ -1290,7 +1337,7 @@ describe("Repository-backed dual-pane UI", () => {
     expect(right.getByText("Requested verses 4–6")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     expect(await left.findByText("Requested verses 1–3")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /^历史条目 2:.*Verses 1–2/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^历史条目 2:.*约翰福音 1 ↔ 约翰福音 1/ }));
     expect(await left.findByText("Requested verses 1–2")).toBeVisible();
     expect(right.queryByText(/Requested verses/)).not.toBeInTheDocument();
 
@@ -2294,7 +2341,7 @@ describe("Repository-backed dual-pane UI", () => {
     );
     expect(
       within(historyList).getByRole("button", {
-        name: /^历史条目 3: 4\. Work One 1010/,
+        name: /^历史条目 3: 4\. 约翰福音 13/,
       }),
     ).toBeTruthy();
     expect(
@@ -2320,7 +2367,7 @@ describe("Repository-backed dual-pane UI", () => {
       name: "比较历史条目",
     });
     const candidateEntry = await within(historyList).findByRole("button", {
-      name: /Work One 1010 ↔ Work One 190/,
+      name: /约翰福音 13 ↔ 约书亚记 3/,
     });
     fireEvent.click(candidateEntry);
 
@@ -2939,7 +2986,7 @@ describe("Repository-backed dual-pane UI", () => {
     expect(persistence.saved).toHaveLength(1);
     expect(persistence.saved[0]).toBe(durableS1);
     expect(
-      screen.getByRole("button", { name: /历史条目 2:.*1000/ }),
+      screen.getByRole("button", { name: /历史条目 2:.*约翰福音 3/ }),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry History save" }));
