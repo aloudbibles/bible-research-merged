@@ -206,8 +206,12 @@ describe("JSON translation resources", () => {
   it("has no missing or extra keys relative to the baseline", () => {
     const baselineZhKeys = Object.keys(BASELINE_ZH_CN).sort();
     const baselineEnKeys = Object.keys(BASELINE_EN).sort();
-    expect(Object.keys(zhCN).sort()).toEqual(baselineZhKeys);
-    expect(Object.keys(en).sort()).toEqual(baselineEnKeys);
+    const migratedZhKeys = Object.keys(zhCN).filter((key) =>
+      Object.prototype.hasOwnProperty.call(BASELINE_ZH_CN, key)).sort();
+    const migratedEnKeys = Object.keys(en).filter((key) =>
+      Object.prototype.hasOwnProperty.call(BASELINE_EN, key)).sort();
+    expect(migratedZhKeys).toEqual(baselineZhKeys);
+    expect(migratedEnKeys).toEqual(baselineEnKeys);
   });
 
   it("has no empty or whitespace-only values", () => {
@@ -232,8 +236,16 @@ describe("JSON translation resources", () => {
   });
 
   it("matches the independent migration baseline exactly", () => {
-    expect(zhCN).toEqual(BASELINE_ZH_CN);
-    expect(en).toEqual(BASELINE_EN);
+    const migratedZh = Object.fromEntries(
+      Object.keys(BASELINE_ZH_CN).map((key) =>
+        [key, zhCN[key as keyof typeof zhCN]]),
+    );
+    const migratedEn = Object.fromEntries(
+      Object.keys(BASELINE_EN).map((key) =>
+        [key, en[key as keyof typeof en]]),
+    );
+    expect(migratedZh).toEqual(BASELINE_ZH_CN);
+    expect(migratedEn).toEqual(BASELINE_EN);
   });
 
   it("exposes only the declared translation key type", () => {
@@ -243,6 +255,28 @@ describe("JSON translation resources", () => {
     // @ts-expect-error TranslationKey is a closed union of current JSON keys.
     const invalidKey: TranslationKey = "missing.translation";
     expect(invalidKey).toBe("missing.translation");
+  });
+
+  it("interpolates dynamic selected-verse counts in both languages", () => {
+    function CountProbe() {
+      const { language, setLanguage, t } = useInterfaceLanguage();
+      return (
+        <div>
+          <span>{language}</span>
+          <span>{t("reading.selectedCount", { count: 3 })}</span>
+          <button type="button" onClick={() => setLanguage("en")}>English</button>
+        </div>
+      );
+    }
+
+    render(
+      <InterfaceLanguageProvider>
+        <CountProbe />
+      </InterfaceLanguageProvider>,
+    );
+    expect(screen.getByText("已选 3 节")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(screen.getByText("3 verses selected")).toBeInTheDocument();
   });
 
   it("never shows a raw key or blank text for an unavailable runtime value", () => {

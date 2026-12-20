@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CandidateLabel } from "./candidateChapterPanelModel.js";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 export interface CandidateChapterBarItem {
   readonly identity: CandidateLabel;
@@ -36,6 +37,7 @@ export function CandidateChapterBar({
   onAddCustom,
   onDeleteCustom,
 }: CandidateChapterBarProps) {
+  const { t } = useInterfaceLanguage();
   const [customInput, setCustomInput] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
   const [helpVisible, setHelpVisible] = useState(false);
@@ -116,16 +118,16 @@ export function CandidateChapterBar({
 
   return (
     <>
-      <section className="candidate-bar" aria-label="Candidate chapter panel">
-      <h3 className="candidate-bar-heading">Candidate chapter panel</h3>
+      <section className="candidate-bar" aria-label={t("candidate.title")}>
+      <h3 className="candidate-bar-heading">{t("candidate.title")}</h3>
       <div className="candidate-custom-form">
         <div className="candidate-custom-label">
-          <label htmlFor="custom-candidate-formula">自定义公式</label>
+          <label htmlFor="custom-candidate-formula">{t("candidate.customFormula")}</label>
           <button
             ref={helpButtonRef}
             type="button"
             className="candidate-custom-help"
-            aria-label="格式帮助"
+            aria-label={t("candidate.formatHelp")}
             aria-haspopup="dialog"
             aria-controls="custom-candidate-help"
             aria-expanded={helpVisible}
@@ -175,10 +177,10 @@ export function CandidateChapterBar({
               if (error === null) setCustomInput("");
             }}
           >
-            添加路线
+            {t("candidate.addRoute")}
           </button>
         </div>
-        <div className="candidate-list" role="group" aria-label="Chapter candidates">
+        <div className="candidate-list" role="group" aria-label={t("candidate.listAria")}>
           {candidates.map((candidate) => {
             const identity = candidate.identity ?? candidate.label;
             const canDelete = candidate.custom && candidate.deletable;
@@ -188,14 +190,17 @@ export function CandidateChapterBar({
             const verseText =
               candidate.requestedVerseNumber === null
                 ? null
-                : `V${candidate.requestedVerseNumber}`;
+                : t("candidate.verseShort", { verse: candidate.requestedVerseNumber });
+            const displayLabel = candidate.label === "原位"
+              ? t("candidate.inPlace")
+              : candidate.label;
             const accessibleName =
-              `${candidate.label}: absolute ${candidate.targetAbsoluteChapter}, ` +
+              `${displayLabel}: ${t("candidate.absolute")} ${candidate.targetAbsoluteChapter}, ` +
               `${candidate.bookTitle} ${candidate.chapterNumber}` +
               (candidate.requestedVerseNumber === null
-                ? ", verse not requested"
-                : `, verse ${candidate.requestedVerseNumber} requested`) +
-              (candidate.shown ? ", currently shown in target pane" : "");
+                ? `, ${t("candidate.verseNotRequested")}`
+                : `, ${t("candidate.verseRequested", { verse: candidate.requestedVerseNumber })}`) +
+              (candidate.shown ? `, ${t("candidate.inTarget")}` : "");
 
             return (
               <div
@@ -213,7 +218,7 @@ export function CandidateChapterBar({
                   ].filter(Boolean).join(" ")}
                   aria-label={
                     candidate.custom
-                      ? `自定义公式：${accessibleName}`
+                      ? t("candidate.customFormulaAria", { details: accessibleName })
                       : accessibleName
                   }
                   aria-pressed={selected}
@@ -221,22 +226,22 @@ export function CandidateChapterBar({
                   disabled={loading || disabled}
                   onClick={() => onSelect(identity)}
                 >
-                  {candidate.custom && <small className="candidate-custom-badge">Custom</small>}
-                  <strong>{candidate.label}</strong>
+                  {candidate.custom && <small className="candidate-custom-badge">{t("candidate.customBadge")}</small>}
+                  <strong>{displayLabel}</strong>
                   <span>{candidate.bookTitle} {candidate.chapterNumber}</span>
                   <small>
                     Abs. {candidate.targetAbsoluteChapter}
                     {verseText ? ` · ${verseText}` : ""}
                   </small>
                   {candidate.shown && (
-                    <small className="candidate-shown">Shown in target</small>
+                    <small className="candidate-shown">{t("candidate.shown")}</small>
                   )}
                 </button>
                 {canDelete && (
                   <button
                     type="button"
                     className="candidate-custom-delete"
-                    aria-label={`删除自定义公式 ${candidate.label}`}
+                    aria-label={t("candidate.deleteCustomAria", { formula: candidate.label })}
                     disabled={loading || disabled}
                     onClick={() => onDeleteCustom(identity)}
                   >
@@ -258,9 +263,9 @@ export function CandidateChapterBar({
       </div>
       {candidates.some((candidate) => candidate.custom) && (
         <details className="candidate-history-help">
-          <summary>自定义路线与 History</summary>
+          <summary>{t("candidate.historySummary")}</summary>
           <p className="candidate-history-note">
-            自定义公式由本地存储恢复；Back/Forward 不恢复选中关系，也不会写入 History schema。
+            {t("candidate.historyNote")}
           </p>
         </details>
       )}
@@ -279,10 +284,10 @@ export function CandidateChapterBar({
           }}
         >
           <h4 id="custom-candidate-help-title">
-            自定义公式 · 格式帮助
+            {t("candidate.helpTitle")}
           </h4>
           <p>
-            n 是基准绝对章号。支持 n、n±整数、整数±n 或 ±整数（如 +10）；结果在 1–1189 章内循环，最多添加 6 条自定义路线。
+            {t("candidate.helpText")}
           </p>
         </div>,
         document.body,

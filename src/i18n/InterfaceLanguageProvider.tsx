@@ -25,18 +25,44 @@ function readInitialLanguage(): InterfaceLanguage {
 interface InterfaceLanguageContextValue {
   readonly language: InterfaceLanguage;
   readonly setLanguage: (language: InterfaceLanguage) => void;
-  readonly t: (key: TranslationKey) => string;
+  readonly t: (
+    key: TranslationKey,
+    params?: Readonly<Record<string, string | number>>,
+  ) => string;
+}
+
+function translate(
+  key: TranslationKey,
+  language: InterfaceLanguage,
+  params?: Readonly<Record<string, string | number>>,
+): string {
+  const template = translations[language][key];
+  if (typeof template !== "string" || template.trim().length === 0) {
+    const fallback = translations["zh-CN"][key];
+    if (typeof fallback !== "string" || fallback.trim().length === 0) {
+      return "";
+    }
+    return interpolate(fallback, params);
+  }
+  return interpolate(template, params);
+}
+
+function interpolate(
+  template: string,
+  params?: Readonly<Record<string, string | number>>,
+): string {
+  if (!params) return template;
+  return Object.entries(params).reduce(
+    (value, [name, replacement]) =>
+      value.replaceAll(`{${name}}`, String(replacement)),
+    template,
+  );
 }
 
 const defaultContext: InterfaceLanguageContextValue = {
   language: "zh-CN",
   setLanguage: () => undefined,
-  t: (key) => {
-    const zhValue = translations["zh-CN"][key];
-    return typeof zhValue === "string" && zhValue.trim().length > 0
-      ? zhValue
-      : "";
-  },
+  t: (key, params) => translate(key, "zh-CN", params),
 };
 
 const InterfaceLanguageContext =
@@ -65,16 +91,7 @@ export function InterfaceLanguageProvider({
   const value = useMemo<InterfaceLanguageContextValue>(() => ({
     language,
     setLanguage,
-    t: (key) => {
-      const activeValue = translations[language][key];
-      if (typeof activeValue === "string" && activeValue.trim().length > 0) {
-        return activeValue;
-      }
-      const zhValue = translations["zh-CN"][key];
-      return typeof zhValue === "string" && zhValue.trim().length > 0
-        ? zhValue
-        : "";
-    },
+    t: (key, params) => translate(key, language, params),
   }), [language]);
 
   return (

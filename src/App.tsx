@@ -755,6 +755,7 @@ function Passage({
   readonly onCrossPaneClose: () => void;
   readonly onCrossPaneDisconnect: () => void;
 }) {
+  const { t } = useInterfaceLanguage();
   const book = selectedBook(pane);
   const absoluteChapter = pane.location.absoluteChapterNumber;
   const [chapterEditor, setChapterEditor] = useState({
@@ -1012,10 +1013,13 @@ function Passage({
         kind: "error",
         message:
           result.reason === "EMPTY_VERSE_TEXT"
-            ? `第 ${pane.location.chapterNumber}:${copySelection.verseNumbers.join("、")} 节包含没有可复制正文的源数据。`
+            ? t("reading.emptyVerse", {
+                chapter: pane.location.chapterNumber,
+                verses: copySelection.verseNumbers.join(t("reading.listSeparator")),
+              })
             : result.reason === "MISSING_BOOK_ABBREVIATION"
-              ? "当前书卷缺少简写。"
-              : "复制失败，请检查浏览器剪贴板权限。",
+              ? t("reading.missingAbbreviation")
+              : t("reading.copyFailed"),
       });
       return;
     }
@@ -1024,15 +1028,17 @@ function Passage({
       setCopyStatus({
         kind: "success",
         message: copySelection.verseNumbers.length === 1
-          ? `已复制 ${copyBookAbbreviation}${pane.location.chapterNumber}:${copySelection.verseNumbers[0]}`
-          : `已复制 ${copySelection.verseNumbers.length} 节`,
+          ? t("reading.copiedReference", {
+              reference: `${copyBookAbbreviation}${pane.location.chapterNumber}:${copySelection.verseNumbers[0]}`,
+            })
+          : t("reading.copiedCount", { count: copySelection.verseNumbers.length }),
       });
     } catch (error) {
       setCopyStatus({
         kind: "error",
         message: error instanceof Error
           ? error.message
-          : "复制失败，请检查浏览器剪贴板权限。",
+          : t("reading.copyFailed"),
       });
     }
   };
@@ -1045,12 +1051,12 @@ function Passage({
         kind: "error",
         message:
           result.reason === "MISSING_BOOK_ABBREVIATION"
-            ? "当前书卷缺少简写。"
+            ? t("reading.missingAbbreviation")
             : result.reason === "EMPTY_CHAPTER"
-              ? "当前章节尚未加载。"
+              ? t("reading.emptyChapter")
               : result.reason === "EMPTY_VERSE_TEXT"
-                ? "整章包含源数据为空的经文，未复制任何内容。"
-              : "复制失败，请检查浏览器剪贴板权限。",
+                ? t("reading.emptyChapterText")
+              : t("reading.copyFailed"),
       });
       return;
     }
@@ -1058,14 +1064,16 @@ function Passage({
       await scriptureClipboard.writeText(result.value);
       setCopyStatus({
         kind: "success",
-        message: `已复制 ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`,
+        message: t("reading.copiedChapter", {
+          reference: `${copyBookAbbreviation}${pane.location.chapterNumber}`,
+        }),
       });
     } catch (error) {
       setCopyStatus({
         kind: "error",
         message: error instanceof Error
           ? error.message
-          : "复制失败，请检查浏览器剪贴板权限。",
+          : t("reading.copyFailed"),
       });
     }
   };
@@ -1074,12 +1082,12 @@ function Passage({
   const copySelectionReferences = copySelection.verseNumbers
     .map((verseNumber) =>
       `${copyBookAbbreviation}${pane.location.chapterNumber}:${verseNumber}`)
-    .join("、");
+    .join(t("reading.listSeparator"));
   const copySelectionAriaLabel = copySelectionCount === 1
-    ? `复制 ${copySelectionReferences}`
+    ? t("reading.copySelectedAria", { references: copySelectionReferences })
     : copySelectionCount > 1
-      ? `复制 ${copySelectionReferences}`
-      : "复制所选";
+      ? t("reading.copySelectedAria", { references: copySelectionReferences })
+      : t("reading.copySelected");
   const hasPaneHeaderControls =
     copySelectionCount > 0 ||
     (overlayModeControls !== null &&
@@ -1091,46 +1099,20 @@ function Passage({
       id={`${side}-scripture-pane`}
       data-pane-side={side}
       className={isBase ? "pane base-pane" : "pane target-pane"}
+      aria-label={side === "left" ? t("reading.leftPaneAria") : t("reading.rightPaneAria")}
     >
       {hasPaneHeaderControls && <div className="pane-heading-row passage-header">
         <div className="passage-header-actions" aria-label={`${side} passage actions`}>
-          {copySelectionCount > 0 ? (
-            <div className="selection-copy-toolbar" role="toolbar" aria-label={`${side} selection copy`}>
-              <span className="selection-copy-count">
-                已选 {copySelectionCount} 节
-              </span>
-              <button
-                type="button"
-                className="copy-action"
-                disabled={copyDisabled}
-                aria-label={copySelectionAriaLabel}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void copySelectedVerses();
-                }}
-              >
-                {copySelectionCount === 1 ? `复制 ${copySelectionReferences}` : "复制所选"}
-              </button>
-              <button
-                type="button"
-                className="copy-action copy-clear"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  clearCopySelection();
-                }}
-              >
-                清除
-              </button>
-            </div>
-          ) : null}
           {overlayModeControls}
         </div>
       </div>}
-      <div className="locator" role="group" aria-label={`${side} chapter locator`}>
-        <span className="pane-side-label" aria-hidden="true">
-          {side === "left" ? "左侧经文" : "右侧经文"}
-        </span>
+      <div
+        className="locator"
+        role="group"
+        aria-label={`${side} chapter locator`}
+      >
         <label className="locator-work">
+          {t("reading.work")}
           <select
             aria-label={`${side} Work`}
             value={pane.workCode ?? ""}
@@ -1144,7 +1126,7 @@ function Passage({
           </select>
         </label>
         <label className="locator-book">
-          Book
+          {t("reading.book")}
           <select
             aria-label={`${side} Book`}
             title={book ? bookSelectorLabel(book) : undefined}
@@ -1159,7 +1141,7 @@ function Passage({
           </select>
         </label>
         <label>
-          Chapter
+          {t("reading.chapter")}
           <select
             aria-label={`${side} Chapter`}
             value={pane.location.chapterNumber}
@@ -1173,7 +1155,7 @@ function Passage({
           </select>
         </label>
         <label>
-          Absolute
+          {t("reading.absolute")}
           <input
             aria-label={`${side} Absolute chapter`}
             type="text"
@@ -1193,21 +1175,61 @@ function Passage({
         </label>
         {chapterEditor.error && (
           <p id={chapterErrorId} className="validation-error" role="alert">
-            {chapterEditor.error}
+            {chapterEditor.error?.startsWith("Absolute chapter must be")
+              ? t("reading.absoluteChapterError")
+              : chapterEditor.error}
           </p>
         )}
         <button
           type="button"
           className="copy-action chapter-copy"
           disabled={copyDisabled}
-          aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
+          aria-label={t("reading.copyChapterAria", {
+            work: pane.workCode ?? "",
+            reference: `${copyBookAbbreviation}${pane.location.chapterNumber}`,
+          })}
           onClick={(event) => {
             event.stopPropagation();
             void copyChapter();
           }}
         >
-          复制本章
+          {t("reading.copyChapter")}
         </button>
+        {copySelectionCount > 0 && (
+          <div
+            className="selection-copy-toolbar"
+            role="toolbar"
+            aria-label={side === "left"
+              ? t("reading.leftSelectionToolbarAria")
+              : t("reading.rightSelectionToolbarAria")}
+          >
+            <span className="selection-copy-count">
+              {t("reading.selectedCount", { count: copySelectionCount })}
+            </span>
+            <button
+              type="button"
+              className="copy-action"
+              disabled={copyDisabled}
+              aria-label={copySelectionAriaLabel}
+              onClick={(event) => {
+                event.stopPropagation();
+                void copySelectedVerses();
+              }}
+            >
+              {t("reading.copySelected")}
+            </button>
+            <button
+              type="button"
+              className="copy-action copy-clear"
+              onClick={(event) => {
+                event.stopPropagation();
+                clearCopySelection();
+              }}
+            >
+              {t("reading.clearSelection")}
+            </button>
+          </div>
+        )}
       </div>
       {overlayPreview}
       {copyStatus.kind !== "idle" && (
@@ -1562,7 +1584,7 @@ function Passage({
                     }
                     data-copy-selected={copySelected ? "true" : undefined}
                     aria-label={(verse.text.length === 0
-                      ? `Verse ${verse.verseNumber}: 正文为空（源数据）`
+                      ? `Verse ${verse.verseNumber}: ${t("reading.emptyVerseText")}`
                       : `Verse ${verse.verseNumber}: ${verse.text}`) +
                       (rangeMember ? " (in requested range)" : "")}
                     onMouseEnter={() => setHoveredStepId(decoration?.step.stepId ?? null)}
@@ -1588,7 +1610,7 @@ function Passage({
                         </span>
                       )}
                       {verse.text.length === 0
-                        ? <span className="empty-verse-source-warning">正文为空（源数据）</span>
+                        ? <span className="empty-verse-source-warning">{t("reading.emptyVerseText")}</span>
                         : verse.text}
                     </span>
                   </button>
@@ -3232,29 +3254,36 @@ export default function App({
       );
     } catch {
       setCustomCandidateRouteSaveError(
-        "本地保存失败，本次会话仍可使用。",
+        t("candidate.restoreStorageError"),
       );
       return;
     }
     setCustomCandidateRouteSaveError(
-      result.ok ? null : "本地保存失败，本次会话仍可使用。",
+      result.ok ? null : t("candidate.restoreStorageError"),
     );
   };
 
   const addCustomCandidate = (input: string): string | null => {
     if (input.trim().length === 0) return null;
     const parsed = parseCustomCandidateFormula(input);
-    if (!parsed.valid) return parsed.error;
+    if (!parsed.valid) {
+      if (parsed.error === "请输入整数。") return t("candidate.enterInteger");
+      if (parsed.error === "数字超出安全范围。") return t("candidate.safeRange");
+      if (parsed.error === "只支持 n 与整数的简单加减法。") {
+        return t("candidate.simpleFormula");
+      }
+      return parsed.error;
+    }
     if (isFixedCustomCandidateFormula(parsed.normalized)) {
-      return "该路线已经存在于固定候选中。";
+      return t("candidate.fixedRouteExists");
     }
     const id: `custom:${string}` = `custom:${parsed.normalized}`;
     const current = customCandidateRoutesRef.current;
     if (current.some((route) => route.id === id)) {
-      return "该路线已经存在。";
+      return t("candidate.routeExists");
     }
     if (current.length >= 6) {
-      return "最多可添加 6 条自定义路线。";
+      return t("candidate.maxRoutes");
     }
     const next: readonly CustomCandidateRoute[] = [
       ...current,
@@ -3587,14 +3616,14 @@ export default function App({
       <header className="comparison-header">
         <div className="comparison-title">
           <small>RESEARCH WORKSPACE</small>
-          <nav className="workspace-primary-nav" aria-label="主要工作区">
+          <nav className="workspace-primary-nav" aria-label={t("workspace.navAria")}>
             <button
               type="button"
               aria-current={workspaceView === "comparison" ? "page" : undefined}
               className={workspaceView === "comparison" ? "active" : undefined}
               onClick={() => setWorkspaceView("comparison")}
             >
-              阅读与比较
+              {t("workspace.comparison")}
             </button>
             <button
               type="button"
@@ -3602,7 +3631,7 @@ export default function App({
               className={workspaceView === "search" ? "active" : undefined}
               onClick={() => setWorkspaceView("search")}
             >
-              全书搜索
+              {t("workspace.search")}
             </button>
             <button
               type="button"
@@ -3618,7 +3647,7 @@ export default function App({
               }
               onClick={() => setWorkspaceView("formula-index")}
             >
-              公式索引
+              {t("workspace.formula")}
             </button>
           </nav>
         </div>
