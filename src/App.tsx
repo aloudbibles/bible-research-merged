@@ -129,6 +129,26 @@ import type {
 import type { ScriptureSearchHistoryStore } from "./application/scripture-search/ScriptureSearchHistoryStore.js";
 import type { ScriptureSearchResult } from "./core/search/index.js";
 
+const STRUCTURE_PREFERENCE_STORAGE_KEY = "brm.structure-enabled";
+
+function readStructurePreference(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(STRUCTURE_PREFERENCE_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function persistStructurePreference(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STRUCTURE_PREFERENCE_STORAGE_KEY, enabled ? "true" : "false");
+  } catch {
+    // The preference remains valid for the current session.
+  }
+}
+
 interface CrossPaneResearchSession {
   readonly sessionId: string;
   readonly revisionId: string;
@@ -1224,15 +1244,17 @@ function Passage({
         }
       >
       {(structure) => {
-        const effectiveStructureSteps = withApprovedAnalysisStepMarkers(
-          structure.steps,
-          l2l3Pilot,
-          l2l3StepAnalysis,
-          approvedAnalysisRegistry,
-          pane.workCode,
-          pane.location.book.osisId,
-          pane.location.chapterNumber,
-        );
+        const effectiveStructureSteps = presentationControls.structureEnabled
+          ? withApprovedAnalysisStepMarkers(
+              structure.steps,
+              l2l3Pilot,
+              l2l3StepAnalysis,
+              approvedAnalysisRegistry,
+              pane.workCode,
+              pane.location.book.osisId,
+              pane.location.chapterNumber,
+            )
+          : [];
         return (
       <div
         ref={combinedScrollRef}
@@ -1294,7 +1316,8 @@ function Passage({
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
                     effectiveStructureSteps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
                   ) : undefined;
-                  const approvedWorkCode = pane.workCode === "CUVS" || pane.workCode === "KJV"
+                  const approvedWorkCode = presentationControls.structureEnabled &&
+                    (pane.workCode === "CUVS" || pane.workCode === "KJV")
                     ? pane.workCode
                     : null;
                   const approvedPackage = approvedWorkCode && approvedAnalysisRegistry
@@ -1573,7 +1596,7 @@ function Passage({
                 {pane.verses.length === 0 && (
                   <p role="status">No Verses are recorded for this Chapter.</p>
                 )}
-                {openResearchStepKey && structure.model && passageScrollElement.current && (() => {
+                {presentationControls.structureEnabled && openResearchStepKey && structure.model && passageScrollElement.current && (() => {
                   const markerElement = markerElements.current[openResearchStepKey];
                   const result = researchResults[openResearchStepKey];
                   if (!markerElement || !result) return null;
@@ -1732,7 +1755,7 @@ export default function App({
   }, [approvedAnalysisRegistry, approvedAnalysisRuntimeStatus]);
 
   const [repository, setRepository] = useState(initialRepository);
-  const [structureEnabled, setStructureEnabled] = useState(true);
+  const [structureEnabled, setStructureEnabled] = useState(readStructurePreference);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
@@ -3823,8 +3846,14 @@ export default function App({
           <div className="comparison-display-controls" role="group" aria-label="章节显示">
             <label><input type="checkbox" checked={structureEnabled}
               onChange={(event) => {
-                setStructureEnabled(event.target.checked);
-                if (!event.target.checked) setAnalysisEnabled(false);
+                const enabled = event.target.checked;
+                setStructureEnabled(enabled);
+                persistStructurePreference(enabled);
+                if (!enabled) {
+                  setAnalysisEnabled(false);
+                  setOverlaySelections({ left: null, right: null });
+                  setCrossPaneSession(null);
+                }
               }} />Structure</label>
           </div>
         </section>
