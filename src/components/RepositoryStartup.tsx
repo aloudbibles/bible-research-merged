@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 export interface RepositoryStartupRequest {
   readonly kind: "library" | "legacy";
@@ -23,6 +24,7 @@ export function RepositoryStartup({
   readonly onReopenPrevious: () => void;
   readonly onForgetPrevious: () => void;
 }) {
+  const { t } = useInterfaceLanguage();
   const [databaseFileName, setDatabaseFileName] = useState("CUVS.db");
   const [manifestFileName, setManifestFileName] = useState(
     "CUVS.manifest.json",
@@ -34,7 +36,7 @@ export function RepositoryStartup({
     <main>
       <header>
         <div>
-          <small>RESEARCH WORKSPACE</small>
+          <small>{t("workspace.brand")}</small>
           <h1>经文双栏比较</h1>
         </div>
       </header>

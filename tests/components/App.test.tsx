@@ -618,6 +618,7 @@ describe("Bible library management integration", () => {
     const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
     renderApp(new SyntheticBibleRepository(), history);
     await waitForInitialVerses();
+    expect(screen.getByText("圣经研究平台")).toBeInTheDocument();
     const leftWork = screen.getByRole("combobox", { name: "left Work" });
     const rightWork = screen.getByRole("combobox", { name: "right Work" });
     const leftChapter = screen.getByRole("textbox", { name: "left Absolute chapter" });
@@ -631,6 +632,7 @@ describe("Bible library management integration", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "界面管理" }));
     fireEvent.click(screen.getByRole("radio", { name: "English" }));
 
+    expect(screen.getByText("Bible Research Workspace")).toBeInTheDocument();
     expect(leftWork).toHaveValue(workBefore[0]);
     expect(rightWork).toHaveValue(workBefore[1]);
     expect(leftChapter).toHaveValue(chapterBefore);

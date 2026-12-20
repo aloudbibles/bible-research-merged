@@ -62,6 +62,7 @@ const BASELINE_ZH_CN = {
   "history.entriesAria": "比较历史条目",
   "history.entryAria": "历史条目",
   "history.current": "当前",
+  "workspace.brand": "圣经研究平台",
 } as const;
 
 const BASELINE_EN = {
@@ -89,6 +90,7 @@ const BASELINE_EN = {
   "history.entriesAria": "Comparison history entries",
   "history.entryAria": "History entry",
   "history.current": "Current",
+  "workspace.brand": "Bible Research Workspace",
 } as const;
 
 function placeholders(value: string): string[] {

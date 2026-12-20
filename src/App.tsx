@@ -3553,7 +3553,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role="status">Loading comparison History…</p>
@@ -3566,7 +3566,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role="alert">
@@ -3585,7 +3585,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role="status">Restoring comparison History…</p>
@@ -3598,7 +3598,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role={startup === "failed" ? "alert" : "status"}>
@@ -3615,7 +3615,7 @@ export default function App({
     <main className="app-shell comparison-app">
       <header className="comparison-header">
         <div className="comparison-title">
-          <small>RESEARCH WORKSPACE</small>
+          <small>{t("workspace.brand")}</small>
           <nav className="workspace-primary-nav" aria-label={t("workspace.navAria")}>
             <button
               type="button"
