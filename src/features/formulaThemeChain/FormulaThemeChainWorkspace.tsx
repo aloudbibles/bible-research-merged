@@ -88,6 +88,7 @@ import {
 } from "../themeChainPresentation/N447ExcelImportView.js";
 import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedThemeChainResearchView.js";
 import type { ThemeChainPresentationModel } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -611,6 +612,7 @@ export function FormulaThemeChainWorkspace({
   onOpenScriptureReference,
   onOpenReadingAndComparison,
 }: FormulaThemeChainWorkspaceProps) {
+  const { t } = useInterfaceLanguage();
   const [formulaRetry, setFormulaRetry] = useState(0);
   const [projectRetry, setProjectRetry] = useState(0);
   const [revisionRetry, setRevisionRetry] = useState(0);
@@ -2182,12 +2184,12 @@ export function FormulaThemeChainWorkspace({
         }
       }}
     >
-      在阅读与比较中打开
+      {t("themeChain.openComparison")}
     </button>
   );
 
   return (
-    <section className="formula-theme-chain-workspace" aria-label="公式索引工作区">
+    <section className="formula-theme-chain-workspace" aria-label={t("formula.workspaceAria")}>
       <div className="formula-workspace-switcher-row">
         <FormulaSwitcher
           formulas={currentFormulas.status === "ready" ? currentFormulas.items : []}
@@ -2195,25 +2197,25 @@ export function FormulaThemeChainWorkspace({
           busy={currentFormulas.status === "loading"}
           onFormulaChange={handleFormulaChange}
         />
-        <div className="formula-workspace-theme-actions" aria-label="Theme Chain 数据操作">
-          <button type="button" onClick={() => setN447ImportOpen(true)}>导入 Theme Chain</button>
+        <div className="formula-workspace-theme-actions" aria-label={t("formula.dataActionsAria")}>
+          <button type="button" onClick={() => setN447ImportOpen(true)}>{t("formula.import")}</button>
           {unifiedThemeChainExpression === "n+447" && (
             <button
               type="button"
               disabled={!n447SaveAvailable}
               onClick={() => void n447ImportRef.current?.saveSavedSqlite()}
             >
-              保存 SQLite
+              {t("formula.saveSqlite")}
             </button>
           )}
         </div>
       </div>
-      <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
-      {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
+      <p className="formula-workspace-page-subtitle">{t("formula.subtitle")}</p>
+      {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label={t("formula.mobileStepsAria")}>
         {([
-          ["formula", "公式"],
-          ["project", "主题链"],
-          ["evidence", "证据"],
+          ["formula", t("formula.mobileFormula")],
+          ["project", t("formula.mobileProject")],
+          ["evidence", t("formula.mobileEvidence")],
         ] as const).map(([step, label]) => (
           <button
             key={step}

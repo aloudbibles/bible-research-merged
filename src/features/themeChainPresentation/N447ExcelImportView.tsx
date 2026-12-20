@@ -15,6 +15,7 @@ import {
   type SavedThemeChainMetadata,
 } from "../../platform/sqlite/SavedThemeChainSqlite.js";
 import type { ThemeChainScriptureNavigationHandler } from "./ThemeChainScriptureGroups.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 import "./themeChainPresentation.css";
 
 export interface N447ExcelImportViewProps {
@@ -88,6 +89,7 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
   showSaveButton = true,
   targetFormulaExpression: _targetFormulaExpression = "n+447",
 }: N447ExcelImportViewProps, ref) {
+  const { t } = useInterfaceLanguage();
   const [status, setStatus] = useState<ImportStatus>({ kind: "idle" });
   const [format, setFormat] = useState<"excel" | "saved-sqlite" | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -617,9 +619,9 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         aria-labelledby="theme-chain-import-title"
         tabIndex={-1}
       >
-      <h2 id="theme-chain-import-title">导入 Theme Chain</h2>
-      <p aria-label="目标公式">目标公式：<strong>{effectiveTargetFormulaExpression}</strong></p>
-      <div className="n447-excel-import-format" role="radiogroup" aria-label="导入格式">
+      <h2 id="theme-chain-import-title">{t("themeChain.import.title")}</h2>
+      <p aria-label={t("themeChain.import.targetFormulaAria")}>{t("themeChain.import.targetFormula")}：<strong>{effectiveTargetFormulaExpression}</strong></p>
+      <div className="n447-excel-import-format" role="radiogroup" aria-label={t("themeChain.import.formatAria")}>
         <button type="button" role="radio" aria-checked={format === "excel"} onClick={() => setFormat("excel")}>
           Excel (.xlsx)
         </button>
@@ -628,22 +630,22 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         </button>
       </div>
       {format === null && (
-        <p role="status">请先选择 Excel 或 Saved SQLite 格式，再选择文件。</p>
+        <p role="status">{t("themeChain.import.selectFormat")}</p>
       )}
       <div className="n447-excel-import-actions">
         {format === "excel" && (
           <>
             <label>
-              选择 Excel 文件
+              {t("themeChain.import.selectExcel")}
               <input
-                aria-label="选择 Excel 文件"
+                aria-label={t("themeChain.import.selectExcel")}
                 type="file"
                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                 onChange={selectFile}
               />
             </label>
             <button type="button" onClick={() => void importFile()} disabled={!selectedFile || status.kind === "parsing" || status.kind === "importing"}>
-              导入
+              {t("themeChain.import.import")}
             </button>
             <button
               type="button"
@@ -651,18 +653,18 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
               disabled={status.kind !== "preview" ||
                 status.metadata.absoluteChapterValidation?.passed !== true}
             >
-              确认导入
+              {t("themeChain.import.confirm")}
             </button>
           </>
         )}
         {format === "saved-sqlite" && (
           <>
             <button type="button" onClick={() => savedFileInputRef.current?.click()} disabled={savedBusy === "saving" || savedBusy === "opening"}>
-              打开 SQLite
+              {t("themeChain.import.openSqlite")}
             </button>
             <input
               ref={savedFileInputRef}
-              aria-label="选择 Saved SQLite 文件"
+              aria-label={t("themeChain.import.selectSavedSqlite")}
               type="file"
               accept=".sqlite,.db,application/vnd.sqlite3"
               onChange={(event) => void openSavedSqlite(event)}
@@ -672,32 +674,32 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         )}
         {preview && showSaveButton && (
           <button type="button" onClick={() => void saveSavedSqlite()} disabled={!stagingRef.current || !sessionIdRef.current || savedBusy !== "idle"}>
-            保存 SQLite
+            {t("themeChain.import.saveSqlite")}
           </button>
         )}
-        <button type="button" onClick={cancelImport}>取消</button>
-        <button type="button" onClick={reselectFile}>重新选择文件</button>
-        {onClose && <button type="button" onClick={cancelImport}>关闭</button>}
+        <button type="button" onClick={cancelImport}>{t("themeChain.import.cancel")}</button>
+        <button type="button" onClick={reselectFile}>{t("themeChain.import.reselect")}</button>
+        {onClose && <button type="button" onClick={cancelImport}>{t("themeChain.import.close")}</button>}
       </div>
-      {selectedFile && status.kind !== "preview" && <p role="status">已选择：{selectedFile.name}</p>}
-      {status.kind === "parsing" && <p role="status">解析中：{status.fileName}</p>}
-      {status.kind === "importing" && <p role="status">正在写入临时 SQLite：{status.fileName}</p>}
-      {savedBusy === "saving" && <p role="status">正在保存并验证 SQLite：brm-theme-chain-v1.sqlite</p>}
-      {savedBusy === "opening" && <p role="status">正在打开 Saved SQLite</p>}
+      {selectedFile && status.kind !== "preview" && <p role="status">{t("themeChain.import.selected", { fileName: selectedFile.name })}</p>}
+      {status.kind === "parsing" && <p role="status">{t("themeChain.import.parsing", { fileName: status.fileName })}</p>}
+      {status.kind === "importing" && <p role="status">{t("themeChain.import.importing", { fileName: status.fileName })}</p>}
+      {savedBusy === "saving" && <p role="status">{t("themeChain.import.saving")}</p>}
+      {savedBusy === "opening" && <p role="status">{t("themeChain.import.opening")}</p>}
       {savedError && (
-        <section className="n447-excel-import-error" role="alert" aria-label="Saved SQLite 错误">
-          <h3>Saved SQLite 错误</h3>
+        <section className="n447-excel-import-error" role="alert" aria-label={t("themeChain.import.savedErrorAria")}>
+          <h3>{t("themeChain.import.savedErrorTitle")}</h3>
           <p>{savedError.code}</p>
           <p>{savedError.message}</p>
         </section>
       )}
       {status.kind === "error" && (
-        <section className="n447-excel-import-error" role="alert" aria-label="导入错误">
-          <h3>解析失败</h3>
+        <section className="n447-excel-import-error" role="alert" aria-label={t("themeChain.import.errorAria")}>
+          <h3>{t("themeChain.import.parseFailed")}</h3>
           <p>{status.message}</p>
           {status.errors.length > 0 && (
             <table>
-              <thead><tr><th>工作表</th><th>行号</th><th>列名</th><th>错误代码</th><th>错误说明</th></tr></thead>
+              <thead><tr><th>{t("themeChain.import.sheet")}</th><th>{t("themeChain.import.row")}</th><th>{t("themeChain.import.column")}</th><th>{t("themeChain.import.errorCode")}</th><th>{t("themeChain.import.errorMessage")}</th></tr></thead>
               <tbody>
                 {status.errors.map((error, index) => (
                   <tr key={`${error.sheet}:${error.row ?? "none"}:${error.column ?? "none"}:${index}`}>
@@ -710,27 +712,27 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
           )}
         </section>
       )}
-      {status.kind === "idle" && format === null && <p role="status">请选择 Excel 或 Saved SQLite 格式。</p>}
+      {status.kind === "idle" && format === null && <p role="status">{t("themeChain.import.selectFormatStatus")}</p>}
       {(status.kind === "preview" || status.kind === "error") &&
        (status.kind === "preview"
          ? status.metadata.absoluteChapterValidation
          : status.absoluteChapterValidation) && (
-        <section aria-label="四组绝对章校验结果">
-          <h3>四组绝对章校验结果</h3>
+        <section aria-label={t("themeChain.import.validationAria")}>
+          <h3>{t("themeChain.import.validationTitle")}</h3>
           <p role="status">
-            目标差值：{status.kind === "preview"
+            {t("themeChain.import.targetDifference")}：{status.kind === "preview"
               ? status.metadata.absoluteChapterValidation?.targetDifference
               : status.absoluteChapterValidation?.targetDifference}；
             {(status.kind === "preview"
               ? status.metadata.absoluteChapterValidation?.passed
-              : status.absoluteChapterValidation?.passed) ? "全部通过" : "存在失败"}
+              : status.absoluteChapterValidation?.passed) ? t("themeChain.import.allPassed") : t("themeChain.import.hasFailure")}
           </p>
           <table>
             <thead>
               <tr>
-                <th>Excel 来源行</th><th>经文 A</th><th>经文 B</th>
-                <th>A 绝对章</th><th>B 绝对章</th><th>实际差</th>
-                <th>目标差</th><th>结果</th><th>错误原因</th>
+                <th>{t("themeChain.import.sourceRow")}</th><th>{t("themeChain.import.scriptureA")}</th><th>{t("themeChain.import.scriptureB")}</th>
+                <th>{t("themeChain.import.absoluteA")}</th><th>{t("themeChain.import.absoluteB")}</th><th>{t("themeChain.import.actualDifference")}</th>
+                <th>{t("themeChain.import.targetDifferenceColumn")}</th><th>{t("themeChain.import.result")}</th><th>{t("themeChain.import.errorReason")}</th>
               </tr>
             </thead>
             <tbody>
@@ -754,36 +756,36 @@ export const N447ExcelImportView = forwardRef<N447ExcelImportViewHandle, N447Exc
         </section>
       )}
       {!onCandidateModel && openedPreview && (
-        <section aria-label="打开的 Saved SQLite 摘要">
-          <h3>打开的 Saved SQLite 摘要</h3>
+        <section aria-label={t("themeChain.import.openedSummaryAria")}>
+          <h3>{t("themeChain.import.openedSummary")}</h3>
           <dl>
-            <div><dt>文件名</dt><dd>{openedPreview.fileName}</dd></div>
+            <div><dt>{t("themeChain.import.fileName")}</dt><dd>{openedPreview.fileName}</dd></div>
             {openedPreview.metadata && (
               <>
-                <div><dt>Formula ID</dt><dd>{openedPreview.metadata.formulaId}</dd></div>
-                <div><dt>Dataset ID</dt><dd>{openedPreview.metadata.datasetId}</dd></div>
-                <div><dt>章节数量</dt><dd>{openedPreview.metadata.chapterCount}</dd></div>
-                <div><dt>Candidate 数量</dt><dd>{openedPreview.metadata.candidateCount}</dd></div>
-                <div><dt>正式 Step 数量</dt><dd>{openedPreview.metadata.formalStepCount}</dd></div>
-                <div><dt>来源 SHA-256</dt><dd>{openedPreview.metadata.sourceHash}</dd></div>
+                <div><dt>{t("themeChain.import.formulaId")}</dt><dd>{openedPreview.metadata.formulaId}</dd></div>
+                <div><dt>{t("themeChain.import.datasetId")}</dt><dd>{openedPreview.metadata.datasetId}</dd></div>
+                <div><dt>{t("themeChain.import.chapterCount")}</dt><dd>{openedPreview.metadata.chapterCount}</dd></div>
+                <div><dt>{t("themeChain.import.candidateCount")}</dt><dd>{openedPreview.metadata.candidateCount}</dd></div>
+                <div><dt>{t("themeChain.import.formalStepCount")}</dt><dd>{openedPreview.metadata.formalStepCount}</dd></div>
+                <div><dt>{t("themeChain.import.sourceSha")}</dt><dd>{openedPreview.metadata.sourceHash}</dd></div>
               </>
             )}
           </dl>
         </section>
       )}
       {!onCandidateModel && preview && (
-        <section aria-label="导入摘要">
-          <h3>导入摘要</h3>
+        <section aria-label={t("themeChain.import.previewSummaryAria")}>
+          <h3>{t("themeChain.import.previewSummary")}</h3>
           <dl>
-            <div><dt>文件名</dt><dd>{status.fileName}</dd></div>
-            <div><dt>公式身份</dt><dd>{status.dataset.formulaId}</dd></div>
-            <div><dt>Dataset ID</dt><dd>{status.dataset.datasetId}</dd></div>
-            <div><dt>章节数量</dt><dd>{status.dataset.chapters.length}</dd></div>
-            <div><dt>Candidate 数量</dt><dd>{status.dataset.candidates.length}</dd></div>
-            <div><dt>正式 Step 数量</dt><dd>{status.dataset.formalStepCount}</dd></div>
-            <div><dt>来源 Revision</dt><dd>{status.revisionId}</dd></div>
-            <div><dt>临时导入状态</dt><dd>SQLite 深度比较通过；临时数据已保留</dd></div>
-            <div><dt>文件 SHA-256</dt><dd>{status.sourceHash}</dd></div>
+            <div><dt>{t("themeChain.import.fileName")}</dt><dd>{status.fileName}</dd></div>
+            <div><dt>{t("themeChain.import.formulaIdentity")}</dt><dd>{status.dataset.formulaId}</dd></div>
+            <div><dt>{t("themeChain.import.datasetId")}</dt><dd>{status.dataset.datasetId}</dd></div>
+            <div><dt>{t("themeChain.import.chapterCount")}</dt><dd>{status.dataset.chapters.length}</dd></div>
+            <div><dt>{t("themeChain.import.candidateCount")}</dt><dd>{status.dataset.candidates.length}</dd></div>
+            <div><dt>{t("themeChain.import.formalStepCount")}</dt><dd>{status.dataset.formalStepCount}</dd></div>
+            <div><dt>{t("themeChain.import.revision")}</dt><dd>{status.revisionId}</dd></div>
+            <div><dt>{t("themeChain.import.tempStatus")}</dt><dd>{t("themeChain.import.tempStatusValue")}</dd></div>
+            <div><dt>{t("themeChain.import.fileSha")}</dt><dd>{status.sourceHash}</dd></div>
           </dl>
         </section>
       )}

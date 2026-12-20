@@ -11,6 +11,7 @@ import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedTh
 import type { ThemeChainScriptureNavigationHandler } from "../themeChainPresentation/ThemeChainScriptureGroups.js";
 import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 
 export interface SharedFormulaThemeChainWorkspaceViewProps {
   readonly formulaExpression: string;
@@ -35,6 +36,7 @@ export function SharedFormulaThemeChainWorkspaceView({
   onOpenScriptureReference,
   repository,
 }: SharedFormulaThemeChainWorkspaceViewProps) {
+  const { t } = useInterfaceLanguage();
   const identity = formulaExpression === "n+755"
     ? `native:${pairDetail?.evaluation.id ?? "missing"}`
     : `reviewed:${reviewedDatasetId ?? findReviewedThemeDatasetIdForFormula(formulaExpression) ?? "missing"}`;
@@ -196,7 +198,7 @@ export function SharedFormulaThemeChainWorkspaceView({
     : null;
 
   return (
-    <section aria-label={`${formulaExpression} 统一主题链工作区`}>
+    <section aria-label={`${formulaExpression} ${t("themeChain.workspaceAria")}`}>
       <SharedThemeChainResearchView
         state={stateWithPairStatus}
         selectedNavigationItemId={effectiveSelectedNavigationItemId}

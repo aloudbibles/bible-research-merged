@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ThemeFormula } from "../../core/formulaThemeChain/index.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 
 export interface FormulaSwitcherProps {
   readonly formulas: readonly ThemeFormula[];
@@ -14,8 +15,12 @@ export function FormulaSwitcher({
   onFormulaChange,
   busy = false,
 }: FormulaSwitcherProps) {
+  const { t } = useInterfaceLanguage();
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const selectedIndex = formulas.findIndex((formula) => formula.id === activeFormulaId);
+  const effectiveActiveFormulaId = activeFormulaId
+    ?? formulas[0]?.id
+    ?? null;
+  const selectedIndex = formulas.findIndex((formula) => formula.id === effectiveActiveFormulaId);
   const rovingIndex = selectedIndex >= 0 ? selectedIndex : 0;
 
   useEffect(() => {
@@ -24,9 +29,9 @@ export function FormulaSwitcher({
 
   if (formulas.length === 0) {
     return (
-      <nav className="formula-switcher" aria-label="Formula 切换" aria-busy={busy}>
-        <span className="formula-switcher-label">Formula</span>
-        <p role="status" className="formula-switcher-empty">暂无可用公式。</p>
+      <nav className="formula-switcher" aria-label={t("formula.switchAria")} aria-busy={busy}>
+        <span className="formula-switcher-label">{t("formula.switchLabel")}</span>
+        <p role="status" className="formula-switcher-empty">{t("formula.empty")}</p>
       </nav>
     );
   }
@@ -40,9 +45,9 @@ export function FormulaSwitcher({
   };
 
   return (
-    <nav className="formula-switcher" aria-label="Formula 切换" aria-busy={busy}>
-      <span className="formula-switcher-label">Formula</span>
-      <div className="formula-switcher-options" role="radiogroup" aria-label="公式">
+    <nav className="formula-switcher" aria-label={t("formula.switchAria")} aria-busy={busy}>
+      <span className="formula-switcher-label">{t("formula.switchLabel")}</span>
+      <div className="formula-switcher-options" role="radiogroup" aria-label={t("formula.optionsAria")}>
         {formulas.map((formula, index) => (
           <button
             key={formula.id}
@@ -51,10 +56,10 @@ export function FormulaSwitcher({
             }}
             type="button"
             role="radio"
-            aria-checked={activeFormulaId === formula.id}
+            aria-checked={effectiveActiveFormulaId === formula.id}
             tabIndex={index === rovingIndex ? 0 : -1}
             disabled={busy}
-            className={activeFormulaId === formula.id ? "formula-switcher-option active" : "formula-switcher-option"}
+            className={effectiveActiveFormulaId === formula.id ? "formula-switcher-option active" : "formula-switcher-option"}
             onClick={() => chooseAt(index)}
             onKeyDown={(event) => {
               if (busy) return;

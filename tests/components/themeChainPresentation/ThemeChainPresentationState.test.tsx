@@ -3,8 +3,15 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
+import {
+  InterfaceLanguageProvider,
+  INTERFACE_LANGUAGE_STORAGE_KEY,
+} from "../../../src/i18n/InterfaceLanguageProvider.js";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.removeItem(INTERFACE_LANGUAGE_STORAGE_KEY);
+});
 
 describe("ThemeChainPresentationState", () => {
   it.each([
@@ -17,13 +24,16 @@ describe("ThemeChainPresentationState", () => {
       ? { kind, message }
       : { kind, message };
     const onRetry = vi.fn();
+    window.localStorage.setItem(INTERFACE_LANGUAGE_STORAGE_KEY, "en");
     render(
-      <SharedThemeChainResearchView
-        state={state}
-        selectedNavigationItemId={null}
-        selectedStepId={null}
-        onRetry={onRetry}
-      />,
+      <InterfaceLanguageProvider>
+        <SharedThemeChainResearchView
+          state={state}
+          selectedNavigationItemId={null}
+          selectedStepId={null}
+          onRetry={onRetry}
+        />
+      </InterfaceLanguageProvider>,
     );
 
     expect(screen.getByRole("region", { name: "Theme Chain research workspace" })).toBeVisible();
@@ -36,12 +46,15 @@ describe("ThemeChainPresentationState", () => {
   });
 
   it("does not render a Retry action when none is provided", () => {
+    window.localStorage.setItem(INTERFACE_LANGUAGE_STORAGE_KEY, "en");
     render(
-      <SharedThemeChainResearchView
-        state={{ kind: "error", message: "Theme Chain could not be loaded." }}
-        selectedNavigationItemId={null}
-        selectedStepId={null}
-      />,
+      <InterfaceLanguageProvider>
+        <SharedThemeChainResearchView
+          state={{ kind: "error", message: "Theme Chain could not be loaded." }}
+          selectedNavigationItemId={null}
+          selectedStepId={null}
+        />
+      </InterfaceLanguageProvider>,
     );
 
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();

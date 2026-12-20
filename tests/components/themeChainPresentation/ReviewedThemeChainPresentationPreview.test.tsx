@@ -345,7 +345,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
 
     const navigationItems = await screen.findAllByRole("button", { name: /Theme/u });
     fireEvent.click(navigationItems[navigationItems.length - 1]!);
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
 
     const firstStep = screen.getByRole("button", { name: /Step 1\. Reviewed Step/ });
     fireEvent.click(firstStep);
@@ -443,7 +443,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     });
     expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
       .not.toHaveAttribute("aria-current", "true");
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
   });
 
   it("clears a selected Step removed from the refreshed Navigation", async () => {
@@ -477,7 +477,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
       .not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
       .not.toHaveAttribute("aria-current", "true");
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
   });
 
   it("clears a selected Step that moves to a different Navigation", async () => {
@@ -520,7 +520,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
       selectedNavigationItemId: "chapter:dataset:moving-step",
       selectedStepId: null,
     });
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
     fireEvent.click(screen.getAllByRole("button", { name: /Theme dataset:moving-step/ })[1]!);
     expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
       .not.toHaveAttribute("aria-current", "true");

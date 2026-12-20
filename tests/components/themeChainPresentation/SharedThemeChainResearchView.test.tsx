@@ -229,7 +229,7 @@ describe("SharedThemeChainResearchView", () => {
       />,
     );
     expect(screen.queryByText("No steps are available.")).not.toBeInTheDocument();
-    expect(screen.queryByText("Select a step to view its details.")).not.toBeInTheDocument();
+    expect(screen.queryByText("选择步骤以查看详情。")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Research Candidates" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /A01/u }));
     const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
@@ -254,7 +254,7 @@ describe("SharedThemeChainResearchView", () => {
     const model = renderReady(kind);
     expect(screen.getByRole("heading", { name: `${kind} summary` })).toBeVisible();
     expect(screen.getByText(sourceLabel)).toBeVisible();
-    expect(screen.getByRole("region", { name: "Theme Chain steps" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "研究步骤与来源记录" })).toBeVisible();
     expect(screen.getByRole("region", { name: "Selected Theme Chain detail" })).toBeVisible();
     expect(model.navigationItems[0]!.steps[0]!.id).toBe("step:fixture");
   });
@@ -650,7 +650,7 @@ describe("SharedThemeChainResearchView", () => {
         onSelectStep={onSelectStep}
       />,
     );
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Step 2. Second step" })).not.toBeInTheDocument();
   });
 

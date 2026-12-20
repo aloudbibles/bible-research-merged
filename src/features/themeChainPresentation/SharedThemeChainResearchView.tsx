@@ -30,6 +30,7 @@ import type {
   ThemeChainResearchCandidatePresentation,
   ThemeChainScriptureGroupPresentation,
 } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 import "./themeChainPresentation.css";
 
 export interface SharedThemeChainResearchViewProps {
@@ -51,6 +52,7 @@ function SummaryView({
 }: {
   readonly model: Extract<ThemeChainPresentationViewState, { readonly kind: "ready" }>["model"];
 }) {
+  const { t } = useInterfaceLanguage();
   const n447 = model.sourceKind === "FUTURE_THEME_CHAIN"
     && (
       model.identity.sourceId.toLowerCase().includes("n447")
@@ -64,7 +66,7 @@ function SummaryView({
       <header className="theme-chain-presentation-summary theme-chain-presentation-summary-n447">
         <p className="theme-chain-presentation-n447-line theme-chain-presentation-n447-title">Theme Chain</p>
         <p className="theme-chain-presentation-n447-line">路得记1（绝对章233） ↔ 以赛亚书1（绝对章680）</p>
-        <p className="theme-chain-presentation-n447-line">至 路得记4 ↔ 以赛亚书4 · 共4章</p>
+        <p className="theme-chain-presentation-n447-line">{t("themeChain.rangeTo")} 路得记4 ↔ 以赛亚书4 · {t("themeChain.chapterCount", { count: 4 })}</p>
       </header>
     );
   }
@@ -77,8 +79,8 @@ function SummaryView({
       {rangeStart ? (
         <>
           <p className="theme-chain-presentation-range-start">{rangeStart.value}</p>
-          {rangeEnd && <p className="theme-chain-presentation-range-end">至 {rangeEnd.value}</p>}
-          {chapterCount && <p className="theme-chain-presentation-range-count">共{chapterCount.value}章</p>}
+          {rangeEnd && <p className="theme-chain-presentation-range-end">{t("themeChain.rangeTo")} {rangeEnd.value}</p>}
+          {chapterCount && <p className="theme-chain-presentation-range-count">{t("themeChain.chapterCount", { count: chapterCount.value })}</p>}
         </>
       ) : (
         <p>{model.summary.subtitle ?? model.summary.title}</p>
@@ -86,7 +88,7 @@ function SummaryView({
       <p className="theme-chain-presentation-source">{model.summary.sourceLabel}</p>
       <ThemeChainBadges badges={model.summary.badges} />
       <details className="theme-chain-presentation-summary-metadata">
-        <summary>来源与元数据</summary>
+        <summary>{t("themeChain.sourceMetadata")}</summary>
         <ThemeChainMetadataList metadata={model.summary.metadata} />
         <ThemeChainProvenanceDisclosure provenance={model.summary.provenance} />
         {model.disclosures.map((disclosure) => (
@@ -184,6 +186,7 @@ function CandidateParallelPassageView({
   readonly repository?: BibleRepository;
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
 }) {
+  const { t } = useInterfaceLanguage();
   const findSideGroup = (side: "A" | "B") =>
     candidate.scriptureGroups.find((group) =>
       new RegExp(`经文${side}$|${side}$|\\b${side}\\b`, "iu").test(group.label ?? ""));
@@ -197,12 +200,12 @@ function CandidateParallelPassageView({
     ?? [];
 
   return (
-    <section className="theme-chain-candidate-parallel" aria-label="经文A与经文B平行经文">
-      <h3>经文A ↔ 经文B</h3>
+    <section className="theme-chain-candidate-parallel" aria-label={t("themeChain.parallelScriptureAria")}>
+      <h3>{t("themeChain.scriptureA")} ↔ {t("themeChain.scriptureB")}</h3>
       <div className="theme-chain-candidate-parallel-columns">
         {([
-          { title: "经文A", passages: leftPassages },
-          { title: "经文B", passages: rightPassages },
+          { title: t("themeChain.scriptureA"), passages: leftPassages },
+          { title: t("themeChain.scriptureB"), passages: rightPassages },
         ] as const).map((side) => (
           <section key={side.title} aria-label={side.title} className="theme-chain-candidate-parallel-side">
             <h4>{side.title}</h4>
@@ -212,7 +215,7 @@ function CandidateParallelPassageView({
                 <PassageScriptureText passage={passage} repository={repository} />
               </article>
             )) : (
-              <p role="status">当前 Candidate 没有可读取的此侧经文引用。</p>
+              <p role="status">{t("themeChain.candidateNoScripture")}</p>
             )}
           </section>
         ))}
@@ -241,6 +244,7 @@ export function SharedThemeChainResearchView({
   onOpenReadingAndComparison,
   repository,
 }: SharedThemeChainResearchViewProps) {
+  const { t } = useInterfaceLanguage();
   const model = state.kind === "ready" ? state.model : null;
   const [rightView, setRightView] = useState<ThemeResearchRightView>("step-detail");
   const [internalCandidateId, setInternalCandidateId] = useState<string | null>(null);
@@ -351,7 +355,7 @@ export function SharedThemeChainResearchView({
       : null;
   return (
     <ThemeChainScriptureNavigationFeedbackContext.Provider value={feedbackContext}>
-      <section className="theme-chain-presentation-workspace" aria-label="Theme Chain research workspace">
+      <section className="theme-chain-presentation-workspace" aria-label={t("themeChain.workspaceAria")}>
         {feedback && (
           <p
             key={feedback.sequence}
@@ -362,12 +366,12 @@ export function SharedThemeChainResearchView({
           </p>
         )}
         <div className="theme-chain-presentation-columns">
-          <aside role="region" aria-label="Theme Chain summary and navigation">
+          <aside role="region" aria-label={t("themeChain.summaryNavigationAria")}>
             {model ? (
               <>
                 <SummaryView model={model} />
-                <section aria-label="Navigation">
-                  <h2>章节主题导航</h2>
+                <section aria-label={t("themeChain.navigationAria")}>
+                  <h2>{t("themeChain.navigationTitle")}</h2>
                   <ThemeChainNavigationList
                     items={model.navigationItems}
                     selectedId={selectedNavigationItemId}
@@ -377,13 +381,13 @@ export function SharedThemeChainResearchView({
               </>
             ) : (
               <>
-                <h2>Theme Chain</h2>
-                <h3>Navigation</h3>
+                <h2>{t("themeChain.themeChainLabel")}</h2>
+                <h3>{t("themeChain.navigationLabel")}</h3>
               </>
             )}
           </aside>
-          <section role="region" aria-label={candidateMode || candidates.length > 0 ? "Research Candidates" : "Theme Chain steps"}>
-            <h2>研究步骤与来源记录</h2>
+          <section role="region" aria-label={candidateMode || candidates.length > 0 ? t("themeChain.candidateLabel") : t("themeChain.stepsLabel")}>
+            <h2>{t("themeChain.stepsTitle")}</h2>
             {model ? (
               selectedNavigation ? (
                 (hasFormalSteps || chapterCandidates.length > 0) ? (
@@ -398,17 +402,17 @@ export function SharedThemeChainResearchView({
                     />
                   </>
                 ) : null
-              ) : <p>Select a navigation item to view its research items.</p>
+              ) : <p>{t("themeChain.selectNavigation")}</p>
             ) : state.kind !== "ready" ? (
               <ThemeChainPresentationState state={state} onRetry={onRetry} />
             ) : null}
           </section>
-          <aside role="region" aria-label="Selected Theme Chain detail">
-            <h2>当前步骤详情</h2>
+          <aside role="region" aria-label={t("themeChain.detailAria")}>
+            <h2>{t("themeChain.detailTitle")}</h2>
             {!selectedStep && !selectedCandidate ? (
               <p>{hasFormalSteps
-                ? "Select a step to view its details."
-                : "Select a research item to view its details."}</p>
+                ? t("themeChain.selectStep")
+                : t("themeChain.selectItem")}</p>
             ) : (
               <>
                 <RightViewTabs value={rightView} onChange={setRightView} />
@@ -418,12 +422,12 @@ export function SharedThemeChainResearchView({
                     className="theme-chain-presentation-open-comparison"
                     onClick={() => onOpenReadingAndComparison(readingAndComparisonRequest)}
                   >
-                    在阅读与比较中打开
+                    {t("themeChain.openComparison")}
                   </button>
                 )}
                 {selectedNavigation && hasFormalSteps && (
                   <details className="theme-chain-presentation-navigation-details-disclosure">
-                    <summary>章节研究说明与结构</summary>
+                    <summary>{t("themeChain.chapterNotes")}</summary>
                     <NavigationDetails
                       item={selectedNavigation}
                       onSelectNavigationItem={onSelectNavigationItem}
@@ -463,7 +467,7 @@ export function SharedThemeChainResearchView({
                   {selectedCandidate ? (
                     <>
                       <p role="status">
-                        此内容是未确认研究 Candidate；不存在正式 Step 比较结果。
+                        {t("themeChain.candidateUnconfirmed")}
                       </p>
                       <CandidateParallelPassageView
                         candidate={selectedCandidate}
@@ -477,7 +481,7 @@ export function SharedThemeChainResearchView({
                       onOpenScriptureReference={onOpenScriptureReference}
                     />
                   ) : (
-                    <p role="status">当前 Step 没有已发布的正式比较结果。</p>
+                    <p role="status">{t("themeChain.noFormalComparison")}</p>
                   )}
                 </div>
               </>
