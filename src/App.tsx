@@ -1058,6 +1058,11 @@ function Passage({
     : copySelectionCount > 1
       ? `复制 ${copySelectionReferences}`
       : "复制所选";
+  const hasPaneHeaderControls =
+    copySelectionCount > 0 ||
+    (overlayModeControls !== null &&
+      overlayModeControls !== undefined &&
+      overlayModeControls !== false);
 
   return (
     <section
@@ -1065,8 +1070,7 @@ function Passage({
       data-pane-side={side}
       className={isBase ? "pane base-pane" : "pane target-pane"}
     >
-      <div className="pane-heading-row passage-header">
-        <h2 tabIndex={-1}>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
+      {hasPaneHeaderControls && <div className="pane-heading-row passage-header">
         <div className="passage-header-actions" aria-label={`${side} passage actions`}>
           {copySelectionCount > 0 ? (
             <div className="selection-copy-toolbar" role="toolbar" aria-label={`${side} selection copy`}>
@@ -1099,7 +1103,7 @@ function Passage({
           ) : null}
           {overlayModeControls}
         </div>
-      </div>
+      </div>}
       <div className="locator" role="group" aria-label={`${side} chapter locator`}>
         <span className="pane-side-label" aria-hidden="true">
           {side === "left" ? "左侧经文" : "右侧经文"}
@@ -1772,7 +1776,6 @@ export default function App({
     return () => { disposed = true; };
   }, [themeChainReader]);
 
-  const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
   });
@@ -3494,7 +3497,6 @@ export default function App({
         <header>
           <div>
             <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
           </div>
         </header>
         <p role="status">Loading comparison History…</p>
@@ -3508,7 +3510,6 @@ export default function App({
         <header>
           <div>
             <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
           </div>
         </header>
         <p role="alert">
@@ -3528,7 +3529,6 @@ export default function App({
         <header>
           <div>
             <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
           </div>
         </header>
         <p role="status">Restoring comparison History…</p>
@@ -3542,7 +3542,6 @@ export default function App({
         <header>
           <div>
             <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
           </div>
         </header>
         <p role={startup === "failed" ? "alert" : "status"}>
@@ -3594,9 +3593,6 @@ export default function App({
               公式索引
             </button>
           </nav>
-          {workspaceView === "comparison" && (
-            <h1>经文双栏比较</h1>
-          )}
         </div>
         <div
           className="comparison-toolbar"
@@ -3830,11 +3826,6 @@ export default function App({
                 setStructureEnabled(event.target.checked);
                 if (!event.target.checked) setAnalysisEnabled(false);
               }} />Structure</label>
-            <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
-              onChange={(event) => {
-                setAnalysisEnabled(event.target.checked);
-                if (event.target.checked) setStructureEnabled(true);
-              }} />Fingerprint analysis</label>
           </div>
         </section>
         <Passage
@@ -3866,7 +3857,7 @@ export default function App({
             structureEnabled, analysisEnabled,
             openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
             closeAnalysis: () => setAnalysisEnabled(false),
-            focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
+            focusAnalysisControl: () => {},
           }}
           chapterNavigationVersion={requestVersions.current.left}
           onAbsoluteCommit={(location) => navigateToLocation("left", location, "absolute-chapter")}
@@ -3918,7 +3909,7 @@ export default function App({
             structureEnabled, analysisEnabled,
             openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
             closeAnalysis: () => setAnalysisEnabled(false),
-            focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
+            focusAnalysisControl: () => {},
           }}
           chapterNavigationVersion={requestVersions.current.right}
           onAbsoluteCommit={(location) => navigateToLocation("right", location, "absolute-chapter")}
