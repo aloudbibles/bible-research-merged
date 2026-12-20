@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 interface SettingsMenuProps {
   readonly openerRef: RefObject<HTMLButtonElement | null>;
@@ -17,6 +18,7 @@ export function SettingsMenu({
   openerRef,
   onOpenBibleVersions,
 }: SettingsMenuProps) {
+  const { language, setLanguage, t } = useInterfaceLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [interfaceOpen, setInterfaceOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 12 });
@@ -152,7 +154,7 @@ export function SettingsMenu({
           }
         }}
       >
-        设置 ▾
+        {t("settings.title")} ▾
       </button>
       {menuOpen && createPortal(
         <div
@@ -160,13 +162,13 @@ export function SettingsMenu({
           id="settings-menu"
           className="settings-menu-popover"
           role="menu"
-          aria-label="设置"
+          aria-label={t("settings.title")}
           style={{
             top: menuPosition.top,
             left: menuPosition.left,
           }}
         >
-          <div className="settings-menu-heading" role="presentation">设置</div>
+          <div className="settings-menu-heading" role="presentation">{t("settings.title")}</div>
           <button
             ref={firstItemRef}
             type="button"
@@ -178,7 +180,7 @@ export function SettingsMenu({
             }}
             onKeyDown={handleMenuItemKeyDown}
           >
-            圣经版本管理
+            {t("settings.bibleVersions")}
           </button>
           <button
             ref={secondItemRef}
@@ -190,7 +192,7 @@ export function SettingsMenu({
             }}
             onKeyDown={handleMenuItemKeyDown}
           >
-            界面管理
+            {t("settings.interface")}
           </button>
         </div>,
         document.body,
@@ -205,21 +207,29 @@ export function SettingsMenu({
             closeInterface();
           }}
         >
-          <h2 id="interface-settings-title">界面管理</h2>
+          <h2 id="interface-settings-title">{t("interface.title")}</h2>
           <fieldset>
-            <legend>界面语言</legend>
+            <legend>{t("interface.language")}</legend>
             <label>
-              <input type="radio" name="interface-language" checked readOnly />
-              简体中文
-              <small>当前界面语言</small>
+              <input
+                type="radio"
+                name="interface-language"
+                checked={language === "zh-CN"}
+                onChange={() => setLanguage("zh-CN")}
+              />
+              {t("interface.zhCN")}
             </label>
             <label>
-              <input type="radio" name="interface-language" disabled />
-              English
-              <small>即将提供</small>
+              <input
+                type="radio"
+                name="interface-language"
+                checked={language === "en"}
+                onChange={() => setLanguage("en")}
+              />
+              {t("interface.en")}
             </label>
           </fieldset>
-          <button type="button" onClick={closeInterface}>关闭</button>
+          <button type="button" onClick={closeInterface}>{t("interface.close")}</button>
         </dialog>
       )}
     </>

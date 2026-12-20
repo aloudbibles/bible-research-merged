@@ -67,6 +67,7 @@ import {
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { BibleVersionManager } from "./components/BibleVersionManager.js";
 import { SettingsMenu } from "./components/SettingsMenu.js";
+import { useInterfaceLanguage } from "./i18n/InterfaceLanguageProvider.js";
 import {
   CandidateChapterBar,
   type CandidateChapterBarItem,
@@ -1760,6 +1761,7 @@ export default function App({
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
   const [bibleVersionManagerOpen, setBibleVersionManagerOpen] = useState(false);
   const settingsMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const { t } = useInterfaceLanguage();
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
   const [themeChainInitializationFailed, setThemeChainInitializationFailed] = useState(false);
@@ -3622,18 +3624,20 @@ export default function App({
         </div>
         <div
           className="comparison-toolbar"
-          aria-label="Comparison controls"
+          aria-label={t("toolbar.controls")}
           style={workspaceView !== "comparison" ? { display: "none" } : undefined}
         >
           <div className="toolbar-group toolbar-comparison-controls">
             <div className="top-toolbar-navigation">
-              <div className="base-side" role="group" aria-label="Physical comparison base">
+              <div className="base-side" role="group" aria-label={t("toolbar.baseGroup")}>
                 {(["left", "right"] as const).map((side) => (
                   <button key={side} type="button"
-                    aria-label={`${side} comparison base`}
+                    aria-label={t(side === "left"
+                      ? "toolbar.leftBaseAria"
+                      : "toolbar.rightBaseAria")}
                     aria-pressed={baseSide === side}
                     onClick={() => changeBaseSide(side)}>
-                    {side === "left" ? "Left" : "Right"}
+                    {t(side === "left" ? "toolbar.left" : "toolbar.right")}
                   </button>
                 ))}
               </div>
@@ -3650,7 +3654,7 @@ export default function App({
               />
               <button type="button" onClick={swap}>
                 <ArrowLeftRight size={16} />
-                交换
+                {t("toolbar.swap")}
               </button>
               <label className="structure-toggle"><input type="checkbox" checked={structureEnabled}
                 onChange={(event) => {
@@ -3662,7 +3666,7 @@ export default function App({
                     setOverlaySelections({ left: null, right: null });
                     setCrossPaneSession(null);
                   }
-                }} />Structure</label>
+                }} />{t("toolbar.structure")}</label>
               <SettingsMenu
                 openerRef={settingsMenuButtonRef}
                 onOpenBibleVersions={bibleLibraryManagement

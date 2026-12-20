@@ -65,6 +65,7 @@ import type { CustomCandidateRouteStore } from "../../src/application/custom-can
 import type { ScriptureClipboard } from "../../src/application/scripture-copy/ScriptureClipboard.js";
 import type { ScriptureSearchCapability } from "../../src/application/scripture-search/ScriptureSearchCapability.js";
 import type { ScriptureSearchHistoryStore } from "../../src/application/scripture-search/ScriptureSearchHistoryStore.js";
+import { InterfaceLanguageProvider } from "../../src/i18n/InterfaceLanguageProvider.js";
 
 const WORKS: readonly BibleWork[] = ["ONE", "TWO"].map((code) => ({
   code,
@@ -386,19 +387,21 @@ function renderApp(
   scriptureSearchHistoryStore?: ScriptureSearchHistoryStore,
 ) {
   return render(
-    <App
-      repository={repository}
-      historyPersistence={historyPersistence}
-      researchService={researchService}
-      fingerprintCapability={fingerprintCapability}
-      bibleLibraryManagement={bibleLibraryManagement}
-      customCandidateRouteStore={customCandidateRouteStore}
-      scriptureClipboard={scriptureClipboard}
-      approvedAnalysisRuntimeStatus={approvedAnalysisRuntimeStatus}
-      approvedAnalysisRegistry={approvedAnalysisRegistry}
-      scriptureSearchCapability={scriptureSearchCapability}
-      scriptureSearchHistoryStore={scriptureSearchHistoryStore}
-    />,
+    <InterfaceLanguageProvider>
+      <App
+        repository={repository}
+        historyPersistence={historyPersistence}
+        researchService={researchService}
+        fingerprintCapability={fingerprintCapability}
+        bibleLibraryManagement={bibleLibraryManagement}
+        customCandidateRouteStore={customCandidateRouteStore}
+        scriptureClipboard={scriptureClipboard}
+        approvedAnalysisRuntimeStatus={approvedAnalysisRuntimeStatus}
+        approvedAnalysisRegistry={approvedAnalysisRegistry}
+        scriptureSearchCapability={scriptureSearchCapability}
+        scriptureSearchHistoryStore={scriptureSearchHistoryStore}
+      />
+    </InterfaceLanguageProvider>,
   );
 }
 
@@ -407,12 +410,14 @@ function renderFormulaIndexApp(
   historyPersistence: HistoryPersistencePort = NO_HISTORY,
 ) {
   return render(
-    <App
-      repository={new SyntheticBibleRepository()}
-      historyPersistence={historyPersistence}
-      researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
-      formulaIndexCapability={formulaIndexCapability}
-    />,
+    <InterfaceLanguageProvider>
+      <App
+        repository={new SyntheticBibleRepository()}
+        historyPersistence={historyPersistence}
+        researchService={new ResearchService(EMPTY_RESEARCH, () => crypto.randomUUID())}
+        formulaIndexCapability={formulaIndexCapability}
+      />
+    </InterfaceLanguageProvider>,
   );
 }
 
@@ -427,7 +432,7 @@ async function waitForInitialVerses() {
 }
 
 function enableStructure() {
-  const toggle = screen.getByRole("checkbox", { name: "Structure" });
+  const toggle = screen.getByRole("checkbox", { name: "结构" });
   if (!toggle.hasAttribute("checked") && !(toggle as HTMLInputElement).checked) {
     fireEvent.click(toggle);
   }
@@ -441,18 +446,18 @@ function commitAbsoluteChapter(input: HTMLElement, value: string) {
 async function waitForHistoryEntries(count: number) {
   if (
     !screen.queryByRole("group", {
-      name: "Comparison history entries",
+      name: "比较历史条目",
     })
   ) {
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    fireEvent.click(screen.getByRole("button", { name: "历史记录" }));
   }
   await waitFor(() =>
     expect(
       within(
         screen.getByRole("group", {
-          name: "Comparison history entries",
+          name: "比较历史条目",
         }),
-      ).getAllByRole("button", { name: /^History entry/ }),
+      ).getAllByRole("button", { name: /^历史条目/ }),
     ).toHaveLength(count),
   );
 }
@@ -533,22 +538,22 @@ describe("Bible library management integration", () => {
   }
 
   function openBibleVersionManager() {
-    fireEvent.click(screen.getByRole("button", { name: /设置/ }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "圣经版本管理" }));
+    fireEvent.click(screen.getByRole("button", { name: /设置|Settings/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /圣经版本管理|Bible Version Management/ }));
   }
 
   it("keeps every comparison control in one top toolbar and adds settings after Structure", async () => {
     const { management } = manager();
     renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, undefined, management);
     await waitForInitialVerses();
-    const toolbar = screen.getByLabelText("Comparison controls");
-    const left = within(toolbar).getByRole("button", { name: "left comparison base" });
-    const right = within(toolbar).getByRole("button", { name: "right comparison base" });
-    const back = within(toolbar).getByRole("button", { name: "Back in comparison history" });
-    const forward = within(toolbar).getByRole("button", { name: "Forward in comparison history" });
-    const history = within(toolbar).getByRole("button", { name: "History" });
+    const toolbar = screen.getByLabelText("阅读与比较工具栏");
+    const left = within(toolbar).getByRole("button", { name: "左侧比较基准" });
+    const right = within(toolbar).getByRole("button", { name: "右侧比较基准" });
+    const back = within(toolbar).getByRole("button", { name: "比较历史后退" });
+    const forward = within(toolbar).getByRole("button", { name: "比较历史前进" });
+    const history = within(toolbar).getByRole("button", { name: "历史记录" });
     const swap = within(toolbar).getByRole("button", { name: "交换" });
-    const structure = within(toolbar).getByRole("checkbox", { name: "Structure" });
+    const structure = within(toolbar).getByRole("checkbox", { name: "结构" });
     const settings = within(toolbar).getByRole("button", { name: /设置/ });
 
     expect(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -563,8 +568,8 @@ describe("Bible library management integration", () => {
     expect(document.querySelector(".comparison-action-bar")).not.toBeInTheDocument();
     expect(document.querySelector(".comparison-display-controls")).not.toBeInTheDocument();
     expect(screen.queryByText("版本", { exact: true })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "left comparison base" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "right comparison base" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "左侧比较基准" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "右侧比较基准" })).toHaveLength(1);
 
     fireEvent.click(settings);
     expect(screen.getByRole("menu", { name: "设置" })).toBeInTheDocument();
@@ -578,14 +583,64 @@ describe("Bible library management integration", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "界面管理" }));
     expect(screen.getByRole("dialog", { name: "界面管理" })).toBeInTheDocument();
     expect(screen.getByText("界面语言")).toBeInTheDocument();
-    expect(screen.getByText("即将提供")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "简体中文" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "English" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("dialog", { name: "界面管理" })).not.toBeInTheDocument();
     expect(settings).toHaveFocus();
 
     fireEvent.click(settings);
+    fireEvent.click(screen.getByRole("menuitem", { name: "界面管理" }));
+    fireEvent.click(screen.getByRole("radio", { name: "English" }));
+    expect(screen.getByRole("dialog", { name: "Interface Settings" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(within(toolbar).getByRole("button", { name: /Settings/ })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: /Left/ })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: /Right/ })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: /Back/ })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: /Forward/ })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: /History/ })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("button", { name: "Swap" })).toBeInTheDocument();
+    expect(within(toolbar).getByRole("checkbox", { name: "Structure" })).toBeInTheDocument();
+
+    fireEvent.click(within(toolbar).getByRole("button", { name: /Settings/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Interface Settings" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Simplified Chinese" }));
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    expect(within(toolbar).getByRole("button", { name: /设置/ })).toBeInTheDocument();
+
+    fireEvent.click(settings);
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("menu", { name: "设置" })).not.toBeInTheDocument();
+  });
+
+  it("language switching preserves pane, Work, Structure, and History", async () => {
+    const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
+    renderApp(new SyntheticBibleRepository(), history);
+    await waitForInitialVerses();
+    const leftWork = screen.getByRole("combobox", { name: "left Work" });
+    const rightWork = screen.getByRole("combobox", { name: "right Work" });
+    const leftChapter = screen.getByRole("textbox", { name: "left Absolute chapter" });
+    const structure = screen.getByRole("checkbox", { name: "结构" });
+    const workBefore = [leftWork, rightWork].map((control) => (control as HTMLSelectElement).value);
+    const chapterBefore = (leftChapter as HTMLInputElement).value;
+    const structureBefore = (structure as HTMLInputElement).checked;
+    const historyWritesBefore = history.save.mock.calls.length;
+
+    fireEvent.click(screen.getByRole("button", { name: /设置/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "界面管理" }));
+    fireEvent.click(screen.getByRole("radio", { name: "English" }));
+
+    expect(leftWork).toHaveValue(workBefore[0]);
+    expect(rightWork).toHaveValue(workBefore[1]);
+    expect(leftChapter).toHaveValue(chapterBefore);
+    if (structureBefore) {
+      expect(screen.getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    } else {
+      expect(screen.getByRole("checkbox", { name: "Structure" })).not.toBeChecked();
+    }
+    expect(history.save).toHaveBeenCalledTimes(historyWritesBefore);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
   });
 
   it("opens/closes without History or Research writes and leaves pane selection intact", async () => {
@@ -663,9 +718,9 @@ describe("Bible library management integration", () => {
     expect(history.saved.at(-1)!.entries.length).toBeGreaterThan(before.length);
     expect(history.saved.at(-1)!.entries.slice(0, before.length).map((entry) => entry.left.workCode)).toEqual(before);
     fireEvent.click(screen.getByRole("button", { name: "Close version manager" }));
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
-    const oldEntry = within(screen.getByRole("group", { name: "Comparison history entries" }))
-      .getAllByRole("button", { name: /^History entry/ })
+    fireEvent.click(screen.getByRole("button", { name: "历史记录" }));
+    const oldEntry = within(screen.getByRole("group", { name: "比较历史条目" }))
+      .getAllByRole("button", { name: /^历史条目/ })
       .find((button) => button.textContent?.includes("TWO 190"));
     expect(oldEntry).toBeDefined();
     fireEvent.click(oldEntry!);
@@ -787,7 +842,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       new ResearchService(researchPersistence, () => crypto.randomUUID()),
       { getForPassage: async (query) => structuredAppModel(query) });
     await waitForInitialVerses();
-    const topToolbar = within(screen.getByLabelText("Comparison controls"));
+    const topToolbar = within(screen.getByLabelText("阅读与比较工具栏"));
     const sharedDisplay = topToolbar;
     expect(screen.queryByRole("group", { name: /^(显示|经文导航与布局)$/ })).not.toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
@@ -808,24 +863,24 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       expect(children[5]).toHaveTextContent("复制本章");
       expect(children[5].getAttribute("aria-label")).toMatch(/复制 .* 全章/);
     }
-    expect(sharedDisplay.getByRole("checkbox", { name: "Structure" })).not.toBeChecked();
+    expect(sharedDisplay.getByRole("checkbox", { name: "结构" })).not.toBeChecked();
     expect(sharedDisplay.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "经文双栏比较" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
     expect(document.querySelectorAll(".pane-heading-row")).toHaveLength(0);
-    expect(topToolbar.getByRole("button", { name: "left comparison base" }))
+    expect(topToolbar.getByRole("button", { name: "左侧比较基准" }))
       .toHaveAttribute("aria-pressed", "true");
-    expect(topToolbar.getByRole("button", { name: "Back in comparison history" })).toBeDisabled();
-    expect(topToolbar.getByRole("button", { name: "Forward in comparison history" })).toBeDisabled();
-    expect(topToolbar.getByRole("button", { name: "History" })).toBeInTheDocument();
+    expect(topToolbar.getByRole("button", { name: "比较历史后退" })).toBeDisabled();
+    expect(topToolbar.getByRole("button", { name: "比较历史前进" })).toBeDisabled();
+    expect(topToolbar.getByRole("button", { name: "历史记录" })).toBeInTheDocument();
     expect(topToolbar.getByRole("button", { name: "交换" })).toBeInTheDocument();
-    expect(topToolbar.getByRole("checkbox", { name: "Structure" })).not.toBeChecked();
-    expect(screen.getAllByRole("button", { name: "left comparison base" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "right comparison base" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Back in comparison history" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Forward in comparison history" })).toHaveLength(1);
+    expect(topToolbar.getByRole("checkbox", { name: "结构" })).not.toBeChecked();
+    expect(screen.getAllByRole("button", { name: "左侧比较基准" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "右侧比较基准" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "比较历史后退" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "比较历史前进" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "交换" })).toHaveLength(1);
-    expect(screen.getAllByRole("checkbox", { name: "Structure" })).toHaveLength(1);
+    expect(screen.getAllByRole("checkbox", { name: "结构" })).toHaveLength(1);
     expect(topToolbar.queryByRole("button", { name: "Theme Chain" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "当前比较" })).not.toBeInTheDocument();
@@ -841,14 +896,14 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));
     const saves = history.save.mock.calls.length;
     enableStructure();
-    expect(screen.getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "结构" })).toBeChecked();
     const leftMarker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" });
     fireEvent.click(leftMarker);
-    expect(screen.getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "结构" })).toBeChecked();
     expect(sharedDisplay.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(history.save).toHaveBeenCalledTimes(saves);
@@ -897,7 +952,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, { getForPassage });
     await waitForInitialVerses();
     const scripture = (side: "left" | "right") => screen.getByLabelText(`${side} Scripture passage`);
-    const toggle = screen.getByRole("checkbox", { name: "Structure" });
+    const toggle = screen.getByRole("checkbox", { name: "结构" });
     expect(toggle).not.toBeChecked();
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
     fireEvent.click(toggle);
@@ -921,8 +976,8 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitFor(() => expect(screen.getByLabelText("left Chapter")).toHaveValue("1"));
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
     expect(toggle).toBeChecked();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Back in comparison history" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "比较历史后退" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() => expect(scripture("left").querySelectorAll("[data-structure-step]")).toHaveLength(3));
     expect(toggle).toBeChecked();
     expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3);
@@ -932,7 +987,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     window.localStorage.setItem("brm.structure-enabled", "invalid");
     const first = renderApp(new SyntheticBibleRepository());
     await waitForInitialVerses();
-    const toggle = screen.getByRole("checkbox", { name: "Structure" });
+    const toggle = screen.getByRole("checkbox", { name: "结构" });
     expect(toggle).not.toBeChecked();
     expect(document.querySelector("[data-structure-step]")).toBeNull();
     fireEvent.click(toggle);
@@ -942,9 +997,9 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
 
     renderApp(new SyntheticBibleRepository());
     await waitForInitialVerses();
-    expect(screen.getByRole("checkbox", { name: "Structure" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "结构" })).toBeChecked();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
     expect(window.localStorage.getItem("brm.structure-enabled")).toBe("false");
   });
 
@@ -1000,12 +1055,12 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(researchPersistence.save).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" }));
     await waitFor(() => expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
     expect(scripture.querySelector("[data-structure-step]")).toBeNull();
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(verse).toHaveAttribute("aria-pressed", "true");
     expect(scripture.scrollTop).toBe(137);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
     expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3);
     expect([...reads.map((spy) => spy.mock.calls.length), history.save.mock.calls.length]).toEqual(before);
     expect(researchPersistence.save).not.toHaveBeenCalled();
@@ -1039,9 +1094,9 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       if (transition === "work") fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "TWO" } });
       if (transition === "verse") fireEvent.click(within(scripture).getByRole("button", { name: /^Verse 3:/ }));
       if (transition === "swap") fireEvent.click(screen.getByRole("button", { name: "交换" }));
-      if (transition === "history") fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+      if (transition === "history") fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
       if (transition === "candidate") {
-        fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+        fireEvent.click(screen.getByRole("button", { name: "右侧比较基准" }));
         fireEvent.click(screen.getByRole("button", { name: /1200-n/ }));
       }
       expect(scripture.querySelector("[data-structure-step]")).toBeNull();
@@ -1107,9 +1162,9 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       if (transition === "work") fireEvent.change(screen.getByLabelText("left Work"), { target: { value: "TWO" } });
       if (transition === "verse") fireEvent.click(screen.getAllByRole("button", { name: "Verse 3: ONE John 1:3 actual text" })[0]);
       if (transition === "swap") fireEvent.click(screen.getByRole("button", { name: "交换" }));
-      if (transition === "history") fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+      if (transition === "history") fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
       if (transition === "candidate") {
-        fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+        fireEvent.click(screen.getByRole("button", { name: "右侧比较基准" }));
         fireEvent.click(screen.getByRole("button", { name: /1200-n/ }));
       }
       await waitFor(() => expect(getForPassage.mock.calls.length).toBeGreaterThan(before));
@@ -1228,12 +1283,12 @@ describe("Repository-backed dual-pane UI", () => {
     open("left", "TWO", 998, 1, 3);
     await waitForHistoryEntries(4);
     expect(history.saved).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     expect(await left.findByText("Requested verses 1–2")).toBeVisible();
     expect(right.getByText("Requested verses 4–6")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     expect(await left.findByText("Requested verses 1–3")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /^History entry 2:.*Verses 1–2/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^历史条目 2:.*Verses 1–2/ }));
     expect(await left.findByText("Requested verses 1–2")).toBeVisible();
     expect(right.queryByText(/Requested verses/)).not.toBeInTheDocument();
 
@@ -1352,7 +1407,7 @@ describe("Repository-backed dual-pane UI", () => {
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("CUVS"));
     expect(screen.getByLabelText("right Work")).toHaveValue("KJV");
     await waitFor(() => expect(history.saved.at(-1)?.entries.at(-1)?.left.workCode).toBe("CUVS"));
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() => expect(screen.getByLabelText("left Work")).toHaveValue("KJV"));
     expect(screen.getByLabelText("right Work")).toHaveValue("CUVS");
   });
@@ -1656,7 +1711,7 @@ describe("Repository-backed dual-pane UI", () => {
       },
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     const candidatePanel = await screen.findByRole("region", {
       name: "Candidate chapter panel",
     });
@@ -1818,7 +1873,7 @@ describe("Repository-backed dual-pane UI", () => {
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000"),
     );
     expect(
-      screen.getByRole("button", { name: "left comparison base" }),
+      screen.getByRole("button", { name: "左侧比较基准" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
       screen.getByRole("button", { name: /^1190-n: absolute 1000/ }),
@@ -2042,10 +2097,10 @@ describe("Repository-backed dual-pane UI", () => {
   it("keeps the physical Right side as base after swap", async () => {
     renderApp();
     await waitForInitialVerses();
-    fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    fireEvent.click(screen.getByRole("button", { name: "右侧比较基准" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "right comparison base" }),
+        screen.getByRole("button", { name: "右侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     const rightChapterBeforeSwap = (
@@ -2054,7 +2109,7 @@ describe("Repository-backed dual-pane UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "交换" }));
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "right comparison base" }),
+        screen.getByRole("button", { name: "右侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true");
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue(
         rightChapterBeforeSwap,
@@ -2173,23 +2228,23 @@ describe("Repository-backed dual-pane UI", () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Back in comparison history" }),
+        screen.getByRole("button", { name: "比较历史后退" }),
       ).toBeEnabled(),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998"),
     );
     expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     expect(
-      screen.getByRole("button", { name: "Back in comparison history" }),
+      screen.getByRole("button", { name: "比较历史后退" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Forward in comparison history" }),
+      screen.getByRole("button", { name: "比较历史前进" }),
     ).toBeEnabled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     await waitFor(() =>
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000"),
     );
@@ -2211,10 +2266,10 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(3);
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Back in comparison history" }),
+        screen.getByRole("button", { name: "比较历史后退" }),
       ).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000"),
     );
@@ -2224,20 +2279,20 @@ describe("Repository-backed dual-pane UI", () => {
       name: "Verse 1: ONE John 13:1 actual text",
     });
     const historyList = screen.getByRole("group", {
-      name: "Comparison history entries",
+      name: "比较历史条目",
     });
     await waitFor(() =>
       expect(
-        within(historyList).getAllByRole("button", { name: /^History entry/ }),
+        within(historyList).getAllByRole("button", { name: /^历史条目/ }),
       ).toHaveLength(3),
     );
     expect(
       within(historyList).getByRole("button", {
-        name: /^History entry 3: 4\. Work One 1010/,
+        name: /^历史条目 3: 4\. Work One 1010/,
       }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Forward in comparison history" }),
+      screen.getByRole("button", { name: "比较历史前进" }),
     ).toBeDisabled();
   });
 
@@ -2256,7 +2311,7 @@ describe("Repository-backed dual-pane UI", () => {
     commitAbsoluteChapter(screen.getByLabelText("right Absolute chapter"), "191");
     await screen.findByText("No Verses are recorded for this Chapter.");
     const historyList = screen.getByRole("group", {
-      name: "Comparison history entries",
+      name: "比较历史条目",
     });
     const candidateEntry = await within(historyList).findByRole("button", {
       name: /Work One 1010 ↔ Work One 190/,
@@ -2323,10 +2378,10 @@ describe("Repository-backed dual-pane UI", () => {
     await screen.findByText("No Verses are recorded for this Chapter.");
     await waitForHistoryEntries(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    fireEvent.click(screen.getByRole("button", { name: "右侧比较基准" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "right comparison base" }),
+        screen.getByRole("button", { name: "右侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
@@ -2339,23 +2394,23 @@ describe("Repository-backed dual-pane UI", () => {
     expect(
       within(
         screen.getByRole("group", {
-          name: "Comparison history entries",
+          name: "比较历史条目",
         }),
-      ).getAllByRole("button", { name: /^History entry/ }),
+      ).getAllByRole("button", { name: /^历史条目/ }),
     ).toHaveLength(4);
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "left comparison base" }),
+        screen.getByRole("button", { name: "左侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(
       screen.getByRole("button", { name: /^1190-n:/ }),
     ).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "right comparison base" }),
+        screen.getByRole("button", { name: "右侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
@@ -2379,10 +2434,10 @@ describe("Repository-backed dual-pane UI", () => {
     ).toHaveAttribute("aria-pressed", "true");
     await waitForHistoryEntries(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "right comparison base" }));
+    fireEvent.click(screen.getByRole("button", { name: "右侧比较基准" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "right comparison base" }),
+        screen.getByRole("button", { name: "右侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
@@ -2397,17 +2452,17 @@ describe("Repository-backed dual-pane UI", () => {
     ).toHaveLength(0);
     await waitForHistoryEntries(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256"),
     );
     expect(
       screen.getByRole("button", { name: /^447\+n:/ }),
     ).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "right comparison base" }),
+        screen.getByRole("button", { name: "右侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
@@ -2430,11 +2485,11 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(3);
 
     const historyList = screen.getByRole("group", {
-      name: "Comparison history entries",
+      name: "比较历史条目",
     });
     fireEvent.click(
       within(historyList).getByRole("button", {
-        name: /^History entry 2:/,
+        name: /^历史条目 2:/,
       }),
     );
     await waitFor(() =>
@@ -2444,14 +2499,14 @@ describe("Repository-backed dual-pane UI", () => {
       screen.getByRole("button", { name: /^原位:/ }),
     ).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    fireEvent.click(screen.getByRole("button", { name: "历史记录" }));
     fireEvent.click(
       within(
         screen.getByRole("group", {
-          name: "Comparison history entries",
+          name: "比较历史条目",
         }),
       ).getByRole("button", {
-        name: /^History entry 3:/,
+        name: /^历史条目 3:/,
       }),
     );
     await waitFor(() =>
@@ -2478,22 +2533,22 @@ describe("Repository-backed dual-pane UI", () => {
     );
     expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     expect(
-      screen.getByRole("button", { name: "left comparison base" }),
+      screen.getByRole("button", { name: "左侧比较基准" }),
     ).toHaveAttribute("aria-pressed", "true");
     await waitForHistoryEntries(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() => {
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("192");
     });
-    fireEvent.click(screen.getByRole("button", { name: "Forward in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     await waitFor(() => {
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("192");
       expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("998");
     });
     expect(
-      screen.getByRole("button", { name: "left comparison base" }),
+      screen.getByRole("button", { name: "左侧比较基准" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
       screen.getByRole("button", { name: /^1190-n: absolute 998/ }),
@@ -2572,9 +2627,9 @@ describe("Repository-backed dual-pane UI", () => {
       expect(
         within(
           screen.getByRole("group", {
-            name: "Comparison history entries",
+            name: "比较历史条目",
           }),
-        ).getAllByRole("button", { name: /^History entry/ }),
+        ).getAllByRole("button", { name: /^历史条目/ }),
       ).toHaveLength(3),
     );
     const originalGetChapterByAbsoluteNumber =
@@ -2590,16 +2645,16 @@ describe("Repository-backed dual-pane UI", () => {
     });
     expect(getChapterByAbsoluteNumber).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     expect(
       await screen.findByText("History replay failed: injected replay failure"),
     ).toBeTruthy();
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1000");
     expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1001");
     const currentEntry = screen.getByRole("group", {
-      name: "Comparison history entries",
+      name: "比较历史条目",
     }).querySelector('[aria-current="true"]');
-    expect(currentEntry).toHaveAccessibleName(/^History entry 3:/);
+    expect(currentEntry).toHaveAccessibleName(/^历史条目 3:/);
   });
 
   it("does not let a stale replay overwrite a newer semantic transition", async () => {
@@ -2629,13 +2684,13 @@ describe("Repository-backed dual-pane UI", () => {
       expect(
         within(
           screen.getByRole("group", {
-            name: "Comparison history entries",
+            name: "比较历史条目",
           }),
-        ).getAllByRole("button", { name: /^History entry/ }),
+        ).getAllByRole("button", { name: /^历史条目/ }),
       ).toHaveLength(3),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
     );
@@ -2671,16 +2726,16 @@ describe("Repository-backed dual-pane UI", () => {
     });
     await waitForHistoryEntries(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
     );
     fireEvent.click(
       within(
         screen.getByRole("group", {
-          name: "Comparison history entries",
+          name: "比较历史条目",
         }),
-      ).getByRole("button", { name: /^History entry 1:/ }),
+      ).getByRole("button", { name: /^历史条目 1:/ }),
     );
     await waitFor(() =>
       expect(getChapterByAbsoluteNumber).toHaveBeenCalledTimes(3),
@@ -2694,9 +2749,9 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(3);
     expect(
       screen.getByRole("group", {
-        name: "Comparison history entries",
+        name: "比较历史条目",
       }).querySelector('[aria-current="true"]'),
-    ).toHaveAccessibleName(/^History entry 1:/);
+    ).toHaveAccessibleName(/^历史条目 1:/);
   });
 
   it("invalidates pending replay work when Swap becomes the newer user transition", async () => {
@@ -2722,7 +2777,7 @@ describe("Repository-backed dual-pane UI", () => {
     });
     await waitForHistoryEntries(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(getChapterByAbsoluteNumber).toHaveBeenCalledWith("ONE", 998),
     );
@@ -2734,7 +2789,7 @@ describe("Repository-backed dual-pane UI", () => {
     delay.resolve();
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "left comparison base" }),
+        screen.getByRole("button", { name: "左侧比较基准" }),
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1001");
@@ -2766,10 +2821,10 @@ describe("Repository-backed dual-pane UI", () => {
     await waitForHistoryEntries(4);
     await waitFor(() =>
       expect(
-        screen.getByRole("button", { name: "Back in comparison history" }),
+        screen.getByRole("button", { name: "比较历史后退" }),
       ).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(
         screen.getByRole("button", {
@@ -2779,11 +2834,11 @@ describe("Repository-backed dual-pane UI", () => {
     );
     expect(passage.scrollTop).toBe(320);
 
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("1001"),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
       expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998"),
     );
@@ -2827,9 +2882,9 @@ describe("Repository-backed dual-pane UI", () => {
     expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("1000");
     await waitForHistoryEntries(3);
     expect(
-      screen.getByRole("group", { name: "Comparison history entries" })
+      screen.getByRole("group", { name: "比较历史条目" })
         .querySelector('[aria-current="true"]'),
-    ).toHaveAccessibleName(/^History entry 2:/);
+    ).toHaveAccessibleName(/^历史条目 2:/);
     expect(persistence.saved).toHaveLength(0);
   });
 
@@ -2878,7 +2933,7 @@ describe("Repository-backed dual-pane UI", () => {
     expect(persistence.saved).toHaveLength(1);
     expect(persistence.saved[0]).toBe(durableS1);
     expect(
-      screen.getByRole("button", { name: /History entry 2:.*1000/ }),
+      screen.getByRole("button", { name: /历史条目 2:.*1000/ }),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry History save" }));

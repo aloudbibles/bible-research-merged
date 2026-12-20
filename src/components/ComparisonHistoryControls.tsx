@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { HistoryTimelineState } from "../core/comparison-history/HistoryTypes.js";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 export function ComparisonHistoryControls({
   timeline,
@@ -19,24 +20,25 @@ export function ComparisonHistoryControls({
   readonly onSelect: (index: number) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useInterfaceLanguage();
 
   return (
     <div className="comparison-history-controls" aria-busy={replaying}>
       <button
         type="button"
-        aria-label="Back in comparison history"
+        aria-label={t("history.backAria")}
         disabled={!timeline.canGoBack() || disabled}
         onClick={onBack}
       >
-        Back
+        {t("toolbar.back")}
       </button>
       <button
         type="button"
-        aria-label="Forward in comparison history"
+        aria-label={t("history.forwardAria")}
         disabled={!timeline.canGoForward() || disabled}
         onClick={onForward}
       >
-        Forward
+        {t("toolbar.forward")}
       </button>
       <button
         type="button"
@@ -44,14 +46,14 @@ export function ComparisonHistoryControls({
         aria-controls="comparison-history-list"
         onClick={() => setOpen((current) => !current)}
       >
-        History
+        {t("toolbar.history")}
       </button>
       {open && (
         <div
           id="comparison-history-list"
           className="comparison-history-list"
           role="group"
-          aria-label="Comparison history entries"
+          aria-label={t("history.entriesAria")}
         >
           <ol>
             {timeline.entries.map((entry, index) => (
@@ -59,7 +61,7 @@ export function ComparisonHistoryControls({
                 <button
                   type="button"
                   aria-current={index === timeline.cursor ? "true" : undefined}
-                  aria-label={`History entry ${index + 1}: ${labels[index]}${index === timeline.cursor ? ", current" : ""}`}
+                  aria-label={`${t("history.entryAria")} ${index + 1}: ${labels[index]}${index === timeline.cursor ? `, ${t("history.current").toLowerCase()}` : ""}`}
                   disabled={disabled}
                   onClick={() => {
                     onSelect(index);
@@ -68,7 +70,7 @@ export function ComparisonHistoryControls({
                 >
                   <span>{labels[index]}</span>
                   {index === timeline.cursor && (
-                    <span className="history-current-label">Current</span>
+                    <span className="history-current-label">{t("history.current")}</span>
                   )}
                 </button>
               </li>
