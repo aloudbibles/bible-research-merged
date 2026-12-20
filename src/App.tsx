@@ -376,13 +376,13 @@ export function historyLabel(
     const located = absoluteChapterToBookChapter(absoluteChapterNumber);
     if (!located.valid) {
       return language === "zh-CN"
-        ? `无效绝对章号 ${absoluteChapterNumber}`
-        : `Invalid absolute chapter ${absoluteChapterNumber}`;
+        ? `未知 (${absoluteChapterNumber})`
+        : `Unknown (${absoluteChapterNumber})`;
     }
     const bookName = language === "zh-CN"
       ? HISTORY_CHINESE_BOOK_NAMES[located.value.book.osisId] ?? located.value.book.title
       : located.value.book.title;
-    return `${bookName} ${located.value.chapterNumber}`;
+    return `${bookName} ${located.value.chapterNumber} (${absoluteChapterNumber})`;
   };
   void works;
   return `${entry.sequence}. ${labelPane(entry.left)} ↔ ${labelPane(entry.right)}`;
