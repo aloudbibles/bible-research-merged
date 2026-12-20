@@ -135,30 +135,11 @@ header {
 
 .comparison-toolbar {
   position: relative;
-}
-
-.comparison-action-bar {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  padding: 5px 8px;
-  border-block: 1px solid #dfe5ec;
-  background: #fff;
-}
-
-.comparison-action-bar .theme-chain-button {
-  margin-left: 0;
-}
-
-.comparison-display-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  white-space: nowrap;
 }
 
 .toolbar-group {
@@ -173,6 +154,19 @@ header {
   border-radius: 10px;
   padding: 7px 8px;
   background: #fff;
+}
+
+.toolbar-comparison-controls {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.toolbar-comparison-controls > * {
+  min-width: 0;
+}
+
+.toolbar-comparison-controls .comparison-history-controls {
+  flex-wrap: wrap;
 }
 
 .toolbar-group legend {
@@ -200,7 +194,7 @@ header {
   background: #fff;
 }
 
-.comparison-display-controls label {
+.structure-toggle {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -243,9 +237,6 @@ header {
   opacity: 0.55;
 }
 
-.comparison-action-bar .base-side button {
-  flex: none;
-}
 
 h1 {
   margin: 3px 0;
@@ -1893,7 +1884,7 @@ button {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.comparison-layout:has(> .candidate-bar, > .candidate-bar-status, > .comparison-action-bar) {
+.comparison-layout:has(> .candidate-bar, > .candidate-bar-status) {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 
@@ -1902,9 +1893,6 @@ button {
   grid-column: 1 / -1;
 }
 
-.theme-chain-layout:has(> .comparison-action-bar) {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
 
 .theme-chain-layout {
   grid-template-columns: minmax(330px, 0.72fr) minmax(360px, 1fr) minmax(360px, 1fr);
@@ -4344,10 +4332,6 @@ article pre {
 }
 
 @media (max-width: 760px) {
-  .comparison-display-controls {
-    margin-left: 0;
-    flex-wrap: wrap;
-  }
   .pane-side-label {
     display: none;
   }

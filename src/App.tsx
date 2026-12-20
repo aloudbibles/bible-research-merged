@@ -3622,15 +3622,50 @@ export default function App({
           aria-label="Comparison controls"
           style={workspaceView !== "comparison" ? { display: "none" } : undefined}
         >
-          <fieldset className="toolbar-group toolbar-version-controls">
-            <legend>版本</legend>
+          <div className="toolbar-group toolbar-comparison-controls">
             {bibleLibraryManagement && <BibleVersionManager
               capability={bibleLibraryManagement}
               leftWorkCode={leftPane.workCode}
               rightWorkCode={rightPane.workCode}
               onMutation={refreshAfterLibraryMutation}
             />}
-          </fieldset>
+            <div className="base-side" role="group" aria-label="Physical comparison base">
+              {(["left", "right"] as const).map((side) => (
+                <button key={side} type="button"
+                  aria-label={`${side} comparison base`}
+                  aria-pressed={baseSide === side}
+                  onClick={() => changeBaseSide(side)}>
+                  {side === "left" ? "Left" : "Right"}
+                </button>
+              ))}
+            </div>
+            <ComparisonHistoryControls
+              timeline={historyTimeline}
+              labels={historyTimeline.entries.map((entry) =>
+                historyLabel(entry, works),
+              )}
+              replaying={replaying}
+              disabled={historyDisabled}
+              onBack={() => moveHistory("back")}
+              onForward={() => moveHistory("forward")}
+              onSelect={selectHistoryEntry}
+            />
+            <button type="button" onClick={swap}>
+              <ArrowLeftRight size={16} />
+              交换
+            </button>
+            <label className="structure-toggle"><input type="checkbox" checked={structureEnabled}
+              onChange={(event) => {
+                const enabled = event.target.checked;
+                setStructureEnabled(enabled);
+                persistStructurePreference(enabled);
+                if (!enabled) {
+                  setAnalysisEnabled(false);
+                  setOverlaySelections({ left: null, right: null });
+                  setCrossPaneSession(null);
+                }
+              }} />Structure</label>
+          </div>
         </div>
       </header>
       {historyError && (
@@ -3817,46 +3852,6 @@ export default function App({
             />
           );
         })()}
-        <section className="comparison-action-bar" aria-label="比较操作">
-          <div className="base-side" role="group" aria-label="Physical comparison base">
-            {(["left", "right"] as const).map((side) => (
-              <button key={side} type="button"
-                aria-label={`${side} comparison base`}
-                aria-pressed={baseSide === side}
-                onClick={() => changeBaseSide(side)}>
-                {side === "left" ? "Left" : "Right"}
-              </button>
-            ))}
-          </div>
-          <ComparisonHistoryControls
-            timeline={historyTimeline}
-            labels={historyTimeline.entries.map((entry) =>
-              historyLabel(entry, works),
-            )}
-            replaying={replaying}
-            disabled={historyDisabled}
-            onBack={() => moveHistory("back")}
-            onForward={() => moveHistory("forward")}
-            onSelect={selectHistoryEntry}
-          />
-          <button type="button" onClick={swap}>
-            <ArrowLeftRight size={16} />
-            交换
-          </button>
-          <div className="comparison-display-controls" role="group" aria-label="章节显示">
-            <label><input type="checkbox" checked={structureEnabled}
-              onChange={(event) => {
-                const enabled = event.target.checked;
-                setStructureEnabled(enabled);
-                persistStructurePreference(enabled);
-                if (!enabled) {
-                  setAnalysisEnabled(false);
-                  setOverlaySelections({ left: null, right: null });
-                  setCrossPaneSession(null);
-                }
-              }} />Structure</label>
-          </div>
-        </section>
         <Passage
           pane={leftPane}
           side="left"

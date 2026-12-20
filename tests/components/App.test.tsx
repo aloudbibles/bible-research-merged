@@ -532,6 +532,35 @@ describe("Bible library management integration", () => {
     return { management, reopenRuntime };
   }
 
+  it("keeps every comparison control in one top toolbar after Manage Bible Versions", async () => {
+    const { management } = manager();
+    renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, undefined, management);
+    await waitForInitialVerses();
+    const toolbar = screen.getByLabelText("Comparison controls");
+    const manage = within(toolbar).getByRole("button", { name: "Manage Bible Versions" });
+    const left = within(toolbar).getByRole("button", { name: "left comparison base" });
+    const right = within(toolbar).getByRole("button", { name: "right comparison base" });
+    const back = within(toolbar).getByRole("button", { name: "Back in comparison history" });
+    const forward = within(toolbar).getByRole("button", { name: "Forward in comparison history" });
+    const history = within(toolbar).getByRole("button", { name: "History" });
+    const swap = within(toolbar).getByRole("button", { name: "交换" });
+    const structure = within(toolbar).getByRole("checkbox", { name: "Structure" });
+
+    expect(manage.compareDocumentPosition(left) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(right.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(back.compareDocumentPosition(forward) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(forward.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(history.compareDocumentPosition(swap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(swap.compareDocumentPosition(structure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "比较操作" })).not.toBeInTheDocument();
+    expect(document.querySelector(".comparison-action-bar")).not.toBeInTheDocument();
+    expect(document.querySelector(".comparison-display-controls")).not.toBeInTheDocument();
+    expect(screen.queryByText("版本", { exact: true })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "left comparison base" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "right comparison base" })).toHaveLength(1);
+  });
+
   it("opens/closes without History or Research writes and leaves pane selection intact", async () => {
     const history = { ...NO_HISTORY, save: vi.fn(async () => {}) };
     const researchPersistence = { ...EMPTY_RESEARCH, save: vi.fn(EMPTY_RESEARCH.save) };
@@ -731,8 +760,8 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       new ResearchService(researchPersistence, () => crypto.randomUUID()),
       { getForPassage: async (query) => structuredAppModel(query) });
     await waitForInitialVerses();
-    const comparisonActions = within(screen.getByRole("region", { name: "比较操作" }));
-    const sharedDisplay = within(screen.getByRole("group", { name: "章节显示" }));
+    const topToolbar = within(screen.getByLabelText("Comparison controls"));
+    const sharedDisplay = topToolbar;
     expect(screen.queryByRole("group", { name: /^(显示|经文导航与布局)$/ })).not.toBeInTheDocument();
     const candidatePanel = screen.getByRole("region", { name: "Candidate chapter panel" });
     for (const side of ["left", "right"]) {
@@ -757,23 +786,29 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(screen.queryByRole("heading", { name: "经文双栏比较" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
     expect(document.querySelectorAll(".pane-heading-row")).toHaveLength(0);
-    expect(comparisonActions.getByRole("button", { name: "left comparison base" }))
+    expect(topToolbar.getByRole("button", { name: "left comparison base" }))
       .toHaveAttribute("aria-pressed", "true");
-    expect(comparisonActions.getByRole("button", { name: "Back in comparison history" })).toBeDisabled();
-    expect(comparisonActions.getByRole("button", { name: "Forward in comparison history" })).toBeDisabled();
-    expect(comparisonActions.getByRole("button", { name: "History" })).toBeInTheDocument();
-    expect(comparisonActions.getByRole("button", { name: "交换" })).toBeInTheDocument();
-    expect(comparisonActions.queryByRole("button", { name: "Theme Chain" })).not.toBeInTheDocument();
+    expect(topToolbar.getByRole("button", { name: "Back in comparison history" })).toBeDisabled();
+    expect(topToolbar.getByRole("button", { name: "Forward in comparison history" })).toBeDisabled();
+    expect(topToolbar.getByRole("button", { name: "History" })).toBeInTheDocument();
+    expect(topToolbar.getByRole("button", { name: "交换" })).toBeInTheDocument();
+    expect(topToolbar.getByRole("checkbox", { name: "Structure" })).not.toBeChecked();
+    expect(screen.getAllByRole("button", { name: "left comparison base" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "right comparison base" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Back in comparison history" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Forward in comparison history" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "交换" })).toHaveLength(1);
+    expect(screen.getAllByRole("checkbox", { name: "Structure" })).toHaveLength(1);
+    expect(topToolbar.queryByRole("button", { name: "Theme Chain" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "当前比较" })).not.toBeInTheDocument();
     expect(within(candidatePanel).queryByRole("button", { name: /comparison base/ })).not.toBeInTheDocument();
-    const actionBar = screen.getByRole("region", { name: "比较操作" });
     const leftPane = document.getElementById("left-scripture-pane");
     expect(leftPane).not.toBeNull();
-    expect(candidatePanel.compareDocumentPosition(actionBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(actionBar.compareDocumentPosition(sharedDisplay.getByRole("checkbox", { name: "Structure" }))
-      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(actionBar.compareDocumentPosition(leftPane!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "比较操作" })).not.toBeInTheDocument();
+    expect(document.querySelector(".comparison-action-bar")).not.toBeInTheDocument();
+    expect(document.querySelector(".comparison-display-controls")).not.toBeInTheDocument();
+    expect(screen.queryByText("版本", { exact: true })).not.toBeInTheDocument();
     expect(document.querySelectorAll("[id]").length)
       .toBe(new Set([...document.querySelectorAll("[id]")].map((element) => element.id)).size);
     await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));
@@ -1452,6 +1487,18 @@ describe("Repository-backed dual-pane UI", () => {
     expect(css).toContain("@media (max-width: 760px)");
     expect(css).toMatch(/\.pane-side-label\s*\{[^}]*display:\s*none/s);
     expect(css).toMatch(/\.locator\s*\{[^}]*flex-wrap:\s*wrap/s);
+  });
+
+  it("keeps the comparison controls in one wrapping top toolbar", () => {
+    const css = readFileSync(
+      `${process.cwd()}/src/styles.css`,
+      "utf8",
+    );
+    expect(css).toMatch(/\.comparison-toolbar\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s);
+    expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*100%/s);
+    expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*100%[^}]*box-sizing:\s*border-box/s);
+    expect(css).not.toContain(".comparison-action-bar");
+    expect(css).not.toContain(".comparison-display-controls");
   });
 
   it("defines full-width Verse rows without character-breaking text layout", () => {
