@@ -66,6 +66,7 @@ import {
 } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { BibleVersionManager } from "./components/BibleVersionManager.js";
+import { SettingsMenu } from "./components/SettingsMenu.js";
 import {
   CandidateChapterBar,
   type CandidateChapterBarItem,
@@ -1757,6 +1758,8 @@ export default function App({
   const [repository, setRepository] = useState(initialRepository);
   const [structureEnabled, setStructureEnabled] = useState(readStructurePreference);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
+  const [bibleVersionManagerOpen, setBibleVersionManagerOpen] = useState(false);
+  const settingsMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
   const [themeChainInitializationFailed, setThemeChainInitializationFailed] = useState(false);
@@ -3623,12 +3626,6 @@ export default function App({
           style={workspaceView !== "comparison" ? { display: "none" } : undefined}
         >
           <div className="toolbar-group toolbar-comparison-controls">
-            {bibleLibraryManagement && <BibleVersionManager
-              capability={bibleLibraryManagement}
-              leftWorkCode={leftPane.workCode}
-              rightWorkCode={rightPane.workCode}
-              onMutation={refreshAfterLibraryMutation}
-            />}
             <div className="top-toolbar-navigation">
               <div className="base-side" role="group" aria-label="Physical comparison base">
                 {(["left", "right"] as const).map((side) => (
@@ -3666,6 +3663,24 @@ export default function App({
                     setCrossPaneSession(null);
                   }
                 }} />Structure</label>
+              <SettingsMenu
+                openerRef={settingsMenuButtonRef}
+                onOpenBibleVersions={bibleLibraryManagement
+                  ? () => setBibleVersionManagerOpen(true)
+                  : null}
+              />
+              {bibleLibraryManagement && (
+                <BibleVersionManager
+                  capability={bibleLibraryManagement}
+                  leftWorkCode={leftPane.workCode}
+                  rightWorkCode={rightPane.workCode}
+                  onMutation={refreshAfterLibraryMutation}
+                  open={bibleVersionManagerOpen}
+                  onClose={() => setBibleVersionManagerOpen(false)}
+                  showOpener={false}
+                  openerRef={settingsMenuButtonRef}
+                />
+              )}
             </div>
           </div>
         </div>

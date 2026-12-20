@@ -532,12 +532,16 @@ describe("Bible library management integration", () => {
     return { management, reopenRuntime };
   }
 
-  it("keeps every comparison control in one top toolbar after Manage Bible Versions", async () => {
+  function openBibleVersionManager() {
+    fireEvent.click(screen.getByRole("button", { name: /设置/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "圣经版本管理" }));
+  }
+
+  it("keeps every comparison control in one top toolbar and adds settings after Structure", async () => {
     const { management } = manager();
     renderApp(new SyntheticBibleRepository(), NO_HISTORY, undefined, undefined, management);
     await waitForInitialVerses();
     const toolbar = screen.getByLabelText("Comparison controls");
-    const manage = within(toolbar).getByRole("button", { name: "Manage Bible Versions" });
     const left = within(toolbar).getByRole("button", { name: "left comparison base" });
     const right = within(toolbar).getByRole("button", { name: "right comparison base" });
     const back = within(toolbar).getByRole("button", { name: "Back in comparison history" });
@@ -545,20 +549,43 @@ describe("Bible library management integration", () => {
     const history = within(toolbar).getByRole("button", { name: "History" });
     const swap = within(toolbar).getByRole("button", { name: "交换" });
     const structure = within(toolbar).getByRole("checkbox", { name: "Structure" });
+    const settings = within(toolbar).getByRole("button", { name: /设置/ });
 
-    expect(manage.compareDocumentPosition(left) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(right.compareDocumentPosition(back) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(back.compareDocumentPosition(forward) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(forward.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(history.compareDocumentPosition(swap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(swap.compareDocumentPosition(structure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(structure.closest("label")?.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Manage Bible Versions" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "比较操作" })).not.toBeInTheDocument();
     expect(document.querySelector(".comparison-action-bar")).not.toBeInTheDocument();
     expect(document.querySelector(".comparison-display-controls")).not.toBeInTheDocument();
     expect(screen.queryByText("版本", { exact: true })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "left comparison base" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "right comparison base" })).toHaveLength(1);
+
+    fireEvent.click(settings);
+    expect(screen.getByRole("menu", { name: "设置" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "圣经版本管理" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "界面管理" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "设置" })).not.toBeInTheDocument();
+    expect(settings).toHaveFocus();
+
+    fireEvent.click(settings);
+    fireEvent.click(screen.getByRole("menuitem", { name: "界面管理" }));
+    expect(screen.getByRole("dialog", { name: "界面管理" })).toBeInTheDocument();
+    expect(screen.getByText("界面语言")).toBeInTheDocument();
+    expect(screen.getByText("即将提供")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
+    expect(screen.queryByRole("dialog", { name: "界面管理" })).not.toBeInTheDocument();
+    expect(settings).toHaveFocus();
+
+    fireEvent.click(settings);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu", { name: "设置" })).not.toBeInTheDocument();
   });
 
   it("opens/closes without History or Research writes and leaves pane selection intact", async () => {
@@ -570,7 +597,7 @@ describe("Bible library management integration", () => {
       undefined, management);
     await waitForInitialVerses();
     await waitFor(() => expect(history.save).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    openBibleVersionManager();
     expect(await screen.findByText("Library status: healthy")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close version manager" }));
     expect(history.save).toHaveBeenCalledOnce();
@@ -585,7 +612,7 @@ describe("Bible library management integration", () => {
     renderApp(new SyntheticBibleRepository({ works: WORKS.slice(0, 1) }),
       history, undefined, undefined, management);
     await waitForInitialVerses();
-    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    openBibleVersionManager();
     await screen.findByText("Library status: healthy");
     fireEvent.click(screen.getByRole("button", { name: "Install local package" }));
     await waitFor(() => expect(reopenRuntime).toHaveBeenCalledOnce());
@@ -600,7 +627,7 @@ describe("Bible library management integration", () => {
     renderApp(new SyntheticBibleRepository(), history, undefined, undefined, management);
     await waitForInitialVerses();
     await waitFor(() => expect(history.save).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    openBibleVersionManager();
     await screen.findByText("Library status: healthy");
     fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
@@ -623,7 +650,7 @@ describe("Bible library management integration", () => {
     await screen.findByText("Verse 3 is unavailable in this Chapter.");
     await waitFor(() => expect(history.saved.length).toBeGreaterThanOrEqual(3));
     const before = history.saved.at(-1)!.entries.map((entry) => entry.left.workCode);
-    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    openBibleVersionManager();
     await screen.findByText("Library status: healthy");
     fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
@@ -656,7 +683,7 @@ describe("Bible library management integration", () => {
       }
       fireEvent.change(screen.getByRole("combobox", { name: "right Work" }), { target: { value: "TWO" } });
       await waitFor(() => expect(screen.getByRole("combobox", { name: "right Work" })).toHaveValue("TWO"));
-      fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+      openBibleVersionManager();
       await screen.findByText("Library status: healthy");
       fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
       fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
@@ -677,7 +704,7 @@ describe("Bible library management integration", () => {
     hold = true;
     commitAbsoluteChapter(screen.getByRole("textbox", { name: "left Absolute chapter" }), "190");
     await waitFor(() => expect(screen.getByRole("textbox", { name: "left Absolute chapter" })).toHaveValue("190"));
-    fireEvent.click(screen.getByRole("button", { name: "Manage Bible Versions" }));
+    openBibleVersionManager();
     await screen.findByText("Library status: healthy");
     fireEvent.click(screen.getByRole("button", { name: "Remove TWO" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm remove" }));
