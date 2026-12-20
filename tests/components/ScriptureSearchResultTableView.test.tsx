@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CANONICAL_BOOKS } from "../../src/core/scripture/standardBookStructure.js";
 import type { ScriptureSearchResult } from "../../src/core/search/index.js";
 import { ScriptureSearchResultTableView } from "../../src/components/ScriptureSearchResultTableView.js";
+import {
+  INTERFACE_LANGUAGE_STORAGE_KEY,
+  InterfaceLanguageProvider,
+} from "../../src/i18n/InterfaceLanguageProvider.js";
 
 afterEach(cleanup);
 
@@ -70,7 +74,7 @@ describe("ScriptureSearchResultTableView", () => {
     expect(selectedRow).toHaveClass("selected");
     expect(selectedRow).toHaveAttribute("aria-current", "true");
     expect(psalmButton).toHaveAttribute("aria-pressed", "true");
-    expect(within(selectedRow as HTMLElement).getByLabelText("1次匹配")).toBeEmptyDOMElement();
+    expect(within(selectedRow as HTMLElement).getByLabelText("1 次匹配")).toBeEmptyDOMElement();
     expect(screen.getByRole("button", { name: "约一2:1" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Psalms114:10" })).toBeInTheDocument();
     expect(within(table).getByText("3", { selector: "td" })).toBeInTheDocument();
@@ -99,6 +103,27 @@ describe("ScriptureSearchResultTableView", () => {
     );
     expect(container.firstChild).toBeNull();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("renders English table labels and remains on the same selected result", () => {
+    window.localStorage.setItem(INTERFACE_LANGUAGE_STORAGE_KEY, "en");
+    const results = [result("CUVS", 19, 114, 10, [1])];
+    render(
+      <InterfaceLanguageProvider>
+        <ScriptureSearchResultTableView
+          results={results}
+          resolveBookLabel={(_workCode, bookNumber) =>
+            bookNumber === 19 ? "Psalms" : "Book"
+          }
+        />
+      </InterfaceLanguageProvider>,
+    );
+    expect(
+      within(screen.getByRole("table")).getAllByRole("columnheader").map(
+        (header) => header.textContent,
+      ),
+    ).toEqual(["Verse", "Matches", "Text"]);
+    expect(screen.getByRole("button", { name: "诗114:10" })).toBeInTheDocument();
   });
 
   it("selects a row from any cell while keeping the reference button as its keyboard entry", () => {

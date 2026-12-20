@@ -3,6 +3,7 @@ import {
   highlightScriptureSearchResult,
   scriptureSearchResultKey,
 } from "./scriptureSearchResultPresentation.js";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 interface ScriptureSearchResultTableViewProps {
   readonly results: readonly ScriptureSearchResult[];
@@ -97,16 +98,17 @@ export function ScriptureSearchResultTableView({
   selectedResultKey = null,
   onSelectResult,
 }: ScriptureSearchResultTableViewProps) {
+  const { t } = useInterfaceLanguage();
   if (results.length === 0) return null;
 
   return (
-    <div className="search-result-table-scroll" aria-label="搜索结果表格">
+    <div className="search-result-table-scroll" aria-label={t("search.results.tableAria")}>
       <table className="search-result-table">
         <thead>
           <tr>
-            <th scope="col">经节</th>
-            <th scope="col">匹配数</th>
-            <th scope="col">经文</th>
+            <th scope="col">{t("search.results.verseColumn")}</th>
+            <th scope="col">{t("search.results.matchCountColumn")}</th>
+            <th scope="col">{t("search.results.verseTextColumn")}</th>
           </tr>
         </thead>
         <tbody>
@@ -141,7 +143,7 @@ export function ScriptureSearchResultTableView({
                 </th>
                 <td
                   className="search-result-table-match-count"
-                  aria-label={`${matchCount}次匹配`}
+                  aria-label={t("search.results.matchCountAria", { count: matchCount })}
                 >
                   {matchCount > 1 ? matchCount : ""}
                 </td>
