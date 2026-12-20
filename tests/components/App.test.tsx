@@ -1576,12 +1576,14 @@ describe("Repository-backed dual-pane UI", () => {
       `${process.cwd()}/src/styles.css`,
       "utf8",
     );
-    expect(css).toMatch(/\.comparison-toolbar\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s);
-    expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*100%/s);
-    expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*100%[^}]*box-sizing:\s*border-box/s);
+    expect(css).toMatch(/\.comparison-header\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s);
+    expect(css).toMatch(/\.comparison-title\s*\{[^}]*display:\s*flex[^}]*flex:\s*1 1 520px/s);
+    expect(css).toMatch(/\.workspace-primary-nav\s*\{[^}]*flex-wrap:\s*nowrap/s);
+    expect(css).toMatch(/\.comparison-toolbar\s*\{[^}]*display:\s*flex[^}]*flex:\s*0 1 auto[^}]*flex-wrap:\s*nowrap/s);
+    expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*auto/s);
     expect(css).toContain(".top-toolbar-navigation");
     expect(css).toMatch(/\.top-toolbar-navigation\s*\{[^}]*margin-left:\s*auto/s);
-    expect(css).toMatch(/\.top-toolbar-navigation\s*\{[^}]*flex-wrap:\s*wrap/s);
+    expect(css).toMatch(/\.top-toolbar-navigation\s*\{[^}]*flex-wrap:\s*nowrap/s);
     expect(css).toMatch(/@media \(max-width:\s*760px\)\s*\{[^}]*\.top-toolbar-navigation\s*\{[^}]*width:\s*100%[^}]*margin-left:\s*0/s);
     expect(css).not.toContain(".comparison-action-bar");
     expect(css).not.toContain(".comparison-display-controls");
@@ -1606,6 +1608,8 @@ describe("Repository-backed dual-pane UI", () => {
     const candidatePanel = screen.getByRole("region", {
       name: "候选章面板",
     });
+    expect(within(candidatePanel).queryByRole("heading", { name: "候选章面板" })).not.toBeInTheDocument();
+    expect(candidatePanel.querySelector(".candidate-bar-heading")).toBeNull();
     expect(screen.queryByText("Base chapter")).not.toBeInTheDocument();
     expect(document.querySelector(".candidate-sidebar")).not.toBeInTheDocument();
     expect(candidatePanel.closest(".comparison-layout")).not.toBeNull();

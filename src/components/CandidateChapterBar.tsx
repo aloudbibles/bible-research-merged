@@ -119,7 +119,6 @@ export function CandidateChapterBar({
   return (
     <>
       <section className="candidate-bar" aria-label={t("candidate.title")}>
-      <h3 className="candidate-bar-heading">{t("candidate.title")}</h3>
       <div className="candidate-custom-form">
         <div className="candidate-custom-label">
           <label htmlFor="custom-candidate-formula">{t("candidate.customFormula")}</label>

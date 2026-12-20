@@ -57,15 +57,25 @@ header {
 }
 
 .comparison-header {
-  display: grid;
-  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
-  align-items: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 8px;
   flex: 0 0 auto;
 }
 
 .comparison-title {
+  display: flex;
+  align-items: center;
+  flex: 1 1 520px;
+  gap: 12px;
   min-width: 0;
+}
+
+.comparison-title > small {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .comparison-title h1 {
@@ -76,8 +86,10 @@ header {
   display: flex;
   align-items: stretch;
   gap: 4px;
-  flex-wrap: wrap;
-  margin: 6px 0 8px;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  margin: 0;
+  min-width: 0;
 }
 
 .workspace-primary-nav button {
@@ -134,12 +146,13 @@ header {
 }
 
 .comparison-toolbar {
-  position: relative;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   gap: 6px;
   min-width: 0;
+  margin-left: auto;
 }
 
 .toolbar-group {
@@ -157,7 +170,7 @@ header {
 }
 
 .toolbar-comparison-controls {
-  width: 100%;
+  width: auto;
   box-sizing: border-box;
 }
 
@@ -168,7 +181,7 @@ header {
 .top-toolbar-navigation {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   min-width: 0;
   margin-left: auto;
@@ -2741,12 +2754,6 @@ aside label {
   background: #fff;
 }
 
-.candidate-bar-heading {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.2;
-}
-
 .candidate-custom-form {
   display: flex;
   flex-wrap: wrap;
@@ -3082,7 +3089,7 @@ article pre {
   }
 
   .comparison-header {
-    grid-template-columns: 1fr;
+    align-items: center;
   }
 
   .comparison-title h1 {
@@ -4357,13 +4364,24 @@ article pre {
     min-height: 100dvh;
   }
   .comparison-header {
-    grid-template-columns: 1fr;
+    align-items: center;
   }
   .workspace-primary-nav {
     width: 100%;
+    flex: 0 1 100%;
   }
   .workspace-primary-nav button {
-    flex: 1;
+    flex: 0 1 auto;
+  }
+  .comparison-title {
+    flex-basis: 100%;
+  }
+  .comparison-toolbar {
+    width: 100%;
+  }
+  .top-toolbar-navigation {
+    width: 100%;
+    flex-wrap: wrap;
   }
 
   .layout.formula-index-layout {
