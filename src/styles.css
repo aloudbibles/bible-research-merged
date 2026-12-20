@@ -161,6 +161,19 @@ header {
   box-sizing: border-box;
 }
 
+.toolbar-comparison-controls > :not(.top-toolbar-navigation) {
+  flex: 0 0 auto;
+}
+
+.top-toolbar-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
 .toolbar-comparison-controls > * {
   min-width: 0;
 }
@@ -2679,6 +2692,43 @@ aside label {
   font-weight: 800;
 }
 
+.candidate-custom-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.candidate-custom-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  border: 1px solid #94a3b8;
+  border-radius: 50%;
+  padding: 0;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.candidate-custom-help-popover {
+  max-width: 32rem;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: #fff;
+  color: #475569;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 12%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+}
+
 .candidate-custom-controls {
   display: grid;
   flex: 0 1 200px;
@@ -2694,6 +2744,10 @@ aside label {
   border-radius: 8px;
   padding: 7px 8px;
   background: #fff;
+}
+
+.candidate-custom-form > .candidate-list {
+  flex: 1 1 auto;
 }
 
 .candidate-custom-add {
@@ -4332,6 +4386,10 @@ article pre {
 }
 
 @media (max-width: 760px) {
+  .top-toolbar-navigation {
+    width: 100%;
+    margin-left: 0;
+  }
   .pane-side-label {
     display: none;
   }

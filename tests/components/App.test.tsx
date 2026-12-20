@@ -1497,6 +1497,10 @@ describe("Repository-backed dual-pane UI", () => {
     expect(css).toMatch(/\.comparison-toolbar\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/s);
     expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*100%/s);
     expect(css).toMatch(/\.toolbar-comparison-controls\s*\{[^}]*width:\s*100%[^}]*box-sizing:\s*border-box/s);
+    expect(css).toContain(".top-toolbar-navigation");
+    expect(css).toMatch(/\.top-toolbar-navigation\s*\{[^}]*margin-left:\s*auto/s);
+    expect(css).toMatch(/\.top-toolbar-navigation\s*\{[^}]*flex-wrap:\s*wrap/s);
+    expect(css).toMatch(/@media \(max-width:\s*760px\)\s*\{[^}]*\.top-toolbar-navigation\s*\{[^}]*width:\s*100%[^}]*margin-left:\s*0/s);
     expect(css).not.toContain(".comparison-action-bar");
     expect(css).not.toContain(".comparison-display-controls");
   });
@@ -4034,13 +4038,16 @@ describe("custom candidate route persistence", () => {
     await waitForInitialVerses();
     const input = screen.getByRole("textbox", { name: "自定义公式" });
     const help = screen.getByText(/n 是基准绝对章号/);
-    const formatHelp = screen.getByText("格式帮助");
-    expect(formatHelp.closest("details")).not.toHaveAttribute("open");
+    const formatHelp = screen.getByRole("button", { name: "格式帮助" });
     expect(help).not.toBeVisible();
     expect(input).toHaveAccessibleDescription(help.textContent);
     expect(screen.queryByRole("button", { name: /删除自定义公式/ })).not.toBeInTheDocument();
 
-    fireEvent.click(formatHelp);
+    fireEvent.mouseEnter(formatHelp);
+    expect(help).toBeVisible();
+    fireEvent.mouseLeave(formatHelp);
+    expect(help).not.toBeVisible();
+    fireEvent.focus(formatHelp);
     expect(help).toBeVisible();
     fireEvent.change(input, { target: { value: "n*2" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -4058,6 +4065,12 @@ describe("custom candidate route persistence", () => {
         name: /自定义公式：n\+10: absolute 1008/,
       })).toBeInTheDocument(),
     );
+    const addRoute = screen.getByRole("button", { name: "添加路线" });
+    const customRoute = screen.getByRole("button", {
+      name: /自定义公式：n\+10: absolute 1008/,
+    });
+    expect(addRoute.compareDocumentPosition(customRoute) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(formatHelp.closest("details")).toBeNull();
     expect(store.save).toHaveBeenCalledWith(["n+10"]);
     const historyHelp = screen.getByText("自定义路线与 History");
     expect(historyHelp.closest("details")).not.toHaveAttribute("open");

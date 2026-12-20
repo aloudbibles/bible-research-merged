@@ -3629,42 +3629,44 @@ export default function App({
               rightWorkCode={rightPane.workCode}
               onMutation={refreshAfterLibraryMutation}
             />}
-            <div className="base-side" role="group" aria-label="Physical comparison base">
-              {(["left", "right"] as const).map((side) => (
-                <button key={side} type="button"
-                  aria-label={`${side} comparison base`}
-                  aria-pressed={baseSide === side}
-                  onClick={() => changeBaseSide(side)}>
-                  {side === "left" ? "Left" : "Right"}
-                </button>
-              ))}
+            <div className="top-toolbar-navigation">
+              <div className="base-side" role="group" aria-label="Physical comparison base">
+                {(["left", "right"] as const).map((side) => (
+                  <button key={side} type="button"
+                    aria-label={`${side} comparison base`}
+                    aria-pressed={baseSide === side}
+                    onClick={() => changeBaseSide(side)}>
+                    {side === "left" ? "Left" : "Right"}
+                  </button>
+                ))}
+              </div>
+              <ComparisonHistoryControls
+                timeline={historyTimeline}
+                labels={historyTimeline.entries.map((entry) =>
+                  historyLabel(entry, works),
+                )}
+                replaying={replaying}
+                disabled={historyDisabled}
+                onBack={() => moveHistory("back")}
+                onForward={() => moveHistory("forward")}
+                onSelect={selectHistoryEntry}
+              />
+              <button type="button" onClick={swap}>
+                <ArrowLeftRight size={16} />
+                交换
+              </button>
+              <label className="structure-toggle"><input type="checkbox" checked={structureEnabled}
+                onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setStructureEnabled(enabled);
+                  persistStructurePreference(enabled);
+                  if (!enabled) {
+                    setAnalysisEnabled(false);
+                    setOverlaySelections({ left: null, right: null });
+                    setCrossPaneSession(null);
+                  }
+                }} />Structure</label>
             </div>
-            <ComparisonHistoryControls
-              timeline={historyTimeline}
-              labels={historyTimeline.entries.map((entry) =>
-                historyLabel(entry, works),
-              )}
-              replaying={replaying}
-              disabled={historyDisabled}
-              onBack={() => moveHistory("back")}
-              onForward={() => moveHistory("forward")}
-              onSelect={selectHistoryEntry}
-            />
-            <button type="button" onClick={swap}>
-              <ArrowLeftRight size={16} />
-              交换
-            </button>
-            <label className="structure-toggle"><input type="checkbox" checked={structureEnabled}
-              onChange={(event) => {
-                const enabled = event.target.checked;
-                setStructureEnabled(enabled);
-                persistStructurePreference(enabled);
-                if (!enabled) {
-                  setAnalysisEnabled(false);
-                  setOverlaySelections({ left: null, right: null });
-                  setCrossPaneSession(null);
-                }
-              }} />Structure</label>
           </div>
         </div>
       </header>
