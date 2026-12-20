@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CandidateLabel } from "./candidateChapterPanelModel.js";
 
 export interface CandidateChapterBarItem {
@@ -38,37 +39,105 @@ export function CandidateChapterBar({
   const [customInput, setCustomInput] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
   const [helpVisible, setHelpVisible] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpPopoverRef = useRef<HTMLDivElement>(null);
+  const [helpPosition, setHelpPosition] = useState({ top: 0, left: 12 });
+
+  useLayoutEffect(() => {
+    if (!helpVisible) return;
+
+    const positionPopover = () => {
+      const button = helpButtonRef.current;
+      const popover = helpPopoverRef.current;
+      if (!button || !popover) return;
+
+      const buttonRect = button.getBoundingClientRect();
+      const popoverWidth = Math.min(400, window.innerWidth - 24);
+      const popoverHeight = popover.offsetHeight;
+      const viewportMargin = 12;
+      const left = Math.max(
+        viewportMargin,
+        Math.min(
+          buttonRect.left,
+          window.innerWidth - popoverWidth - viewportMargin,
+        ),
+      );
+      const belowTop = buttonRect.bottom + 8;
+      const aboveTop = buttonRect.top - popoverHeight - 8;
+      const top = belowTop + popoverHeight <= window.innerHeight - viewportMargin
+        ? belowTop
+        : Math.max(viewportMargin, aboveTop);
+
+      setHelpPosition({ top, left });
+    };
+
+    positionPopover();
+    window.addEventListener("resize", positionPopover);
+    window.addEventListener("scroll", positionPopover, true);
+    return () => {
+      window.removeEventListener("resize", positionPopover);
+      window.removeEventListener("scroll", positionPopover, true);
+    };
+  }, [helpVisible]);
+
+  useLayoutEffect(() => {
+    if (!helpVisible) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (
+        helpButtonRef.current?.contains(target) ||
+        helpPopoverRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setHelpVisible(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setHelpVisible(false);
+        helpButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [helpVisible]);
 
   if (candidates.length === 0) {
     return null;
   }
 
   return (
-    <section className="candidate-bar" aria-label="Candidate chapter panel">
+    <>
+      <section className="candidate-bar" aria-label="Candidate chapter panel">
       <h3 className="candidate-bar-heading">Candidate chapter panel</h3>
       <div className="candidate-custom-form">
         <div className="candidate-custom-label">
           <label htmlFor="custom-candidate-formula">自定义公式</label>
           <button
+            ref={helpButtonRef}
             type="button"
             className="candidate-custom-help"
             aria-label="格式帮助"
-            aria-describedby="custom-candidate-help"
+            aria-haspopup="dialog"
+            aria-controls="custom-candidate-help"
             aria-expanded={helpVisible}
-            onMouseEnter={() => setHelpVisible(true)}
-            onMouseLeave={() => setHelpVisible(false)}
-            onFocus={() => setHelpVisible(true)}
-            onBlur={() => setHelpVisible(false)}
+            onClick={() => setHelpVisible((visible) => !visible)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                setHelpVisible((visible) => !visible);
+              }
+            }}
           >
             ?
-            <span
-              id="custom-candidate-help"
-              className="candidate-custom-help-popover"
-              role="tooltip"
-              hidden={!helpVisible}
-            >
-              n 是基准绝对章号。支持 n、n±整数、整数±n 或 ±整数（如 +10）；结果在 1–1189 章内循环，最多添加 6 条自定义路线。
-            </span>
           </button>
         </div>
         <div className="candidate-custom-controls">
@@ -78,8 +147,10 @@ export function CandidateChapterBar({
             placeholder="+10"
             disabled={loading || disabled}
             aria-describedby={customError === null
-              ? "custom-candidate-help"
-              : "custom-candidate-help custom-candidate-feedback"}
+              ? helpVisible ? "custom-candidate-help" : undefined
+              : helpVisible
+                ? "custom-candidate-help custom-candidate-feedback"
+                : "custom-candidate-feedback"}
             aria-invalid={customError !== null}
             onChange={(event) => {
               setCustomInput(event.target.value);
@@ -193,6 +264,29 @@ export function CandidateChapterBar({
           </p>
         </details>
       )}
-    </section>
+      </section>
+      {helpVisible && createPortal(
+        <div
+          ref={helpPopoverRef}
+          id="custom-candidate-help"
+          className="candidate-custom-help-popover"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="custom-candidate-help-title"
+          style={{
+            top: helpPosition.top,
+            left: helpPosition.left,
+          }}
+        >
+          <h4 id="custom-candidate-help-title">
+            自定义公式 · 格式帮助
+          </h4>
+          <p>
+            n 是基准绝对章号。支持 n、n±整数、整数±n 或 ±整数（如 +10）；结果在 1–1189 章内循环，最多添加 6 条自定义路线。
+          </p>
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

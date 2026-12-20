@@ -4037,23 +4037,39 @@ describe("custom candidate route persistence", () => {
     );
     await waitForInitialVerses();
     const input = screen.getByRole("textbox", { name: "自定义公式" });
-    const help = screen.getByText(/n 是基准绝对章号/);
     const formatHelp = screen.getByRole("button", { name: "格式帮助" });
-    expect(help).not.toBeVisible();
-    expect(input).toHaveAccessibleDescription(help.textContent);
+    expect(screen.queryByRole("dialog", { name: "自定义公式 · 格式帮助" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /删除自定义公式/ })).not.toBeInTheDocument();
 
-    fireEvent.mouseEnter(formatHelp);
+    fireEvent.click(formatHelp);
+    const helpDialog = screen.getByRole("dialog", { name: "自定义公式 · 格式帮助" });
+    const help = within(helpDialog).getByText(/n 是基准绝对章号/);
+    expect(helpDialog).toBeVisible();
     expect(help).toBeVisible();
-    fireEvent.mouseLeave(formatHelp);
-    expect(help).not.toBeVisible();
-    fireEvent.focus(formatHelp);
-    expect(help).toBeVisible();
+    expect(input).toHaveAccessibleDescription(/n 是基准绝对章号/);
+    const candidateHeightBefore = screen.getByLabelText("Candidate chapter panel").getBoundingClientRect().height;
+    fireEvent.click(formatHelp);
+    expect(helpDialog).not.toBeInTheDocument();
+    fireEvent.keyDown(formatHelp, { key: "Enter" });
+    expect(screen.getByRole("dialog", { name: "自定义公式 · 格式帮助" })).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "自定义公式 · 格式帮助" })).not.toBeInTheDocument();
+    fireEvent.keyDown(formatHelp, { key: " " });
+    expect(screen.getByRole("dialog", { name: "自定义公式 · 格式帮助" })).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "自定义公式 · 格式帮助" })).not.toBeInTheDocument();
+    fireEvent.click(formatHelp);
+    expect(screen.getByRole("dialog", { name: "自定义公式 · 格式帮助" })).toBeVisible();
+    expect(screen.getByLabelText("Candidate chapter panel").getBoundingClientRect().height).toBe(candidateHeightBefore);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("dialog", { name: "自定义公式 · 格式帮助" })).not.toBeInTheDocument();
+    fireEvent.click(formatHelp);
+    expect(screen.getByRole("dialog", { name: "自定义公式 · 格式帮助" })).toBeVisible();
     fireEvent.change(input, { target: { value: "n*2" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(/最多添加 6 条自定义路线。.*只支持 n 与整数的简单加减法。/);
-    expect(help).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "自定义公式 · 格式帮助" })).toBeVisible();
     expect(store.save).not.toHaveBeenCalled();
 
     fireEvent.change(input, {
