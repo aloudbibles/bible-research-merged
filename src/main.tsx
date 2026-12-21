@@ -24,6 +24,7 @@ import { IndexedDbHistoryPersistence } from "./platform/browser/IndexedDbHistory
 import type { HistoryPersistencePort } from "./application/comparison-history/historyPersistence.js";
 import type { FingerprintOverlayPreview } from "./components/fingerprintOverlayModel.js";
 import { createBrowserPassageFingerprintRuntime } from "./platform/browser/createBrowserPassageFingerprintRuntime.js";
+import { createBrowserCuvsUiFingerprintRuntime } from "./platform/browser/createBrowserCuvsUiFingerprintRuntime.js";
 import { createUnavailableBibleLibraryManagement } from "./application/bible-library/bibleLibraryManagement.js";
 import { createBrowserReviewedThemeChainRuntime } from "./platform/browser/createBrowserReviewedThemeChainRuntime.js";
 import { createBrowserRuthL2L3PilotRuntime } from "./platform/browser/createBrowserRuthL2L3Pilot.js";
@@ -43,7 +44,30 @@ import {
 } from "./platform/browser/LocalStorageScriptureSearchHistoryStore.js";
 import "./styles.css";
 
-const fingerprintRuntime = createBrowserPassageFingerprintRuntime();
+const cuvsUiCandidateEnabled = import.meta.env.DEV &&
+  new URLSearchParams(window.location.search).get("fingerprintCandidate") === "cuvs-ui-v1";
+const fingerprintRuntime = cuvsUiCandidateEnabled
+  ? createBrowserCuvsUiFingerprintRuntime({
+    candidateUrl: "/__brm_cuvs_ui_candidate/BRM_CUVS_FINGERPRINT_UI_V1.sqlite",
+    byteLength: 17506304,
+    sha256: "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15",
+    applicationId: 1112692041,
+    userVersion: 1,
+    contract: "BRM_CUVS_FINGERPRINT_UI_V1",
+    counts: Object.freeze({
+      ui_passage: 1189,
+      ui_witness: 1189,
+      ui_vocabulary: 1,
+      ui_artifact: 1189,
+      ui_revision: 1189,
+      ui_step: 5588,
+      ui_resolution: 27940,
+      ui_resolution_alternative: 0,
+      ui_proposal: 0,
+      ui_review_decision: 0,
+    }),
+  })
+  : createBrowserPassageFingerprintRuntime();
 const sharedThemeChainPresentationPreviewEnabled =
   import.meta.env.DEV
     ? isSharedThemeChainPresentationPreviewEnabled(true, window.location.search)

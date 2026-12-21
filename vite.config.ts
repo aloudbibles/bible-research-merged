@@ -39,7 +39,46 @@ function reviewedThemeChainV3DevPlugin() {
   }
 }
 
+function cuvsUiFingerprintCandidateDevPlugin() {
+  return {
+    name: 'brm-cuvs-ui-fingerprint-candidate',
+    configureServer(server: { middlewares: import('connect').NextHandleFunction }) {
+      server.middlewares.use(async (request, response, next) => {
+        if (!request.url?.startsWith('/__brm_cuvs_ui_candidate/')) {
+          next()
+          return
+        }
+        const name = request.url.slice('/__brm_cuvs_ui_candidate/'.length)
+        if (name !== 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite') {
+          response.statusCode = 404
+          response.end('Candidate unavailable')
+          return
+        }
+        try {
+          const bytes = await readFile(resolve(
+            dirname(fileURLToPath(import.meta.url)),
+            'local-output/b2-cuvs-ui-candidate',
+            name,
+          ))
+          response.statusCode = 200
+          response.setHeader('Cache-Control', 'no-store')
+          response.setHeader('Content-Type', 'application/vnd.sqlite3')
+          response.end(bytes)
+        } catch {
+          response.statusCode = 404
+          response.end('Candidate unavailable')
+        }
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), devLibraryPlugin(dirname(fileURLToPath(import.meta.url))), reviewedThemeChainV3DevPlugin()],
+  plugins: [
+    react(),
+    devLibraryPlugin(dirname(fileURLToPath(import.meta.url))),
+    reviewedThemeChainV3DevPlugin(),
+    cuvsUiFingerprintCandidateDevPlugin(),
+  ],
   server: { port: 5173, strictPort: true },
 })

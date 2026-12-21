@@ -23,6 +23,7 @@
     "fingerprint:validate-sqlite-import:fp02": "node scripts/run-fingerprint-sqlite-import-validation.mjs --fp02",
     "fingerprint:import-sqlite": "node scripts/run-fingerprint-sqlite-import.mjs",
     "fingerprint:p3-db-pilot": "vite-node --script scripts/fingerprint-analysis/p3DbPilot.ts --",
+    "fingerprint:b3-cuvs-ui:validate": "vite-node --script scripts/fingerprint/validateCuvsUiB3.ts",
     "fingerprint:projection:kjv-to-jnd-study": "vite-node --script scripts/fingerprint-projection/runKjvToJndFeasibility.ts",
     "research:import-p3-question-hints": "vite-node --script scripts/research/importP3QuestionHints.ts --",
     "l2l3:john-slice-b": "vite-node --script scripts/l2l3/prepareJohnSliceB.ts --",
