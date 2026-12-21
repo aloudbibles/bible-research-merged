@@ -236,7 +236,7 @@ describe("Scripture-first A/B development overlay integration", () => {
       .toHaveAttribute("data-structure-range-end", "11");
     expect(row("right", 11).closest(".structure-verse")).not.toBeNull();
     expect(row("right", 12).closest(".structure-verse")).not.toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     const panel = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
     expect(panel).toHaveTextContent("Fingerprint source: KJV");
     expect(panel).toHaveTextContent("Displayed on: JND");
@@ -256,7 +256,7 @@ describe("Scripture-first A/B development overlay integration", () => {
     expect(row("right", 51).closest(".structure-verse")).not.toBeNull();
     expect(row("right", 52).closest(".structure-verse")).toBeNull();
     expect(row("right", 52)).toHaveAccessibleName(/JND John 1:52 synthetic text/);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     const panel = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
     expect(panel).toHaveTextContent("Fingerprint source: KJV");
     expect(panel).toHaveTextContent("Displayed on: JND");
@@ -268,7 +268,7 @@ describe("Scripture-first A/B development overlay integration", () => {
   it("renders all reviewed empty-target fragments without changing Verse or logical Step identity", async () => {
     await setup(false, true, true);
     fireEvent.change(screen.getByLabelText("right Work"), { target: { value: "JND" } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     const cases = [
       { bookNumber: 20, bookCode: "Prov", chapter: 31, empties: [10] },
       { bookNumber: 23, bookCode: "Isa", chapter: 14, empties: [9] },
@@ -364,7 +364,7 @@ describe("Scripture-first A/B development overlay integration", () => {
     await setup(false, true, true, false, true);
     await navigate("right", 42, 15, "KJV");
     await waitFor(() => expect(passage("right").querySelectorAll("[data-structure-step]")).toHaveLength(6));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     const right = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
     expect(right).toHaveTextContent("Structure source: native KJV Fingerprint.");
     expect(right).toHaveTextContent("Exact synthetic actor observation");
@@ -379,7 +379,7 @@ describe("Scripture-first A/B development overlay integration", () => {
     expect(row("right", 1)).toHaveAccessibleName("Verse 1: KJV Luke 15:1 synthetic text");
     expect(row("right", 7).closest(".structure-verse")).toBeNull();
     const writes = vi.mocked(history.save).mock.calls.length;
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     const right = screen.getByRole("region", { name: "right Fingerprint analysis panel" });
     expect(right).toHaveTextContent("Structure source: CUVS Fingerprint");
     expect(right).toHaveTextContent("not a native KJV Fingerprint");
@@ -406,15 +406,16 @@ describe("Scripture-first A/B development overlay integration", () => {
     await waitFor(() => expect(passage("left").querySelectorAll("[data-structure-step]")).toHaveLength(6));
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
     expect(passage("right").querySelector("[data-fp-step]")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Structure" }));
+    expect(screen.getByRole("checkbox", { name: "指纹分析" })).toHaveFocus();
+    fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
     expect(passage("left").querySelector("[data-fp-step]")).not.toBeNull();
     expect(passage("left").querySelector("[data-structure-step]")).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fingerprint analysis" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "指纹分析" }));
     expect(passage("left").querySelector("[data-fp-step]")).toBeNull();
     await within(screen.getByRole("region", { name: "right Fingerprint analysis panel" }))
       .findByText("No Fingerprint available for this Work and passage.");
@@ -511,8 +512,8 @@ describe("Scripture-first A/B development overlay integration", () => {
     expect(row("left", 22)).toHaveClass("fp-focus");
     expect(row("right", 28)).not.toHaveAttribute("data-fp-step");
     expect(screen.getByLabelText("left Fingerprint preview")).not.toHaveTextContent("S06");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Back in comparison history" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Back in comparison history" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "比较历史后退" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() => expect(row("left", 1)).toHaveAccessibleName("Verse 1: CUVS Luke 15:1 synthetic text"));
     expect(row("left", 28)).toHaveClass("fp-focus");
     expect(row("left", 28)).toHaveAttribute("aria-pressed", "true");

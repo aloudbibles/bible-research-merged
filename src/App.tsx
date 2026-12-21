@@ -136,7 +136,8 @@ const STRUCTURE_PREFERENCE_STORAGE_KEY = "brm.structure-enabled";
 function readStructurePreference(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(STRUCTURE_PREFERENCE_STORAGE_KEY) === "true";
+    const saved = window.localStorage.getItem(STRUCTURE_PREFERENCE_STORAGE_KEY);
+    return saved !== "false";
   } catch {
     return false;
   }
@@ -1858,6 +1859,7 @@ export default function App({
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
   const [bibleVersionManagerOpen, setBibleVersionManagerOpen] = useState(false);
   const settingsMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const fingerprintAnalysisControlRef = useRef<HTMLInputElement>(null);
   const { language, t } = useInterfaceLanguage();
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
@@ -3771,6 +3773,13 @@ export default function App({
                     setCrossPaneSession(null);
                   }
                 }} />{t("toolbar.structure")}</label>
+              <label className="structure-toggle"><input ref={fingerprintAnalysisControlRef}
+                type="checkbox" checked={analysisEnabled}
+                onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setAnalysisEnabled(enabled);
+                  if (enabled) setStructureEnabled(true);
+                }} />{t("toolbar.fingerprintAnalysis")}</label>
               <SettingsMenu
                 openerRef={settingsMenuButtonRef}
                 onOpenBibleVersions={bibleLibraryManagement
@@ -4006,7 +4015,9 @@ export default function App({
             structureEnabled, analysisEnabled,
             openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
             closeAnalysis: () => setAnalysisEnabled(false),
-            focusAnalysisControl: () => {},
+            focusAnalysisControl: () => {
+              fingerprintAnalysisControlRef.current?.focus({ preventScroll: true });
+            },
           }}
           chapterNavigationVersion={requestVersions.current.left}
           onAbsoluteCommit={(location) => navigateToLocation("left", location, "absolute-chapter")}
@@ -4058,7 +4069,9 @@ export default function App({
             structureEnabled, analysisEnabled,
             openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
             closeAnalysis: () => setAnalysisEnabled(false),
-            focusAnalysisControl: () => {},
+            focusAnalysisControl: () => {
+              fingerprintAnalysisControlRef.current?.focus({ preventScroll: true });
+            },
           }}
           chapterNavigationVersion={requestVersions.current.right}
           onAbsoluteCommit={(location) => navigateToLocation("right", location, "absolute-chapter")}

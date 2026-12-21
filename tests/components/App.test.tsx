@@ -914,8 +914,8 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       expect(children[4]).toHaveTextContent("复制本章");
       expect(children[4].getAttribute("aria-label")).toMatch(/复制 .* 全章/);
     }
-    expect(sharedDisplay.getByRole("checkbox", { name: "结构" })).not.toBeChecked();
-    expect(sharedDisplay.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+    expect(sharedDisplay.getByRole("checkbox", { name: "结构" })).toBeChecked();
+    expect(sharedDisplay.getByRole("checkbox", { name: "指纹分析" })).not.toBeChecked();
     expect(screen.queryByRole("heading", { name: "经文双栏比较" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
     expect(document.querySelectorAll(".pane-heading-row")).toHaveLength(0);
@@ -925,7 +925,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(topToolbar.getByRole("button", { name: "比较历史前进" })).toBeDisabled();
     expect(topToolbar.getByRole("button", { name: "历史记录" })).toBeInTheDocument();
     expect(topToolbar.getByRole("button", { name: "交换" })).toBeInTheDocument();
-    expect(topToolbar.getByRole("checkbox", { name: "结构" })).not.toBeChecked();
+    expect(topToolbar.getByRole("checkbox", { name: "结构" })).toBeChecked();
     expect(screen.getAllByRole("button", { name: "左侧比较基准" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "右侧比较基准" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "比较历史后退" })).toHaveLength(1);
@@ -951,7 +951,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     const leftMarker = await screen.findByRole("button", { name: "Focus Step 1 in left Fingerprint analysis" });
     fireEvent.click(leftMarker);
     expect(screen.getByRole("checkbox", { name: "结构" })).toBeChecked();
-    expect(sharedDisplay.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+    expect(sharedDisplay.getByRole("checkbox", { name: "指纹分析" })).toBeChecked();
     expect(screen.getByRole("region", { name: "left Fingerprint analysis panel" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
@@ -987,7 +987,8 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close left Fingerprint analysis" }));
     expect(scripture.querySelectorAll("[data-structure-step]")).toHaveLength(3);
     expect(scripture.querySelector(".structure-active")).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "指纹分析" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "指纹分析" })).toHaveFocus();
     expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
     enableStructure();
     fireEvent.click(await screen.findByRole("button", { name: "Focus Step 1 in right Fingerprint analysis" }));
@@ -1004,6 +1005,8 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitForInitialVerses();
     const scripture = (side: "left" | "right") => screen.getByLabelText(`${side} Scripture passage`);
     const toggle = screen.getByRole("checkbox", { name: "结构" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
     expect(toggle).not.toBeChecked();
     expect(scripture("left").querySelector("[data-structure-step]")).toBeNull();
     fireEvent.click(toggle);
@@ -1034,24 +1037,23 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     expect(scripture("right").querySelectorAll("[data-structure-step]")).toHaveLength(3);
   });
 
-  it("defaults Structure off and restores a valid saved choice", async () => {
+  it("defaults Structure on and restores a valid saved choice", async () => {
     window.localStorage.setItem("brm.structure-enabled", "invalid");
     const first = renderApp(new SyntheticBibleRepository());
     await waitForInitialVerses();
     const toggle = screen.getByRole("checkbox", { name: "结构" });
-    expect(toggle).not.toBeChecked();
-    expect(document.querySelector("[data-structure-step]")).toBeNull();
-    fireEvent.click(toggle);
     expect(toggle).toBeChecked();
-    expect(window.localStorage.getItem("brm.structure-enabled")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(window.localStorage.getItem("brm.structure-enabled")).toBe("false");
     first.unmount();
 
     renderApp(new SyntheticBibleRepository());
     await waitForInitialVerses();
-    expect(screen.getByRole("checkbox", { name: "结构" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "结构" })).not.toBeChecked();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "结构" }));
-    expect(window.localStorage.getItem("brm.structure-enabled")).toBe("false");
+    expect(window.localStorage.getItem("brm.structure-enabled")).toBe("true");
   });
 
   it("synchronizes independent structural ranges and keyboard markers without Verse, History, Research or Scripture reads", async () => {
@@ -1158,7 +1160,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
         .findByText("No Fingerprint available for this Work and passage.");
       late.resolve(structuredAppModel(obsolete));
       await waitFor(() => expect(scripture.querySelector("[data-structure-step]")).toBeNull());
-      expect(screen.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "指纹分析" })).toBeChecked();
     },
   );
 
@@ -1176,7 +1178,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
     await waitForInitialVerses();
     await waitFor(() => expect(history.save).toHaveBeenCalledTimes(1));
     const before = [getVerses.mock.calls.length, getChapter.mock.calls.length, history.save.mock.calls.length];
-    expect(screen.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "指纹分析" })).not.toBeChecked();
     expect(screen.queryByRole("region", { name: "left Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(getForPassage).toHaveBeenCalledTimes(2);
     expect(getForPassage).toHaveBeenCalledWith({
@@ -1233,7 +1235,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       old.resolve(passageFingerprintModel());
       await within(screen.getByRole("region", { name: "left Fingerprint analysis panel" }))
         .findByText("No Fingerprint available for this Work and passage.");
-      expect(screen.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "指纹分析" })).toBeChecked();
       expect(screen.getByRole("region", { name: "right Fingerprint analysis panel" })).toBeInTheDocument();
     },
   );
@@ -1280,7 +1282,7 @@ describe("per-physical-pane Passage Fingerprint integration", () => {
       expect(scripture.querySelector(".structure-active")).not.toBeNull();
       expect(within(scripture).queryByRole("button", { name: /^Verse \d+:/, pressed: true })).not.toBeInTheDocument();
     } else {
-      expect(screen.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: "指纹分析" })).not.toBeChecked();
       expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
       expect(getForPassage.mock.calls.some(([query]) => query.passage.bookCode === "Josh")).toBe(false);
     }
@@ -1531,7 +1533,7 @@ describe("Repository-backed dual-pane UI", () => {
     await screen.findByRole("button", { name: "Verse 1: KJV John 1:1 actual text" });
     expect(within(screen.getByLabelText("right Scripture passage"))
       .getByRole("button", { name: "Verse 1: KJV John 1:1 actual text" })).toBeVisible();
-    expect(screen.queryByRole("checkbox", { name: "Fingerprint analysis" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "指纹分析" })).not.toBeChecked();
     expect(screen.queryByRole("region", { name: "right Fingerprint analysis panel" })).not.toBeInTheDocument();
     expect(vi.mocked(capability.getForPassage).mock.calls.some(([query]) => query.workCode === "KJV")).toBe(true);
   });
