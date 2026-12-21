@@ -10,7 +10,7 @@ import type { FingerprintPassageQuery } from "../../src/core/fingerprint/Fingerp
 
 const ROOT = process.cwd();
 const SOURCE = path.join(ROOT, "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite");
-const CANDIDATE = path.join(ROOT, "local-output/b2-cuvs-ui-candidate/BRM_CUVS_FINGERPRINT_UI_V1.sqlite");
+const CANDIDATE = path.join(ROOT, "assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite");
 const OUTPUT = path.join(ROOT, "local-output/b3-cuvs-ui-adapter/B3_FULL_EQUIVALENCE_REPORT.json");
 const SOURCE_SIZE = 289927168;
 const SOURCE_SHA = "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f";

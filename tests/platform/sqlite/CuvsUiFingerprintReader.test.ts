@@ -4,7 +4,7 @@ import initSqlJs from "sql.js";
 import { CuvsUiFingerprintReader } from "../../../src/platform/sqlite/CuvsUiFingerprintReader.js";
 import { getFingerprintsForPassage } from "../../../src/application/fingerprint/getFingerprintsForPassage.js";
 
-const candidatePath = "local-output/b2-cuvs-ui-candidate/BRM_CUVS_FINGERPRINT_UI_V1.sqlite";
+const candidatePath = "assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite";
 const candidateSha256 = "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15";
 
 async function openCandidate(): Promise<CuvsUiFingerprintReader> {

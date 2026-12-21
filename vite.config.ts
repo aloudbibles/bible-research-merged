@@ -57,7 +57,7 @@ function cuvsUiFingerprintCandidateDevPlugin() {
         try {
           const bytes = await readFile(resolve(
             dirname(fileURLToPath(import.meta.url)),
-            'local-output/b2-cuvs-ui-candidate',
+            'assets/fingerprint/cuvs-ui-v1',
             name,
           ))
           response.statusCode = 200

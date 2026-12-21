@@ -1,0 +1,48 @@
+{
+  "format": "BRM_FINGERPRINT_CANDIDATE_MANIFEST",
+  "version": 1,
+  "contract": "BRM_CUVS_FINGERPRINT_UI_V1",
+  "source": {
+    "path": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+    "size": 289927168,
+    "sha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+    "applicationId": 1112688208,
+    "userVersion": 2
+  },
+  "candidate": {
+    "path": "assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite",
+    "size": 17506304,
+    "sha256": "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15",
+    "applicationId": 1112692041,
+    "userVersion": 1,
+    "deterministicBuildHashes": [
+      "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15",
+      "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15",
+      "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15"
+    ]
+  },
+  "schemaSha256": "8829ad6402500565fce4731eab2bcb2551acb8912cfcba698906b2da2423188d",
+  "rawArtifactJsonAuditSha256": "a01cec6259688f3edbe6429bdc651d7926fdaa3d0a1e4903440a5095fa757450",
+  "stepExtensionAuditSha256": "538cf59125cfdd32a065e52804916dc5ac3c485c7ef896935fcef840fb54fd83",
+  "candidateLogicHash": "4890e5dde69ba27cc499a2ca205864836de2dcba81d9fc286b5cd3af8714caa5",
+  "counts": {
+    "ui_passage": 1189,
+    "ui_witness": 1189,
+    "ui_vocabulary": 1,
+    "ui_artifact": 1189,
+    "ui_revision": 1189,
+    "ui_step": 5588,
+    "ui_resolution": 27940,
+    "ui_resolution_alternative": 0,
+    "ui_proposal": 0,
+    "ui_review_decision": 0
+  },
+  "frozenContract": {
+    "witnessContentHash": "PRESERVED_IN_UI_WITNESS_AUDIT_METADATA",
+    "vocabularyDefinition": "PRESERVED_VERIFIED_IN_UI_VOCABULARY_METADATA",
+    "pressureFields": "EXACT_CONSTANTS_RECONSTRUCTED; ALL 5588 STEPS ARE 0",
+    "historicalCompatibilityEnvelope": "ABSENT: NO ALTERNATIVE, PROPOSAL, REVIEW OR HISTORICAL RESOLUTION ROWS",
+    "nullEmptyArrayUnicodeSortAndText": "SQL NULL AND EMPTY ARRAYS PRESERVED; UTF-8 TEXT EXACT; ID-BASED/STABLE ORDER",
+    "excludedOrdinaryExtensions": "raw_artifact_json AND ordinary Step/Resolution extension_json ARE EXCLUDED FROM UI TABLES"
+  }
+}
