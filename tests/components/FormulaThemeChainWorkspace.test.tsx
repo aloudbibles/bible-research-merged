@@ -303,7 +303,7 @@ describe("Formula Theme Chain workspace shell", () => {
     };
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async () => []),
+      listProjects: vi.fn(async () => [project]),
       getPublishedRevision: vi.fn(async () => null),
     };
 
@@ -404,7 +404,7 @@ describe("Formula Theme Chain workspace shell", () => {
   ] as const)("falls back to the first available Formula for a %s", async (_caseName, selectedFormulaId) => {
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula]),
-      listProjects: vi.fn(async () => []),
+      listProjects: vi.fn(async () => [project]),
       getPublishedRevision: vi.fn(async () => null),
     };
     const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
@@ -421,11 +421,11 @@ describe("Formula Theme Chain workspace shell", () => {
     );
 
     const availableFormula = await screen.findByRole("radio", { name: /N\+644/ });
-    await waitFor(() => expect(availableFormula).toHaveAttribute("aria-checked", "true"));
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(capture).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor(() => expect(availableFormula).toBeEnabled());
+    await waitFor(() => expect(capture).toHaveBeenCalledWith(expect.objectContaining({
       selectedFormulaId: formula.id,
-    }));
+    })));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("hides n+447 and removes Theme Chain import and SQLite save actions", async () => {
@@ -437,7 +437,7 @@ describe("Formula Theme Chain workspace shell", () => {
     };
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [n447Formula, formula]),
-      listProjects: vi.fn(async () => []),
+      listProjects: vi.fn(async () => [project]),
       getPublishedRevision: vi.fn(async () => null),
     };
 
@@ -497,19 +497,106 @@ describe("Formula Theme Chain workspace shell", () => {
 
     render(<Workspace capability={capability} />);
 
-    expect(await screen.findAllByText("此公式尚无已发布的结构化研究项目。"))
-      .not.toHaveLength(0);
+    const formulaButton = await screen.findByRole("radio", { name: /N\+644/ });
+    await waitFor(() => expect(formulaButton).toBeDisabled());
+    expect(await screen.findByText("当前没有可用主题链公式。"))
+      .toHaveAttribute("role", "status");
     expect(screen.queryByText("公式目录读取能力尚未配置。")).not.toBeInTheDocument();
     expect(screen.queryByText("项目目录读取失败")).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "已发布 Revision 内容" }))
       .not.toBeInTheDocument();
   });
 
+  it("keeps Formula choices disabled while availability is loading, then reuses the loaded Project list", async () => {
+    let resolveProjects!: (items: readonly ThemeChainProject[]) => void;
+    const listProjects = vi.fn<FormulaIndexCapability["listProjects"]>(() =>
+      new Promise((resolve) => {
+        resolveProjects = resolve;
+      }),
+    );
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects,
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    const formulaButton = await screen.findByRole("radio", { name: /N\+644/ });
+    expect(formulaButton).toBeDisabled();
+    expect(screen.getByText("正在确定公式主题链可用性…")).toBeInTheDocument();
+    expect(listProjects).toHaveBeenCalledTimes(1);
+
+    resolveProjects([project]);
+    await waitFor(() => expect(formulaButton).toBeEnabled());
+    expect(listProjects).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("当前没有可用主题链公式。")).not.toBeInTheDocument();
+  });
+
+  it("keeps N+644 pair data and N+737 reviewed data on their own routes", async () => {
+    const n737Formula: ThemeFormula = {
+      ...formula,
+      id: "formula-translation-n-plus-737",
+      expression: "n+737",
+      title: "N plus 737",
+    };
+    const pair: FormulaChapterPairEvaluation = {
+      id: "n644-pair",
+      formulaId: formula.id,
+      left: { workCode: "CUVS", bookNumber: 12, chapterNumber: 1, absoluteChapterNumber: 314 },
+      right: { workCode: "CUVS", bookNumber: 41, chapterNumber: 1, absoluteChapterNumber: 958 },
+      evaluationStatus: "effective",
+      sourceThemeChainRevisionId: "revision:n644",
+      sourceThemeChainStatus: "STRONG_CANDIDATE",
+      reviewProvenance: "Synthetic",
+      sharedThemeCount: 1,
+    };
+    const listEvaluations = vi.fn(async (formulaId: string) =>
+      formulaId === formula.id ? [pair] : []);
+    const reader: ReviewedThemeChainReader = {
+      listDatasets: vi.fn(async () => []),
+      loadOverview: vi.fn(async () => null),
+      loadChapter: vi.fn(async () => null),
+      listNotes: vi.fn(async () => []),
+    };
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula, n737Formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(
+      <Workspace
+        capability={capability}
+        chapterPairCapability={{
+          listEvaluations,
+          getCoverageSummary: vi.fn(async () => ({
+            registeredPairs: 1,
+            evaluatedPairs: 1,
+            effectivePairs: 1,
+            partialPairs: 0,
+            noLinkObservedPairs: 0,
+            unexaminedPairs: 0,
+            contestedPairs: 0,
+          })),
+          getPairDetail: vi.fn(async () => null),
+        }}
+        reviewedThemeChainReader={reader}
+      />,
+    );
+
+    await waitFor(() => expect(screen.getByRole("radio", { name: /N\+644/ })).toBeEnabled());
+    expect(screen.getByRole("radio", { name: /n\+737/i })).toBeDisabled();
+    expect(listEvaluations).toHaveBeenCalledTimes(1);
+    expect(listEvaluations).toHaveBeenCalledWith(formula.id, expect.any(AbortSignal));
+    expect(reader.loadOverview).toHaveBeenCalledWith("dataset:luke-1samuel-1-21");
+  });
+
   it("uses capability coverage counts and derives Chapter-pair labels from data", async () => {
     const dataFormula: ThemeFormula = {
       ...formula,
       id: "formula-derived-pair",
-      expression: "synthetic",
+      expression: "n+755",
     };
     const pair: FormulaChapterPairEvaluation = {
       id: "synthetic-derived-pair",
@@ -706,12 +793,13 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("读取失败，请重试。");
     expect(screen.queryByText("C:\\private\\path")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "重试公式目录" }));
-    fireEvent.click(await screen.findByRole("button", { name: /N\+644/ }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent("项目目录读取失败：读取失败，请重试。");
+    const formulaButton = await screen.findByRole("radio", { name: /N\+644/ });
+    expect(await screen.findByRole("alert")).toHaveTextContent("主题链可用性读取失败：读取失败，请重试。");
     expect(screen.queryByText("private project details")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "重试项目目录" }));
-    fireEvent.click(await screen.findByRole("button", { name: /Genesis theme chain/ }));
+    fireEvent.click(screen.getByRole("button", { name: "重试主题链可用性" }));
+    await waitFor(() => expect(formulaButton).toBeEnabled());
+
+    expect(screen.queryByText("当前没有可用主题链公式。")).not.toBeInTheDocument();
 
     const middle = within(screen.getByRole("region", { name: "项目与研究结构" }));
     const error = await middle.findByRole("alert");
@@ -759,12 +847,12 @@ describe("Formula Theme Chain workspace shell", () => {
     expect(screen.queryByText("读取已取消，请重试。")).not.toBeInTheDocument();
   });
 
-  it("ignores a directly rejected Project request after its signal is aborted", async () => {
+  it("ignores a directly rejected Project request after its capability is replaced", async () => {
     const secondFormula: ThemeFormula = {
       ...formula,
       id: "formula-two",
-      expression: "N+737",
-      title: "N plus 737",
+      expression: "N+755",
+      title: "N plus 755",
       projectIds: ["project-two"],
     };
     const secondProject: ThemeChainProject = {
@@ -775,8 +863,7 @@ describe("Formula Theme Chain workspace shell", () => {
     };
     let cancelledSignal: AbortSignal | undefined;
     const listProjects = vi.fn<FormulaIndexCapability["listProjects"]>()
-      .mockImplementation((formulaId, signal) => {
-        if (formulaId === secondFormula.id) return Promise.resolve([secondProject]);
+      .mockImplementation((_formulaId, signal) => {
         cancelledSignal = signal;
         return new Promise((_, reject) => {
           signal?.addEventListener(
@@ -787,20 +874,26 @@ describe("Formula Theme Chain workspace shell", () => {
         });
       });
     const capability: FormulaIndexCapability = {
-      listFormulas: vi.fn(async () => [formula, secondFormula]),
+      listFormulas: vi.fn(async () => [formula]),
       listProjects,
       getPublishedRevision: vi.fn(async () => null),
+    };
+    const replacementCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [project]),
+      getPublishedRevision: vi.fn(async () => revision),
     };
     const initialSession = {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
     };
 
-    render(<Workspace capability={capability} initialSession={initialSession} />);
+    const { rerender } = render(
+      <Workspace capability={capability} initialSession={initialSession} />,
+    );
     await waitFor(() => expect(listProjects).toHaveBeenCalledTimes(1));
-    fireEvent.click(await screen.findByRole("button", { name: /N\+737/ }));
-
-    expect(await screen.findByRole("button", { name: /Second project/ })).toBeInTheDocument();
+    rerender(<Workspace capability={replacementCapability} initialSession={initialSession} />);
+    expect(await screen.findByRole("button", { name: /Genesis theme chain/ })).toBeInTheDocument();
     expect(cancelledSignal?.aborted).toBe(true);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.queryByText("读取已取消，请重试。")).not.toBeInTheDocument();
@@ -838,17 +931,10 @@ describe("Formula Theme Chain workspace shell", () => {
   });
 
   it("aborts and ignores stale Project results", async () => {
-    const secondFormula: ThemeFormula = {
-      ...formula,
-      id: "formula-two",
-      expression: "N+737",
-      title: "N plus 737",
-      projectIds: ["project-two"],
-    };
     const secondProject: ThemeChainProject = {
       ...project,
-      id: "project-two",
-      formulaId: secondFormula.id,
+      id: "project-replacement",
+      formulaId: formula.id,
       title: "Second project",
     };
     let resolveOldProjects!: (items: readonly ThemeChainProject[]) => void;
@@ -857,23 +943,29 @@ describe("Formula Theme Chain workspace shell", () => {
     });
     const listProjects = vi.fn<FormulaIndexCapability["listProjects"]>()
       .mockReturnValueOnce(oldProjects)
-      .mockResolvedValue([secondProject]);
+      .mockResolvedValue([project]);
     const capability: FormulaIndexCapability = {
-      listFormulas: vi.fn(async () => [formula, secondFormula]),
+      listFormulas: vi.fn(async () => [formula]),
       listProjects,
       getPublishedRevision: vi.fn(async () => null),
+    };
+    const replacementCapability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [formula]),
+      listProjects: vi.fn(async () => [secondProject]),
+      getPublishedRevision: vi.fn(async () => revision),
     };
     const initialSession = {
       ...createFormulaWorkspaceSession(),
       selectedFormulaId: formula.id,
     };
 
-    render(<Workspace capability={capability} initialSession={initialSession} />);
+    const { rerender } = render(
+      <Workspace capability={capability} initialSession={initialSession} />,
+    );
     await waitFor(() => expect(listProjects).toHaveBeenCalledTimes(1));
-    fireEvent.click(await screen.findByRole("button", { name: /N\+737/ }));
+    rerender(<Workspace capability={replacementCapability} initialSession={initialSession} />);
     expect(await screen.findByRole("button", { name: /Second project/ })).toBeInTheDocument();
     expect(listProjects.mock.calls[0]?.[1]?.aborted).toBe(true);
-
     resolveOldProjects([project]);
     await waitFor(() => {
       expect(screen.queryByRole("button", { name: /Genesis theme chain/ })).not.toBeInTheDocument();
@@ -2287,10 +2379,17 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       title: "N plus 737",
       projectIds: [],
     };
+    const secondProject: ThemeChainProject = {
+      ...project,
+      id: "project-two",
+      formulaId: secondFormula.id,
+      title: "Second project",
+    };
     const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula, secondFormula]),
-      listProjects: vi.fn(async () => []),
+      listProjects: vi.fn(async (formulaId) =>
+        formulaId === secondFormula.id ? [secondProject] : [project]),
       getPublishedRevision: vi.fn(async () => null),
     };
     render(
@@ -2309,7 +2408,9 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole("radio", { name: "N+737" }));
+    const secondFormulaButton = await screen.findByRole("radio", { name: "N+737" });
+    await waitFor(() => expect(secondFormulaButton).toBeEnabled());
+    fireEvent.click(secondFormulaButton);
     await waitFor(() => expect(capture).toHaveBeenCalled());
     const nextSession = capture.mock.calls
       .map((call) => call[0])
@@ -3049,6 +3150,7 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
 
     await waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
     expect(capture.mock.calls[0]?.[0]).toMatchObject({
+      selectedFormulaId: null,
       selectedProjectId: null,
       selectedChapterPairId: null,
       activeThemeChainId: null,
@@ -3060,7 +3162,7 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
     expect(capture).toHaveBeenCalledTimes(1);
   });
 
-  it("writes no session change when neither choice is available and active Theme Chain is null", async () => {
+  it("clears an unavailable Formula selection when neither choice is available", async () => {
     setDesktopMatchMedia();
     const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
     render(
@@ -3094,12 +3196,16 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       />,
     );
 
-    await waitFor(() =>
-      expect(screen.getAllByText("此公式尚无已发布的结构化研究项目。").length).toBeGreaterThan(0),
-    );
+    expect(await screen.findByText("当前没有可用主题链公式。")).toHaveAttribute("role", "status");
     await new Promise<void>((resolve) => queueMicrotask(resolve));
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    expect(capture).not.toHaveBeenCalled();
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({
+      selectedFormulaId: null,
+      selectedProjectId: null,
+      selectedChapterPairId: null,
+      activeThemeChainId: null,
+    });
   });
 });
 

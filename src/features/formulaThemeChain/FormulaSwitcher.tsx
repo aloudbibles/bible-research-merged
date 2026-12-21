@@ -7,6 +7,7 @@ export interface FormulaSwitcherProps {
   readonly activeFormulaId: string | null;
   readonly onFormulaChange: (formulaId: string) => void;
   readonly busy?: boolean;
+  readonly disabledFormulaIds?: ReadonlySet<string>;
 }
 
 export function FormulaSwitcher({
@@ -14,14 +15,27 @@ export function FormulaSwitcher({
   activeFormulaId,
   onFormulaChange,
   busy = false,
+  disabledFormulaIds,
 }: FormulaSwitcherProps) {
   const { t } = useInterfaceLanguage();
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const effectiveActiveFormulaId = activeFormulaId
-    ?? formulas[0]?.id
-    ?? null;
+  const firstAvailableFormulaId =
+    formulas.find((formula) => disabledFormulaIds?.has(formula.id) !== true)?.id ?? null;
+  const effectiveActiveFormulaId =
+    activeFormulaId && disabledFormulaIds?.has(activeFormulaId) !== true
+      ? activeFormulaId
+      : firstAvailableFormulaId;
   const selectedIndex = formulas.findIndex((formula) => formula.id === effectiveActiveFormulaId);
   const rovingIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  const isDisabled = (index: number) =>
+    busy || disabledFormulaIds?.has(formulas[index]?.id ?? "") === true;
+  const nextAvailableIndex = (startIndex: number, direction: 1 | -1) => {
+    for (let offset = 0; offset < formulas.length; offset += 1) {
+      const index = (startIndex + direction * offset + formulas.length) % formulas.length;
+      if (!isDisabled(index)) return index;
+    }
+    return null;
+  };
 
   useEffect(() => {
     optionRefs.current.length = formulas.length;
@@ -39,7 +53,7 @@ export function FormulaSwitcher({
   const chooseAt = (index: number) => {
     if (busy) return;
     const formula = formulas[index];
-    if (!formula) return;
+    if (!formula || disabledFormulaIds?.has(formula.id)) return;
     onFormulaChange(formula.id);
     optionRefs.current[index]?.focus();
   };
@@ -57,19 +71,21 @@ export function FormulaSwitcher({
             type="button"
             role="radio"
             aria-checked={effectiveActiveFormulaId === formula.id}
-            tabIndex={index === rovingIndex ? 0 : -1}
-            disabled={busy}
+            tabIndex={index === rovingIndex && !isDisabled(index) ? 0 : -1}
+            disabled={busy || disabledFormulaIds?.has(formula.id) === true}
             className={effectiveActiveFormulaId === formula.id ? "formula-switcher-option active" : "formula-switcher-option"}
             onClick={() => chooseAt(index)}
             onKeyDown={(event) => {
               if (busy) return;
               let nextIndex: number | null = null;
-              if (event.key === "ArrowLeft") nextIndex = (index - 1 + formulas.length) % formulas.length;
-              if (event.key === "ArrowRight") nextIndex = (index + 1) % formulas.length;
-              if (event.key === "ArrowUp") nextIndex = (index - 1 + formulas.length) % formulas.length;
-              if (event.key === "ArrowDown") nextIndex = (index + 1) % formulas.length;
-              if (event.key === "Home") nextIndex = 0;
-              if (event.key === "End") nextIndex = formulas.length - 1;
+              if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+                nextIndex = nextAvailableIndex(index - 1, -1);
+              }
+              if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+                nextIndex = nextAvailableIndex(index + 1, 1);
+              }
+              if (event.key === "Home") nextIndex = nextAvailableIndex(0, 1);
+              if (event.key === "End") nextIndex = nextAvailableIndex(formulas.length - 1, -1);
               if (nextIndex === null) return;
               event.preventDefault();
               chooseAt(nextIndex);
