@@ -327,6 +327,56 @@ describe("IndexedDB Comparison History persistence", () => {
   });
 
   it.each([
+    ["447+n", 448],
+    ["644+n", 645],
+  ] as const)("LEGACY-01/02/03 loads %s and leaves the v2 bytes unchanged", async (transform, target) => {
+    const factory = new IDBFactory();
+    const store = new IndexedDbHistoryPersistence(factory);
+    const entry = {
+      id: `legacy-${transform}`,
+      sequence: 1,
+      left: {
+        workCode: "KJV",
+        absoluteChapterNumber: 1,
+        requestedVerseRange: null,
+      },
+      right: {
+        workCode: "CUVS",
+        absoluteChapterNumber: target,
+        requestedVerseRange: null,
+      },
+      baseSide: "left",
+      candidate: { status: "transform", transform },
+      cause: {
+        type: "candidate-navigation",
+        candidate: { status: "transform", transform },
+      },
+      createdAt: "2026-01-01T00:00:00.000Z",
+    };
+    const raw = JSON.stringify(envelope({
+      entries: [entry],
+      cursor: 0,
+      nextSequence: 2,
+    }));
+    await storeRaw(factory, raw);
+
+    const loaded = await store.load();
+    expect(loaded.status).toBe("loaded");
+    if (loaded.status !== "loaded") throw new Error("Missing legacy timeline.");
+    expect(loaded.timeline.entries).toHaveLength(1);
+    expect(loaded.timeline.entries[0].id).toBe(`legacy-${transform}`);
+    expect(loaded.timeline.entries[0].candidate).toEqual({
+      status: "transform",
+      transform,
+    });
+    expect(loaded.timeline.entries[0].cause).toEqual({
+      type: "candidate-navigation",
+      candidate: { status: "transform", transform },
+    });
+    expect(await readRaw(factory)).toBe(raw);
+  });
+
+  it.each([
     { version: 1, target: { requestedVerseNumber: -1 } },
     { version: 1, target: { requestedVerseRange: null } },
     { version: 2, target: { requestedVerseNumber: 1 } },

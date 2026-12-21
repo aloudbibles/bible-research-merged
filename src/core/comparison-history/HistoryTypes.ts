@@ -2,6 +2,11 @@ import type { CandidateTransformLabel } from "../scripture/candidateChapterTrans
 
 export type HistoryPaneSide = "left" | "right";
 
+export type LegacyCandidateTransformLabel = "447+n" | "644+n";
+export type HistoryCandidateTransformLabel =
+  | CandidateTransformLabel
+  | LegacyCandidateTransformLabel;
+
 export interface RequestedVerseRange {
   readonly verseStart: number;
   readonly verseEnd: number;
@@ -18,7 +23,7 @@ export type HistoryCandidateSnapshot =
   | { readonly status: "in-place" }
   | {
       readonly status: "transform";
-      readonly transform: CandidateTransformLabel;
+      readonly transform: HistoryCandidateTransformLabel;
     };
 
 export type HistoryActiveCandidateSnapshot = Exclude<

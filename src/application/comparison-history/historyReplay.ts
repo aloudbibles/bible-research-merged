@@ -107,7 +107,9 @@ export function historyCandidateToLabel(
     case "in-place":
       return "原位";
     case "transform":
-      return candidate.transform;
+      return isCandidateTransformLabel(candidate.transform)
+        ? candidate.transform
+        : null;
   }
 }
 

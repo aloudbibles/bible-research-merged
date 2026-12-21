@@ -1,7 +1,6 @@
 import {
   applyCandidateChapterTransform,
   CANDIDATE_TRANSFORM_LABELS,
-  type CandidateTransformLabel,
 } from "../scripture/candidateChapterTransforms.js";
 import { TOTAL_CHAPTERS } from "../scripture/standardBookStructure.js";
 import { sameVerseRange } from "./RequestedVerseRange.js";
@@ -15,6 +14,10 @@ import type {
   HistoryNavigationSource,
   CandidateConsistencyResult,
   RequestedVerseRange,
+} from "./HistoryTypes.js";
+import type {
+  HistoryCandidateTransformLabel,
+  LegacyCandidateTransformLabel,
 } from "./HistoryTypes.js";
 
 const ENTRY_KEYS = [
@@ -65,9 +68,18 @@ function isNavigationSource(
   );
 }
 
+function isLegacyCandidateTransformLabel(
+  value: unknown,
+): value is LegacyCandidateTransformLabel {
+  return value === "447+n" || value === "644+n";
+}
+
 function isCandidateTransformLabel(
   value: unknown,
-): value is CandidateTransformLabel {
+): value is HistoryCandidateTransformLabel {
+  if (isLegacyCandidateTransformLabel(value)) {
+    return true;
+  }
   return CANDIDATE_TRANSFORM_LABELS.some((label) => label === value);
 }
 
@@ -204,6 +216,14 @@ export function validateCandidateConsistency(
     entry.candidate.status === "in-place"
       ? base.absoluteChapterNumber
       : (() => {
+          if (entry.candidate.transform === "447+n") {
+            const rawModuloResult = (1189 + 447 + base.absoluteChapterNumber) % 1189;
+            return ((rawModuloResult - 1) % 1189 + 1189) % 1189 + 1;
+          }
+          if (entry.candidate.transform === "644+n") {
+            const rawValue = base.absoluteChapterNumber + 644;
+            return ((rawValue - 1) % 1189 + 1189) % 1189 + 1;
+          }
           const result = applyCandidateChapterTransform(
             entry.candidate.transform,
             base.absoluteChapterNumber,

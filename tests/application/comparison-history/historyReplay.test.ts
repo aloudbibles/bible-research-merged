@@ -104,6 +104,15 @@ describe("Comparison History application replay", () => {
 
     expect(
       candidateAfterBaseSideChange({
+        left: { ...reversible.left, absoluteChapterNumber: 703 },
+        right: { ...reversible.right, absoluteChapterNumber: 256 },
+        baseSide: "right",
+        candidate: { status: "transform", transform: "447+n" },
+      }),
+    ).toEqual({ status: "transform", transform: "447+n" });
+
+    expect(
+      candidateAfterBaseSideChange({
         left: reversible.left,
         right: reversible.right,
         baseSide: "right",

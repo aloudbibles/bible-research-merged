@@ -182,6 +182,145 @@ describe("Comparison History Core", () => {
     expect(valid.valid).toBe(true);
   });
 
+  it("LEGACY-01 loads 447+n without mapping it to n+737", () => {
+    const legacy = validateHistoryEntry({
+      ...draft("legacy-447", {
+        left: pane(1, 3),
+        right: pane(448, 3),
+        candidate: { status: "transform", transform: "447+n" },
+      }),
+      sequence: 1,
+    });
+    expect(legacy.valid).toBe(true);
+    if (legacy.valid) {
+      expect(legacy.value.candidate).toEqual({
+        status: "transform",
+        transform: "447+n",
+      });
+    }
+
+    const mistakenAsNewFormula = validateHistoryEntry({
+      ...draft("legacy-447-new-target", {
+        left: pane(1, 3),
+        right: pane(738, 3),
+        candidate: { status: "transform", transform: "447+n" },
+      }),
+      sequence: 1,
+    });
+    expect(mistakenAsNewFormula).toMatchObject({
+      valid: false,
+      reason: "candidate-mismatch",
+    });
+  });
+
+  it("LEGACY-02 loads 644+n as the old n+644-compatible formula", () => {
+    const result = validateHistoryEntry({
+      ...draft("legacy-644", {
+        left: pane(1, 3),
+        right: pane(645, 3),
+        candidate: { status: "transform", transform: "644+n" },
+      }),
+      sequence: 1,
+    });
+    expect(result.valid).toBe(true);
+  });
+
+  it("LEGACY-03 accepts legacy transform labels in cause.candidate", () => {
+    for (const transform of ["447+n", "644+n"] as const) {
+      const target = transform === "447+n" ? 448 : 645;
+      const result = validateHistoryEntry({
+        ...draft(`legacy-cause-${transform}`, {
+          left: pane(1, 3),
+          right: pane(target, 3),
+          candidate: { status: "transform", transform },
+          cause: {
+            type: "candidate-navigation",
+            candidate: { status: "transform", transform },
+          },
+        }),
+        sequence: 1,
+      });
+      expect(result.valid, transform).toBe(true);
+    }
+  });
+
+  it("LEGACY-05 preserves the original 447+n label instead of rewriting it", () => {
+    const pushed = push(
+      createHistoryTimeline(),
+      draft("legacy-preserved", {
+        left: pane(1, 3),
+        right: pane(448, 3),
+        candidate: { status: "transform", transform: "447+n" },
+      }),
+    );
+    expect(pushed.entry.candidate).toEqual({
+      status: "transform",
+      transform: "447+n",
+    });
+  });
+
+  it("LEGACY-06 keeps new n+644 and n+737 history labels unchanged", () => {
+    for (const transform of ["n+644", "n+737"] as const) {
+      const target = transform === "n+644" ? 645 : 738;
+      const pushed = push(
+        createHistoryTimeline(),
+        draft(`new-${transform}`, {
+          left: pane(1, 3),
+          right: pane(target, 3),
+          candidate: { status: "transform", transform },
+        }),
+      );
+      expect(pushed.entry.candidate).toEqual({
+        status: "transform",
+        transform,
+      });
+    }
+  });
+
+  it("LEGACY-07 rejects illegal transform labels", () => {
+    const entry = {
+      ...draft("illegal-transform", {
+        left: pane(1, 3),
+        right: pane(448, 3),
+      }),
+      candidate: { status: "transform", transform: "447-n" },
+      sequence: 1,
+    };
+    const result = validateHistoryEntry(entry);
+    expect(result).toMatchObject({
+      valid: false,
+      reason: "invalid-entry",
+    });
+  });
+
+  it("LEGACY-08 restores legacy timelines through Back and Forward without changing entries", () => {
+    let timeline = push(
+      createHistoryTimeline(),
+      draft("legacy-s0", {
+        left: pane(1, 3),
+        right: pane(448, 3),
+        candidate: { status: "transform", transform: "447+n" },
+      }),
+    ).timeline;
+    timeline = push(
+      timeline,
+      draft("legacy-s1", {
+        left: pane(2, 3),
+        right: pane(449, 3),
+        candidate: { status: "transform", transform: "447+n" },
+      }),
+    ).timeline;
+    const entriesBefore = timeline.entries;
+
+    const back = timeline.back();
+    expect(back.current()?.id).toBe("legacy-s0");
+    expect(back.entries).toEqual(entriesBefore);
+
+    const forward = back.forward();
+    expect(forward.current()?.id).toBe("legacy-s1");
+    expect(forward.entries).toEqual(entriesBefore);
+  });
+
   it("rejects a transform chapter mismatch without repairing the entry", () => {
     const entry = {
       ...draft("bad-transform", {
