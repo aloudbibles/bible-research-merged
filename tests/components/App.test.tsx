@@ -1678,8 +1678,8 @@ describe("Repository-backed dual-pane UI", () => {
       "1162-n",
       "1190-n",
       "1200-n",
-      "447+n",
-      "644+n",
+      "n+644",
+      "n+737",
     ]);
   });
 
@@ -2479,13 +2479,13 @@ describe("Repository-backed dual-pane UI", () => {
     renderApp();
     await waitForInitialVerses();
     await waitForHistoryEntries(1);
-    fireEvent.click(screen.getByRole("button", { name: /^447\+n:/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^n\+737:/ }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256"),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("546"),
     );
     await screen.findByText("No Verses are recorded for this Chapter.");
     expect(
-      screen.getByRole("button", { name: /^447\+n:/ }),
+      screen.getByRole("button", { name: /^n\+737:/ }),
     ).toHaveAttribute("aria-pressed", "true");
     await waitForHistoryEntries(2);
 
@@ -2496,9 +2496,9 @@ describe("Repository-backed dual-pane UI", () => {
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("546");
     expect(
-      screen.getByRole("button", { name: /^447\+n:/ }),
+      screen.getByRole("button", { name: /^n\+737:/ }),
     ).toHaveAttribute("aria-pressed", "false");
     expect(
       screen
@@ -2509,10 +2509,10 @@ describe("Repository-backed dual-pane UI", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "比较历史后退" }));
     await waitFor(() =>
-      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256"),
+      expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("546"),
     );
     expect(
-      screen.getByRole("button", { name: /^447\+n:/ }),
+      screen.getByRole("button", { name: /^n\+737:/ }),
     ).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "比较历史前进" }));
     await waitFor(() =>
@@ -2521,9 +2521,9 @@ describe("Repository-backed dual-pane UI", () => {
       ).toHaveAttribute("aria-pressed", "true"),
     );
     expect(screen.getByLabelText("left Absolute chapter")).toHaveValue("998");
-    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("256");
+    expect(screen.getByLabelText("right Absolute chapter")).toHaveValue("546");
     expect(
-      screen.getByRole("button", { name: /^447\+n:/ }),
+      screen.getByRole("button", { name: /^n\+737:/ }),
     ).toHaveAttribute("aria-pressed", "false");
   });
 

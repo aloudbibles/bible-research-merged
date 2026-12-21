@@ -98,7 +98,7 @@ describe("Comparison History application replay", () => {
         left: reversible.left,
         right: { ...reversible.right, absoluteChapterNumber: 256 },
         baseSide: "right",
-        candidate: { status: "transform", transform: "447+n" },
+        candidate: { status: "transform", transform: "n+737" },
       }),
     ).toEqual({ status: "none" });
 

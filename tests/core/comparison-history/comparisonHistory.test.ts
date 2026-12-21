@@ -410,7 +410,7 @@ describe("Comparison History Core", () => {
       },
       {
         type: "candidate-navigation",
-        candidate: { status: "transform", transform: "447+n" },
+        candidate: { status: "transform", transform: "n+737" },
       },
       { type: "manual-target-override", side: "right" },
       { type: "base-side-change" },
