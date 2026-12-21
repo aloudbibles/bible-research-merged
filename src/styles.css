@@ -3090,6 +3090,7 @@ article pre {
 
   .comparison-header {
     align-items: center;
+    flex-direction: row;
   }
 
   .comparison-title h1 {
@@ -3119,7 +3120,6 @@ article pre {
 
   header {
     align-items: flex-start;
-    flex-direction: column;
   }
 
   .verses {
@@ -4284,6 +4284,93 @@ article pre {
   .theme-chain-step-members,
   .theme-chain-transitions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .comparison-header {
+    align-items: center;
+  }
+
+  .comparison-title,
+  .comparison-toolbar,
+  .toolbar-group,
+  .workspace-primary-nav,
+  .top-toolbar-navigation {
+    width: 100%;
+  }
+
+  .comparison-title,
+  .workspace-primary-nav,
+  .comparison-toolbar,
+  .top-toolbar-navigation {
+    flex: 0 1 100%;
+  }
+
+  .comparison-title {
+    gap: 8px;
+  }
+
+  .workspace-primary-nav {
+    flex-wrap: wrap;
+  }
+
+  .workspace-primary-nav button {
+    flex: 1 1 120px;
+  }
+
+  .comparison-toolbar {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .top-toolbar-navigation {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .comparison-history-controls {
+    flex-wrap: wrap;
+  }
+
+  .candidate-custom-form {
+    align-items: flex-start;
+  }
+
+  .candidate-custom-controls {
+    flex: 1 1 180px;
+  }
+
+  .candidate-custom-form > .candidate-list {
+    flex: 0 0 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .candidate-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-inline: contain;
+    padding-bottom: 3px;
+  }
+
+  .candidate-item {
+    flex: 0 0 auto;
+  }
+
+  .candidate-row {
+    width: 132px;
+  }
+
+  .comparison-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .comparison-layout > .pane,
+  .pane {
+    width: 100%;
+    max-width: 100%;
   }
 }
 
