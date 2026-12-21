@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { SharedThemeChainResearchView } from "../../../src/features/themeChainPresentation/index.js";
@@ -48,6 +49,202 @@ function updateFixtureStep(
 }
 
 describe("SharedThemeChainResearchView", () => {
+  it("FINAL-UI-01/03/04 renders N+447 as a three-line introduction without source metadata", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const model = {
+      ...base,
+      identity: {
+        presentationKey: "presentation:n447",
+        sourceId: "dataset:n447",
+        revisionId: "revision:n447",
+        datasetId: "dataset:n447",
+      },
+      sourceKind: "FUTURE_THEME_CHAIN" as const,
+      entryContext: {
+        kind: "FUTURE_THEME_CHAIN" as const,
+        formulaId: "formula:n447",
+        datasetId: "dataset:n447",
+        revisionId: "revision:n447",
+        identityStatus: "VERIFIED_SOURCE_DATA" as const,
+      },
+    };
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    const summary = screen.getByRole("region", { name: "Theme Chain summary and navigation" }).querySelector("header");
+    expect(summary).not.toBeNull();
+    expect(within(summary as HTMLElement).getByText("Theme Chain")).toBeVisible();
+    expect(within(summary as HTMLElement).getByText("路得记1（绝对章233） ↔ 以赛亚书1（绝对章680）")).toBeVisible();
+    expect(within(summary as HTMLElement).getByText("至 路得记4 ↔ 以赛亚书4 · 共4章")).toBeVisible();
+    expect(within(summary as HTMLElement).queryByText("来源与元数据")).not.toBeInTheDocument();
+  });
+
+  it("FINAL-UI-05/06/07/09/10 renders N+447 Candidate scripture and comparison with open action", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const chapter = base.navigationItems[0]!;
+    const passage = (id: string, label: string, bookNumber: number, chapterNumber: number, workCode: string) => ({
+      id,
+      workCode,
+      bookNumber,
+      chapterNumber,
+      absoluteChapterNumber: bookNumber === 23 ? 680 : 233,
+      verseStart: 1,
+      verseEnd: 3,
+      displayReference: label,
+      navigation: {
+        kind: "supported" as const,
+        target: {
+          workCode,
+          absoluteChapterNumber: bookNumber === 23 ? 680 : 233,
+          requestedVerseRange: { verseStart: 1, verseEnd: 3 },
+        },
+      },
+      provenance: base.summary.provenance,
+    });
+    const candidate = {
+      id: "candidate:n447:01:A01",
+      candidateNumber: "A01",
+      chapterThemeId: chapter.id,
+      status: "候选（未确认）",
+      candidateClass: "RESEARCH_CANDIDATE",
+      formalStepClass: "NOT_CONFIRMED_STEP",
+      sourceReference: "N447-01",
+      scriptureGroups: [
+        {
+          id: "scripture-a",
+          label: "经文A",
+          passages: [passage("isaiah", "以赛亚书1:1–3", 23, 1, "CUVS")],
+          provenance: base.summary.provenance,
+        },
+        {
+          id: "scripture-b",
+          label: "经文B",
+          passages: [passage("ruth", "路得记1:1–3", 8, 1, "KJV")],
+          provenance: base.summary.provenance,
+        },
+      ],
+      evidenceStrength: "中",
+      observations: ["观察"],
+      counterevidence: ["反证"],
+      limitations: ["限制"],
+      provenance: base.summary.provenance,
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item) => ({ ...item, steps: [] })),
+      researchCandidates: [candidate],
+    });
+    const onOpen = vi.fn();
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={chapter.id}
+        selectedStepId={null}
+        selectedCandidateId={candidate.id}
+        onOpenReadingAndComparison={onOpen}
+      />,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "经文" }));
+    expect(screen.getByRole("button", { name: "在阅读与比较中打开" })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
+    expect(screen.getByRole("heading", { name: "经文A ↔ 经文B" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "经文A" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "经文B" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("未确认研究 Candidate");
+    fireEvent.click(screen.getByRole("button", { name: "在阅读与比较中打开" }));
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({
+      left: expect.objectContaining({ workCode: "CUVS", absoluteChapterNumber: 680 }),
+      right: expect.objectContaining({ workCode: "KJV", absoluteChapterNumber: 233 }),
+    }));
+  });
+  it("LAYOUT-01/02 removes the visible title while preserving the workspace accessible name", () => {
+    renderReady("reviewed");
+    expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Theme Chain research workspace" })).toBeVisible();
+  });
+
+  it("LAYOUT-03/04 gives the three columns independent viewport-height scrolling", () => {
+    renderReady("reviewed");
+    const columns = document.querySelector(".theme-chain-presentation-columns");
+    expect(columns).not.toBeNull();
+    expect(columns?.children).toHaveLength(3);
+    const css = readFileSync(
+      "src/features/themeChainPresentation/themeChainPresentation.css",
+      "utf8",
+    );
+    expect(css).not.toContain("height: min(42rem");
+    expect(css).not.toContain("min-height: 34rem");
+    expect(css).toContain("grid-template-rows: minmax(0, 1fr)");
+    expect(css).toContain("overflow-y: auto");
+  });
+
+  it("renders formal-Step-free Candidate data in the shared three-column workspace", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const chapter = base.navigationItems[0]!;
+    const candidate = {
+      id: "candidate:n447:01:A01",
+      candidateNumber: "A01",
+      chapterThemeId: chapter.id,
+      status: "候选（未确认）",
+      candidateClass: "RESEARCH_CANDIDATE",
+      formalStepClass: "NOT_CONFIRMED_STEP",
+      sourceReference: "N447-1-A01",
+      researchQuestion: "百姓是否真正认识自己的主？",
+      scriptureAObservation: "百姓是否真正认识自己的主？",
+      scriptureBObservation: "离乡、摩押生活、听闻耶和华赐粮",
+      evidenceNature: "叙述者事实、人物言语、神的直接行动、研究者推论",
+      sourceRecordId: "N447-01",
+      scriptureGroups: [],
+      evidenceStrength: "中",
+      observations: ["观察 A"],
+      counterevidence: ["反证"],
+      limitations: ["待核查"],
+      provenance: {
+        authority: base.summary.provenance.authority,
+        sourceId: base.summary.provenance.sourceId,
+        revisionId: base.summary.provenance.revisionId,
+        datasetId: base.summary.provenance.datasetId,
+      },
+      extensionJson: {
+        rawFields: {
+          经文A: "赛1:2–3",
+          经文B: "得1:1–6",
+        },
+      },
+    };
+    const model = validateThemeChainPresentation({
+      ...base,
+      navigationItems: base.navigationItems.map((item) => ({ ...item, steps: [] })),
+      researchCandidates: [candidate],
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId={chapter.id}
+        selectedStepId={null}
+      />,
+    );
+    expect(screen.queryByText("No steps are available.")).not.toBeInTheDocument();
+    expect(screen.queryByText("选择步骤以查看详情。")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Research Candidates" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /A01/u }));
+    const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
+    expect(within(detail).getAllByText("百姓是否真正认识自己的主？").length).toBeGreaterThan(0);
+    expect(within(detail).getByText(/赛1:2–3/u)).toBeVisible();
+    expect(within(detail).getByText(/得1:1–6/u)).toBeVisible();
+    expect(within(detail).getByText("离乡、摩押生活、听闻耶和华赐粮")).toBeVisible();
+    expect(within(detail).getByText(/叙述者事实、人物言语、神的直接行动、研究者推论/u)).toBeVisible();
+    expect(within(detail).getByText(/中/u)).toBeVisible();
+    fireEvent.click(within(detail).getByText("来源元数据"));
+    expect(within(detail).getByText("Candidate ID")).toBeVisible();
+    expect(within(detail).getByText("来源记录ID")).toBeVisible();
+    expect(within(detail).getByText("Candidate Class")).toBeVisible();
+    expect(within(detail).getByText("Formal Step Class")).toBeVisible();
+  });
   it.each([
     ["native-unbound", "Native Formula"],
     ["native-bound", "Native Formula"],
@@ -57,7 +254,7 @@ describe("SharedThemeChainResearchView", () => {
     const model = renderReady(kind);
     expect(screen.getByRole("heading", { name: `${kind} summary` })).toBeVisible();
     expect(screen.getByText(sourceLabel)).toBeVisible();
-    expect(screen.getByRole("region", { name: "Theme Chain steps" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "研究步骤与来源记录" })).toBeVisible();
     expect(screen.getByRole("region", { name: "Selected Theme Chain detail" })).toBeVisible();
     expect(model.navigationItems[0]!.steps[0]!.id).toBe("step:fixture");
   });
@@ -158,6 +355,10 @@ describe("SharedThemeChainResearchView", () => {
 
   it("keeps Reviewed provenance distinct when entered through Native metadata", () => {
     const model = renderReady("native-bound");
+    const summaryHeading = screen.getByRole("heading", { name: "native-bound summary" });
+    const summary = summaryHeading.closest("header");
+    if (!summary) throw new Error("Theme Chain summary header is missing.");
+    fireEvent.click(within(summary).getByText("来源与元数据"));
     expect(screen.getByText("Native Formula entry")).toBeVisible();
     expect(model.summary.provenance.authority).toBe("REVIEWED");
     expect(model.summary.metadata.find((item) => item.label === "Native Formula entry")?.provenance.authority)
@@ -172,7 +373,7 @@ describe("SharedThemeChainResearchView", () => {
     expect(step.assessment?.evidenceStrength?.value).toBe("STRONG");
     expect(step.assessment?.supportAssessment?.value).toBe("SUPPORTED");
     expect(step.badges.map((badge) => badge.label)).toEqual(["Step badge"]);
-    expect(screen.getAllByText("Step badge")).toHaveLength(2);
+    expect(screen.getAllByText("Step badge")).toHaveLength(1);
     expect(screen.getAllByText("Evidence Strength")).toHaveLength(1);
     expect(screen.getAllByText("Support Assessment")).toHaveLength(1);
     expect(screen.getAllByText("STRONG")).toHaveLength(1);
@@ -182,7 +383,7 @@ describe("SharedThemeChainResearchView", () => {
     renderReady("native-unbound");
     expect(screen.queryByText("Evidence Strength")).not.toBeInTheDocument();
     expect(screen.queryByText("Support Assessment")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Step badge")).toHaveLength(2);
+    expect(screen.getAllByText("Step badge")).toHaveLength(1);
   });
 
   it("uses each typed assessment field's own Presentation label and value", () => {
@@ -206,7 +407,6 @@ describe("SharedThemeChainResearchView", () => {
         selectedStepId="step:fixture"
       />,
     );
-
     const detail = screen.getByRole("region", { name: "Selected Theme Chain detail" });
     const evidenceLabel = within(detail).getByText("Evidence Strength (provided)");
     const supportLabel = within(detail).getByText("Support Assessment (provided)");
@@ -411,13 +611,8 @@ describe("SharedThemeChainResearchView", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Previous step" })).toBeDisabled();
-    const nextStepButton = screen.getByRole("button", { name: "Next step" });
-    const previousStepButton = screen.getByRole("button", { name: "Previous step" });
-    fireEvent.click(previousStepButton);
-    expect(onSelectStep).not.toHaveBeenCalled();
-    nextStepButton.focus();
-    fireEvent.click(nextStepButton);
+    const secondStepCard = screen.getByRole("button", { name: /Second step/u });
+    fireEvent.click(secondStepCard);
     expect(onSelectStep).toHaveBeenCalledExactlyOnceWith("step:second");
     rerender(
       <SharedThemeChainResearchView
@@ -428,11 +623,8 @@ describe("SharedThemeChainResearchView", () => {
         onSelectStep={onSelectStep}
       />,
     );
-    expect(screen.getByRole("button", { name: "Previous step" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
-    expect(nextStepButton).toHaveFocus();
-    previousStepButton.focus();
-    fireEvent.click(previousStepButton);
+    const firstStepCard = screen.getByRole("button", { name: /Step 1\./u });
+    fireEvent.click(firstStepCard);
     expect(onSelectStep).toHaveBeenCalledTimes(2);
     expect(onSelectStep).toHaveBeenLastCalledWith("step:fixture");
     rerender(
@@ -444,14 +636,8 @@ describe("SharedThemeChainResearchView", () => {
         onSelectStep={onSelectStep}
       />,
     );
-    expect(previousStepButton).toHaveFocus();
-
-    const nextNavigationButton = screen.getByRole("button", { name: "Next navigation item" });
-    const previousNavigationButton = screen.getByRole("button", { name: "Previous navigation item" });
-    fireEvent.click(previousNavigationButton);
-    expect(onSelectNavigationItem).not.toHaveBeenCalled();
-    nextNavigationButton.focus();
-    fireEvent.click(nextNavigationButton);
+    const secondNavigationCard = screen.getByRole("button", { name: /Next navigation/u });
+    fireEvent.click(secondNavigationCard);
     expect(onSelectNavigationItem).toHaveBeenCalledExactlyOnceWith("navigation:second");
     expect(onSelectStep).toHaveBeenCalledTimes(2);
 
@@ -464,11 +650,8 @@ describe("SharedThemeChainResearchView", () => {
         onSelectStep={onSelectStep}
       />,
     );
-    expect(nextNavigationButton).toHaveFocus();
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Step 2. Second step" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous navigation item" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Next navigation item" })).toBeDisabled();
   });
 
   it("keeps Navigation and Step controls focusable and exposes selection separately from focus", () => {
@@ -541,6 +724,44 @@ describe("SharedThemeChainResearchView", () => {
     expect(selectedStepButton).toHaveAttribute("aria-current", "true");
   });
 
+  it("renders Research Candidates separately from formal Steps", () => {
+    const base = createThemeChainPresentationFixture("reviewed");
+    const provenance = base.summary.provenance;
+    const model = validateThemeChainPresentation({
+      ...base,
+      researchCandidates: [{
+        id: "candidate:n447:01:A01",
+        candidateNumber: "A01",
+        chapterThemeId: "chapter:fixture",
+        status: "候选（未确认）",
+        candidateClass: "RESEARCH_CANDIDATE",
+        formalStepClass: "NOT_CONFIRMED_STEP",
+        sourceReference: "N447-01",
+        scriptureGroups: [],
+        evidenceStrength: "中",
+        observations: ["候选观察"],
+        counterevidence: ["候选反证"],
+        limitations: ["候选限制"],
+        provenance,
+      }],
+    });
+    render(
+      <SharedThemeChainResearchView
+        state={{ kind: "ready", model }}
+        selectedNavigationItemId="navigation:fixture"
+        selectedStepId="step:fixture"
+      />,
+    );
+    const candidates = screen.getByRole("region", { name: "Research Candidates" });
+    expect(within(candidates).getByText("A01")).toBeVisible();
+    expect(within(candidates).getByText("经文摘要未提供")).toBeVisible();
+    expect(within(candidates).getByText("证据强度：中")).toBeVisible();
+    expect(within(candidates).getByText("经文摘要未提供").closest("[data-candidate-id]")).toHaveAttribute(
+      "data-candidate-id",
+      "candidate:n447:01:A01",
+    );
+  });
+
   it("announces empty Navigation and Step lists as status", () => {
     render(
       <>
@@ -576,7 +797,8 @@ describe("SharedThemeChainResearchView", () => {
     fireEvent.click(retryButton);
 
     expect(onRetry).toHaveBeenCalledTimes(1);
-    const workspaceHeading = screen.getByRole("heading", { name: "Theme Chain research workspace" });
+    expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Theme Chain research workspace" })).toBeVisible();
     expect(retryButton).toHaveFocus();
     rerender(
       <SharedThemeChainResearchView
@@ -586,7 +808,7 @@ describe("SharedThemeChainResearchView", () => {
         onRetry={onRetry}
       />,
     );
-    expect(workspaceHeading).not.toHaveFocus();
+    expect(screen.queryByRole("heading", { name: "Theme Chain research workspace" })).not.toBeInTheDocument();
     expect(state).toEqual({
       kind: "error",
       message: "Theme Chain could not be loaded.",
@@ -617,6 +839,7 @@ describe("SharedThemeChainResearchView", () => {
     const summaryHeading = screen.getByRole("heading", { name: "native-bound summary" });
     const summary = summaryHeading.closest("header");
     if (!summary) throw new Error("Theme Chain summary header is missing.");
+    fireEvent.click(within(summary).getByText("来源与元数据"));
 
     const badgeProvenance = within(summary)
       .getByText("Badge provenance: Reviewed authority")
@@ -707,6 +930,7 @@ describe("SharedThemeChainResearchView", () => {
         selectedStepId="step:fixture"
       />,
     );
+    fireEvent.click(screen.getByText("来源与元数据"));
 
     const disclosure = screen.getByText("Metadata provenance: Native metadata").closest("details");
     if (!disclosure) throw new Error("Native Metadata provenance disclosure is missing.");
@@ -754,16 +978,18 @@ describe("SharedThemeChainResearchView", () => {
     const detailHeading = screen.getByRole("heading", { name: "Step 1. Step title" });
     const detail = detailHeading.closest("article");
     if (!detail) throw new Error("Selected Step detail article is missing.");
+    fireEvent.click(screen.getByText("章节研究说明与结构"));
+    fireEvent.click(screen.getByRole("tab", { name: "比较" }));
     expect(screen.getByRole("region", { name: "Structured comparison details" })).toBeVisible();
-    expect(screen.getAllByText("Left subject")).toHaveLength(2);
-    expect(screen.getAllByText("Right state change")).toHaveLength(2);
-    expect(screen.getByText("Structured conclusion")).toBeVisible();
+    expect(screen.getAllByText("Left subject")).toHaveLength(4);
+    expect(screen.getAllByText("Right state change")).toHaveLength(4);
+    expect(screen.getAllByText("Structured conclusion").length).toBeGreaterThan(0);
     expect(screen.getByRole("region", { name: "Member projections" })).toBeVisible();
     expect(screen.getByText("Left member content.")).toBeVisible();
     expect(screen.getByText("Right member content.")).toBeVisible();
     expect(screen.getByRole("region", { name: "Transitions" })).toBeVisible();
     expect(screen.getByText("Navigation authored detail.")).toBeVisible();
-    expect(within(detail).queryByText("Comparison note")).toBeVisible();
+    expect(within(detail).queryByText("Comparison note")).not.toBeNull();
   });
 
   it("renders a self-transition twice with direction-qualified React keys", () => {
@@ -800,6 +1026,7 @@ describe("SharedThemeChainResearchView", () => {
           selectedStepId="step:fixture"
         />,
       );
+      fireEvent.click(screen.getByText("章节研究说明与结构"));
 
       const transitions = screen.getByRole("region", { name: "Transitions" });
       const items = within(transitions).getAllByRole("listitem");
@@ -837,6 +1064,7 @@ describe("SharedThemeChainResearchView", () => {
     const onSelectNavigationItem = vi.fn();
     const onSelectStep = vi.fn();
     renderReady("native-unbound", onSelectNavigationItem, onSelectStep);
+    fireEvent.click(screen.getByText("章节研究说明与结构"));
     const branches = screen.getByRole("region", { name: "Branches" });
 
     for (const kind of ["branch", "bridge", "counterevidence", "foreshadowing", "mirror"]) {

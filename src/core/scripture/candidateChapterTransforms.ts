@@ -9,8 +9,8 @@ export const CANDIDATE_TRANSFORM_LABELS = [
   "1162-n",
   "1190-n",
   "1200-n",
-  "447+n",
-  "644+n",
+  "n+644",
+  "n+737",
 ] as const;
 
 export type CandidateTransformLabel =
@@ -148,8 +148,8 @@ export function isFixedCustomCandidateFormula(normalized: string): boolean {
     "1162-n",
     "1190-n",
     "1200-n",
-    "n+447",
     "n+644",
+    "n+737",
     "n+0",
   ];
   return fixedLabels.includes(normalized);
@@ -178,11 +178,11 @@ export function applyCandidateChapterTransform(
     case "1200-n":
       rawModuloResult = (1189 + 1200 - n) % 1189;
       break;
-    case "447+n":
-      rawModuloResult = (1189 + 447 + n) % 1189;
+    case "n+644":
+      rawModuloResult = n + 644;
       break;
-    case "644+n":
-      rawModuloResult = 644 + n;
+    case "n+737":
+      rawModuloResult = n + 737;
       break;
   }
 

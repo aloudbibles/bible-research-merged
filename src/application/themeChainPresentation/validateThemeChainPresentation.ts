@@ -98,9 +98,10 @@ function exactKeys(
   value: Record<string, unknown>,
   keys: readonly string[],
   path: string,
+  optionalKeys: readonly string[] = [],
 ): void {
   const actual = Object.keys(value).sort();
-  const expected = [...keys].sort();
+  const expected = [...keys, ...optionalKeys.filter((key) => Object.prototype.hasOwnProperty.call(value, key))].sort();
   if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
     fail("Object fields do not match the Presentation contract.", path);
   }
@@ -712,6 +713,59 @@ function validateStep(
   validateProvenance(item.provenance, `${path}.provenance`);
 }
 
+function validateResearchCandidate(
+  value: unknown,
+  path: string,
+  candidateIds: Set<string>,
+): void {
+  const item = record(value, path);
+  exactKeys(item, [
+    "id", "candidateNumber", "chapterThemeId", "status", "candidateClass",
+    "formalStepClass", "sourceReference", "scriptureGroups", "evidenceStrength",
+    "observations", "counterevidence", "limitations", "provenance",
+  ], path, [
+    "researchQuestion",
+    "scriptureAObservation",
+    "scriptureBObservation",
+    "evidenceNature",
+    "sourceRecordId",
+    "extensionJson",
+  ]);
+  uniqueText(item.id, `${path}.id`, candidateIds);
+  text(item.candidateNumber, `${path}.candidateNumber`);
+  text(item.chapterThemeId, `${path}.chapterThemeId`);
+  text(item.status, `${path}.status`);
+  text(item.candidateClass, `${path}.candidateClass`);
+  text(item.formalStepClass, `${path}.formalStepClass`);
+  nullableText(item.sourceReference, `${path}.sourceReference`);
+  nullableText(item.evidenceStrength, `${path}.evidenceStrength`);
+  for (const optionalTextKey of [
+    "researchQuestion",
+    "scriptureAObservation",
+    "scriptureBObservation",
+    "evidenceNature",
+    "sourceRecordId",
+  ] as const) {
+    if (Object.prototype.hasOwnProperty.call(item, optionalTextKey)) {
+      nullableText(item[optionalTextKey], `${path}.${optionalTextKey}`);
+    }
+  }
+  const scriptureGroupIds = new Set<string>();
+  list(item.scriptureGroups, `${path}.scriptureGroups`).forEach((group, index) =>
+    validateGroup(group, `${path}.scriptureGroups[${index}]`, scriptureGroupIds),
+  );
+  list(item.observations, `${path}.observations`).forEach((observation, index) =>
+    text(observation, `${path}.observations[${index}]`, true),
+  );
+  list(item.counterevidence, `${path}.counterevidence`).forEach((observation, index) =>
+    text(observation, `${path}.counterevidence[${index}]`, true),
+  );
+  list(item.limitations, `${path}.limitations`).forEach((observation, index) =>
+    text(observation, `${path}.limitations[${index}]`, true),
+  );
+  validateProvenance(item.provenance, `${path}.provenance`);
+}
+
 export function validateThemeChainPresentation(
   input: unknown,
 ): ThemeChainPresentationModel {
@@ -723,6 +777,7 @@ export function validateThemeChainPresentation(
   exactKeys(model, [
     "version", "identity", "sourceKind", "entryContext", "summary",
     "navigationItems", "disclosures",
+    ...(model.researchCandidates !== undefined ? ["researchCandidates"] : []),
   ], "$");
   if (model.version !== 1) fail("Unsupported Presentation version.", "$.version");
   if (model.sourceKind !== "NATIVE_FORMULA" &&
@@ -791,6 +846,13 @@ export function validateThemeChainPresentation(
   list(summary.badges, "$.summary.badges").forEach((badge, index) => validateBadge(badge, `$.summary.badges[${index}]`));
   list(summary.metadata, "$.summary.metadata").forEach((metadata, index) => validateMetadata(metadata, `$.summary.metadata[${index}]`));
   validateProvenance(summary.provenance, "$.summary.provenance");
+
+  if (model.researchCandidates !== undefined) {
+    const candidateIds = new Set<string>();
+    list(model.researchCandidates, "$.researchCandidates").forEach((candidate, index) =>
+      validateResearchCandidate(candidate, `$.researchCandidates[${index}]`, candidateIds),
+    );
+  }
 
   list(model.disclosures, "$.disclosures").forEach((disclosure, index) =>
     validateDisclosure(disclosure, `$.disclosures[${index}]`),

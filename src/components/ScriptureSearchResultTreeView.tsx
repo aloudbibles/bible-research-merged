@@ -9,6 +9,7 @@ import {
   highlightScriptureSearchResult,
   scriptureSearchResultKey,
 } from "./scriptureSearchResultPresentation.js";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 interface ScriptureSearchResultTreeViewProps {
   readonly results: readonly ScriptureSearchResult[];
@@ -25,23 +26,6 @@ interface ScriptureSearchResultItemProps {
   readonly buttonRef?: (element: HTMLButtonElement | null) => void;
   readonly onSelect?: () => void;
 }
-
-const TESTAMENT_LABEL = {
-  OLD_TESTAMENT: "旧约",
-  NEW_TESTAMENT: "新约",
-} as const;
-
-const CATEGORY_LABEL = {
-  PENTATEUCH: "五经",
-  HISTORY: "历史书",
-  POETRY_WISDOM: "诗歌智慧书",
-  PROPHETS: "先知书",
-  GOSPELS: "福音书",
-  ACTS: "使徒行传",
-  PAULINE_EPISTLES: "保罗书信",
-  GENERAL_EPISTLES: "普通书信",
-  REVELATION: "启示录",
-} as const;
 
 export function ScriptureSearchResultItem({
   result,
@@ -73,36 +57,55 @@ export function ScriptureSearchResultTreeView({
   selectedResultKey = null,
   onSelectResult,
 }: ScriptureSearchResultTreeViewProps) {
+  const { t } = useInterfaceLanguage();
   const tree = buildScriptureSearchResultTree(
     results,
     (_resultWorkCode, book) => resolveBookLabel(workCode, book),
   );
 
   return (
-    <div className="search-result-tree" aria-label="搜索结果正典树">
+    <div className="search-result-tree" aria-label={t("search.results.treeAria")}>
       <ul className="search-result-tree-testaments">
         {tree.testaments.map((testament) => (
           <li key={testament.testament}>
             <details open>
               <summary>
-                {TESTAMENT_LABEL[testament.testament]} · {testament.verseCount}个经节 ·{" "}
-                {testament.matchCount}个匹配
+                {testament.testament === "OLD_TESTAMENT"
+                  ? t("search.tree.oldTestament")
+                  : t("search.tree.newTestament")} · {t("search.results.verseCount", { count: testament.verseCount })} ·{" "}
+                {t("search.results.matchCount", { count: testament.matchCount })}
               </summary>
               <ul>
                 {testament.categories.map((category) => (
                   <li key={category.category}>
                     <details>
                       <summary>
-                        {CATEGORY_LABEL[category.category]} · {category.verseCount}个经节 ·{" "}
-                        {category.matchCount}个匹配
+                        {t(category.category === "PENTATEUCH"
+                          ? "search.tree.pentateuch"
+                          : category.category === "HISTORY"
+                            ? "search.tree.history"
+                            : category.category === "POETRY_WISDOM"
+                              ? "search.tree.poetryWisdom"
+                              : category.category === "PROPHETS"
+                                ? "search.tree.prophets"
+                                : category.category === "GOSPELS"
+                                  ? "search.tree.gospels"
+                                  : category.category === "ACTS"
+                                    ? "search.tree.acts"
+                                    : category.category === "PAULINE_EPISTLES"
+                                      ? "search.tree.paulineEpistles"
+                                      : category.category === "GENERAL_EPISTLES"
+                                        ? "search.tree.generalEpistles"
+                                        : "search.tree.revelation")} · {t("search.results.verseCount", { count: category.verseCount })} ·{" "}
+                        {t("search.results.matchCount", { count: category.matchCount })}
                       </summary>
                       <ul>
                         {category.books.map((book) => (
                           <li key={book.bookNumber}>
                             <details>
                               <summary>
-                                {book.bookLabel} · {book.verseCount}个经节 ·{" "}
-                                {book.matchCount}个匹配
+                                {book.bookLabel} · {t("search.results.verseCount", { count: book.verseCount })} ·{" "}
+                                {t("search.results.matchCount", { count: book.matchCount })}
                               </summary>
                               <ol className="search-result-tree-leaves">
                                 {book.verses.map((result) => {

@@ -14,6 +14,12 @@ export type {
   ThemeChainPresentationErrorCode,
 } from "./ThemeChainPresentationError.js";
 export {
+  toResearchDisplayItem,
+} from "./ThemeChainResearchDisplayItem.js";
+export type {
+  ThemeChainResearchDisplayItem,
+} from "./ThemeChainResearchDisplayItem.js";
+export {
   createFutureThemeChainPresentationKey,
   validateThemeChainPresentation,
 } from "./validateThemeChainPresentation.js";

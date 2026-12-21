@@ -42,14 +42,13 @@ import type {
 const ASSET_ID = "brm-formula-discovery-register-v1";
 const PAYLOAD_PATH = "brm-formula-index-v1.json";
 const PAYLOAD_SHA256 =
-  "148b88ee2ed3ebce7b1406943bd01d9ca884f26085bc6ba9cb7ffd9be3666de1";
+  "565c3debf50782bf75cdb243cb544eb2e09145a54db058aec4de5480b63f6ff1";
 const AUTHORED_EXPRESSIONS = Object.freeze([
   "1176-n",
   "1162-n",
   "1190-n",
   "1200-n",
   "n+447",
-  "n-447",
   "n+644",
   "n+737",
 ]);
@@ -88,7 +87,7 @@ function validateManifest(value: unknown): asserts value is Record<string, unkno
   if (value.payloadPath !== PAYLOAD_PATH) throw invalidData("Formula index manifest payloadPath is mismatched.", "manifest.payloadPath", "manifest.payloadPath");
   if (typeof value.payloadSha256 !== "string" || !/^[0-9a-f]{64}$/.test(value.payloadSha256)) throw invalidData("Formula index manifest payloadSha256 is invalid.", "manifest.payloadSha256", "manifest.payloadSha256");
   if (value.payloadSha256 !== PAYLOAD_SHA256) throw invalidData("Formula index manifest payload hash is mismatched.", "manifest.payloadSha256Mismatch", "manifest.payloadSha256");
-  if (value.formulaCount !== 8) throw invalidData("Formula index manifest Formula count is mismatched.", "manifest.formulaCount", "manifest.formulaCount");
+  if (value.formulaCount !== 7) throw invalidData("Formula index manifest Formula count is mismatched.", "manifest.formulaCount", "manifest.formulaCount");
   if (value.projectCount !== 0) throw invalidData("Formula index manifest Project count is mismatched.", "manifest.projectCount", "manifest.projectCount");
   if (value.publishedRevisionCount !== 0) throw invalidData("Formula index manifest Revision count is mismatched.", "manifest.publishedRevisionCount", "manifest.publishedRevisionCount");
   if (value.reviewDecision !== "accepted-as-partial") throw invalidData("Formula index manifest reviewDecision is unsupported.", "manifest.reviewDecision", "manifest.reviewDecision");
@@ -610,7 +609,7 @@ function validatePayload(value: unknown, manifest: Record<string, unknown>): ass
   }
   if (value.schemaVersion !== 1) throw invalidData("Formula index payload schema is unsupported.", "payload.schemaVersion", "payload.schemaVersion");
   if (value.assetId !== manifest.assetId) throw invalidData("Formula index payload assetId is mismatched.", "payload.assetIdMismatch", "payload.assetId");
-  if (!Array.isArray(value.formulas) || value.formulas.length !== 8) throw invalidData("Formula index payload Formula count is mismatched.", "payload.formulaCount", "payload.formulas");
+  if (!Array.isArray(value.formulas) || value.formulas.length !== 7) throw invalidData("Formula index payload Formula count is mismatched.", "payload.formulaCount", "payload.formulas");
   if (!Array.isArray(value.projects) || value.projects.length !== 0) throw invalidData("Formula index payload Project count is mismatched.", "payload.projectCount", "payload.projects");
   if (!Array.isArray(value.publishedRevisions) || value.publishedRevisions.length !== 0) throw invalidData("Formula index payload Revision count is mismatched.", "payload.publishedRevisionCount", "payload.publishedRevisions");
 

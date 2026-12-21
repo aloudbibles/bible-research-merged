@@ -1,5 +1,7 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import type { ThemeChainScriptureGroupPresentation } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import type { BibleRepository } from "../../core/repository/BibleRepository.js";
+import type { Verse } from "../../core/scripture/Verse.js";
 import type {
   HistoryPaneSide,
   HistoryPaneSnapshot,
@@ -23,12 +25,143 @@ function isPositiveSafeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value > 0;
 }
 
+export function PassageScriptureText({
+  passage,
+  repository,
+}: {
+  readonly passage: ThemeChainScriptureGroupPresentation["passages"][number];
+  readonly repository?: BibleRepository;
+}) {
+  const textId = useId();
+  const [state, setState] = useState<
+    | { readonly kind: "idle" }
+    | { readonly kind: "loading" }
+    | {
+        readonly kind: "ready";
+        readonly works: readonly {
+          readonly workCode: string;
+          readonly verses: readonly Verse[];
+        }[];
+      }
+    | { readonly kind: "unavailable"; readonly message: string }
+    | { readonly kind: "error"; readonly message: string }
+  >({ kind: "idle" });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!repository) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    setState({ kind: "loading" });
+    void (async () => {
+      try {
+        const repositoryWorks = await repository.getWorks();
+        if (cancelled) return;
+        const compatible = new Set(
+          repositoryWorks
+            .filter((work) => work.compatibility === "66/1189")
+            .map((work) => work.code),
+        );
+        const preferredCodes = passage.workCode === "CUVS"
+          ? ["CUVS", "KJV"]
+          : passage.workCode === "KJV"
+            ? ["KJV", "CUVS"]
+            : [passage.workCode];
+        const availableCodes = preferredCodes.filter((workCode) => compatible.has(workCode));
+        if (availableCodes.length === 0) {
+          setState({
+            kind: "unavailable",
+            message: `${passage.workCode} 及可用的 CUVS/KJV Work 均不可用；未显示经文正文。`,
+          });
+          return;
+        }
+        const workVerses = await Promise.all(availableCodes.map(async (workCode) => ({
+          workCode,
+          verses: await repository.getVerses(
+            workCode,
+            passage.bookNumber,
+            passage.chapterNumber,
+          ),
+        })));
+        if (cancelled) return;
+        const start = passage.verseStart;
+        const end = passage.verseEnd;
+        const worksWithSelectedVerses = workVerses
+          .map(({ workCode, verses }) => ({
+            workCode,
+            verses: verses.filter((verse) =>
+              start === null || end === null
+                ? true
+                : verse.verseNumber >= start && verse.verseNumber <= end,
+            ),
+          }))
+          .filter(({ verses }) => verses.length > 0);
+        if (worksWithSelectedVerses.length === 0) {
+          setState({
+            kind: "unavailable",
+            message: `${passage.workCode} 中该经文范围不可用；未显示替代经文。`,
+          });
+          return;
+        }
+        setState({ kind: "ready", works: worksWithSelectedVerses });
+      } catch (error: unknown) {
+        if (cancelled) return;
+        setState({
+          kind: "error",
+          message: error instanceof Error
+            ? `经文读取失败：${error.message}`
+            : "经文读取失败。",
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [repository, passage.workCode, passage.bookNumber, passage.chapterNumber, passage.verseStart, passage.verseEnd]);
+
+  if (!repository) {
+    return null;
+  }
+  if (state.kind === "idle") {
+    return <p role="status">正在读取经文正文…</p>;
+  }
+  if (state.kind === "loading") {
+    return <p role="status">正在读取经文正文…</p>;
+  }
+  if (state.kind === "unavailable") {
+    return <p role="alert">{state.message}</p>;
+  }
+  if (state.kind === "error") {
+    return <p role="alert">{state.message}</p>;
+  }
+  return (
+    <section className="theme-chain-presentation-scripture-text" aria-labelledby={textId}>
+      {state.works.map((work) => (
+        <section key={work.workCode} aria-label={`${work.workCode} 经文正文`}>
+          <h5>{work.workCode} 经文正文</h5>
+          {work.verses.map((verse) => (
+            <p key={`${verse.workCode}:${verse.bookNumber}:${verse.chapterNumber}:${verse.verseNumber}`}>
+              <sup>{verse.verseNumber}</sup> {verse.text}
+            </p>
+          ))}
+        </section>
+      ))}
+    </section>
+  );
+}
+
 export function ThemeChainScriptureGroups({
   groups,
   onOpenScriptureReference,
+  repository,
+  observationByGroupId,
 }: {
   readonly groups: readonly ThemeChainScriptureGroupPresentation[];
   readonly onOpenScriptureReference?: ThemeChainScriptureNavigationHandler;
+  readonly repository?: BibleRepository;
+  readonly observationByGroupId?: Readonly<Record<string, string>>;
 }) {
   const feedbackContext = useContext(ThemeChainScriptureNavigationFeedbackContext);
   const [localFeedback, setLocalFeedback] = useState<{
@@ -49,6 +182,7 @@ export function ThemeChainScriptureGroups({
               return (
                 <li key={passage.id}>
                   <strong>{passage.displayReference}</strong>
+                  <PassageScriptureText passage={passage} repository={repository} />
                     {navigation.kind === "unsupported" ? (
                     <p className="theme-chain-presentation-scripture-unsupported">
                         {navigation.reason === "incomplete-range"
@@ -57,12 +191,6 @@ export function ThemeChainScriptureGroups({
                     </p>
                   ) : onOpenScriptureReference ? (
                     <>
-                      <p className="theme-chain-presentation-scripture-target">
-                          Navigation target: {navigation.target.workCode}, Book {passage.bookNumber},
-                          {" "}Chapter {passage.chapterNumber}
-                          {navigation.target.requestedVerseRange &&
-                            `, Verses ${navigation.target.requestedVerseRange.verseStart}–${navigation.target.requestedVerseRange.verseEnd}`}
-                      </p>
                       <div
                         className="theme-chain-presentation-scripture-actions"
                         role="group"
@@ -93,21 +221,32 @@ export function ThemeChainScriptureGroups({
                       </div>
                     </>
                   ) : null}
-                  <dl>
-                    <div><dt>Work</dt><dd>{passage.workCode}</dd></div>
-                    {isPositiveSafeInteger(passage.bookNumber) && (
-                      <div><dt>Book</dt><dd>{passage.bookNumber}</dd></div>
+                  <details className="theme-chain-presentation-disclosure">
+                    <summary>来源与导航元数据</summary>
+                    {navigation.kind === "supported" && (
+                      <p className="theme-chain-presentation-scripture-target">
+                        Navigation target: {navigation.target.workCode}, Book {passage.bookNumber},
+                        {" "}Chapter {passage.chapterNumber}
+                        {navigation.target.requestedVerseRange &&
+                          `, Verses ${navigation.target.requestedVerseRange.verseStart}–${navigation.target.requestedVerseRange.verseEnd}`}
+                      </p>
                     )}
-                    {isPositiveSafeInteger(passage.chapterNumber) && (
-                      <div><dt>Chapter</dt><dd>{passage.chapterNumber}</dd></div>
-                    )}
-                    {navigation.kind === "supported" && navigation.target.requestedVerseRange && (
-                      <>
-                        <div><dt>Verse start</dt><dd>{navigation.target.requestedVerseRange.verseStart}</dd></div>
-                        <div><dt>Verse end</dt><dd>{navigation.target.requestedVerseRange.verseEnd}</dd></div>
-                      </>
-                    )}
-                  </dl>
+                    <dl>
+                      <div><dt>Work</dt><dd>{passage.workCode}</dd></div>
+                      {isPositiveSafeInteger(passage.bookNumber) && (
+                        <div><dt>Book</dt><dd>{passage.bookNumber}</dd></div>
+                      )}
+                      {isPositiveSafeInteger(passage.chapterNumber) && (
+                        <div><dt>Chapter</dt><dd>{passage.chapterNumber}</dd></div>
+                      )}
+                      {navigation.kind === "supported" && navigation.target.requestedVerseRange && (
+                        <>
+                          <div><dt>Verse start</dt><dd>{navigation.target.requestedVerseRange.verseStart}</dd></div>
+                          <div><dt>Verse end</dt><dd>{navigation.target.requestedVerseRange.verseEnd}</dd></div>
+                        </>
+                      )}
+                    </dl>
+                  </details>
                   <ThemeChainProvenanceDisclosure
                     provenance={passage.provenance}
                     label="Passage provenance"
@@ -116,6 +255,15 @@ export function ThemeChainScriptureGroups({
               );
             })}
           </ul>
+          {observationByGroupId?.[group.id] && (
+            <section
+              className="theme-chain-presentation-scripture-observation"
+              aria-label={`${group.label ?? "经文"}研究观察`}
+            >
+              <h5>研究观察</h5>
+              <p>{observationByGroupId[group.id]}</p>
+            </section>
+          )}
           <ThemeChainProvenanceDisclosure
             provenance={group.provenance}
             label="Scripture group provenance"

@@ -57,15 +57,25 @@ header {
 }
 
 .comparison-header {
-  display: grid;
-  grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
-  align-items: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 8px;
   flex: 0 0 auto;
 }
 
 .comparison-title {
+  display: flex;
+  align-items: center;
+  flex: 1 1 520px;
+  gap: 12px;
   min-width: 0;
+}
+
+.comparison-title > small {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .comparison-title h1 {
@@ -76,8 +86,10 @@ header {
   display: flex;
   align-items: stretch;
   gap: 4px;
-  flex-wrap: wrap;
-  margin: 6px 0 8px;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  margin: 0;
+  min-width: 0;
 }
 
 .workspace-primary-nav button {
@@ -134,31 +146,13 @@ header {
 }
 
 .comparison-toolbar {
-  position: relative;
-}
-
-.comparison-action-bar {
   display: flex;
-  grid-column: 1 / -1;
   align-items: center;
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   gap: 6px;
   min-width: 0;
-  padding: 5px 8px;
-  border-block: 1px solid #dfe5ec;
-  background: #fff;
-}
-
-.comparison-action-bar .theme-chain-button {
-  margin-left: 0;
-}
-
-.comparison-display-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin-left: auto;
-  white-space: nowrap;
 }
 
 .toolbar-group {
@@ -173,6 +167,32 @@ header {
   border-radius: 10px;
   padding: 7px 8px;
   background: #fff;
+}
+
+.toolbar-comparison-controls {
+  width: auto;
+  box-sizing: border-box;
+}
+
+.toolbar-comparison-controls > :not(.top-toolbar-navigation) {
+  flex: 0 0 auto;
+}
+
+.top-toolbar-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.toolbar-comparison-controls > * {
+  min-width: 0;
+}
+
+.toolbar-comparison-controls .comparison-history-controls {
+  flex-wrap: wrap;
 }
 
 .toolbar-group legend {
@@ -200,11 +220,84 @@ header {
   background: #fff;
 }
 
-.comparison-display-controls label {
+.structure-toggle {
   display: flex;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
+}
+
+.settings-menu-button {
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.settings-menu-popover {
+  position: fixed;
+  width: min(220px, calc(100vw - 24px));
+  max-height: min(60vh, 320px);
+  overflow-y: auto;
+  border: 1px solid #dbe1e8;
+  border-radius: 10px;
+  padding: 6px;
+  background: #fff;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 20%);
+  z-index: 1000;
+}
+
+.settings-menu-heading {
+  padding: 6px 8px 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.settings-menu-popover button {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px 8px;
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+}
+
+.settings-menu-popover button:not(:disabled):hover,
+.settings-menu-popover button:not(:disabled):focus-visible {
+  background: #eef2ff;
+}
+
+.interface-settings-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(70vh, 480px);
+  overflow: auto;
+  border: 1px solid #dbe1e8;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 8px 24px #17203324;
+}
+
+.interface-settings-dialog::backdrop {
+  background: #17203388;
+}
+
+.interface-settings-dialog fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.interface-settings-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.interface-settings-dialog label small {
+  color: #64748b;
 }
 
 .toolbar-toggle {
@@ -243,9 +336,6 @@ header {
   opacity: 0.55;
 }
 
-.comparison-action-bar .base-side button {
-  flex: none;
-}
 
 h1 {
   margin: 3px 0;
@@ -876,10 +966,63 @@ button {
   display: flex;
   gap: 8px;
   min-width: 0;
+  flex-wrap: nowrap;
 }
 
 .formula-workspace-switcher-row .formula-switcher {
   flex: 1 1 auto;
+}
+
+.formula-workspace-theme-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  padding: 6px;
+  border: 1px solid #dbe1e8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.formula-workspace-theme-actions button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.formula-workspace-theme-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.formula-workspace-theme-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.formula-workspace-theme-actions button {
+  min-height: 30px;
+  padding: 5px 9px;
+  border: 1px solid #94a3b8;
+  border-radius: 7px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.formula-workspace-theme-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .reviewed-theme-read-status,
@@ -1840,7 +1983,7 @@ button {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.comparison-layout:has(> .candidate-bar, > .candidate-bar-status, > .comparison-action-bar) {
+.comparison-layout:has(> .candidate-bar, > .candidate-bar-status) {
   grid-template-rows: auto auto minmax(0, 1fr);
 }
 
@@ -1849,9 +1992,6 @@ button {
   grid-column: 1 / -1;
 }
 
-.theme-chain-layout:has(> .comparison-action-bar) {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
 
 .theme-chain-layout {
   grid-template-columns: minmax(330px, 0.72fr) minmax(360px, 1fr) minmax(360px, 1fr);
@@ -1872,7 +2012,6 @@ aside {
   height: 100%;
 }
 
-.pane > h2,
 .pane > .locator,
 .pane > .passage-fingerprint {
   flex: 0 0 auto;
@@ -2023,13 +2162,6 @@ aside {
   padding: 5px 10px 0;
 }
 
-.pane-heading-row h2 {
-  margin: 0;
-  font-size: 1rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .passage-header-actions {
   display: flex;
   flex: 0 1 auto;
@@ -2070,17 +2202,22 @@ aside {
 
 .locator {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: 4px 10px;
   padding: 4px 10px 6px;
   border-bottom: 1px solid #e5e7eb;
 }
 
+.pane-side-label {
+  display: none;
+}
+
 .locator label {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   font-size: 12px;
   font-weight: 700;
@@ -2096,8 +2233,22 @@ aside {
   font-size: 14px;
 }
 
+.locator-work {
+  flex: 0 1 155px;
+}
+
+.locator-work select {
+  width: 100%;
+  max-width: 155px;
+}
+
 .locator-book {
   flex: 0 1 11rem;
+}
+
+.locator label:not(.locator-work):not(.locator-book) select,
+.locator label:not(.locator-work):not(.locator-book) input {
+  max-width: 8ch;
 }
 
 .locator select {
@@ -2603,12 +2754,6 @@ aside label {
   background: #fff;
 }
 
-.candidate-bar-heading {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.2;
-}
-
 .candidate-custom-form {
   display: flex;
   flex-wrap: wrap;
@@ -2621,6 +2766,62 @@ aside label {
   margin: 0;
   font-size: 12px;
   font-weight: 800;
+}
+
+.candidate-custom-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.candidate-custom-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  border: 1px solid #94a3b8;
+  border-radius: 50%;
+  padding: 0;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.candidate-custom-help-popover {
+  position: fixed;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  border: 1px solid #dbe1e8;
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  color: #475569;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 20%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: break-word;
+  z-index: 1000;
+}
+
+.candidate-custom-help-popover h4 {
+  margin: 0 0 6px;
+  color: #172033;
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.candidate-custom-help-popover p {
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .candidate-custom-controls {
@@ -2638,6 +2839,10 @@ aside label {
   border-radius: 8px;
   padding: 7px 8px;
   background: #fff;
+}
+
+.candidate-custom-form > .candidate-list {
+  flex: 1 1 auto;
 }
 
 .candidate-custom-add {
@@ -2884,7 +3089,7 @@ article pre {
   }
 
   .comparison-header {
-    grid-template-columns: 1fr;
+    align-items: center;
   }
 
   .comparison-title h1 {
@@ -4159,13 +4364,24 @@ article pre {
     min-height: 100dvh;
   }
   .comparison-header {
-    grid-template-columns: 1fr;
+    align-items: center;
   }
   .workspace-primary-nav {
     width: 100%;
+    flex: 0 1 100%;
   }
   .workspace-primary-nav button {
-    flex: 1;
+    flex: 0 1 auto;
+  }
+  .comparison-title {
+    flex-basis: 100%;
+  }
+  .comparison-toolbar {
+    width: 100%;
+  }
+  .top-toolbar-navigation {
+    width: 100%;
+    flex-wrap: wrap;
   }
 
   .layout.formula-index-layout {
@@ -4276,8 +4492,23 @@ article pre {
 }
 
 @media (max-width: 760px) {
-  .comparison-display-controls {
+  .top-toolbar-navigation {
+    width: 100%;
     margin-left: 0;
+  }
+  .pane-side-label {
+    display: none;
+  }
+  .locator {
     flex-wrap: wrap;
+  }
+  .locator-work {
+    flex-basis: 110px;
+  }
+  .locator-work select {
+    max-width: 100%;
+  }
+  .locator-book {
+    flex-basis: 125px;
   }
 }

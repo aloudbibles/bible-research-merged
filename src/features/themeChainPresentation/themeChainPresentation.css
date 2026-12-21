@@ -1,16 +1,213 @@
 .theme-chain-presentation-workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .theme-chain-presentation-columns {
   display: grid;
-  grid-template-columns: minmax(12rem, 0.85fr) minmax(15rem, 1fr) minmax(18rem, 1.2fr);
+  grid-template-columns: minmax(17rem, 0.9fr) minmax(20rem, 1.15fr) minmax(24rem, 1.35fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 1rem;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .theme-chain-presentation-columns > * {
   min-width: 0;
+  overflow-wrap: normal;
+}
+
+.theme-chain-presentation-columns > aside,
+.theme-chain-presentation-columns > section {
+  height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.theme-chain-presentation-research-items {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.theme-chain-presentation-research-item-card {
+  min-height: 3.25rem;
+  grid-template-rows: auto auto;
+  padding: 0.55rem 0.65rem;
+}
+
+.theme-chain-presentation-research-item-first-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.theme-chain-presentation-research-item-card small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.theme-chain-presentation-research-item-card strong,
+.theme-chain-presentation-research-item-card small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-chain-presentation-navigation,
+.theme-chain-presentation-candidates {
+  min-width: 0;
+}
+
+.theme-chain-presentation-candidates {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.theme-chain-presentation-research-items {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-chain-presentation-research-items button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 4.25rem;
+  text-align: start;
+  font: inherit;
   overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.theme-chain-presentation-research-item-card {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 4.25rem;
+  text-align: start;
+  font: inherit;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+}
+
+.theme-chain-presentation-research-items [aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
+.theme-chain-presentation-candidates button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 3.5rem;
+  text-align: start;
+  overflow-wrap: normal;
+}
+
+.theme-chain-presentation-candidates [aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
+.theme-chain-presentation-candidate-detail {
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.theme-chain-presentation-candidate-detail > section,
+.theme-chain-presentation-candidate-detail > dl {
+  margin-block: 0.75rem;
+}
+
+.theme-chain-presentation-candidate-detail > section p,
+.theme-chain-presentation-candidate-detail > section ul {
+  margin-block: 0.35rem;
+}
+
+.theme-chain-presentation-research-detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.theme-chain-presentation-research-detail > section {
+  margin-block: 0.55rem;
+}
+
+.theme-chain-presentation-research-detail h3 {
+  margin-block: 0 0.45rem;
+  font-size: 1.05rem;
+}
+
+.theme-chain-presentation-research-detail h4 {
+  margin-block: 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.theme-chain-presentation-research-detail h5 {
+  margin-block: 0 0.25rem;
+  font-size: 0.9rem;
+}
+
+.theme-chain-presentation-research-detail > section,
+.theme-chain-presentation-research-detail .theme-chain-presentation-scripture,
+.theme-chain-presentation-research-detail .theme-chain-presentation-candidate-scripture-fallback {
+  padding: 0.55rem 0.65rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 0.35rem;
+}
+
+.theme-chain-presentation-research-metadata,
+.theme-chain-presentation-summary-metadata,
+.theme-chain-presentation-navigation-metadata {
+  margin-block: 0.75rem;
+}
+
+.theme-chain-presentation-scripture-text {
+  margin-block: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border-inline-start: 0.2rem solid currentColor;
+}
+
+.theme-chain-presentation-scripture-observation {
+  margin-block: 0.45rem 0.25rem;
+  padding-block-start: 0.35rem;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.theme-chain-presentation-candidate-metadata {
+  margin-block: 1rem;
+  border-block-start: 1px solid currentColor;
+  padding-block-start: 0.5rem;
 }
 
 .theme-chain-presentation-columns article,
@@ -20,6 +217,16 @@
   padding: 0.75rem;
   border: 1px solid currentColor;
   border-radius: 0.35rem;
+}
+
+.theme-chain-presentation-range-start,
+.theme-chain-presentation-range-end,
+.theme-chain-presentation-range-count {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  margin-block: 0.25rem;
+  font-size: 0.9rem;
 }
 
 .theme-chain-presentation-navigation,
@@ -52,6 +259,16 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
   font-weight: 700;
+}
+
+.theme-chain-presentation-hidden-compatibility-region {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .theme-chain-presentation-workspace :focus-visible {
@@ -149,6 +366,50 @@
   padding: 0.75rem;
 }
 
+ .theme-chain-presentation-summary-n447 {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.theme-chain-presentation-n447-line {
+  margin: 0;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.theme-chain-presentation-n447-title {
+  font-weight: 700;
+}
+
+.theme-chain-presentation-open-comparison {
+  margin-block: 0.5rem;
+  font: inherit;
+}
+
+.theme-chain-candidate-parallel {
+  min-width: 0;
+}
+
+.theme-chain-candidate-parallel-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.theme-chain-candidate-parallel-side {
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid currentColor;
+  border-radius: 0.35rem;
+}
+
+.theme-chain-candidate-parallel-side article {
+  min-width: 0;
+}
+
 @media (forced-colors: active) {
   .theme-chain-presentation-navigation [aria-current="true"],
   .theme-chain-presentation-steps [aria-current="true"] {
@@ -168,9 +429,30 @@
   }
 }
 
+@media (min-width: 901px) and (max-width: 1100px) {
+  .theme-chain-presentation-columns {
+    grid-template-columns:
+      minmax(0, 0.9fr)
+      minmax(0, 1.15fr)
+      minmax(0, 1.35fr);
+  }
+}
+
 @media (max-width: 900px) {
   .theme-chain-presentation-columns {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .theme-chain-presentation-columns > aside,
+  .theme-chain-presentation-columns > section {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
   }
 }
 .theme-chain-presentation-dataset-select {
@@ -181,5 +463,112 @@
   padding: 0.75rem;
   border: 1px solid var(--color-border, #d4d4d4);
   background: var(--color-surface, #fff);
+}
+
+.n447-excel-import {
+  min-width: 0;
+}
+
+.theme-chain-import-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.theme-chain-import-modal-backdrop .n447-excel-import {
+  width: min(52rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #111);
+}
+
+.n447-excel-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.n447-excel-import-actions label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.n447-excel-import-actions button,
+.n447-excel-import-actions input {
+  min-height: 2.25rem;
+  font: inherit;
+}
+
+.n447-excel-import-error {
+  margin-block: 0.75rem;
+  padding: 0.75rem;
+  border-inline-start: 0.25rem solid currentColor;
+}
+
+.n447-excel-import-error table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.n447-excel-import-error th,
+.n447-excel-import-error td {
+  padding: 0.35rem;
+  border: 1px solid currentColor;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.n447-excel-import dl {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.n447-excel-import dl div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.35fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.n447-excel-import dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-candidates {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.5rem;
+  list-style: none;
+}
+
+.theme-chain-presentation-candidates button {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.theme-chain-presentation-candidates button[aria-current="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  font-weight: 700;
+}
+
+.theme-chain-presentation-candidate-detail {
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 

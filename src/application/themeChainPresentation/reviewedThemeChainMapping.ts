@@ -30,6 +30,7 @@ import type {
   ThemeChainNavigationPresentation,
   ThemeChainPresentationEntryContext,
   ThemeChainPresentationModel,
+  ThemeChainResearchCandidatePresentation,
   ThemeChainScriptureGroupPresentation,
   ThemeChainSourceKind,
   ThemeChainStepPresentation,
@@ -42,6 +43,7 @@ export interface ReviewedThemeChainPresentationInput {
   readonly chapterDetailsRevisionId: string;
   readonly chapters: readonly ReviewedChapterThemeDetail[];
   readonly notes?: readonly ReviewedThemeNote[];
+  readonly researchCandidates?: readonly ThemeChainResearchCandidatePresentation[];
 }
 
 export interface ReviewedPresentationOptions {
@@ -599,6 +601,7 @@ export function createReviewedThemeChainPresentation(
     },
     navigationItems,
     disclosures,
+    ...(input.researchCandidates ? { researchCandidates: input.researchCandidates } : {}),
   });
 }
 

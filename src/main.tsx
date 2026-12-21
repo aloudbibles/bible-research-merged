@@ -36,6 +36,7 @@ import { createFormulaScripturePreviewCapability } from "./application/formulaTh
 import { createBrowserFormulaIndexRuntime } from "./platform/browser/createBrowserFormulaIndexRuntime.js";
 import { formulaThemeChainAsset } from "./platform/browser/formulaThemeChainAssets.js";
 import { isSharedThemeChainPresentationPreviewEnabled } from "./dev/sharedThemeChainPresentationPreviewOptIn.js";
+import { InterfaceLanguageProvider } from "./i18n/InterfaceLanguageProvider.js";
 import {
   LocalStorageScriptureSearchHistoryStore,
   MemoryScriptureSearchHistoryStore,
@@ -379,7 +380,9 @@ window.addEventListener("pagehide", disposeFormulaIndexRuntime);
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 root.render(
   <StrictMode>
-    <BrowserApplication />
+    <InterfaceLanguageProvider>
+      <BrowserApplication />
+    </InterfaceLanguageProvider>
   </StrictMode>,
 );
 

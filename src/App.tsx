@@ -66,6 +66,8 @@ import {
 } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { ComparisonHistoryControls } from "./components/ComparisonHistoryControls.js";
 import { BibleVersionManager } from "./components/BibleVersionManager.js";
+import { SettingsMenu } from "./components/SettingsMenu.js";
+import { useInterfaceLanguage } from "./i18n/InterfaceLanguageProvider.js";
 import {
   CandidateChapterBar,
   type CandidateChapterBarItem,
@@ -128,6 +130,26 @@ import type {
 } from "./application/scripture-search/ScriptureSearchCapability.js";
 import type { ScriptureSearchHistoryStore } from "./application/scripture-search/ScriptureSearchHistoryStore.js";
 import type { ScriptureSearchResult } from "./core/search/index.js";
+
+const STRUCTURE_PREFERENCE_STORAGE_KEY = "brm.structure-enabled";
+
+function readStructurePreference(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(STRUCTURE_PREFERENCE_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function persistStructurePreference(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STRUCTURE_PREFERENCE_STORAGE_KEY, enabled ? "true" : "false");
+  } catch {
+    // The preference remains valid for the current session.
+  }
+}
 
 interface CrossPaneResearchSession {
   readonly sessionId: string;
@@ -276,19 +298,94 @@ function paneFromReplay(pane: HistoryReplayPane): PaneState {
   };
 }
 
-function historyLabel(
+const HISTORY_CHINESE_BOOK_NAMES: Readonly<Record<string, string>> = Object.freeze({
+  Gen: "创世记",
+  Exod: "出埃及记",
+  Lev: "利未记",
+  Num: "民数记",
+  Deut: "申命记",
+  Josh: "约书亚记",
+  Judg: "士师记",
+  Ruth: "路得记",
+  "1Sam": "撒母耳记上",
+  "2Sam": "撒母耳记下",
+  "1Kgs": "列王记上",
+  "2Kgs": "列王记下",
+  "1Chr": "历代志上",
+  "2Chr": "历代志下",
+  Ezra: "以斯拉记",
+  Neh: "尼希米记",
+  Esth: "以斯帖记",
+  Job: "约伯记",
+  Ps: "诗篇",
+  Prov: "箴言",
+  Eccl: "传道书",
+  Song: "雅歌",
+  Isa: "以赛亚书",
+  Jer: "耶利米书",
+  Lam: "耶利米哀歌",
+  Ezek: "以西结书",
+  Dan: "但以理书",
+  Hos: "何西阿书",
+  Joel: "约珥书",
+  Amos: "阿摩司书",
+  Obad: "俄巴底亚书",
+  Jonah: "约拿书",
+  Mic: "弥迦书",
+  Nah: "那鸿书",
+  Hab: "哈巴谷书",
+  Zeph: "西番雅书",
+  Hag: "哈该书",
+  Zech: "撒迦利亚书",
+  Mal: "玛拉基书",
+  Matt: "马太福音",
+  Mark: "马可福音",
+  Luke: "路加福音",
+  John: "约翰福音",
+  Acts: "使徒行传",
+  Rom: "罗马书",
+  "1Cor": "哥林多前书",
+  "2Cor": "哥林多后书",
+  Gal: "加拉太书",
+  Eph: "以弗所书",
+  Phil: "腓立比书",
+  Col: "歌罗西书",
+  "1Thess": "帖撒罗尼迦前书",
+  "2Thess": "帖撒罗尼迦后书",
+  "1Tim": "提摩太前书",
+  "2Tim": "提摩太后书",
+  Titus: "提多书",
+  Phlm: "腓利门书",
+  Heb: "希伯来书",
+  Jas: "雅各书",
+  "1Pet": "彼得前书",
+  "2Pet": "彼得后书",
+  "1John": "约翰一书",
+  "2John": "约翰二书",
+  "3John": "约翰三书",
+  Jude: "犹大书",
+  Rev: "启示录",
+});
+
+export function historyLabel(
   entry: HistoryEntry,
   works: readonly BibleWork[],
+  language: "zh-CN" | "en",
 ): string {
-  const workName = (code: string) =>
-    works.find((work) => work.code === code)?.name ?? code;
-  const labelPosition = (range: RequestedVerseRange | null) =>
-    range === null ? "Chapter only"
-      : range.verseStart === range.verseEnd ? `Verse ${range.verseStart}`
-        : `Verses ${range.verseStart}–${range.verseEnd}`;
-  const labelPane = ({ workCode, absoluteChapterNumber }: HistoryPaneSnapshot) =>
-    `${workName(workCode)} ${absoluteChapterNumber}`;
-  return `${entry.sequence}. ${labelPane(entry.left)} ↔ ${labelPane(entry.right)} · ${labelPosition(entry.left.requestedVerseRange)} ↔ ${labelPosition(entry.right.requestedVerseRange)}`;
+  const labelPane = ({ absoluteChapterNumber }: HistoryPaneSnapshot) => {
+    const located = absoluteChapterToBookChapter(absoluteChapterNumber);
+    if (!located.valid) {
+      return language === "zh-CN"
+        ? `未知 (${absoluteChapterNumber})`
+        : `Unknown (${absoluteChapterNumber})`;
+    }
+    const bookName = language === "zh-CN"
+      ? HISTORY_CHINESE_BOOK_NAMES[located.value.book.osisId] ?? located.value.book.title
+      : located.value.book.title;
+    return `${bookName} ${located.value.chapterNumber} (${absoluteChapterNumber})`;
+  };
+  void works;
+  return `${entry.sequence}. ${labelPane(entry.left)} ↔ ${labelPane(entry.right)}`;
 }
 
 export function StructureStepResearchCard({
@@ -646,6 +743,8 @@ function Passage({
   isBase,
   scriptureClipboard,
   repository,
+  works,
+  onWorkChange,
   themeStepAnchors,
   selectedThemeStepId,
   themeChainReader,
@@ -684,6 +783,8 @@ function Passage({
   readonly side: PaneSide;
   readonly isBase: boolean;
   readonly repository: BibleRepository;
+  readonly works: readonly BibleWork[];
+  readonly onWorkChange: (workCode: string) => void;
   readonly scriptureClipboard?: ScriptureClipboard;
   readonly themeChainReader?: ReviewedThemeChainReader;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
@@ -729,6 +830,7 @@ function Passage({
   readonly onCrossPaneClose: () => void;
   readonly onCrossPaneDisconnect: () => void;
 }) {
+  const { t } = useInterfaceLanguage();
   const book = selectedBook(pane);
   const absoluteChapter = pane.location.absoluteChapterNumber;
   const [chapterEditor, setChapterEditor] = useState({
@@ -986,10 +1088,13 @@ function Passage({
         kind: "error",
         message:
           result.reason === "EMPTY_VERSE_TEXT"
-            ? `第 ${pane.location.chapterNumber}:${copySelection.verseNumbers.join("、")} 节包含没有可复制正文的源数据。`
+            ? t("reading.emptyVerse", {
+                chapter: pane.location.chapterNumber,
+                verses: copySelection.verseNumbers.join(t("reading.listSeparator")),
+              })
             : result.reason === "MISSING_BOOK_ABBREVIATION"
-              ? "当前书卷缺少简写。"
-              : "复制失败，请检查浏览器剪贴板权限。",
+              ? t("reading.missingAbbreviation")
+              : t("reading.copyFailed"),
       });
       return;
     }
@@ -998,15 +1103,17 @@ function Passage({
       setCopyStatus({
         kind: "success",
         message: copySelection.verseNumbers.length === 1
-          ? `已复制 ${copyBookAbbreviation}${pane.location.chapterNumber}:${copySelection.verseNumbers[0]}`
-          : `已复制 ${copySelection.verseNumbers.length} 节`,
+          ? t("reading.copiedReference", {
+              reference: `${copyBookAbbreviation}${pane.location.chapterNumber}:${copySelection.verseNumbers[0]}`,
+            })
+          : t("reading.copiedCount", { count: copySelection.verseNumbers.length }),
       });
     } catch (error) {
       setCopyStatus({
         kind: "error",
         message: error instanceof Error
           ? error.message
-          : "复制失败，请检查浏览器剪贴板权限。",
+          : t("reading.copyFailed"),
       });
     }
   };
@@ -1019,12 +1126,12 @@ function Passage({
         kind: "error",
         message:
           result.reason === "MISSING_BOOK_ABBREVIATION"
-            ? "当前书卷缺少简写。"
+            ? t("reading.missingAbbreviation")
             : result.reason === "EMPTY_CHAPTER"
-              ? "当前章节尚未加载。"
+              ? t("reading.emptyChapter")
               : result.reason === "EMPTY_VERSE_TEXT"
-                ? "整章包含源数据为空的经文，未复制任何内容。"
-              : "复制失败，请检查浏览器剪贴板权限。",
+                ? t("reading.emptyChapterText")
+              : t("reading.copyFailed"),
       });
       return;
     }
@@ -1032,14 +1139,16 @@ function Passage({
       await scriptureClipboard.writeText(result.value);
       setCopyStatus({
         kind: "success",
-        message: `已复制 ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`,
+        message: t("reading.copiedChapter", {
+          reference: `${copyBookAbbreviation}${pane.location.chapterNumber}`,
+        }),
       });
     } catch (error) {
       setCopyStatus({
         kind: "error",
         message: error instanceof Error
           ? error.message
-          : "复制失败，请检查浏览器剪贴板权限。",
+          : t("reading.copyFailed"),
       });
     }
   };
@@ -1048,82 +1157,51 @@ function Passage({
   const copySelectionReferences = copySelection.verseNumbers
     .map((verseNumber) =>
       `${copyBookAbbreviation}${pane.location.chapterNumber}:${verseNumber}`)
-    .join("、");
+    .join(t("reading.listSeparator"));
   const copySelectionAriaLabel = copySelectionCount === 1
-    ? `复制 ${copySelectionReferences}`
+    ? t("reading.copySelectedAria", { references: copySelectionReferences })
     : copySelectionCount > 1
-      ? `复制 ${copySelectionReferences}`
-      : "复制所选";
+      ? t("reading.copySelectedAria", { references: copySelectionReferences })
+      : t("reading.copySelected");
+  const hasPaneHeaderControls =
+    copySelectionCount > 0 ||
+    (overlayModeControls !== null &&
+      overlayModeControls !== undefined &&
+      overlayModeControls !== false);
 
   return (
     <section
       id={`${side}-scripture-pane`}
       data-pane-side={side}
       className={isBase ? "pane base-pane" : "pane target-pane"}
+      aria-label={side === "left" ? t("reading.leftPaneAria") : t("reading.rightPaneAria")}
     >
-      <div className="pane-heading-row passage-header">
-        <h2 tabIndex={-1}>{pane.workCode ?? "Select a Work"} — {selectedReference(pane)}</h2>
+      {hasPaneHeaderControls && <div className="pane-heading-row passage-header">
         <div className="passage-header-actions" aria-label={`${side} passage actions`}>
-          {copySelectionCount > 0 ? (
-            <div className="selection-copy-toolbar" role="toolbar" aria-label={`${side} selection copy`}>
-              <span className="selection-copy-count">
-                已选 {copySelectionCount} 节
-              </span>
-              <button
-                type="button"
-                className="copy-action"
-                disabled={copyDisabled}
-                aria-label={copySelectionAriaLabel}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void copySelectedVerses();
-                }}
-              >
-                {copySelectionCount === 1 ? `复制 ${copySelectionReferences}` : "复制所选"}
-              </button>
-              <button
-                type="button"
-                className="copy-action"
-                disabled={copyDisabled}
-                aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void copyChapter();
-                }}
-              >
-                复制本章
-              </button>
-              <button
-                type="button"
-                className="copy-action copy-clear"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  clearCopySelection();
-                }}
-              >
-                清除
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="copy-action chapter-copy"
-              disabled={copyDisabled}
-              aria-label={`复制 ${pane.workCode ?? ""} ${copyBookAbbreviation}${pane.location.chapterNumber} 全章`}
-              onClick={(event) => {
-                event.stopPropagation();
-                void copyChapter();
-              }}
-            >
-              复制本章
-            </button>
-          )}
           {overlayModeControls}
         </div>
-      </div>
-      <div className="locator" role="group" aria-label={`${side} chapter locator`}>
+      </div>}
+      <div
+        className="locator"
+        role="group"
+        aria-label={`${side} chapter locator`}
+      >
+        <label className="locator-work">
+          {t("reading.work")}
+          <select
+            aria-label={`${side} Work`}
+            value={pane.workCode ?? ""}
+            onChange={(event) => onWorkChange(event.target.value)}
+          >
+            {works.map((work) => (
+              <option key={work.code} value={work.code}>
+                {work.name} ({work.code})
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="locator-book">
-          Book
+          {t("reading.book")}
           <select
             aria-label={`${side} Book`}
             title={book ? bookSelectorLabel(book) : undefined}
@@ -1138,7 +1216,7 @@ function Passage({
           </select>
         </label>
         <label>
-          Chapter
+          {t("reading.chapter")}
           <select
             aria-label={`${side} Chapter`}
             value={pane.location.chapterNumber}
@@ -1152,7 +1230,7 @@ function Passage({
           </select>
         </label>
         <label>
-          Absolute
+          {t("reading.absolute")}
           <input
             aria-label={`${side} Absolute chapter`}
             type="text"
@@ -1172,8 +1250,60 @@ function Passage({
         </label>
         {chapterEditor.error && (
           <p id={chapterErrorId} className="validation-error" role="alert">
-            {chapterEditor.error}
+            {chapterEditor.error?.startsWith("Absolute chapter must be")
+              ? t("reading.absoluteChapterError")
+              : chapterEditor.error}
           </p>
+        )}
+        <button
+          type="button"
+          className="copy-action chapter-copy"
+          disabled={copyDisabled}
+          aria-label={t("reading.copyChapterAria", {
+            work: pane.workCode ?? "",
+            reference: `${copyBookAbbreviation}${pane.location.chapterNumber}`,
+          })}
+          onClick={(event) => {
+            event.stopPropagation();
+            void copyChapter();
+          }}
+        >
+          {t("reading.copyChapter")}
+        </button>
+        {copySelectionCount > 0 && (
+          <div
+            className="selection-copy-toolbar"
+            role="toolbar"
+            aria-label={side === "left"
+              ? t("reading.leftSelectionToolbarAria")
+              : t("reading.rightSelectionToolbarAria")}
+          >
+            <span className="selection-copy-count">
+              {t("reading.selectedCount", { count: copySelectionCount })}
+            </span>
+            <button
+              type="button"
+              className="copy-action"
+              disabled={copyDisabled}
+              aria-label={copySelectionAriaLabel}
+              onClick={(event) => {
+                event.stopPropagation();
+                void copySelectedVerses();
+              }}
+            >
+              {t("reading.copySelected")}
+            </button>
+            <button
+              type="button"
+              className="copy-action copy-clear"
+              onClick={(event) => {
+                event.stopPropagation();
+                clearCopySelection();
+              }}
+            >
+              {t("reading.clearSelection")}
+            </button>
+          </div>
         )}
       </div>
       {overlayPreview}
@@ -1213,15 +1343,17 @@ function Passage({
         }
       >
       {(structure) => {
-        const effectiveStructureSteps = withApprovedAnalysisStepMarkers(
-          structure.steps,
-          l2l3Pilot,
-          l2l3StepAnalysis,
-          approvedAnalysisRegistry,
-          pane.workCode,
-          pane.location.book.osisId,
-          pane.location.chapterNumber,
-        );
+        const effectiveStructureSteps = presentationControls.structureEnabled
+          ? withApprovedAnalysisStepMarkers(
+              structure.steps,
+              l2l3Pilot,
+              l2l3StepAnalysis,
+              approvedAnalysisRegistry,
+              pane.workCode,
+              pane.location.book.osisId,
+              pane.location.chapterNumber,
+            )
+          : [];
         return (
       <div
         ref={combinedScrollRef}
@@ -1283,7 +1415,8 @@ function Passage({
                   const stepDecoration = structure.workCode ? decoratePassageFingerprintVerse(
                     effectiveStructureSteps, structure.workCode, verse, structure.activeKey, structure.focusedKey,
                   ) : undefined;
-                  const approvedWorkCode = pane.workCode === "CUVS" || pane.workCode === "KJV"
+                  const approvedWorkCode = presentationControls.structureEnabled &&
+                    (pane.workCode === "CUVS" || pane.workCode === "KJV")
                     ? pane.workCode
                     : null;
                   const approvedPackage = approvedWorkCode && approvedAnalysisRegistry
@@ -1526,7 +1659,7 @@ function Passage({
                     }
                     data-copy-selected={copySelected ? "true" : undefined}
                     aria-label={(verse.text.length === 0
-                      ? `Verse ${verse.verseNumber}: 正文为空（源数据）`
+                      ? `Verse ${verse.verseNumber}: ${t("reading.emptyVerseText")}`
                       : `Verse ${verse.verseNumber}: ${verse.text}`) +
                       (rangeMember ? " (in requested range)" : "")}
                     onMouseEnter={() => setHoveredStepId(decoration?.step.stepId ?? null)}
@@ -1552,7 +1685,7 @@ function Passage({
                         </span>
                       )}
                       {verse.text.length === 0
-                        ? <span className="empty-verse-source-warning">正文为空（源数据）</span>
+                        ? <span className="empty-verse-source-warning">{t("reading.emptyVerseText")}</span>
                         : verse.text}
                     </span>
                   </button>
@@ -1562,7 +1695,7 @@ function Passage({
                 {pane.verses.length === 0 && (
                   <p role="status">No Verses are recorded for this Chapter.</p>
                 )}
-                {openResearchStepKey && structure.model && passageScrollElement.current && (() => {
+                {presentationControls.structureEnabled && openResearchStepKey && structure.model && passageScrollElement.current && (() => {
                   const markerElement = markerElements.current[openResearchStepKey];
                   const result = researchResults[openResearchStepKey];
                   if (!markerElement || !result) return null;
@@ -1721,8 +1854,11 @@ export default function App({
   }, [approvedAnalysisRegistry, approvedAnalysisRuntimeStatus]);
 
   const [repository, setRepository] = useState(initialRepository);
-  const [structureEnabled, setStructureEnabled] = useState(true);
+  const [structureEnabled, setStructureEnabled] = useState(readStructurePreference);
   const [analysisEnabled, setAnalysisEnabled] = useState(false);
+  const [bibleVersionManagerOpen, setBibleVersionManagerOpen] = useState(false);
+  const settingsMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const { language, t } = useInterfaceLanguage();
   const [themeChainOverview, setThemeChainOverview] =
     useState<ReviewedThemeChainOverview | null>(null);
   const [themeChainInitializationFailed, setThemeChainInitializationFailed] = useState(false);
@@ -1765,7 +1901,6 @@ export default function App({
     return () => { disposed = true; };
   }, [themeChainReader]);
 
-  const analysisControl = useRef<HTMLInputElement>(null);
   const [overlayModes, setOverlayModes] = useState<Record<PaneSide, OverlayMode>>({
     left: "SUBTLE", right: "SUBTLE",
   });
@@ -3194,29 +3329,36 @@ export default function App({
       );
     } catch {
       setCustomCandidateRouteSaveError(
-        "本地保存失败，本次会话仍可使用。",
+        t("candidate.restoreStorageError"),
       );
       return;
     }
     setCustomCandidateRouteSaveError(
-      result.ok ? null : "本地保存失败，本次会话仍可使用。",
+      result.ok ? null : t("candidate.restoreStorageError"),
     );
   };
 
   const addCustomCandidate = (input: string): string | null => {
     if (input.trim().length === 0) return null;
     const parsed = parseCustomCandidateFormula(input);
-    if (!parsed.valid) return parsed.error;
+    if (!parsed.valid) {
+      if (parsed.error === "请输入整数。") return t("candidate.enterInteger");
+      if (parsed.error === "数字超出安全范围。") return t("candidate.safeRange");
+      if (parsed.error === "只支持 n 与整数的简单加减法。") {
+        return t("candidate.simpleFormula");
+      }
+      return parsed.error;
+    }
     if (isFixedCustomCandidateFormula(parsed.normalized)) {
-      return "该路线已经存在于固定候选中。";
+      return t("candidate.fixedRouteExists");
     }
     const id: `custom:${string}` = `custom:${parsed.normalized}`;
     const current = customCandidateRoutesRef.current;
     if (current.some((route) => route.id === id)) {
-      return "该路线已经存在。";
+      return t("candidate.routeExists");
     }
     if (current.length >= 6) {
-      return "最多可添加 6 条自定义路线。";
+      return t("candidate.maxRoutes");
     }
     const next: readonly CustomCandidateRoute[] = [
       ...current,
@@ -3486,8 +3628,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role="status">Loading comparison History…</p>
@@ -3500,8 +3641,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role="alert">
@@ -3520,8 +3660,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role="status">Restoring comparison History…</p>
@@ -3534,8 +3673,7 @@ export default function App({
       <main>
         <header>
           <div>
-            <small>RESEARCH WORKSPACE</small>
-            <h1>经文双栏比较</h1>
+            <small>{t("workspace.brand")}</small>
           </div>
         </header>
         <p role={startup === "failed" ? "alert" : "status"}>
@@ -3552,15 +3690,15 @@ export default function App({
     <main className="app-shell comparison-app">
       <header className="comparison-header">
         <div className="comparison-title">
-          <small>RESEARCH WORKSPACE</small>
-          <nav className="workspace-primary-nav" aria-label="主要工作区">
+          <small>{t("workspace.brand")}</small>
+          <nav className="workspace-primary-nav" aria-label={t("workspace.navAria")}>
             <button
               type="button"
               aria-current={workspaceView === "comparison" ? "page" : undefined}
               className={workspaceView === "comparison" ? "active" : undefined}
               onClick={() => setWorkspaceView("comparison")}
             >
-              阅读与比较
+              {t("workspace.comparison")}
             </button>
             <button
               type="button"
@@ -3568,7 +3706,7 @@ export default function App({
               className={workspaceView === "search" ? "active" : undefined}
               onClick={() => setWorkspaceView("search")}
             >
-              全书搜索
+              {t("workspace.search")}
             </button>
             <button
               type="button"
@@ -3584,40 +3722,75 @@ export default function App({
               }
               onClick={() => setWorkspaceView("formula-index")}
             >
-              公式索引
+              {t("workspace.formula")}
             </button>
           </nav>
-          {workspaceView === "comparison" && (
-            <h1>经文双栏比较</h1>
-          )}
-          {workspaceView === "formula-index" && <h1>公式索引</h1>}
         </div>
         <div
           className="comparison-toolbar"
-          aria-label="Comparison controls"
+          aria-label={t("toolbar.controls")}
           style={workspaceView !== "comparison" ? { display: "none" } : undefined}
         >
-          <fieldset className="toolbar-group toolbar-version-controls">
-            <legend>版本</legend>
-            {(["left", "right"] as const).map((side) => (
-              <label key={side}>
-                {side === "left" ? "Left version" : "Right version"}
-                <select aria-label={`${side} Work`}
-                  value={(side === "left" ? leftPane : rightPane).workCode ?? ""}
-                  onChange={(event) => changeWork(side, event.target.value)}>
-                  {works.map((work) => <option key={work.code} value={work.code}>
-                    {work.name} ({work.code})
-                  </option>)}
-                </select>
-              </label>
-            ))}
-            {bibleLibraryManagement && <BibleVersionManager
-              capability={bibleLibraryManagement}
-              leftWorkCode={leftPane.workCode}
-              rightWorkCode={rightPane.workCode}
-              onMutation={refreshAfterLibraryMutation}
-            />}
-          </fieldset>
+          <div className="toolbar-group toolbar-comparison-controls">
+            <div className="top-toolbar-navigation">
+              <div className="base-side" role="group" aria-label={t("toolbar.baseGroup")}>
+                {(["left", "right"] as const).map((side) => (
+                  <button key={side} type="button"
+                    aria-label={t(side === "left"
+                      ? "toolbar.leftBaseAria"
+                      : "toolbar.rightBaseAria")}
+                    aria-pressed={baseSide === side}
+                    onClick={() => changeBaseSide(side)}>
+                    {t(side === "left" ? "toolbar.left" : "toolbar.right")}
+                  </button>
+                ))}
+              </div>
+              <ComparisonHistoryControls
+                timeline={historyTimeline}
+                labels={historyTimeline.entries.map((entry) =>
+                  historyLabel(entry, works, language),
+                )}
+                replaying={replaying}
+                disabled={historyDisabled}
+                onBack={() => moveHistory("back")}
+                onForward={() => moveHistory("forward")}
+                onSelect={selectHistoryEntry}
+              />
+              <button type="button" onClick={swap}>
+                <ArrowLeftRight size={16} />
+                {t("toolbar.swap")}
+              </button>
+              <label className="structure-toggle"><input type="checkbox" checked={structureEnabled}
+                onChange={(event) => {
+                  const enabled = event.target.checked;
+                  setStructureEnabled(enabled);
+                  persistStructurePreference(enabled);
+                  if (!enabled) {
+                    setAnalysisEnabled(false);
+                    setOverlaySelections({ left: null, right: null });
+                    setCrossPaneSession(null);
+                  }
+                }} />{t("toolbar.structure")}</label>
+              <SettingsMenu
+                openerRef={settingsMenuButtonRef}
+                onOpenBibleVersions={bibleLibraryManagement
+                  ? () => setBibleVersionManagerOpen(true)
+                  : null}
+              />
+              {bibleLibraryManagement && (
+                <BibleVersionManager
+                  capability={bibleLibraryManagement}
+                  leftWorkCode={leftPane.workCode}
+                  rightWorkCode={rightPane.workCode}
+                  onMutation={refreshAfterLibraryMutation}
+                  open={bibleVersionManagerOpen}
+                  onClose={() => setBibleVersionManagerOpen(false)}
+                  showOpener={false}
+                  openerRef={settingsMenuButtonRef}
+                />
+              )}
+            </div>
+          </div>
         </div>
       </header>
       {historyError && (
@@ -3804,49 +3977,12 @@ export default function App({
             />
           );
         })()}
-        <section className="comparison-action-bar" aria-label="比较操作">
-          <div className="base-side" role="group" aria-label="Physical comparison base">
-            {(["left", "right"] as const).map((side) => (
-              <button key={side} type="button"
-                aria-label={`${side} comparison base`}
-                aria-pressed={baseSide === side}
-                onClick={() => changeBaseSide(side)}>
-                {side === "left" ? "Left" : "Right"}
-              </button>
-            ))}
-          </div>
-          <ComparisonHistoryControls
-            timeline={historyTimeline}
-            labels={historyTimeline.entries.map((entry) =>
-              historyLabel(entry, works),
-            )}
-            replaying={replaying}
-            disabled={historyDisabled}
-            onBack={() => moveHistory("back")}
-            onForward={() => moveHistory("forward")}
-            onSelect={selectHistoryEntry}
-          />
-          <button type="button" onClick={swap}>
-            <ArrowLeftRight size={16} />
-            交换
-          </button>
-          <div className="comparison-display-controls" role="group" aria-label="章节显示">
-            <label><input type="checkbox" checked={structureEnabled}
-              onChange={(event) => {
-                setStructureEnabled(event.target.checked);
-                if (!event.target.checked) setAnalysisEnabled(false);
-              }} />Structure</label>
-            <label><input ref={analysisControl} type="checkbox" checked={analysisEnabled}
-              onChange={(event) => {
-                setAnalysisEnabled(event.target.checked);
-                if (event.target.checked) setStructureEnabled(true);
-              }} />Fingerprint analysis</label>
-          </div>
-        </section>
         <Passage
           pane={leftPane}
           side="left"
           repository={repository}
+          works={works}
+          onWorkChange={(workCode) => changeWork("left", workCode)}
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}
@@ -3870,7 +4006,7 @@ export default function App({
             structureEnabled, analysisEnabled,
             openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
             closeAnalysis: () => setAnalysisEnabled(false),
-            focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
+            focusAnalysisControl: () => {},
           }}
           chapterNavigationVersion={requestVersions.current.left}
           onAbsoluteCommit={(location) => navigateToLocation("left", location, "absolute-chapter")}
@@ -3897,6 +4033,8 @@ export default function App({
           pane={rightPane}
           side="right"
           repository={repository}
+          works={works}
+          onWorkChange={(workCode) => changeWork("right", workCode)}
           scriptureClipboard={scriptureClipboard}
           l2l3Pilot={l2l3Pilot}
           l2l3StepAnalysis={l2l3StepAnalysis}
@@ -3920,7 +4058,7 @@ export default function App({
             structureEnabled, analysisEnabled,
             openAnalysis: () => { setStructureEnabled(true); setAnalysisEnabled(true); },
             closeAnalysis: () => setAnalysisEnabled(false),
-            focusAnalysisControl: () => analysisControl.current?.focus({ preventScroll: true }),
+            focusAnalysisControl: () => {},
           }}
           chapterNavigationVersion={requestVersions.current.right}
           onAbsoluteCommit={(location) => navigateToLocation("right", location, "absolute-chapter")}

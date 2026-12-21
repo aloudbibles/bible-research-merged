@@ -7,6 +7,10 @@ import type { ScriptureSearchResult } from "../../src/core/search/index.js";
 import {
   ScriptureSearchResultTreeView,
 } from "../../src/components/ScriptureSearchResultTreeView.js";
+import {
+  INTERFACE_LANGUAGE_STORAGE_KEY,
+  InterfaceLanguageProvider,
+} from "../../src/i18n/InterfaceLanguageProvider.js";
 
 afterEach(cleanup);
 
@@ -122,5 +126,20 @@ describe("ScriptureSearchResultTreeView", () => {
     const verseText = document.querySelector(".search-verse-text");
     expect(verseText?.textContent).toBe("a-b-c");
     expect(verseText?.querySelectorAll("mark")).toHaveLength(3);
+  });
+
+  it("renders English canon and count labels", () => {
+    window.localStorage.setItem(INTERFACE_LANGUAGE_STORAGE_KEY, "en");
+    render(
+      <InterfaceLanguageProvider>
+        <ScriptureSearchResultTreeView
+          results={[result(1, 1, 1, 2)]}
+          workCode="KJV"
+          resolveBookLabel={(_workCode, book) => book.title}
+        />
+      </InterfaceLanguageProvider>,
+    );
+    expect(screen.getByText("Old Testament · 1 verses · 2 matches")).toBeInTheDocument();
+    expect(screen.getByText("Pentateuch · 1 verses · 2 matches")).toBeInTheDocument();
   });
 });

@@ -56,6 +56,29 @@ export interface ThemeChainPresentationModel {
   readonly summary: ThemeChainSummaryPresentation;
   readonly navigationItems: readonly ThemeChainNavigationPresentation[];
   readonly disclosures: readonly ThemeChainDisclosurePresentation[];
+  readonly researchCandidates?: readonly ThemeChainResearchCandidatePresentation[];
+}
+
+export interface ThemeChainResearchCandidatePresentation {
+  readonly id: string;
+  readonly candidateNumber: string;
+  readonly chapterThemeId: string;
+  readonly status: string;
+  readonly candidateClass: string;
+  readonly formalStepClass: string;
+  readonly sourceReference: string | null;
+  readonly researchQuestion?: string | null;
+  readonly scriptureAObservation?: string | null;
+  readonly scriptureBObservation?: string | null;
+  readonly evidenceNature?: string | null;
+  readonly sourceRecordId?: string | null;
+  readonly scriptureGroups: readonly ThemeChainScriptureGroupPresentation[];
+  readonly evidenceStrength: string | null;
+  readonly observations: readonly string[];
+  readonly counterevidence: readonly string[];
+  readonly limitations: readonly string[];
+  readonly provenance: ThemeChainFieldProvenance;
+  readonly extensionJson?: unknown;
 }
 
 export interface ThemeChainSummaryPresentation {

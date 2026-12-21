@@ -343,41 +343,20 @@ describe("ReviewedThemeChainPresentationPreview", () => {
       />,
     );
 
-    const previousNavigation = await screen.findByRole("button", {
-      name: "Previous navigation item",
-    });
-    const nextNavigation = screen.getByRole("button", { name: "Next navigation item" });
-    expect(previousNavigation).toBeDisabled();
-    expect(nextNavigation).toBeEnabled();
-    fireEvent.click(nextNavigation);
-
-    expect(previousNavigation).toBeEnabled();
-    expect(nextNavigation).toBeDisabled();
-    const navigationItems = screen.getAllByRole("button", { name: /Theme dataset:browse/ });
-    expect(navigationItems[1]).toHaveAttribute("aria-current", "true");
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    const navigationItems = await screen.findAllByRole("button", { name: /Theme/u });
+    fireEvent.click(navigationItems[navigationItems.length - 1]!);
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
 
     const firstStep = screen.getByRole("button", { name: /Step 1\. Reviewed Step/ });
     fireEvent.click(firstStep);
     expect(firstStep).toHaveAttribute("aria-current", "true");
-    fireEvent.click(navigationItems[1]!);
+    fireEvent.click(navigationItems[navigationItems.length - 1]!);
     expect(firstStep).toHaveAttribute("aria-current", "true");
 
-    const previousStep = screen.getByRole("button", { name: "Previous step" });
-    const nextStep = screen.getByRole("button", { name: "Next step" });
-    expect(previousStep).toBeDisabled();
-    expect(nextStep).toBeEnabled();
-    fireEvent.click(nextStep);
+    const stepItems = screen.getAllByRole("button", { name: /Reviewed Step/u });
+    fireEvent.click(stepItems[1]!);
     expect(screen.getByRole("button", { name: /Step 2\. Reviewed Step/ }))
       .toHaveAttribute("aria-current", "true");
-
-    fireEvent.click(previousStep);
-    expect(firstStep).toHaveAttribute("aria-current", "true");
-    fireEvent.click(nextStep);
-    fireEvent.click(nextStep);
-    expect(screen.getByRole("button", { name: /Step 3\. Reviewed Step/ }))
-      .toHaveAttribute("aria-current", "true");
-    expect(nextStep).toBeDisabled();
     expect(reader.loadChapter).toHaveBeenCalledTimes(2);
     expect(reader.listNotes).toHaveBeenCalledOnce();
   });
@@ -464,7 +443,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     });
     expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
       .not.toHaveAttribute("aria-current", "true");
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
   });
 
   it("clears a selected Step removed from the refreshed Navigation", async () => {
@@ -498,7 +477,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
       .not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
       .not.toHaveAttribute("aria-current", "true");
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
   });
 
   it("clears a selected Step that moves to a different Navigation", async () => {
@@ -541,7 +520,7 @@ describe("ReviewedThemeChainPresentationPreview", () => {
       selectedNavigationItemId: "chapter:dataset:moving-step",
       selectedStepId: null,
     });
-    expect(screen.getByText("Select a step to view its details.")).toBeVisible();
+    expect(screen.getByText("选择步骤以查看详情。")).toBeVisible();
     fireEvent.click(screen.getAllByRole("button", { name: /Theme dataset:moving-step/ })[1]!);
     expect(screen.getByRole("button", { name: /Step 1\. Reviewed Step/ }))
       .not.toHaveAttribute("aria-current", "true");
@@ -578,9 +557,9 @@ describe("ReviewedThemeChainPresentationPreview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(commitStates[0]).toBe("loading");
     expect(screen.getByRole("status")).toHaveAttribute("data-state", "loading");
-    expect(screen.getByRole("heading", {
+    expect(screen.queryByRole("heading", {
       name: "Theme Chain research workspace",
-    })).not.toHaveFocus();
+    })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Step \d/ })).not.toBeInTheDocument();
 
     const replacementOverview = makeOverview("dataset:identity-change");

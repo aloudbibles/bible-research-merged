@@ -72,9 +72,9 @@ describe("candidate chapter transforms", () => {
   });
 
   it("recognizes fixed transform formulas as duplicates", () => {
-    expect(isFixedCustomCandidateFormula("n+447")).toBe(true);
     expect(isFixedCustomCandidateFormula("1200-n")).toBe(true);
     expect(isFixedCustomCandidateFormula("n+644")).toBe(true);
+    expect(isFixedCustomCandidateFormula("n+737")).toBe(true);
     expect(isFixedCustomCandidateFormula("644+n")).toBe(false);
     expect(isFixedCustomCandidateFormula("n+10")).toBe(false);
     expect(isFixedCustomCandidateFormula("n+0")).toBe(true);
@@ -86,8 +86,8 @@ describe("candidate chapter transforms", () => {
       "1162-n",
       "1190-n",
       "1200-n",
-      "447+n",
-      "644+n",
+      "n+644",
+      "n+737",
     ]);
   });
 
@@ -96,8 +96,8 @@ describe("candidate chapter transforms", () => {
     ["1162-n", 1161, 1161],
     ["1190-n", 0, 1189],
     ["1200-n", 10, 10],
-    ["447+n", 448, 448],
-    ["644+n", 645, 645],
+    ["n+644", 645, 645],
+    ["n+737", 738, 738],
   ] as const)(
     "applies %s to absolute chapter 1",
     (label, rawModuloResult, normalizedAbsoluteChapter) => {
@@ -119,7 +119,6 @@ describe("candidate chapter transforms", () => {
     ["1162-n", 1162],
     ["1190-n", 1],
     ["1200-n", 11],
-    ["447+n", 742],
   ] as const)(
     "normalizes a modulo result of 0 for %s",
     (label, absoluteChapterNumber) => {
@@ -155,15 +154,15 @@ describe("candidate chapter transforms", () => {
     }
   });
 
-  it("applies 644+n to 2 Kings 1 and 2 Kings 16", () => {
-    expect(applyCandidateChapterTransform("644+n", 314).value?.normalizedAbsoluteChapter).toBe(958);
-    expect(applyCandidateChapterTransform("644+n", 329).value?.normalizedAbsoluteChapter).toBe(973);
+  it("applies n+644 to 2 Kings 1 and 2 Kings 16", () => {
+    expect(applyCandidateChapterTransform("n+644", 314).value?.normalizedAbsoluteChapter).toBe(958);
+    expect(applyCandidateChapterTransform("n+644", 329).value?.normalizedAbsoluteChapter).toBe(973);
   });
 
-  it("wraps 644+n on both sides of the absolute chapter boundary", () => {
-    const before = applyCandidateChapterTransform("644+n", 545);
-    const at = applyCandidateChapterTransform("644+n", 546);
-    const boundary = applyCandidateChapterTransform("644+n", 1189);
+  it("wraps n+644 on both sides of the absolute chapter boundary", () => {
+    const before = applyCandidateChapterTransform("n+644", 545);
+    const at = applyCandidateChapterTransform("n+644", 546);
+    const boundary = applyCandidateChapterTransform("n+644", 1189);
     expect(before.valid).toBe(true);
     expect(at.valid).toBe(true);
     expect(boundary.valid).toBe(true);
@@ -191,12 +190,18 @@ describe("candidate chapter transforms", () => {
     expect(parseCustomCandidateFormula("n+0")).toMatchObject({ valid: true, normalized: "n+0" });
   });
 
-  it("wraps 644+n near the absolute chapter boundary", () => {
-    const result = applyCandidateChapterTransform("644+n", 1189);
+  it("wraps n+644 near the absolute chapter boundary", () => {
+    const result = applyCandidateChapterTransform("n+644", 1189);
     expect(result.valid).toBe(true);
     if (result.valid) {
       expect(result.value.normalizedAbsoluteChapter).toBe(644);
     }
+  });
+
+  it("applies n+737 to 1 Samuel 1 and keeps it in canonical bounds", () => {
+    expect(applyCandidateChapterTransform("n+737", 237).value?.normalizedAbsoluteChapter).toBe(974);
+    expect(applyCandidateChapterTransform("n+737", 452).value?.normalizedAbsoluteChapter).toBe(1189);
+    expect(applyCandidateChapterTransform("n+737", 453).value?.normalizedAbsoluteChapter).toBe(1);
   });
 
   it.each([0, 1190, 2.5, Number.NaN])(

@@ -27,6 +27,7 @@ import type { BibleRepository } from "../core/repository/BibleRepository.js";
 import type { Verse } from "../core/scripture/Verse.js";
 import type { Book } from "../core/scripture/Book.js";
 import { CANONICAL_BOOKS } from "../core/scripture/standardBookStructure.js";
+import { useInterfaceLanguage } from "../i18n/InterfaceLanguageProvider.js";
 
 type SearchResultView = "list" | "tree" | "table";
 
@@ -82,6 +83,7 @@ export function ScriptureSearchWorkspace({
   onSessionChange,
   onOpenResult,
 }: ScriptureSearchWorkspaceProps) {
+  const { t } = useInterfaceLanguage();
   const initialWorkCode =
     (preferredWorkCode &&
       works.some((work) => work.code === preferredWorkCode)
@@ -197,12 +199,12 @@ export function ScriptureSearchWorkspace({
     setHistory(entries);
     try {
       if (!historyStore.save(entries)) {
-        setHistoryWarning("Search history could not be saved. Searching remains available.");
+        setHistoryWarning(t("search.historySaveWarning"));
       } else {
         setHistoryWarning(null);
       }
     } catch {
-      setHistoryWarning("Search history could not be saved. Searching remains available.");
+      setHistoryWarning(t("search.historySaveWarning"));
     }
   };
 
@@ -219,7 +221,7 @@ export function ScriptureSearchWorkspace({
       ),
     };
     if (!request.query.trim()) {
-      setError("Enter a non-empty search query.");
+      setError(t("search.emptyQuery"));
       setInvalidRegex(false);
       queryRef.current?.focus();
       return;
@@ -255,23 +257,23 @@ export function ScriptureSearchWorkspace({
         }));
       } else if (response.kind === "invalid-regex") {
         setInvalidRegex(true);
-        setError(response.message);
+        setError(t("search.invalidRegex"));
         setResults([]);
         setSelectedResultKey(null);
       } else if (response.kind === "invalid-request") {
-        setError(response.message);
+        setError(t("search.invalidRequest"));
         setResults([]);
         setSelectedResultKey(null);
       } else if (response.kind === "work-not-found") {
-        setError(`The selected Work (${response.workCode}) is not available.`);
+        setError(t("search.workUnavailable", { workCode: response.workCode }));
         setResults([]);
         setSelectedResultKey(null);
       } else if (response.kind === "work-read-failure") {
-        setError(`Could not read the selected Work: ${response.message}`);
+        setError(t("search.workReadFailure", { message: response.message }));
         setResults([]);
         setSelectedResultKey(null);
       } else {
-        setError("The Bible search runtime is unavailable.");
+        setError(t("search.runtimeUnavailable"));
         setResults([]);
         setSelectedResultKey(null);
       }
@@ -357,7 +359,7 @@ export function ScriptureSearchWorkspace({
     if (!selectedResult || !previewKey || !repository) {
       setPreviewVerses([]);
       setPreviewLoading(false);
-      setPreviewError(repository ? null : "章预览不可用。");
+      setPreviewError(repository ? null : t("search.previewUnavailable"));
       setPreviewCacheKey(previewKey);
       return;
     }
@@ -414,15 +416,15 @@ export function ScriptureSearchWorkspace({
   }, [previewLoading, previewVerses, selectedResult]);
 
   return (
-    <section className="scripture-search-workspace" aria-label="全书搜索">
+    <section className="scripture-search-workspace" aria-label={t("workspace.search")}>
       <div className="search-top-row">
         <div className="search-controls-panel">
           <form className="search-form" onSubmit={submit} noValidate>
         <div className="search-control-row search-work-row">
-          <label htmlFor="search-work">圣经版本</label>
+          <label htmlFor="search-work">{t("search.version")}</label>
           <select
             id="search-work"
-            aria-label="圣经版本"
+            aria-label={t("search.version")}
             value={workCode}
             onChange={(event) => setWorkCode(event.target.value)}
             disabled={works.length === 0}
@@ -436,8 +438,8 @@ export function ScriptureSearchWorkspace({
         </div>
 
         <fieldset className="search-control-row search-mode">
-          <legend>搜索模式</legend>
-          <div className="search-mode-segmented" role="radiogroup" aria-label="搜索模式">
+          <legend>{t("search.mode")}</legend>
+          <div className="search-mode-segmented" role="radiogroup" aria-label={t("search.mode")}>
             <label>
               <input
                 type="radio"
@@ -460,13 +462,15 @@ export function ScriptureSearchWorkspace({
         </fieldset>
 
         <div className="search-control-row search-query-row">
-          <label htmlFor="search-query">搜索内容</label>
+          <label htmlFor="search-query">{t("search.query")}</label>
           <div className="search-query-options">
             <input
               id="search-query"
               ref={queryRef}
               type="search"
-              aria-label="搜索内容"
+              aria-label={t("search.query")}
+              placeholder={t("search.queryPlaceholder")}
+              title={t("search.queryPlaceholder")}
               value={query}
               aria-invalid={invalidRegex || (!error ? undefined : true)}
               aria-describedby={mode === "regex" ? "regex-help search-error" : "search-error"}
@@ -480,14 +484,14 @@ export function ScriptureSearchWorkspace({
                   checked={caseSensitive}
                   onChange={(event) => setCaseSensitive(event.target.checked)}
                 />
-                区分大小写
+                {t("search.caseSensitive")}
               </label>
             ) : (
-              <fieldset className="regex-flags" aria-label="Regex flags">
-                <legend>Regex flags</legend>
+              <fieldset className="regex-flags" aria-label={t("search.regexFlagsAria")}>
+                <legend>{t("search.regexFlagsAria")}</legend>
                 {[
-                  ["i", "忽略大小写"],
-                  ["s", "dotAll"],
+                  ["i", t("search.regexIgnoreCase")],
+                  ["s", t("search.regexDotAll")],
                 ].map(([flag, label]) => (
                   <label key={flag}>
                     <input
@@ -503,7 +507,7 @@ export function ScriptureSearchWorkspace({
                     {label}
                   </label>
                 ))}
-                <small id="regex-help">全局匹配已自动启用</small>
+                <small id="regex-help">{t("search.regexGlobalNote")}</small>
               </fieldset>
             )}
           </div>
@@ -511,14 +515,14 @@ export function ScriptureSearchWorkspace({
 
             <div className="search-form-actions">
               <button type="submit" disabled={works.length === 0 || searching}>
-                {searching ? "搜索中…" : "搜索"}
+                {searching ? t("search.searching") : t("search.submit")}
               </button>
-              <button type="button" onClick={clearResults}>清除结果</button>
+              <button type="button" onClick={clearResults}>{t("search.clearResults")}</button>
               <fieldset
                 className="scripture-search-result-view"
-                aria-label="搜索结果视图"
+                aria-label={t("search.viewAria")}
               >
-                <legend>视图</legend>
+                <legend>{t("search.viewLegend")}</legend>
                 <label>
                   <input
                     type="radio"
@@ -529,7 +533,7 @@ export function ScriptureSearchWorkspace({
                       setViewPreference({ kind: "manual", view: "list" })
                     }
                   />
-                  列表
+                  {t("search.viewList")}
                 </label>
                 <label>
                   <input
@@ -541,7 +545,7 @@ export function ScriptureSearchWorkspace({
                       setViewPreference({ kind: "manual", view: "tree" })
                     }
                   />
-                  树
+                  {t("search.viewTree")}
                 </label>
                 <label>
                   <input
@@ -553,7 +557,7 @@ export function ScriptureSearchWorkspace({
                       setViewPreference({ kind: "manual", view: "table" })
                     }
                   />
-                  表格
+                  {t("search.viewTable")}
                 </label>
               </fieldset>
             </div>
@@ -561,7 +565,7 @@ export function ScriptureSearchWorkspace({
 
           {works.length === 0 && (
             <p className="search-status" role="status">
-              没有可搜索的经文版本。
+              {t("search.noWorks")}
             </p>
           )}
           {error && (
@@ -576,18 +580,18 @@ export function ScriptureSearchWorkspace({
 
         <aside className="recent-searches" aria-labelledby="recent-searches-heading">
         <div className="recent-searches-heading">
-          <h2 id="recent-searches-heading">最近搜索</h2>
+          <h2 id="recent-searches-heading">{t("search.history.title")}</h2>
           {history.length > 0 && (
-            <button type="button" onClick={clearHistory}>清除全部</button>
+            <button type="button" onClick={clearHistory}>{t("search.history.clearAll")}</button>
           )}
         </div>
         {history.length === 0 ? (
-          <p>暂无搜索历史。</p>
+          <p>{t("search.history.empty")}</p>
         ) : (
           <ul
             className="recent-searches-list"
             tabIndex={0}
-            aria-label="最近搜索历史列表"
+            aria-label={t("search.history.listAria")}
           >
             {history.map((entry) => (
               <li key={[
@@ -601,15 +605,19 @@ export function ScriptureSearchWorkspace({
                   type="button"
                   className="history-run"
                   onClick={() => restoreHistory(entry)}
+                  aria-label={t("search.history.restoreAria", { query: entry.query })}
+                  title={t("search.history.restoreAria", { query: entry.query })}
                 >
-                  {entry.query} · {entry.workCode} · {entry.mode}
+                  {entry.query} · {entry.workCode} · {entry.mode === "literal"
+                    ? t("search.history.literal")
+                    : t("search.history.regex")}
                 </button>
                 <button
                   type="button"
-                  aria-label={`删除搜索 ${entry.query}`}
+                  aria-label={t("search.history.deleteAria", { query: entry.query })}
                   onClick={() => deleteHistoryEntry(entry)}
                 >
-                  删除
+                  {t("search.history.delete")}
                 </button>
               </li>
             ))}
@@ -618,11 +626,21 @@ export function ScriptureSearchWorkspace({
         </aside>
       </div>
 
+      {query.trim() && !searching && !error && results.length === 0 && (
+        <p className="search-status" role="status">
+          {t("search.results.empty")}
+        </p>
+      )}
+      {searching && (
+        <p className="search-status" role="status">
+          {t("search.searchingStatus")}
+        </p>
+      )}
       {results.length > 0 && (
         <div className="search-main-split">
-          <section className="search-results-column" aria-label="完整搜索结果">
+          <section className="search-results-column" aria-label={t("search.results.columnAria")}>
             <div className="search-summary" aria-live="polite">
-              {results.length} 个经节，{matchCount} 个匹配
+              {t("search.results.count", { verses: results.length, matches: matchCount })}
             </div>
             {resolvedView === "list" ? (
               <ol className="search-results">
@@ -676,7 +694,7 @@ export function ScriptureSearchWorkspace({
             )}
           </section>
 
-          <aside className="search-chapter-preview" aria-label="所选经节章预览">
+          <aside className="search-chapter-preview" aria-label={t("search.results.previewAria")}>
             {selectedResult ? (
               <>
                 <header className="search-chapter-preview-header">
@@ -690,23 +708,23 @@ export function ScriptureSearchWorkspace({
                   </h2>
                   <div
                     className="search-chapter-preview-actions"
-                    aria-label="所选搜索结果操作"
+                    aria-label={t("search.results.actionsAria")}
                   >
                     <button
                       type="button"
                       onClick={() => onOpenResult("left", selectedResult)}
                     >
-                      在左侧打开
+                      {t("search.results.openLeft")}
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenResult("right", selectedResult)}
                     >
-                      在右侧打开
+                      {t("search.results.openRight")}
                     </button>
                   </div>
                 </header>
-                {previewLoading && <p role="status">正在加载章预览…</p>}
+                {previewLoading && <p role="status">{t("search.results.loading")}</p>}
                 {previewError && <p className="search-error" role="alert">{previewError}</p>}
                 {!previewLoading && !previewError && (
                   <div className="search-preview-verses">
@@ -739,7 +757,7 @@ export function ScriptureSearchWorkspace({
                 )}
               </>
             ) : (
-              <p>选择搜索结果以预览完整章节。</p>
+              <p>{t("search.results.selectPreview")}</p>
             )}
           </aside>
         </div>

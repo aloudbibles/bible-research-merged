@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type {
   BibleLibraryManagementCapability,
   BibleLibraryManagementState,
@@ -7,20 +7,33 @@ import type {
 import { mutationMessages } from "../application/bible-library/bibleLibraryManagement.js";
 
 export function BibleVersionManager({
-  capability, leftWorkCode, rightWorkCode, onMutation,
+  capability,
+  leftWorkCode,
+  rightWorkCode,
+  onMutation,
+  open: controlledOpen,
+  onClose,
+  showOpener = true,
+  openerRef,
 }: {
   readonly capability: BibleLibraryManagementCapability;
   readonly leftWorkCode: string | null;
   readonly rightWorkCode: string | null;
   readonly onMutation: (code: "INSTALLED" | "REMOVED", removedWorkCode?: string) => Promise<void>;
+  readonly open?: boolean;
+  readonly onClose?: () => void;
+  readonly showOpener?: boolean;
+  readonly openerRef?: RefObject<HTMLButtonElement | null>;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
   const [state, setState] = useState<BibleLibraryManagementState | null>(null);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState("");
   const [feedback, setFeedback] = useState("");
   const [confirmation, setConfirmation] = useState<string | null>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const internalOpener = useRef<HTMLButtonElement>(null);
+  const opener = openerRef ?? internalOpener;
   const dialog = useRef<HTMLDialogElement>(null);
   const operation = useRef(false);
 
@@ -43,7 +56,8 @@ export function BibleVersionManager({
   const close = () => {
     if (operation.current) return;
     dialog.current?.close();
-    setOpen(false);
+    if (controlledOpen === undefined) setInternalOpen(false);
+    else onClose?.();
     setConfirmation(null);
     opener.current?.focus({ preventScroll: true });
   };
@@ -108,9 +122,15 @@ export function BibleVersionManager({
 
   return (
     <>
-      <button ref={opener} type="button" onClick={() => setOpen(true)}>
-        Manage Bible Versions
-      </button>
+      {showOpener && (
+        <button
+          ref={internalOpener}
+          type="button"
+          onClick={() => setInternalOpen(true)}
+        >
+          Manage Bible Versions
+        </button>
+      )}
       {open && <dialog ref={dialog} className="bible-version-manager" onCancel={(event) => {
         event.preventDefault();
         close();

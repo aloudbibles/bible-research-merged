@@ -88,11 +88,10 @@ describe("browser Formula Index runtime", () => {
       "1190-n",
       "1200-n",
       "n+447",
-      "n-447",
       "n+644",
       "n+737",
     ]);
-    expect(formulas).toHaveLength(8);
+    expect(formulas).toHaveLength(7);
     for (const formula of formulas) {
       expect(formula.projectIds).toEqual([]);
       expect(Object.isFrozen(formula)).toBe(true);
@@ -149,7 +148,7 @@ describe("browser Formula Index runtime", () => {
 
   it("fails closed on manifest count mismatch", async () => {
     const manifestObject = JSON.parse(readFileSync("assets/formula-theme-chain/v1/brm-formula-index-v1.manifest.json", "utf8"));
-    manifestObject.formulaCount = 7;
+    manifestObject.formulaCount = 6;
     const payload = readFileSync("assets/formula-theme-chain/v1/brm-formula-index-v1.json");
     mockAssetResponses(JSON.stringify(manifestObject), payload);
     const runtime = createBrowserFormulaIndexRuntime(exactAssets());

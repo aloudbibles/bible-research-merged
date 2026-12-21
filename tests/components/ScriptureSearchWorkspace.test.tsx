@@ -12,6 +12,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ScriptureSearchWorkspace } from "../../src/components/ScriptureSearchWorkspace.js";
 import type { ScriptureSearchCapability } from "../../src/application/scripture-search/ScriptureSearchCapability.js";
 import type { ScriptureSearchHistoryStore } from "../../src/application/scripture-search/ScriptureSearchHistoryStore.js";
+import {
+  INTERFACE_LANGUAGE_STORAGE_KEY,
+  InterfaceLanguageProvider,
+  useInterfaceLanguage,
+} from "../../src/i18n/InterfaceLanguageProvider.js";
 
 afterEach(cleanup);
 
@@ -309,7 +314,7 @@ describe("ScriptureSearchWorkspace", () => {
     const input = screen.getByLabelText("搜索内容");
     fireEvent.change(input, { target: { value: "[" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid regular expression");
+    expect(await screen.findByRole("alert")).toHaveTextContent("无效的正则表达式");
     expect(input).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -781,7 +786,7 @@ describe("ScriptureSearchWorkspace", () => {
     expect(list).toHaveAttribute("tabindex", "0");
     expect(list?.querySelectorAll("li")).toHaveLength(6);
 
-    fireEvent.click(screen.getByRole("button", { name: "query-6 · CUVS · literal" }));
+    fireEvent.click(screen.getByRole("button", { name: "恢复搜索 query-6" }));
     await waitFor(() => expect(capability.search).toHaveBeenCalledWith(
       expect.objectContaining({
         workCode: "CUVS",
@@ -950,5 +955,98 @@ describe("ScriptureSearchWorkspace", () => {
     expect(await screen.findByRole("listitem", { name: "Genesis 1:1" })).toBeInTheDocument();
     expect(screen.queryByText("King James Version Genesis")).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Genesis 1" })).toBeInTheDocument();
+  });
+
+  it("renders and switches the real search workspace in zh-CN and en without losing state", async () => {
+    window.localStorage.setItem(INTERFACE_LANGUAGE_STORAGE_KEY, "zh-CN");
+    const capability = makeCapability(1);
+    const historyStoreWithEntry: ScriptureSearchHistoryStore = {
+      load: () => ({
+        schema: "brm.scripture-search-history.v1",
+        entries: [{
+          query: "大鹰",
+          mode: "literal",
+          workCode: "CUVS",
+          caseSensitive: true,
+          regexFlags: "",
+        }],
+      }),
+      save: () => true,
+    };
+
+    function LanguageSwitch() {
+      const { setLanguage } = useInterfaceLanguage();
+      return (
+        <>
+          <button type="button" onClick={() => setLanguage("en")}>English</button>
+          <button type="button" onClick={() => setLanguage("zh-CN")}>中文</button>
+          <ScriptureSearchWorkspace
+            capability={capability}
+            historyStore={historyStoreWithEntry}
+            works={[{ code: "CUVS", name: "中文", compatibility: "66/1189" }]}
+            preferredWorkCode="CUVS"
+            repository={{ getVerses: vi.fn(async () => [{
+              workCode: "CUVS",
+              bookNumber: 1,
+              chapterNumber: 1,
+              verseNumber: 1,
+              reference: {
+                workCode: "CUVS",
+                bookNumber: 1,
+                osisId: "Gen",
+                chapterNumber: 1,
+                verseNumber: 1,
+              },
+              text: "在起初神造天地",
+            }]) } as never}
+            onOpenResult={vi.fn()}
+          />
+        </>
+      );
+    }
+
+    render(
+      <InterfaceLanguageProvider>
+        <LanguageSwitch />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(screen.getByRole("heading", { name: "最近搜索" })).toBeInTheDocument();
+    expect(screen.getByText("圣经版本")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "搜索内容" })).toHaveAttribute(
+      "placeholder",
+      "输入要搜索的经文...",
+    );
+    expect(screen.getByRole("radio", { name: "列表" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "恢复搜索 大鹰" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜索内容" }), {
+      target: { value: "大鹰" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "搜索" }));
+    await waitFor(() => expect(getResultRows()).toHaveLength(1));
+    expect(document.querySelector(".search-verse-text")).toHaveTextContent("在起初神造天地");
+
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(screen.getByRole("heading", { name: "Recent searches" })).toBeInTheDocument();
+    expect(screen.getByText("Bible version")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search text" })).toHaveValue("大鹰");
+    expect(screen.getByRole("searchbox", { name: "Search text" })).toHaveAttribute(
+      "placeholder",
+      "Enter text to search...",
+    );
+    expect(screen.getByRole("radio", { name: "List" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Clear results" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restore search 大鹰" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete search 大鹰" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Restore search 大鹰" })).toBeInTheDocument();
+    expect(document.querySelector(".search-verse-text")).toHaveTextContent("在起初神造天地");
+    expect(getResultRows()).toHaveLength(1);
+    expect(screen.getByText("1 verses, 1 matches")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "中文" }));
+    expect(screen.getByRole("searchbox", { name: "搜索内容" })).toHaveValue("大鹰");
+    expect(document.querySelector(".search-verse-text")).toHaveTextContent("在起初神造天地");
+    expect(getResultRows()).toHaveLength(1);
   });
 });

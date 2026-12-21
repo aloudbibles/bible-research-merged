@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 import type { ThemeResearchRightView } from "../../application/formulaThemeChain/FormulaWorkspaceSession.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 
 export interface RightViewTabsProps {
   readonly value: ThemeResearchRightView;
@@ -7,9 +8,10 @@ export interface RightViewTabsProps {
 }
 
 export function RightViewTabs({ value, onChange }: RightViewTabsProps) {
+  const { t } = useInterfaceLanguage();
   const tabs: readonly { readonly id: ThemeResearchRightView; readonly label: string }[] = [
-    { id: "step-detail", label: "经文" },
-    { id: "parallel-passage", label: "比较" },
+    { id: "step-detail", label: t("themeChain.tabScripture") },
+    { id: "parallel-passage", label: t("themeChain.tabComparison") },
   ];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -30,7 +32,7 @@ export function RightViewTabs({ value, onChange }: RightViewTabsProps) {
   };
 
   return (
-    <div className="theme-right-view-tabs" role="tablist" aria-label="步骤右栏视图">
+    <div className="theme-right-view-tabs" role="tablist" aria-label={t("themeChain.tabAria")}>
       {tabs.map((tab) => (
         <button
           key={tab.id}

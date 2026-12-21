@@ -75,8 +75,8 @@ describe("candidate chapter panel orchestration", () => {
         ["1162-n", 152, "Numbers", 35],
         ["1190-n", 180, "Deuteronomy", 27],
         ["1200-n", 190, "Joshua", 3],
-        ["447+n", 268, "2 Samuel", 1],
-        ["644+n", 465, "Job", 29],
+        ["n+644", 465, "Job", 29],
+        ["n+737", 558, "Psalms", 80],
       ]);
     }
   });

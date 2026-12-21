@@ -61,6 +61,7 @@ import {
   getBranchesForParentNode,
   summarizeBranchStatuses,
 } from "../../core/formulaThemeChain/index.js";
+import { absoluteChapterToBookChapter } from "../../core/scripture/chapterCoordinates.js";
 import type { ReviewedThemeChainReader } from "../../application/reviewedThemeChain/ReviewedThemeChainReader.js";
 import type { BibleRepository } from "../../core/repository/BibleRepository.js";
 import {
@@ -79,6 +80,9 @@ import {
   ResizableThemeResearchLayout,
   ThemeResearchLayoutStateProvider,
 } from "./ResizableThemeResearchLayout.js";
+import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
+import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
+import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -163,10 +167,10 @@ type PreviewState =
   | { readonly status: "unavailable"; readonly requestKey: string };
 
 type ChapterPairCatalogState =
-  | { readonly status: "loading"; readonly items: readonly FormulaChapterPairEvaluation[] }
-  | { readonly status: "ready"; readonly items: readonly FormulaChapterPairEvaluation[] }
-  | { readonly status: "error"; readonly items: readonly FormulaChapterPairEvaluation[]; readonly message: string }
-  | { readonly status: "unavailable"; readonly items: readonly FormulaChapterPairEvaluation[] };
+  | { readonly formulaId: string | null; readonly status: "loading"; readonly items: readonly FormulaChapterPairEvaluation[] }
+  | { readonly formulaId: string | null; readonly status: "ready"; readonly items: readonly FormulaChapterPairEvaluation[] }
+  | { readonly formulaId: string | null; readonly status: "error"; readonly items: readonly FormulaChapterPairEvaluation[]; readonly message: string }
+  | { readonly formulaId: string | null; readonly status: "unavailable"; readonly items: readonly FormulaChapterPairEvaluation[] };
 
 type ChapterPairDetailState =
   | { readonly status: "idle"; readonly pairId: null }
@@ -181,6 +185,32 @@ type ChapterPairSummaryState =
   | { readonly status: "ready"; readonly summary: FormulaChapterPairCoverageSummary }
   | { readonly status: "error"; readonly message: string }
   | { readonly status: "unavailable" };
+
+type FormulaAvailabilityState =
+  | { readonly status: "loading"; readonly availableIds: ReadonlySet<string>; readonly disabledIds: ReadonlySet<string>; readonly message: null }
+  | { readonly status: "ready"; readonly availableIds: ReadonlySet<string>; readonly disabledIds: ReadonlySet<string>; readonly message: null }
+  | { readonly status: "error"; readonly availableIds: ReadonlySet<string>; readonly disabledIds: ReadonlySet<string>; readonly message: string };
+
+interface FormulaProjectCatalogEntry {
+  readonly capability: FormulaIndexCapability;
+  readonly requestKey: string;
+  readonly items: readonly ThemeChainProject[];
+}
+
+interface FormulaChapterPairCatalogEntry {
+  readonly capability: FormulaChapterPairCapability;
+  readonly items: readonly FormulaChapterPairEvaluation[];
+}
+
+function isPublicationVisibleFormula(formula: ThemeFormula): boolean {
+  const normalizedExpression = formula.expression.trim().toLowerCase().replace(/\s+/g, "");
+  return normalizedExpression !== "n+447";
+}
+
+function isChapterPairFormula(expression: string): boolean {
+  const normalizedExpression = expression.trim().toLowerCase().replace(/\s+/g, "");
+  return normalizedExpression === "n+644" || normalizedExpression === "n+755";
+}
 
 interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
@@ -602,6 +632,7 @@ export function FormulaThemeChainWorkspace({
   onOpenScriptureReference,
   onOpenReadingAndComparison,
 }: FormulaThemeChainWorkspaceProps) {
+  const { t } = useInterfaceLanguage();
   const [formulaRetry, setFormulaRetry] = useState(0);
   const [projectRetry, setProjectRetry] = useState(0);
   const [revisionRetry, setRevisionRetry] = useState(0);
@@ -625,6 +656,7 @@ export function FormulaThemeChainWorkspace({
     requestKey: null,
   });
   const [chapterPairs, setChapterPairs] = useState<ChapterPairCatalogState>({
+    formulaId: null,
     status: chapterPairCapability ? "loading" : "unavailable",
     items: [],
   });
@@ -635,7 +667,20 @@ export function FormulaThemeChainWorkspace({
     status: "idle",
     pairId: null,
   });
+  const [chapterPairDetailRetry, setChapterPairDetailRetry] = useState(0);
   const [selectedPairStepId, setSelectedPairStepId] = useState<string | null>(null);
+  const [formulaAvailability, setFormulaAvailability] = useState<FormulaAvailabilityState>({
+    status: "loading",
+    availableIds: new Set(),
+    disabledIds: new Set(),
+    message: null,
+  });
+  const [formulaProjectCatalog, setFormulaProjectCatalog] = useState<
+    ReadonlyMap<string, FormulaProjectCatalogEntry>
+  >(new Map());
+  const [formulaChapterPairCatalog, setFormulaChapterPairCatalog] = useState<
+    ReadonlyMap<string, FormulaChapterPairCatalogEntry>
+  >(new Map());
   const [previewRetry, setPreviewRetry] = useState(0);
   const [branchPreviewOverride, setBranchPreviewOverride] = useState<{
     readonly branchId: string;
@@ -696,6 +741,10 @@ export function FormulaThemeChainWorkspace({
     formulas.requestKey === formulaRequestKey
       ? formulas
       : { requestKey: formulaRequestKey, status: capability ? "loading" : "unavailable", items: [] };
+  const visibleFormulas =
+    currentFormulas.status === "ready"
+      ? currentFormulas.items.filter(isPublicationVisibleFormula)
+      : [];
 
   useEffect(() => {
     const requestGeneration = ++formulaRequestGeneration.current;
@@ -731,10 +780,16 @@ export function FormulaThemeChainWorkspace({
   }, [capability, formulaFilter.completeness, formulaFilter.publicationStatus, formulaFilter.query, formulaRequestKey]);
 
   const selectedFormula =
-    currentFormulas.items.find((formula) => formula.id === session.selectedFormulaId) ?? null;
+    visibleFormulas.find((formula) => formula.id === session.selectedFormulaId) ?? null;
   useEffect(() => {
     if (currentFormulas.status !== "ready") return;
-    const nextFormulaId = selectedFormula?.id ?? currentFormulas.items[0]?.id ?? null;
+    if (formulaAvailability.status !== "ready") return;
+    const selectedIsAvailable =
+      selectedFormula !== null &&
+      formulaAvailability.availableIds.has(selectedFormula.id);
+    const nextFormulaId = selectedIsAvailable
+      ? selectedFormula.id
+      : visibleFormulas.find((formula) => formulaAvailability.availableIds.has(formula.id))?.id ?? null;
     if (nextFormulaId !== session.selectedFormulaId) {
       onSessionChange({
         ...session,
@@ -748,7 +803,7 @@ export function FormulaThemeChainWorkspace({
         selectedSubject: null,
       });
     }
-  }, [currentFormulas, onSessionChange, selectedFormula, session]);
+  }, [currentFormulas, formulaAvailability, onSessionChange, selectedFormula, session]);
 
   const projectRequestKey = selectedFormula
     ? JSON.stringify([selectedFormula.id, projectRetry])
@@ -764,23 +819,42 @@ export function FormulaThemeChainWorkspace({
   useEffect(() => {
     const requestGeneration = ++projectRequestGeneration.current;
     if (!capability || !selectedFormula) {
-      setProjects({ requestKey: null, status: "ready", items: [] });
+      setProjects((current) =>
+        current.requestKey === null &&
+        current.status === "ready" &&
+        current.items.length === 0
+          ? current
+          : { requestKey: null, status: "ready", items: [] });
       return;
     }
 
-    const controller = new AbortController();
     const requestKey = JSON.stringify([selectedFormula.id, projectRetry]);
+    const controller = new AbortController();
+    const cachedProjects = formulaProjectCatalog.get(selectedFormula.id);
+    if (
+      cachedProjects?.capability === capability &&
+      cachedProjects.requestKey === requestKey
+    ) {
+      setProjects({ requestKey, status: "ready", items: cachedProjects.items });
+      return;
+    }
     const isCurrent = () =>
       !controller.signal.aborted &&
       requestGeneration === projectRequestGeneration.current;
     setProjects({ requestKey, status: "loading", items: [] });
     void capability.listProjects(selectedFormula.id, controller.signal).then(
       (items) => {
-        if (isCurrent()) setProjects({ requestKey, status: "ready", items });
+        if (isCurrent()) {
+          setProjects({ requestKey, status: "ready", items });
+          setFormulaProjectCatalog((current) => new Map(current).set(selectedFormula.id, {
+            capability,
+            requestKey,
+            items,
+          }));
+        }
       },
       (error: unknown) => {
         if (isCurrent()) {
-          if (error instanceof FormulaIndexRequestAbortedError) return;
           setProjects({
             requestKey,
             status: "error",
@@ -791,28 +865,48 @@ export function FormulaThemeChainWorkspace({
       },
     );
     return () => controller.abort();
-  }, [capability, projectRetry, selectedFormula?.id]);
+  }, [
+    capability,
+    formulaProjectCatalog,
+    projectRetry,
+    selectedFormula?.id,
+  ]);
 
   useEffect(() => {
     const requestGeneration = ++chapterPairRequestGeneration.current;
     if (!chapterPairCapability || !selectedFormula) {
       setChapterPairs({
+        formulaId: selectedFormula?.id ?? null,
         status: chapterPairCapability ? "ready" : "unavailable",
         items: [],
       });
       return;
     }
+    const cachedPairs = formulaChapterPairCatalog.get(selectedFormula.id);
+    if (cachedPairs?.capability === chapterPairCapability) {
+      setChapterPairs({
+        formulaId: selectedFormula.id,
+        status: "ready",
+        items: cachedPairs.items,
+      });
+      return;
+    }
     const controller = new AbortController();
-    setChapterPairs({ status: "loading", items: [] });
+    setChapterPairs({ formulaId: selectedFormula.id, status: "loading", items: [] });
     void chapterPairCapability.listEvaluations(selectedFormula.id, controller.signal).then(
       (items) => {
         if (!controller.signal.aborted && requestGeneration === chapterPairRequestGeneration.current) {
-          setChapterPairs({ status: "ready", items });
+          setChapterPairs({ formulaId: selectedFormula.id, status: "ready", items });
+          setFormulaChapterPairCatalog((current) => new Map(current).set(selectedFormula.id, {
+            capability: chapterPairCapability,
+            items,
+          }));
         }
       },
       (error: unknown) => {
         if (!controller.signal.aborted && requestGeneration === chapterPairRequestGeneration.current) {
           setChapterPairs({
+            formulaId: selectedFormula.id,
             status: "error",
             items: [],
             message: error instanceof Error ? error.message : "章节对目录读取失败。",
@@ -821,7 +915,191 @@ export function FormulaThemeChainWorkspace({
       },
     );
     return () => controller.abort();
-  }, [chapterPairCapability, selectedFormula?.id]);
+  }, [chapterPairCapability, formulaChapterPairCatalog, selectedFormula?.id]);
+
+  const currentChapterPairs: ChapterPairCatalogState =
+    chapterPairs.formulaId === (selectedFormula?.id ?? null)
+      ? chapterPairs
+      : {
+        formulaId: selectedFormula?.id ?? null,
+        status: selectedFormula && chapterPairCapability ? "loading" : "unavailable",
+        items: [],
+      };
+
+  useEffect(() => {
+    if (currentFormulas.status !== "ready") {
+      if (currentFormulas.status === "loading") {
+        setFormulaAvailability({
+          status: "loading",
+          availableIds: new Set(),
+          disabledIds: new Set(),
+          message: null,
+        });
+      }
+      return;
+    }
+    if (!capability) {
+      setFormulaAvailability({
+        status: "error",
+        availableIds: new Set(),
+        disabledIds: new Set(visibleFormulas.map((formula) => formula.id)),
+        message: "公式目录读取能力尚未配置。",
+      });
+      return;
+    }
+
+    const selectedExpression = selectedFormula?.expression.trim().toLowerCase().replace(/\s+/g, "");
+    const selectedUsesReviewedChain =
+      selectedExpression !== undefined &&
+      reviewedThemeChainReader !== undefined &&
+      findReviewedThemeDatasetIdForFormula(selectedExpression) !== null;
+    const selectedUsesChapterPairs =
+      selectedFormula !== null &&
+      chapterPairCapability !== undefined &&
+      isChapterPairFormula(selectedFormula.expression);
+    const selectedUsesProjects =
+      selectedFormula !== null &&
+      !selectedUsesReviewedChain &&
+      !selectedUsesChapterPairs;
+
+    if (
+      (selectedUsesProjects && currentProjects.status === "loading") ||
+      (selectedUsesChapterPairs && currentChapterPairs.status === "loading")
+    ) {
+      setFormulaAvailability({
+        status: "loading",
+        availableIds: new Set(),
+        disabledIds: new Set(),
+        message: null,
+      });
+      return;
+    }
+    if (
+      (selectedUsesProjects && currentProjects.status === "error") ||
+      (selectedUsesChapterPairs && currentChapterPairs.status === "error")
+    ) {
+      setFormulaAvailability({
+        status: "error",
+        availableIds: new Set(),
+        disabledIds: new Set(visibleFormulas.map((formula) => formula.id)),
+        message: selectedUsesProjects && currentProjects.status === "error"
+          ? currentProjects.message
+          : currentChapterPairs.status === "error"
+            ? currentChapterPairs.message
+            : "公式主题链读取失败。",
+      });
+      return;
+    }
+
+    const controller = new AbortController();
+    setFormulaAvailability({
+      status: "loading",
+      availableIds: new Set(),
+      disabledIds: new Set(),
+      message: null,
+    });
+
+    void Promise.all(visibleFormulas.map(async (formula) => {
+      const normalizedExpression = formula.expression.trim().toLowerCase().replace(/\s+/g, "");
+      const reviewedDatasetId = findReviewedThemeDatasetIdForFormula(normalizedExpression);
+      if (reviewedDatasetId && reviewedThemeChainReader) {
+        const overview = await reviewedThemeChainReader.loadOverview(reviewedDatasetId);
+        return [formula.id, overview !== null] as const;
+      }
+      if (chapterPairCapability && isChapterPairFormula(normalizedExpression)) {
+        let pairs: readonly FormulaChapterPairEvaluation[];
+        if (selectedUsesChapterPairs && formula.id === selectedFormula?.id) {
+          pairs = currentChapterPairs.status === "ready"
+            ? currentChapterPairs.items
+            : [];
+        } else {
+          const cached = formulaChapterPairCatalog.get(formula.id);
+          if (cached?.capability === chapterPairCapability) {
+            pairs = cached.items;
+          } else {
+            pairs = await chapterPairCapability.listEvaluations(formula.id, controller.signal);
+            if (!controller.signal.aborted) {
+              setFormulaChapterPairCatalog((current) => new Map(current).set(formula.id, {
+                capability: chapterPairCapability,
+                items: pairs,
+              }));
+            }
+          }
+        }
+        return [formula.id, pairs.length > 0] as const;
+      }
+
+      let projectsForFormula: readonly ThemeChainProject[];
+      if (formula.id === selectedFormula?.id) {
+        projectsForFormula = currentProjects.items;
+      } else {
+        const requestKey = JSON.stringify([formula.id, projectRetry]);
+        const cached = formulaProjectCatalog.get(formula.id);
+        if (cached?.capability === capability && cached.requestKey === requestKey) {
+          projectsForFormula = cached.items;
+        } else {
+          projectsForFormula = await capability.listProjects(formula.id, controller.signal);
+          if (!controller.signal.aborted) {
+            setFormulaProjectCatalog((current) => new Map(current).set(formula.id, {
+              capability,
+              requestKey,
+              items: projectsForFormula,
+            }));
+          }
+        }
+      }
+      return [
+        formula.id,
+        projectsForFormula.some((project) =>
+          project.formulaId === formula.id
+          && project.publicationStatus.startsWith("published")
+          && project.currentRevisionId !== null),
+      ] as const;
+    })).then((results) => {
+      if (controller.signal.aborted) return;
+      const availableIds = new Set<string>();
+      for (const [formulaId, available] of results) {
+        if (available) availableIds.add(formulaId);
+      }
+      setFormulaAvailability({
+        status: "ready",
+        availableIds,
+        disabledIds: new Set(
+          visibleFormulas
+            .map((formula) => formula.id)
+            .filter((formulaId) => !availableIds.has(formulaId)),
+        ),
+        message: null,
+      });
+    }).catch((error: unknown) => {
+      if (controller.signal.aborted) return;
+      setFormulaAvailability({
+        status: "error",
+        availableIds: new Set(),
+        disabledIds: new Set(visibleFormulas.map((formula) => formula.id)),
+        message: safeErrorMessage(error),
+      });
+    });
+
+    return () => controller.abort();
+  }, [
+    capability,
+    chapterPairCapability,
+    currentChapterPairs.formulaId,
+    currentChapterPairs.status,
+    currentChapterPairs.status === "ready" ? currentChapterPairs.items : null,
+    currentChapterPairs.status === "error" ? currentChapterPairs.message : null,
+    currentFormulas.status,
+    currentFormulas.status === "ready" ? currentFormulas.items : null,
+    currentProjects.requestKey,
+    currentProjects.status,
+    currentProjects.status === "ready" ? currentProjects.items : null,
+    currentProjects.status === "error" ? currentProjects.message : null,
+    projectRetry,
+    reviewedThemeChainReader,
+    selectedFormula?.expression,
+    selectedFormula?.id,
+  ]);
 
   useEffect(() => {
     if (!chapterPairCapability || !selectedFormula) {
@@ -851,9 +1129,9 @@ export function FormulaThemeChainWorkspace({
   }, [chapterPairCapability, selectedFormula?.id]);
 
   const selectedChapterPair =
-    chapterPairs.status === "ready"
-      ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ??
-        chapterPairs.items[0] ??
+    currentChapterPairs.status === "ready"
+      ? currentChapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ??
+        currentChapterPairs.items[0] ??
         null
       : null;
 
@@ -891,7 +1169,7 @@ export function FormulaThemeChainWorkspace({
       },
     );
     return () => controller.abort();
-  }, [chapterPairCapability, selectedChapterPair?.id]);
+  }, [chapterPairCapability, selectedChapterPair?.id, chapterPairDetailRetry]);
 
   const selectedProject = currentProjects.items.find(
     (project) => project.id === session.selectedProjectId,
@@ -899,15 +1177,19 @@ export function FormulaThemeChainWorkspace({
 
   useEffect(() => {
     if (!selectedFormula || currentProjects.status !== "ready") return;
-    if (chapterPairs.status === "loading") return;
+    if (
+      formulaAvailability.status !== "ready" ||
+      !formulaAvailability.availableIds.has(selectedFormula.id)
+    ) return;
+    if (currentChapterPairs.status === "loading") return;
 
     const availableProjects = currentProjects.items;
-    const availablePairs = chapterPairs.status === "ready" ? chapterPairs.items : [];
+    const availablePairs = currentChapterPairs.status === "ready" ? currentChapterPairs.items : [];
     const explicitlySelectedProject = selectedProject?.id
       ? selectedProject
       : null;
-    const explicitlySelectedPair = chapterPairs.status === "ready"
-      ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
+    const explicitlySelectedPair = currentChapterPairs.status === "ready"
+      ? currentChapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
       : null;
 
     let nextProjectId: string | null = null;
@@ -944,7 +1226,15 @@ export function FormulaThemeChainWorkspace({
       selectedSubject: null,
       previewKey: null,
     });
-  }, [chapterPairs, currentProjects, onSessionChange, selectedFormula, selectedProject, session]);
+  }, [
+    currentChapterPairs,
+    currentProjects,
+    formulaAvailability,
+    onSessionChange,
+    selectedFormula,
+    selectedProject,
+    session,
+  ]);
 
   const revisionRequestKey = selectedProject
     ? JSON.stringify([selectedProject.id, revisionRetry])
@@ -1318,16 +1608,22 @@ export function FormulaThemeChainWorkspace({
     if (currentFormulas.status === "unavailable") {
       return <p className="formula-workspace-empty" role="status">公式目录读取能力尚未配置。</p>;
     }
-    if (currentFormulas.items.length === 0) {
+    if (visibleFormulas.length === 0) {
       return <p className="formula-workspace-empty" role="status">没有符合条件的公式。</p>;
     }
-    return currentFormulas.items.map((formula) => (
+    return visibleFormulas.map((formula) => (
       <button
         key={formula.id}
         type="button"
         className="formula-workspace-item"
         aria-label={`${formula.expression} ${formula.title}`}
         aria-current={formula.id === selectedFormula?.id ? "true" : undefined}
+        disabled={
+          formulaAvailability.status === "loading" ||
+          formulaAvailability.status === "error" ||
+          (formulaAvailability.status === "ready" &&
+            !formulaAvailability.availableIds.has(formula.id))
+        }
         onClick={() => onSessionChange({
           ...session,
           selectedFormulaId: formula.id,
@@ -1354,17 +1650,17 @@ export function FormulaThemeChainWorkspace({
     if (!selectedFormula) {
       return <p className="formula-workspace-empty">选择公式以查看项目。</p>;
     }
-    if (chapterPairs.status === "loading") {
+    if (currentChapterPairs.status === "loading") {
       return <p role="status">正在读取章节对目录…</p>;
     }
-    if (chapterPairs.status === "error") {
+    if (currentChapterPairs.status === "error") {
       return (
         <div className="formula-workspace-error" role="alert">
-          <p>章节对目录读取失败：{chapterPairs.message}</p>
+          <p>章节对目录读取失败：{currentChapterPairs.message}</p>
         </div>
       );
     }
-    if (chapterPairs.status === "ready" && chapterPairs.items.length > 0) {
+    if (currentChapterPairs.status === "ready" && currentChapterPairs.items.length > 0) {
       if (chapterPairSummary.status === "loading") {
         return <p role="status">正在读取章节对评估统计…</p>;
       }
@@ -1392,7 +1688,7 @@ export function FormulaThemeChainWorkspace({
             <span>旧产品决定 unexamined：{summary.unexaminedPairs}</span>
             <span>旧产品决定 contested：{summary.contestedPairs}</span>
           </div>
-          {chapterPairs.items.map((pair) => (
+          {currentChapterPairs.items.map((pair) => (
             <button
               key={pair.id}
               type="button"
@@ -2005,6 +2301,14 @@ export function FormulaThemeChainWorkspace({
 
   const handleFormulaChange = useCallback((formulaId: string) => {
     if (formulaId === session.selectedFormulaId) return;
+    if (formulaAvailability.status === "ready" &&
+      !formulaAvailability.availableIds.has(formulaId)) {
+      return;
+    }
+    if (formulaAvailability.status === "loading" ||
+      formulaAvailability.status === "error") {
+      return;
+    }
     onSessionChange({
       ...session,
       selectedFormulaId: formulaId,
@@ -2016,7 +2320,7 @@ export function FormulaThemeChainWorkspace({
       selectedSubject: null,
       previewKey: null,
     });
-  }, [onSessionChange, session]);
+  }, [formulaAvailability, onSessionChange, session]);
 
   const handleThemeChainChange = useCallback((themeChainId: string) => {
     const project = currentProjects.status === "ready"
@@ -2036,8 +2340,8 @@ export function FormulaThemeChainWorkspace({
       });
       return;
     }
-    const pair = chapterPairs.status === "ready"
-      ? chapterPairs.items.find((item) => item.id === themeChainId)
+    const pair = currentChapterPairs.status === "ready"
+      ? currentChapterPairs.items.find((item) => item.id === themeChainId)
       : null;
     if (pair && (pair.id !== session.selectedChapterPairId || session.selectedProjectId !== null)) {
       onSessionChange({
@@ -2052,7 +2356,7 @@ export function FormulaThemeChainWorkspace({
         previewKey: null,
       });
     }
-  }, [chapterPairs, currentProjects, onSessionChange, session]);
+  }, [currentChapterPairs, currentProjects, onSessionChange, session]);
 
   const handleThemeChange = useCallback((chapterThemeId: string) => {
     onSessionChange({
@@ -2070,25 +2374,45 @@ export function FormulaThemeChainWorkspace({
   }, [onSessionChange, session]);
 
   const isReviewedThemeChain = selectedRevision?.sourceKind === "REVIEWED_THEME_CHAIN";
-  const reviewedDatasetId = isReviewedThemeChain ? selectedRevision.reviewedThemeDatasetId : null;
-  const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
-    ? chapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
+  const normalizedFormulaExpression = selectedFormula?.expression.trim().toLowerCase();
+  const unifiedThemeChainExpression =
+    reviewedThemeChainReader
+      ? selectedFormula?.id === "formula-translation-n-plus755" &&
+        normalizedFormulaExpression === "n+755"
+        ? "n+755"
+        : selectedFormula?.id === "formula-translation-n-plus-737" &&
+          normalizedFormulaExpression === "n+737"
+          ? "n+737"
+          : null
+      : null;
+  const nativeSelectedChapterPair = currentChapterPairs.status === "ready" && session.selectedChapterPairId
+    ? currentChapterPairs.items.find((pair) => pair.id === session.selectedChapterPairId) ?? null
     : null;
+  const reviewedDatasetId =
+    unifiedThemeChainExpression === "n+737"
+      ? findReviewedThemeDatasetIdForFormula(normalizedFormulaExpression ?? "")
+      : isReviewedThemeChain
+        ? selectedRevision.reviewedThemeDatasetId
+        : null;
   const showNativeResearchWorkspace =
+    unifiedThemeChainExpression === null &&
     !isReviewedThemeChain &&
     session.selectedProjectId === null &&
     session.selectedChapterPairId !== null;
   const nativeReadyPairDetail =
-    showNativeResearchWorkspace &&
+    (showNativeResearchWorkspace || unifiedThemeChainExpression === "n+755") &&
     nativeSelectedChapterPair?.formulaId === session.selectedFormulaId &&
     chapterPairDetail.status === "ready" &&
     chapterPairDetail.pairId === nativeSelectedChapterPair.id
       ? chapterPairDetail.detail
       : null;
-  const showLegacyWorkspace = !isReviewedThemeChain && !showNativeResearchWorkspace;
+  const showLegacyWorkspace =
+    unifiedThemeChainExpression === null &&
+    !isReviewedThemeChain &&
+    !showNativeResearchWorkspace;
   const nativeThemeChains: readonly ThemeChainNavigationItem[] =
-    chapterPairs.status === "ready"
-      ? chapterPairs.items
+    currentChapterPairs.status === "ready"
+      ? currentChapterPairs.items
         .filter((pair) => pair.formulaId === session.selectedFormulaId)
         .map((pair) => ({
           id: pair.id,
@@ -2099,11 +2423,11 @@ export function FormulaThemeChainWorkspace({
       : [];
   const nativeResearchStatus = !reviewedThemeChainReader
     ? { role: "alert" as const, message: "Reviewed Theme Chain读取能力尚不可用。" }
-    : chapterPairs.status === "loading"
+    : currentChapterPairs.status === "loading"
       ? { role: "status" as const, message: "正在读取所选章节对目录…" }
-      : chapterPairs.status === "error"
-        ? { role: "alert" as const, message: `章节对目录读取失败：${chapterPairs.message}` }
-        : chapterPairs.status === "unavailable"
+      : currentChapterPairs.status === "error"
+        ? { role: "alert" as const, message: `章节对目录读取失败：${currentChapterPairs.message}` }
+        : currentChapterPairs.status === "unavailable"
           ? { role: "alert" as const, message: "章节对目录读取能力尚不可用。" }
           : !nativeSelectedChapterPair ||
               nativeSelectedChapterPair.formulaId !== session.selectedFormulaId
@@ -2143,26 +2467,51 @@ export function FormulaThemeChainWorkspace({
         }
       }}
     >
-      在阅读与比较中打开
+      {t("themeChain.openComparison")}
     </button>
   );
+  const selectedAvailabilityErrorIsShownInPanel =
+    (currentProjects.status === "error") ||
+    (isChapterPairFormula(selectedFormula?.expression ?? "") &&
+      currentChapterPairs.status === "error");
 
   return (
-    <section className="formula-theme-chain-workspace" aria-label="公式索引工作区">
+    <section className="formula-theme-chain-workspace" aria-label={t("formula.workspaceAria")}>
       <div className="formula-workspace-switcher-row">
         <FormulaSwitcher
-          formulas={currentFormulas.status === "ready" ? currentFormulas.items : []}
+          formulas={visibleFormulas}
           activeFormulaId={session.selectedFormulaId}
-          busy={currentFormulas.status === "loading"}
+          busy={currentFormulas.status === "loading" || formulaAvailability.status === "loading"}
+          disabledFormulaIds={formulaAvailability.status === "ready"
+            ? formulaAvailability.disabledIds
+            : formulaAvailability.status === "error"
+              ? formulaAvailability.disabledIds
+              : new Set<string>()}
           onFormulaChange={handleFormulaChange}
         />
       </div>
-      <p className="formula-workspace-page-subtitle">章节地址规则与候选章节对</p>
-      {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label="公式索引步骤">
+      {formulaAvailability.status === "loading" && currentFormulas.status === "ready" && (
+        <p role="status">正在确定公式主题链可用性…</p>
+      )}
+      {formulaAvailability.status === "error" && !selectedAvailabilityErrorIsShownInPanel && (
+        <div className="formula-workspace-error" role="alert">
+          <p>主题链可用性读取失败：{formulaAvailability.message}</p>
+          <button type="button" onClick={() => setProjectRetry((attempt) => attempt + 1)}>
+            重试主题链可用性
+          </button>
+        </div>
+      )}
+      {formulaAvailability.status === "ready" &&
+        visibleFormulas.length > 0 &&
+        formulaAvailability.availableIds.size === 0 && (
+          <p className="formula-workspace-empty" role="status">当前没有可用主题链公式。</p>
+        )}
+      <p className="formula-workspace-page-subtitle">{t("formula.subtitle")}</p>
+      {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label={t("formula.mobileStepsAria")}>
         {([
-          ["formula", "公式"],
-          ["project", "主题链"],
-          ["evidence", "证据"],
+          ["formula", t("formula.mobileFormula")],
+          ["project", t("formula.mobileProject")],
+          ["evidence", t("formula.mobileEvidence")],
         ] as const).map(([step, label]) => (
           <button
             key={step}
@@ -2180,7 +2529,71 @@ export function FormulaThemeChainWorkspace({
         onRightPanelViewChange={(rightPanelView) =>
           onSessionChange({ ...session, rightPanelView })}
       >
-      {isReviewedThemeChain && (reviewedDatasetId && reviewedThemeChainReader ? (
+      {unifiedThemeChainExpression && reviewedThemeChainReader && (
+        <SharedFormulaThemeChainWorkspaceView
+          key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
+          formulaExpression={unifiedThemeChainExpression}
+          reader={reviewedThemeChainReader}
+          reviewedDatasetId={reviewedDatasetId}
+          pairDetail={nativeReadyPairDetail}
+          pairDetailStatus={
+            unifiedThemeChainExpression === "n+755"
+              ? chapterPairDetail.status
+              : "idle"
+          }
+          pairDetailError={
+            chapterPairDetail.status === "error"
+              ? chapterPairDetail.message
+              : undefined
+          }
+          repository={repository}
+          onRetryLoad={() => setChapterPairDetailRetry((value) => value + 1)}
+          onOpenScriptureReference={
+            onOpenReadingAndComparison
+              ? (_side, reference) => onOpenReadingAndComparison({
+                  left: reference.workCode === selectedChapterPair?.left.workCode
+                    ? {
+                        workCode: reference.workCode,
+                        absoluteChapterNumber: reference.absoluteChapterNumber,
+                        requestedVerseRange: reference.requestedVerseRange,
+                      }
+                    : {
+                        workCode: selectedChapterPair?.left.workCode ?? reference.workCode,
+                        absoluteChapterNumber: selectedChapterPair?.left.absoluteChapterNumber ?? reference.absoluteChapterNumber,
+                        requestedVerseRange: null,
+                      },
+                  right: {
+                    workCode: selectedChapterPair?.right.workCode ?? reference.workCode,
+                    absoluteChapterNumber: selectedChapterPair?.right.absoluteChapterNumber ?? reference.absoluteChapterNumber,
+                    requestedVerseRange: null,
+                  },
+                })
+              : onOpenScriptureReference
+                ? (side, target) => {
+                    const location = absoluteChapterToBookChapter(target.absoluteChapterNumber);
+                    if (!location.valid) return;
+                    const requestedRange = target.requestedVerseRange;
+                    onOpenScriptureReference(
+                      side,
+                      {
+                        workCode: target.workCode,
+                        bookNumber: location.value.bookNumber,
+                        chapterNumber: location.value.chapterNumber,
+                        absoluteChapterNumber: target.absoluteChapterNumber,
+                        verseStart: requestedRange?.verseStart ?? 1,
+                        verseEnd: requestedRange?.verseEnd ?? 1,
+                        ...(requestedRange === null ? { wholeChapter: true as const } : {}),
+                      },
+                    );
+                  }
+                : undefined
+          }
+        />
+      )}
+      {unifiedThemeChainExpression && !reviewedThemeChainReader && (
+        <p className="formula-workspace-error" role="alert">统一主题链读取能力不可用。</p>
+      )}
+      {isReviewedThemeChain && unifiedThemeChainExpression === null && (reviewedDatasetId && reviewedThemeChainReader ? (
         <ReviewedThemeChainFormulaView
           key={`${selectedFormula?.id ?? "formula"}:${reviewedDatasetId}:${selectedRevision?.id ?? "revision"}`}
           datasetId={reviewedDatasetId}
@@ -2303,7 +2716,7 @@ export function FormulaThemeChainWorkspace({
               event.currentTarget.scrollTop,
             )}
           >
-            <h3>{chapterPairs.status === "ready" && chapterPairs.items.length > 0
+            <h3>{currentChapterPairs.status === "ready" && currentChapterPairs.items.length > 0
               ? "章节对评估"
               : "主题链项目"}</h3>
             {projectContent()}

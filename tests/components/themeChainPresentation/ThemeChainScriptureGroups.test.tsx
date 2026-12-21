@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { validateThemeChainPresentation } from "../../../src/application/themeChainPresentation/index.js";
 import { ThemeChainScriptureGroups } from "../../../src/features/themeChainPresentation/index.js";
+import type { BibleRepository } from "../../../src/core/repository/BibleRepository.js";
 import {
   createPassageWithoutVerseRangeFixture,
   createThemeChainPresentationFixture,
@@ -18,6 +19,10 @@ describe("ThemeChainScriptureGroups", () => {
     render(<ThemeChainScriptureGroups groups={groups} />);
 
     expect(screen.getByText("Matt.1:2–4 (source wording)")).toBeVisible();
+    const metadataDisclosure = screen.getByText("来源与导航元数据").closest("details");
+    expect(metadataDisclosure).not.toBeNull();
+    expect(metadataDisclosure).not.toHaveAttribute("open");
+    fireEvent.click(screen.getByText("来源与导航元数据"));
     expect(screen.getByText("KJV")).toBeVisible();
     expect(screen.getByText("Book")).toBeVisible();
     expect(screen.getByText("40")).toBeVisible();
@@ -47,6 +52,7 @@ describe("ThemeChainScriptureGroups", () => {
       />,
     );
 
+    fireEvent.click(screen.getByText("来源与导航元数据"));
     const leftButton = screen.getByRole("button", {
       name: "Open Label that is not the navigation address in left Scripture pane",
     });
@@ -96,6 +102,7 @@ describe("ThemeChainScriptureGroups", () => {
       />,
     );
 
+    fireEvent.click(screen.getByText("来源与导航元数据"));
     fireEvent.click(screen.getByRole("button", {
       name: "Open Matt.1:2–4 (source wording) in left Scripture pane",
     }));
@@ -341,6 +348,91 @@ describe("ThemeChainScriptureGroups", () => {
   it("omits an empty Scripture group collection", () => {
     const { container } = render(<ThemeChainScriptureGroups groups={[]} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("reads CUVS passage text through BibleRepository", async () => {
+    const repository = {
+      getWorks: vi.fn(async () => [{ code: "CUVS", compatibility: "66/1189" }]),
+      getVerses: vi.fn(async () => [{
+        workCode: "CUVS", bookNumber: 23, chapterNumber: 1, verseNumber: 2,
+        reference: { workCode: "CUVS", absoluteChapterNumber: 710, bookNumber: 23, chapterNumber: 1, verseNumber: 2 },
+        text: "真实 CUVS 经文。",
+      }]),
+    } as unknown as BibleRepository;
+    const groups = [{
+      id: "cu:1",
+      label: "经文A",
+      provenance: { authority: "FUTURE", sourceId: "n447", revisionId: "r1", datasetId: "d1" },
+      passages: [{
+        id: "passage:cu:1",
+        workCode: "CUVS",
+        bookNumber: 23,
+        chapterNumber: 1,
+        absoluteChapterNumber: 710,
+        verseStart: 2,
+        verseEnd: 2,
+        displayReference: "赛1:2",
+        navigation: { kind: "supported", target: { workCode: "CUVS", absoluteChapterNumber: 710, requestedVerseRange: { verseStart: 2, verseEnd: 2 } } },
+        provenance: { authority: "FUTURE", sourceId: "n447", revisionId: "r1", datasetId: "d1" },
+      }],
+    }] as never;
+    render(<ThemeChainScriptureGroups groups={groups} repository={repository} />);
+    expect(await screen.findByText(/真实 CUVS 经文/u)).toBeVisible();
+  });
+
+  it("reads KJV passage text through BibleRepository", async () => {
+    const repository = {
+      getWorks: vi.fn(async () => [{ code: "KJV", compatibility: "66/1189" }]),
+      getVerses: vi.fn(async () => [{
+        workCode: "KJV", bookNumber: 40, chapterNumber: 1, verseNumber: 1,
+        reference: { workCode: "KJV", absoluteChapterNumber: 931, bookNumber: 40, chapterNumber: 1, verseNumber: 1 },
+        text: "Real KJV Scripture.",
+      }]),
+    } as unknown as BibleRepository;
+    const groups = [{
+      id: "kjv:1",
+      label: "经文A",
+      provenance: { authority: "REVIEWED", sourceId: "n737", revisionId: "r1", datasetId: "d1" },
+      passages: [{
+        id: "passage:kjv:1",
+        workCode: "KJV",
+        bookNumber: 40,
+        chapterNumber: 1,
+        absoluteChapterNumber: 930,
+        verseStart: 1,
+        verseEnd: 1,
+        displayReference: "Matt.1:1",
+        navigation: { kind: "supported", target: { workCode: "KJV", absoluteChapterNumber: 930, requestedVerseRange: { verseStart: 1, verseEnd: 1 } } },
+        provenance: { authority: "REVIEWED", sourceId: "n737", revisionId: "r1", datasetId: "d1" },
+      }],
+    }] as never;
+    render(<ThemeChainScriptureGroups groups={groups} repository={repository} />);
+    expect(await screen.findByText(/Real KJV Scripture/u)).toBeVisible();
+  });
+
+  it("shows explicit unavailable text when no compatible Work is installed", async () => {
+    const repository = {
+      getWorks: vi.fn(async () => []),
+    } as unknown as BibleRepository;
+    const groups = [{
+      id: "missing:1",
+      label: "经文A",
+      provenance: { authority: "FUTURE", sourceId: "n447", revisionId: "r1", datasetId: "d1" },
+      passages: [{
+        id: "passage:missing:1",
+        workCode: "CUVS",
+        bookNumber: 23,
+        chapterNumber: 1,
+        absoluteChapterNumber: 710,
+        verseStart: 2,
+        verseEnd: 2,
+        displayReference: "赛1:2",
+        navigation: { kind: "supported", target: { workCode: "CUVS", absoluteChapterNumber: 710, requestedVerseRange: { verseStart: 2, verseEnd: 2 } } },
+        provenance: { authority: "FUTURE", sourceId: "n447", revisionId: "r1", datasetId: "d1" },
+      }],
+    }] as never;
+    render(<ThemeChainScriptureGroups groups={groups} repository={repository} />);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("不可用"));
   });
 });
 
