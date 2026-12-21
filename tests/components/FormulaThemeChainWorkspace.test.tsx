@@ -400,6 +400,7 @@ describe("Formula Theme Chain workspace shell", () => {
   it.each([
     ["default selection", null],
     ["removed n-447 selection", "formula-translation-n-minus-447"],
+    ["removed n+447 selection", "formula-translation-n-plus-447"],
   ] as const)("falls back to the first available Formula for a %s", async (_caseName, selectedFormulaId) => {
     const capability: FormulaIndexCapability = {
       listFormulas: vi.fn(async () => [formula]),
@@ -427,7 +428,7 @@ describe("Formula Theme Chain workspace shell", () => {
     }));
   });
 
-  it("keeps the n+447 Formula Excel import entry available", async () => {
+  it("hides n+447 and removes Theme Chain import and SQLite save actions", async () => {
     const n447Formula: ThemeFormula = {
       ...formula,
       id: "formula-translation-n-plus-447",
@@ -435,20 +436,56 @@ describe("Formula Theme Chain workspace shell", () => {
       title: "N plus 447",
     };
     const capability: FormulaIndexCapability = {
-      listFormulas: vi.fn(async () => [n447Formula]),
+      listFormulas: vi.fn(async () => [n447Formula, formula]),
       listProjects: vi.fn(async () => []),
       getPublishedRevision: vi.fn(async () => null),
     };
 
     render(<Workspace capability={capability} />);
 
-    expect(await screen.findByRole("radio", { name: "n+447" }))
+    expect(await screen.findByRole("radio", { name: /N\+644/ }))
       .toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("button", { name: "导入 Theme Chain" }));
+    expect(screen.queryByRole("radio", { name: "n+447" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "导入 Theme Chain" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "保存 SQLite" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Theme Chain 数据操作")).not.toBeInTheDocument();
+  });
 
-    const dialog = await screen.findByRole("dialog", { name: "导入 Theme Chain" });
-    expect(within(dialog).getByLabelText("目标公式")).toHaveTextContent("n+447");
-    expect(within(dialog).getByRole("radio", { name: /Excel/ })).toBeInTheDocument();
+  it("shows the retained Formula choices without n+447", async () => {
+    const expressions = [
+      "1176-n",
+      "1162-n",
+      "1190-n",
+      "1200-n",
+      "n+644",
+      "n+737",
+    ] as const;
+    const formulas = expressions.map((expression, index) => ({
+      ...formula,
+      id: `formula-visible-${index}`,
+      expression,
+      title: `Formula ${expression}`,
+    }));
+    const capability: FormulaIndexCapability = {
+      listFormulas: vi.fn(async () => [
+        ...formulas,
+        {
+          ...formula,
+          id: "formula-translation-n-plus-447",
+          expression: "n+447",
+          title: "N plus 447",
+        },
+      ]),
+      listProjects: vi.fn(async () => []),
+      getPublishedRevision: vi.fn(async () => null),
+    };
+
+    render(<Workspace capability={capability} />);
+
+    for (const expression of expressions) {
+      expect(await screen.findByRole("radio", { name: expression })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("radio", { name: "n+447" })).not.toBeInTheDocument();
   });
 
   it("shows a valid empty Project state for a Formula without published Projects", async () => {
@@ -2246,8 +2283,8 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
     const secondFormula: ThemeFormula = {
       ...formula,
       id: "formula-two",
-      expression: "N+447",
-      title: "N plus 447",
+      expression: "N+737",
+      title: "N plus 737",
       projectIds: [],
     };
     const capture = vi.fn<(session: FormulaWorkspaceSession) => void>();
@@ -2272,7 +2309,7 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole("radio", { name: "N+447" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "N+737" }));
     await waitFor(() => expect(capture).toHaveBeenCalled());
     const nextSession = capture.mock.calls
       .map((call) => call[0])
@@ -2602,8 +2639,8 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
     const secondFormula: ThemeFormula = {
       ...formula,
       id: "formula-two",
-      expression: "N+447",
-      title: "N plus 447",
+      expression: "N+737",
+      title: "N plus 737",
       projectIds: ["project-two"],
     };
     const secondProject: ThemeChainProject = {
@@ -2665,7 +2702,7 @@ describe("Formula Theme Chain workspace controlled selection clearing", () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole("radio", { name: "N+447" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "N+737" }));
     await waitFor(() => expect(capture.mock.calls
       .map((call) => call[0])
       .some((session) =>

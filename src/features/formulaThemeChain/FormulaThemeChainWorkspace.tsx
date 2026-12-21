@@ -82,12 +82,6 @@ import {
 } from "./ResizableThemeResearchLayout.js";
 import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
 import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
-import {
-  N447ExcelImportView,
-  type N447ExcelImportViewHandle,
-} from "../themeChainPresentation/N447ExcelImportView.js";
-import { SharedThemeChainResearchView } from "../themeChainPresentation/SharedThemeChainResearchView.js";
-import type { ThemeChainPresentationModel } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
 import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
 
 function NativeThemeResearchStatusWorkspace({
@@ -191,6 +185,11 @@ type ChapterPairSummaryState =
   | { readonly status: "ready"; readonly summary: FormulaChapterPairCoverageSummary }
   | { readonly status: "error"; readonly message: string }
   | { readonly status: "unavailable" };
+
+function isPublicationVisibleFormula(formula: ThemeFormula): boolean {
+  const normalizedExpression = formula.expression.trim().toLowerCase().replace(/\s+/g, "");
+  return normalizedExpression !== "n+447";
+}
 
 interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
@@ -653,12 +652,6 @@ export function FormulaThemeChainWorkspace({
     readonly branchId: string;
     readonly reference: ScriptureReference;
   } | null>(null);
-  const [n447ImportOpen, setN447ImportOpen] = useState(false);
-  const [n447Model, setN447Model] = useState<ThemeChainPresentationModel | null>(null);
-  const [n447SaveAvailable, setN447SaveAvailable] = useState(false);
-  const [n447NavigationId, setN447NavigationId] = useState<string | null>(null);
-  const [n447CandidateId, setN447CandidateId] = useState<string | null>(null);
-  const n447ImportRef = useRef<N447ExcelImportViewHandle | null>(null);
   const [isNarrow, setIsNarrow] = useState(false);
   const mobileStep: FormulaWorkspaceNarrowStep =
     session.narrowActiveStep ?? "formula";
@@ -714,6 +707,10 @@ export function FormulaThemeChainWorkspace({
     formulas.requestKey === formulaRequestKey
       ? formulas
       : { requestKey: formulaRequestKey, status: capability ? "loading" : "unavailable", items: [] };
+  const visibleFormulas =
+    currentFormulas.status === "ready"
+      ? currentFormulas.items.filter(isPublicationVisibleFormula)
+      : [];
 
   useEffect(() => {
     const requestGeneration = ++formulaRequestGeneration.current;
@@ -749,10 +746,10 @@ export function FormulaThemeChainWorkspace({
   }, [capability, formulaFilter.completeness, formulaFilter.publicationStatus, formulaFilter.query, formulaRequestKey]);
 
   const selectedFormula =
-    currentFormulas.items.find((formula) => formula.id === session.selectedFormulaId) ?? null;
+    visibleFormulas.find((formula) => formula.id === session.selectedFormulaId) ?? null;
   useEffect(() => {
     if (currentFormulas.status !== "ready") return;
-    const nextFormulaId = selectedFormula?.id ?? currentFormulas.items[0]?.id ?? null;
+    const nextFormulaId = selectedFormula?.id ?? visibleFormulas[0]?.id ?? null;
     if (nextFormulaId !== session.selectedFormulaId) {
       onSessionChange({
         ...session,
@@ -1336,10 +1333,10 @@ export function FormulaThemeChainWorkspace({
     if (currentFormulas.status === "unavailable") {
       return <p className="formula-workspace-empty" role="status">公式目录读取能力尚未配置。</p>;
     }
-    if (currentFormulas.items.length === 0) {
+    if (visibleFormulas.length === 0) {
       return <p className="formula-workspace-empty" role="status">没有符合条件的公式。</p>;
     }
-    return currentFormulas.items.map((formula) => (
+    return visibleFormulas.map((formula) => (
       <button
         key={formula.id}
         type="button"
@@ -2097,9 +2094,6 @@ export function FormulaThemeChainWorkspace({
           : selectedFormula?.id === "formula-translation-n-plus737" &&
             normalizedFormulaExpression === "n+737"
             ? "n+737"
-            : selectedFormula?.id === "formula-translation-n-plus-447" &&
-              normalizedFormulaExpression === "n+447"
-              ? "n+447"
             : null)
       : null;
   const nativeSelectedChapterPair = chapterPairs.status === "ready" && session.selectedChapterPairId
@@ -2192,23 +2186,11 @@ export function FormulaThemeChainWorkspace({
     <section className="formula-theme-chain-workspace" aria-label={t("formula.workspaceAria")}>
       <div className="formula-workspace-switcher-row">
         <FormulaSwitcher
-          formulas={currentFormulas.status === "ready" ? currentFormulas.items : []}
+          formulas={visibleFormulas}
           activeFormulaId={session.selectedFormulaId}
           busy={currentFormulas.status === "loading"}
           onFormulaChange={handleFormulaChange}
         />
-        <div className="formula-workspace-theme-actions" aria-label={t("formula.dataActionsAria")}>
-          <button type="button" onClick={() => setN447ImportOpen(true)}>{t("formula.import")}</button>
-          {unifiedThemeChainExpression === "n+447" && (
-            <button
-              type="button"
-              disabled={!n447SaveAvailable}
-              onClick={() => void n447ImportRef.current?.saveSavedSqlite()}
-            >
-              {t("formula.saveSqlite")}
-            </button>
-          )}
-        </div>
       </div>
       <p className="formula-workspace-page-subtitle">{t("formula.subtitle")}</p>
       {showLegacyWorkspace && <nav className="formula-workspace-mobile-steps" aria-label={t("formula.mobileStepsAria")}>
@@ -2233,87 +2215,6 @@ export function FormulaThemeChainWorkspace({
         onRightPanelViewChange={(rightPanelView) =>
           onSessionChange({ ...session, rightPanelView })}
       >
-      <N447ExcelImportView
-          ref={n447ImportRef}
-          open={n447ImportOpen}
-          showSaveButton={false}
-          targetFormulaExpression={unifiedThemeChainExpression ?? "n+447"}
-          onClose={() => setN447ImportOpen(false)}
-          onCandidateModel={(model) => {
-            setN447Model(model);
-            setN447NavigationId(model.navigationItems[0]?.id ?? null);
-            setN447CandidateId(
-              model.researchCandidates?.find(
-                (candidate) => candidate.chapterThemeId === model.navigationItems[0]?.id,
-              )?.id ?? null,
-            );
-            setN447ImportOpen(false);
-          }}
-          onSaveAvailabilityChange={setN447SaveAvailable}
-          onOpenScriptureReference={
-            onOpenReadingAndComparison
-              ? (_side, reference) => {
-                  void (async () => {
-                    let workCode = reference.workCode;
-                    if (repository) {
-                      try {
-                        const works = await repository.getWorks();
-                        const cuvs = works.find((work) => work.code === "CUVS" && work.compatibility === "66/1189");
-                        const kjv = works.find((work) => work.code === "KJV" && work.compatibility === "66/1189");
-                        workCode = cuvs?.code ?? kjv?.code ?? works.find((work) => work.compatibility === "66/1189")?.code ?? "UNSPECIFIED";
-                      } catch {
-                        workCode = "UNSPECIFIED";
-                      }
-                    }
-                    onOpenReadingAndComparison({
-                      left: { ...reference, workCode },
-                      right: { ...reference, workCode },
-                    });
-                  })();
-                }
-              : undefined
-          }
-        />
-      {unifiedThemeChainExpression === "n+447" && n447Model && (
-        <SharedThemeChainResearchView
-          state={{ kind: "ready", model: n447Model }}
-          selectedNavigationItemId={n447NavigationId}
-          selectedStepId={null}
-          selectedCandidateId={n447CandidateId}
-          repository={repository}
-          onSelectNavigationItem={(id) => {
-            setN447NavigationId(id);
-            setN447CandidateId(
-              n447Model.researchCandidates?.find((candidate) => candidate.chapterThemeId === id)?.id ?? null,
-            );
-          }}
-          onSelectCandidate={setN447CandidateId}
-          onOpenReadingAndComparison={onOpenReadingAndComparison}
-          onOpenScriptureReference={
-            onOpenReadingAndComparison
-              ? (_side, reference) => {
-                  void (async () => {
-                    let workCode = reference.workCode;
-                    if (repository) {
-                      try {
-                        const works = await repository.getWorks();
-                        const cuvs = works.find((work) => work.code === "CUVS" && work.compatibility === "66/1189");
-                        const kjv = works.find((work) => work.code === "KJV" && work.compatibility === "66/1189");
-                        workCode = cuvs?.code ?? kjv?.code ?? works.find((work) => work.compatibility === "66/1189")?.code ?? "UNSPECIFIED";
-                      } catch {
-                        workCode = "UNSPECIFIED";
-                      }
-                    }
-                    onOpenReadingAndComparison({
-                      left: { ...reference, workCode },
-                      right: { ...reference, workCode },
-                    });
-                  })();
-                }
-              : undefined
-          }
-        />
-      )}
       {unifiedThemeChainExpression && unifiedThemeChainExpression !== "n+447" && reviewedThemeChainReader && (
         <SharedFormulaThemeChainWorkspaceView
           key={`${unifiedThemeChainExpression}:${unifiedThemeChainExpression === "n+755" ? nativeSelectedChapterPair?.id ?? "none" : reviewedDatasetId ?? "none"}`}
