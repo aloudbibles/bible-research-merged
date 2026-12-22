@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { scanModuleReferences } from "./helpers/moduleReferenceScanner.js";
 
 const importRoot = resolve(process.cwd(), "src/core/fingerprint/import");
 
@@ -19,7 +20,14 @@ describe("Fingerprint import dependency direction", () => {
     for (const path of ["src/App.tsx", "src/components/PassageFingerprintPanel.tsx",
       "src/components/passageFingerprintOverlayModel.ts", "src/application/fingerprint/projectPassageFingerprintStructure.ts"]) {
       const source = await readFile(resolve(process.cwd(), path), "utf8");
-      expect(source).not.toMatch(/(?:from\s*|import\s*\(\s*)["'](?:node:|sql\.js|[^"']*platform|[^"']*assets\/|[^"']*scripts\/)/u);
+      const scan = scanModuleReferences(path, source,
+        "presentation-free-of-concrete-storage-and-asset-paths");
+      expect(scan.parseErrors).toEqual([]);
+      const violations = scan.references.filter((reference) =>
+        reference.kind !== "type-only" &&
+        /(?:^node:|^sql\.js$|(?:^|\/)platform(?:\/|$)|(?:^|\/)assets\/|(?:^|\/)scripts\/)/u.test(reference.specifier),
+      );
+      expect(violations).toEqual([]);
       expect(source).not.toMatch(/\b(?:SqliteFingerprintRepository|fingerprintSchema|appendRevision|appendReviewDecision|exportDatabase|fetch|indexedDB)\b/u);
     }
   });

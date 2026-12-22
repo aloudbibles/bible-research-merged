@@ -28,6 +28,7 @@ interface ModuleReference {
   readonly from: string;
   readonly specifier: string;
   readonly resolvedPath: string | null;
+  readonly kind?: "type-only" | "runtime" | "dynamic-import" | "re-export" | "require";
 }
 
 interface ModuleGraph {
@@ -175,6 +176,46 @@ function moduleSpecifiers(source: string, origin?: string): string[] {
   return specifiers;
 }
 
+function moduleReferenceKind(
+  source: string,
+  specifier: string,
+): "type-only" | "runtime" | "dynamic-import" | "re-export" | "require" {
+  for (const line of source.split(/\r?\n/u)) {
+    if (!line.includes(specifier)) continue;
+    const trimmed = line.trim();
+    if (/^import\s+type\b/u.test(trimmed)) return "type-only";
+    if (/^import\b/u.test(trimmed)) {
+      const braceMatch = /^import\s*\{([^}]*)\}\s*from\b/u.exec(trimmed);
+      if (braceMatch) {
+        const members = braceMatch[1]!.split(",").map((member) => member.trim()).filter(Boolean);
+        const allTypeOnly = members.length > 0 && members.every((member) =>
+          /^type\b/u.test(member) ||
+          /^\w+\s+as\s+type\b/u.test(member),
+        );
+        if (allTypeOnly) return "type-only";
+      }
+      return "runtime";
+    }
+  }
+  if (source.includes(`import(${JSON.stringify(specifier)})`) ||
+      source.includes(`import('${specifier}')`) ||
+      source.includes(`import(\`${specifier}\`)`)) {
+    return "dynamic-import";
+  }
+  if (source.includes(`require(${JSON.stringify(specifier)})`) ||
+      source.includes(`require('${specifier}')`) ||
+      source.includes(`require(\`${specifier}\`)`)) {
+    return "require";
+  }
+  for (const line of source.split(/\r?\n/u)) {
+    if (!line.includes(specifier)) continue;
+    const trimmed = line.trim();
+    if (/^export\s+type\b/u.test(trimmed)) return "type-only";
+    if (/^export\b/u.test(trimmed)) return "re-export";
+  }
+  return "runtime";
+}
+
 function isResearchSource(filePath: string): boolean {
   const path = resolve(filePath);
   const pathFromSource = relative(SOURCE_ROOT, path);
@@ -287,8 +328,9 @@ async function moduleGraph(roots: readonly string[]): Promise<ModuleGraph> {
     const source = await readFile(filePath, "utf8");
     files.set(filePath, source);
     for (const specifier of moduleSpecifiers(source, filePath)) {
+      const kind = moduleReferenceKind(source, specifier);
       const resolvedPath = await resolveLocalModule(filePath, specifier, config);
-      references.push({ from: filePath, specifier, resolvedPath });
+      references.push({ from: filePath, specifier, resolvedPath, kind });
       if (resolvedPath) pending.push(resolvedPath);
     }
   }
@@ -315,6 +357,7 @@ function forbiddenReferences(
   const violations: string[] = [];
 
   for (const reference of graph.references) {
+    if (reference.kind === "type-only") continue;
     const packageName = modulePackageName(reference.specifier).toLowerCase();
     const path = reference.resolvedPath ? sourcePath(reference.resolvedPath) : "";
     const packageIsForbidden = [
@@ -614,6 +657,91 @@ describe("Research dependency and authority boundaries", () => {
     ]) {
       expect(identifiers).not.toContain(operation);
     }
+  });
+});
+
+describe("Module import-kind and platform boundary fixtures", () => {
+  it("classifies legal type-only imports separately from executable imports", () => {
+    const source = [
+      'import type { ReviewedThemeChainV3RuntimeCapability } from "./application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js";',
+      'import type { ReviewedThemeChainV3Snapshot } from "./core/reviewedThemeChainV3/index.js";',
+      'import { createBrowserReviewedThemeChainV3Runtime } from "./platform/browser/createBrowserReviewedThemeChainV3Runtime.js";',
+      'void import("./platform/browser/createBrowserReviewedThemeChainV3Runtime.js");',
+      'require("./platform/sqlite/SqliteReviewedThemeChainV3Reader.js");',
+      'export { ReviewedThemeChainV3RuntimeCapability } from "./application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js";',
+      'export type { ReviewedThemeChainV3RuntimeCapability } from "./application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js";',
+    ].join("\n");
+
+    expect(moduleReferenceKind(source, "./application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js")).toBe("type-only");
+    expect(moduleReferenceKind(source, "./core/reviewedThemeChainV3/index.js")).toBe("type-only");
+    expect(moduleReferenceKind(source, "./platform/browser/createBrowserReviewedThemeChainV3Runtime.js")).toBe("runtime");
+    expect(moduleReferenceKind(source, "./platform/sqlite/SqliteReviewedThemeChainV3Reader.js")).toBe("require");
+  });
+
+  it("keeps runtime, dynamic, require and re-export Platform dependencies fail closed", () => {
+    const platformRuntime = resolve(SOURCE_ROOT, "platform", "browser", "Runtime.ts");
+    const fixtures = [
+      {
+        source: 'import { Runtime } from "../platform/browser/Runtime.js";',
+        kind: "runtime" as const,
+        specifier: "../platform/browser/Runtime.js",
+      },
+      {
+        source: 'void import("../platform/browser/Runtime.js");',
+        kind: "dynamic-import" as const,
+        specifier: "../platform/browser/Runtime.js",
+      },
+      {
+        source: 'require("../platform/browser/Runtime.js");',
+        kind: "require" as const,
+        specifier: "../platform/browser/Runtime.js",
+      },
+      {
+        source: 'export { Runtime } from "../platform/browser/Runtime.js";',
+        kind: "re-export" as const,
+        specifier: "../platform/browser/Runtime.js",
+      },
+    ];
+
+    for (const fixture of fixtures) {
+      const graph: ModuleGraph = {
+        files: new Map([[platformRuntime, fixture.source]]),
+        references: [{
+          from: platformRuntime,
+          specifier: fixture.specifier,
+          resolvedPath: platformRuntime,
+          kind: fixture.kind,
+        }],
+      };
+      expect(forbiddenReferences(graph, "ui").length).toBeGreaterThan(0);
+    }
+  });
+
+  it("allows an isolated type-only capability edge and rejects indirect Platform reachability", () => {
+    const uiFixture = resolve(SOURCE_ROOT, "components", "TypeOnlyFixture.tsx");
+    const platformFixture = resolve(SOURCE_ROOT, "platform", "sqlite", "Fixture.ts");
+    const source = 'import type { ReviewedThemeChainV3RuntimeCapability } from "../application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js";';
+    const allowed: ModuleGraph = {
+      files: new Map([[uiFixture, source]]),
+      references: [{
+        from: uiFixture,
+        specifier: "../application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js",
+        resolvedPath: resolve(SOURCE_ROOT, "application", "reviewedThemeChain", "ReviewedThemeChainV3Runtime.ts"),
+        kind: "type-only",
+      }],
+    };
+    expect(forbiddenReferences(allowed, "ui")).toEqual([]);
+
+    const indirect: ModuleGraph = {
+      files: new Map([[uiFixture, 'import { Runtime } from "../platform/browser/Runtime.js";'], [platformFixture, 'import "sql.js";']]),
+      references: [{
+        from: uiFixture,
+        specifier: "../platform/browser/Runtime.js",
+        resolvedPath: platformFixture,
+        kind: "runtime",
+      }],
+    };
+    expect(forbiddenReferences(indirect, "ui").length).toBeGreaterThan(0);
   });
 });
 
