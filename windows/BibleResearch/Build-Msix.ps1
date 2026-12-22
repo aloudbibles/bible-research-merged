@@ -1,5 +1,5 @@
 param(
-    [string]$OutputRoot = "C:\Temp\brm-msix-n6-icon"
+    [string]$OutputRoot = "C:\Temp\brm-msix-n6b"
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,7 +11,7 @@ $dist = Join-Path $repo "dist"
 $outputRoot = $OutputRoot
 $publish = Join-Path $outputRoot "publish"
 $layout = Join-Path $outputRoot "layout"
-$msix = Join-Path $outputRoot "BibleResearch-1.0.1.0-x64.msix"
+$msix = Join-Path $outputRoot "BibleResearch-1.0.2.0-x64.msix"
 $log = Join-Path $outputRoot "build.log"
 
 $makeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe -ErrorAction SilentlyContinue |
