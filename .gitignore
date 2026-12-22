@@ -7,6 +7,10 @@ dist-*/
 coverage/
 *.tsbuildinfo
 
+# Windows WPF / WebView2 build artifacts
+/windows/BibleResearch/bin/
+/windows/BibleResearch/obj/
+
 # Local environment and secrets
 .env
 .env.*
