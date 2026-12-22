@@ -33,9 +33,11 @@ import { LocalStorageCustomCandidateRouteStore } from "./platform/browser/LocalS
 import type { CustomCandidateRouteStore } from "./application/custom-candidate-routes/CustomCandidateRouteStore.js";
 import { BrowserScriptureClipboard } from "./platform/browser/BrowserScriptureClipboard.js";
 import { createBrowserScriptureSearchCapability } from "./platform/browser/BrowserScriptureSearchCapability.js";
+import { openBundledBibleLibrary } from "./platform/browser/openBundledBibleLibrary.js";
 import { createFormulaScripturePreviewCapability } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import { createBrowserFormulaIndexRuntime } from "./platform/browser/createBrowserFormulaIndexRuntime.js";
 import { formulaThemeChainAsset } from "./platform/browser/formulaThemeChainAssets.js";
+import { createBrowserFormulaImportCapability } from "./platform/browser/createBrowserFormulaImportCapability.js";
 import { isSharedThemeChainPresentationPreviewEnabled } from "./dev/sharedThemeChainPresentationPreviewOptIn.js";
 import { InterfaceLanguageProvider } from "./i18n/InterfaceLanguageProvider.js";
 import {
@@ -44,11 +46,17 @@ import {
 } from "./platform/browser/LocalStorageScriptureSearchHistoryStore.js";
 import "./styles.css";
 
-const cuvsUiCandidateEnabled = import.meta.env.DEV &&
-  new URLSearchParams(window.location.search).get("fingerprintCandidate") === "cuvs-ui-v1";
+const cuvsUiCandidateEnabled =
+  import.meta.env.DEV
+    ? new URLSearchParams(window.location.search).get("fingerprintCandidate") === "cuvs-ui-v1"
+    : import.meta.env.BRM_B5_COMBINED === "1" ||
+      (import.meta.env.BRM_B5_CUVS_UI_CANDIDATE === "1" &&
+       new URLSearchParams(window.location.search).get("fingerprintCandidate") === "cuvs-ui-v1");
 const fingerprintRuntime = cuvsUiCandidateEnabled
   ? createBrowserCuvsUiFingerprintRuntime({
-    candidateUrl: "/__brm_cuvs_ui_candidate/BRM_CUVS_FINGERPRINT_UI_V1.sqlite",
+    candidateUrl: import.meta.env.DEV
+      ? "/__brm_cuvs_ui_candidate/BRM_CUVS_FINGERPRINT_UI_V1.sqlite"
+      : "/fingerprint-candidates/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite",
     byteLength: 17506304,
     sha256: "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15",
     applicationId: 1112692041,
@@ -77,6 +85,7 @@ const formulaIndexRuntime = createBrowserFormulaIndexRuntime(
   formulaThemeChainAsset,
   reviewedThemeChainRuntime.reader,
 );
+const formulaImportCapability = createBrowserFormulaImportCapability();
 void formulaIndexRuntime.capability.listFormulas({
   query: "",
   publicationStatus: "all",
@@ -184,6 +193,7 @@ function BrowserApplication() {
   const storeRef = useRef<BibleDirectoryStore | null>(null);
   const historyPersistenceRef = useRef<HistoryPersistencePort | null>(null);
   const restoreStartedRef = useRef(false);
+  const bundledStartupControllerRef = useRef<AbortController | null>(null);
   if (!storeRef.current) {
     storeRef.current = new IndexedDbBibleDirectoryStore();
   }
@@ -239,6 +249,19 @@ function BrowserApplication() {
         .finally(() => setChecking(false));
       return;
     }
+    if (import.meta.env.BRM_B5_BUNDLED_BIBLE === "1") {
+      const controller = new AbortController();
+      bundledStartupControllerRef.current = controller;
+      void openBundledBibleLibrary(controller.signal)
+        .then((bundledRuntime) => activateRuntime(bundledRuntime, null))
+        .catch((error: unknown) => {
+          if (!(error instanceof DOMException && error.name === "AbortError")) {
+            setOpenError(`Could not open the bundled Bible library: ${errorMessage(error)}`);
+          }
+        })
+        .finally(() => setChecking(false));
+      return;
+    }
     void restoreRememberedBibleDirectory(store, async (directory) => {
       const restoredRuntime = await createVerifiedRuntime(directory);
       activateRuntime(restoredRuntime, directory);
@@ -260,6 +283,25 @@ function BrowserApplication() {
       setChecking(false);
     });
   }, [store]);
+
+  const retryBundledLibrary = async () => {
+    if (import.meta.env.BRM_B5_BUNDLED_BIBLE !== "1") return;
+    bundledStartupControllerRef.current?.abort();
+    const controller = new AbortController();
+    bundledStartupControllerRef.current = controller;
+    setOpening(true);
+    setOpenError(null);
+    try {
+      const bundledRuntime = await openBundledBibleLibrary(controller.signal);
+      activateRuntime(bundledRuntime, null);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setOpenError(`Could not open the bundled Bible library: ${errorMessage(error)}`);
+      }
+    } finally {
+      setOpening(false);
+    }
+  };
 
   const openNewDirectory = async ({
     kind, databaseFileName, manifestFileName,
@@ -347,6 +389,7 @@ function BrowserApplication() {
         formulaPreviewCapability={formulaPreviewCapability}
         formulaIndexCapability={formulaIndexRuntime.capability}
         formulaChapterPairCapability={formulaIndexRuntime.chapterPairCapability}
+        formulaImportCapability={formulaImportCapability}
       />
       </>
     );
@@ -365,6 +408,11 @@ function BrowserApplication() {
         onOpen={openNewDirectory}
         onReopenPrevious={reopenPreviousDirectory}
         onForgetPrevious={forgetPreviousDirectory}
+        onRetry={
+          import.meta.env.BRM_B5_BUNDLED_BIBLE === "1"
+            ? retryBundledLibrary
+            : undefined
+        }
       />
     </>
   );
@@ -400,6 +448,12 @@ function disposeFormulaIndexRuntime() {
   });
 }
 window.addEventListener("pagehide", disposeFormulaIndexRuntime);
+function disposeFormulaImportCapability() {
+  void formulaImportCapability.dispose().catch((error: unknown) => {
+    console.error("Could not dispose the browser Formula import capability.", error);
+  });
+}
+window.addEventListener("pagehide", disposeFormulaImportCapability);
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 root.render(
@@ -419,6 +473,8 @@ if (import.meta.hot) {
     disposeFingerprintRuntime();
     window.removeEventListener("pagehide", disposeFormulaIndexRuntime);
     disposeFormulaIndexRuntime();
+    window.removeEventListener("pagehide", disposeFormulaImportCapability);
+    disposeFormulaImportCapability();
   });
 }
 

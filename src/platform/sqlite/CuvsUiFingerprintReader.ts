@@ -65,6 +65,7 @@ export class CuvsUiFingerprintReader implements FingerprintPassageReader {
   #pending: Promise<void> = Promise.resolve();
   #closing = false;
   #disposed = false;
+  #disposePromise: Promise<void> | null = null;
   readonly #database: Database;
   readonly #sha256 = new WebCryptoSha256Provider();
 
@@ -127,11 +128,18 @@ export class CuvsUiFingerprintReader implements FingerprintPassageReader {
   }
 
   async dispose(): Promise<void> {
-    if (this.#disposed) return;
-    this.#closing = true;
-    await this.#pending;
-    this.#database.close();
-    this.#disposed = true;
+    if (!this.#disposePromise) {
+      this.#disposePromise = (async () => {
+        if (this.#disposed) return;
+        this.#closing = true;
+        await this.#pending;
+        if (!this.#disposed) {
+          this.#disposed = true;
+          this.#database.close();
+        }
+      })();
+    }
+    await this.#disposePromise;
   }
 
   async listRevisionsForPassage(query: FingerprintPassageQuery): Promise<readonly FingerprintRevision[]> {

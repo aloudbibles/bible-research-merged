@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:cuvs-ui-candidate": "tsc -b && vite build --mode cuvs-ui-v1 --outDir dist-cuvs-ui-v1",
+    "build:bible-bundled-candidate": "vite-node --script scripts/bible/buildBundledBibleCandidate.ts -- && tsc -b && vite build --mode bible-bundled-candidate --outDir dist-bible-bundled-candidate",
+    "build:bible-bundled-cuvs-ui-v1": "tsc -b && vite build --mode bible-bundled-cuvs-ui-v1 --outDir dist-bible-bundled-cuvs-ui-v1",
+    "build:bible-bundled-cuvs-ui-v1-light": "tsc -b && vite build --mode bible-bundled-cuvs-ui-v1-light --outDir dist-b5-2-f-isolated",
+    "bible:bundled:audit": "vite-node --script scripts/bible/auditBundledBibleCandidate.ts --",
     "preview": "vite preview",
     "fingerprint:prepare": "vite-node scripts/prepare-fingerprint-provisioning.ts",
     "fingerprint:prepare:fp02": "vite-node --script scripts/run-fp02-prepared-import-pilot.ts",

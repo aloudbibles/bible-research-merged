@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { scanModuleReferences } from "../../architecture/helpers/moduleReferenceScanner.js";
 
 async function listTypeScriptFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -105,14 +106,26 @@ describe("Core dependency direction", () => {
     const appFile = resolve(process.cwd(), "src", "App.tsx");
     const componentDirectory = resolve(process.cwd(), "src", "components");
     const files = [appFile, ...(await listTypeScriptFiles(componentDirectory))];
-    const forbidden =
-      /(?:SAMPLE_VERSES|SQL\.js|SqliteAloudBiblesRepositorySource|AloudBiblesReader|LegacyContentVerifier|Sha256Provider|LegacyTextDecoder|byteStart|byteLength|characterStart|characterLength|bStart|cStart|versesOffset|from\s*["'][^"']*platform)/i;
     const violations: string[] = [];
 
     for (const file of files) {
       const source = await readFile(file, "utf8");
-      if (forbidden.test(source)) {
-        violations.push(relative(process.cwd(), file));
+      const relativeFile = relative(process.cwd(), file).replaceAll("\\", "/");
+      const scan = scanModuleReferences(relativeFile, source,
+        "presentation-free-of-concrete-storage-and-legacy-reading");
+      expect(scan.parseErrors).toEqual([]);
+      for (const reference of scan.references) {
+        if (
+          reference.kind !== "type-only" &&
+          /(?:^|\/)platform(?:\/|$)/u.test(reference.specifier)
+        ) {
+          violations.push(`${relativeFile}:${reference.line} -> ${reference.specifier} [${reference.kind}]`);
+        }
+      }
+      const forbiddenSource =
+        /(?:SAMPLE_VERSES|SQL\.js|SqliteAloudBiblesRepositorySource|AloudBiblesReader|LegacyContentVerifier|Sha256Provider|LegacyTextDecoder|byteStart|byteLength|characterStart|characterLength|bStart|cStart|versesOffset)/i;
+      if (forbiddenSource.test(source)) {
+        violations.push(relativeFile);
       }
     }
 

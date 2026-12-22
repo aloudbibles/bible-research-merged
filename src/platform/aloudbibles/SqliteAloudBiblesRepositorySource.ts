@@ -276,8 +276,16 @@ export class SqliteAloudBiblesRepositorySource
         const expected = libraryManifest([...this.#libraryEntries!.values()]);
         if (bytes.length !== expected.length ||
             bytes.some((byte, index) => byte !== expected[index])) {
+          let mismatch = -1;
+          for (let index = 0; index < Math.min(bytes.length, expected.length); index += 1) {
+            if (bytes[index] !== expected[index]) {
+              mismatch = index;
+              break;
+            }
+          }
           throw new BibleLibraryReadError(
-            "MANIFEST_STALE", "Bible library manifest is stale or malformed; read-only reconciliation is required.",
+            "MANIFEST_STALE",
+            `Bible library manifest is stale or malformed; read-only reconciliation is required (saved=${bytes.length}, expected=${expected.length}, mismatch=${mismatch}).`,
           );
         }
       })();

@@ -20,6 +20,7 @@ export interface BrowserPassageFingerprintRuntime {
 export function createBrowserPassageFingerprintRuntime(): BrowserPassageFingerprintRuntime {
   const initialization = new Map<string, Promise<SqliteFingerprintRepository>>();
   let guideInitialization: Promise<KjvToJndFingerprintProjectionGuide> | null = null;
+  let disposePromise: Promise<void> | null = null;
   let disposed = false;
 
   function assertOpen() {
@@ -92,10 +93,19 @@ export function createBrowserPassageFingerprintRuntime(): BrowserPassageFingerpr
           const reader = await opened;
           assertOpen();
           const source = await getFingerprintsForPassage(reader, { ...query, workCode: "KJV" });
-          return projectKjvToJndFingerprint(source, "JND", availableTargetVerses, guide);
+          const model = projectKjvToJndFingerprint(source, "JND", availableTargetVerses, guide);
+          assertOpen();
+          return model;
         }
         const asset = nativeFingerprintAsset(query.workCode);
         if (!asset) return Object.freeze({ ...query, fingerprints: Object.freeze([]) });
+        if (query.workCode === "KJV" || query.workCode === "CUVS") {
+          console.info("[BRM-FINGERPRINT-RUNTIME]", {
+            workCode: query.workCode,
+            source: query.workCode === "KJV" ? "KJV_NATIVE" : "CUVS_NATIVE",
+            passage: query.passage,
+          });
+        }
         let opened = initialization.get(query.workCode);
         if (!opened) {
           opened = initialize(asset).catch((error: unknown) => {
@@ -106,12 +116,25 @@ export function createBrowserPassageFingerprintRuntime(): BrowserPassageFingerpr
         }
         const reader = await opened;
         assertOpen();
-        return getFingerprintsForPassage(reader, query);
+        const model = await getFingerprintsForPassage(reader, query);
+        assertOpen();
+        return model;
       },
     } satisfies PassageFingerprintCapability),
     async dispose() {
-      disposed = true;
-      await Promise.all([...initialization.values()].map(async (opened) => (await opened).dispose()));
+      if (!disposePromise) {
+        disposePromise = (async () => {
+          disposed = true;
+          await Promise.all([...initialization.values()].map(async (opened) => {
+            try {
+              await (await opened).dispose();
+            } catch {
+              // Initialization failures own no reader resource.
+            }
+          }));
+        })();
+      }
+      await disposePromise;
     },
   });
 }

@@ -22,6 +22,8 @@ export function createBrowserCuvsUiFingerprintRuntime(
   const native = createBrowserPassageFingerprintRuntime();
   let reader: CuvsUiFingerprintReader | null = null;
   let initialization: Promise<CuvsUiFingerprintReader> | null = null;
+  let readGeneration = 0;
+  let disposePromise: Promise<void> | null = null;
   let disposed = false;
 
   function openCandidate(): Promise<CuvsUiFingerprintReader> {
@@ -63,9 +65,19 @@ export function createBrowserCuvsUiFingerprintRuntime(
       if (query.workCode !== "CUVS") {
         return native.capability.getForPassage(query, availableTargetVerses);
       }
+      const generation = ++readGeneration;
+      console.info("[BRM-FINGERPRINT-RUNTIME]", {
+        workCode: "CUVS",
+        source: "CUVS_UI_V1",
+        passage: query.passage,
+      });
       const opened = await openCandidate();
       if (disposed) throw new Error("Fingerprint capability is unavailable after disposal.");
-      return getFingerprintsForPassage(opened, query);
+      if (generation !== readGeneration) throw new Error("Fingerprint request was superseded.");
+      const model = await getFingerprintsForPassage(opened, query);
+      if (disposed) throw new Error("Fingerprint capability is unavailable after disposal.");
+      if (generation !== readGeneration) throw new Error("Fingerprint request was superseded.");
+      return model;
     },
   });
 
@@ -73,11 +85,17 @@ export function createBrowserCuvsUiFingerprintRuntime(
     candidateLoaded: true,
     capability,
     async dispose() {
-      disposed = true;
-      await Promise.all([
-        native.dispose(),
-        reader ? reader.dispose() : initialization?.then((opened) => opened.dispose()).catch(() => undefined),
-      ]);
+      if (!disposePromise) {
+        disposePromise = (async () => {
+          disposed = true;
+          readGeneration++;
+          await Promise.all([
+            native.dispose(),
+            reader ? reader.dispose() : initialization?.then((opened) => opened.dispose()).catch(() => undefined),
+          ]);
+        })();
+      }
+      await disposePromise;
     },
   });
 }

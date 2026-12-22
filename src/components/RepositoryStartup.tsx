@@ -15,6 +15,7 @@ export function RepositoryStartup({
   onOpen,
   onReopenPrevious,
   onForgetPrevious,
+  onRetry,
 }: {
   readonly checking: boolean;
   readonly loading: boolean;
@@ -23,6 +24,7 @@ export function RepositoryStartup({
   readonly onOpen: (request: RepositoryStartupRequest) => void;
   readonly onReopenPrevious: () => void;
   readonly onForgetPrevious: () => void;
+  readonly onRetry?: () => void;
 }) {
   const { t } = useInterfaceLanguage();
   const [databaseFileName, setDatabaseFileName] = useState("CUVS.db");
@@ -114,6 +116,11 @@ export function RepositoryStartup({
           </button>
         )}
         {error && <p role="alert">{error}</p>}
+        {error && onRetry && (
+          <button type="button" disabled={loading} onClick={onRetry}>
+            {loading ? "Retrying…" : "Retry bundled Bible library"}
+          </button>
+        )}
       </section>
     </main>
   );

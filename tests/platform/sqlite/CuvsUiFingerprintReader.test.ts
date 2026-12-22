@@ -53,7 +53,7 @@ describe("CUVS UI candidate independent read-only adapter", () => {
       });
       expect(unknown.fingerprints).toEqual([]);
     } finally {
-      await reader.dispose();
+      await Promise.all([reader.dispose(), reader.dispose()]);
       await expect(reader.listRevisionsForPassage({
         workCode: "CUVS",
         passage: { bookCode: "Gen", startChapter: 1, startVerse: 1, endChapter: 1, endVerse: 31 },
