@@ -1,6 +1,6 @@
 param(
-    [string]$PackagePath = "C:\Temp\brm-msix-n6b\BibleResearch-1.0.2.0-x64.msix",
-    [string]$OutputRoot = "C:\Temp\brm-msix-n6b"
+    [string]$PackagePath = "C:\Temp\brm-msix-n6d\BibleResearch-1.0.3.0-x64.msix",
+    [string]$OutputRoot = "C:\Temp\brm-msix-n6d"
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,7 +28,7 @@ $ns.AddNamespace("rescap", "http://schemas.microsoft.com/appx/manifest/foundatio
 $identity = $manifest.SelectSingleNode("/p:Package/p:Identity", $ns)
 if ($identity.Name -ne "Aloudbibles.BibleResearch") { throw "Identity Name mismatch." }
 if ($identity.Publisher -ne "CN=E2AE7839-0E0B-4F97-B45C-344D5654144F") { throw "Publisher mismatch." }
-if ($identity.Version -ne "1.0.2.0") { throw "Version mismatch." }
+if ($identity.Version -ne "1.0.3.0") { throw "Version mismatch." }
 if ($identity.ProcessorArchitecture -ne "x64") { throw "Architecture mismatch." }
 
 $application = $manifest.SelectSingleNode("/p:Package/p:Applications/p:Application", $ns)
