@@ -7,7 +7,7 @@
   <Identity
     Name="Aloudbibles.BibleResearch"
     Publisher="CN=E2AE7839-0E0B-4F97-B45C-344D5654144F"
-    Version="1.0.0.0"
+    Version="1.0.1.0"
     ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>Bible Research</DisplayName>
