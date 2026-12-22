@@ -1,5 +1,5 @@
 param(
-    [string]$OutputRoot = "C:\Temp\brm-msix-n5p"
+    [string]$OutputRoot = "C:\Temp\brm-msix-n6-icon"
 )
 
 $ErrorActionPreference = "Stop"

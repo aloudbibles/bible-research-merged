@@ -1,6 +1,6 @@
 param(
-    [string]$PackagePath = "C:\Temp\brm-msix-n5p\BibleResearch-1.0.1.0-x64.msix",
-    [string]$OutputRoot = "C:\Temp\brm-msix-n5p"
+    [string]$PackagePath = "C:\Temp\brm-msix-n6-icon\BibleResearch-1.0.1.0-x64.msix",
+    [string]$OutputRoot = "C:\Temp\brm-msix-n6-icon"
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +35,56 @@ $application = $manifest.SelectSingleNode("/p:Package/p:Applications/p:Applicati
 if (-not $application) { throw "Application entry is missing." }
 if ($application.Executable -ne "BibleResearch.exe") { throw "Executable mismatch." }
 if ($application.EntryPoint -ne "Windows.FullTrustApplication") { throw "Full-trust EntryPoint mismatch." }
+
+$visualElements = $application.SelectSingleNode("uap:VisualElements", $ns)
+if (-not $visualElements) { throw "MSIX VisualElements is missing." }
+$visualAssetRefs = @{
+    "Square44x44Logo" = $visualElements.Square44x44Logo
+    "Square150x150Logo" = $visualElements.Square150x150Logo
+}
+$defaultTile = $visualElements.SelectSingleNode("uap:DefaultTile", $ns)
+if ($defaultTile) {
+    $visualAssetRefs["Square71x71Logo"] = $defaultTile.Square71x71Logo
+    $visualAssetRefs["Square310x310Logo"] = $defaultTile.Square310x310Logo
+    $visualAssetRefs["Wide310x150Logo"] = $defaultTile.Wide310x150Logo
+}
+$properties = $manifest.SelectSingleNode("/p:Package/p:Properties", $ns)
+if (-not $properties) { throw "MSIX Properties is missing." }
+$visualAssetRefs["StoreLogo"] = $properties.Logo
+$splashScreen = $visualElements.SelectSingleNode("uap:SplashScreen", $ns)
+if ($splashScreen) {
+    $visualAssetRefs["SplashScreen"] = $splashScreen.Image
+}
+
+$expectedVisualDimensions = @{
+    "Assets\Square44x44Logo.png" = @(44,44)
+    "Assets\Square71x71Logo.png" = @(71,71)
+    "Assets\Square150x150Logo.png" = @(150,150)
+    "Assets\Square310x310Logo.png" = @(310,310)
+    "Assets\StoreLogo.png" = @(50,50)
+    "Assets\Wide310x150Logo.png" = @(310,150)
+    "Assets\SplashScreen.png" = @(620,300)
+}
+Add-Type -AssemblyName System.Drawing
+foreach ($entry in $visualAssetRefs.GetEnumerator()) {
+    $relative = [string]$entry.Value
+    if (-not $relative) { throw ("MSIX visual asset reference is missing: " + $entry.Key) }
+    $path = Join-Path $unpack $relative
+    if (-not (Test-Path $path)) { throw ("MSIX visual asset is missing: " + $relative) }
+}
+foreach ($relative in $expectedVisualDimensions.Keys) {
+    $path = Join-Path $unpack $relative
+    if (-not (Test-Path $path)) { throw ("Expected visual asset is missing: " + $relative) }
+    $image = [System.Drawing.Image]::FromFile($path)
+    try {
+        $expected = $expectedVisualDimensions[$relative]
+        if ($image.Width -ne $expected[0] -or $image.Height -ne $expected[1]) {
+            throw ("Visual asset dimension mismatch: " + $relative)
+        }
+    } finally {
+        $image.Dispose()
+    }
+}
 
 $runFullTrust = $manifest.SelectSingleNode("/p:Package/p:Capabilities/rescap:Capability[@Name='runFullTrust']", $ns)
 if (-not $runFullTrust) { throw "runFullTrust capability is missing." }
