@@ -98,5 +98,5 @@ $report = [ordered]@{
 $reportPath = Join-Path $OutputRoot "package-identity-audit.json"
 $report | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $reportPath
 
-Write-Output "B5.2-N2 MSIX IDENTITY AND RESOURCE AUDIT: PASS"
+Write-Output "B5.2-N3 MSIX IDENTITY AND RESOURCE AUDIT: PASS"
 Write-Output ("PackageSha256=" + $packageHash)

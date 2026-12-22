@@ -1,10 +1,14 @@
+param(
+    [string]$OutputRoot = "C:\Temp\brm-msix-n2"
+)
+
 $ErrorActionPreference = "Stop"
 
 $repo = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $project = Join-Path $PSScriptRoot "BibleResearch.csproj"
 $manifest = Join-Path $PSScriptRoot "Package.appxmanifest"
 $dist = Join-Path $repo "dist"
-$outputRoot = "C:\Temp\brm-msix-n2"
+$outputRoot = $OutputRoot
 $publish = Join-Path $outputRoot "publish"
 $layout = Join-Path $outputRoot "layout"
 $msix = Join-Path $outputRoot "BibleResearch-1.0.0.0-x64.msix"
@@ -57,11 +61,11 @@ try {
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) { throw "MakeAppx failed with exit code $exitCode." }
 
-    Write-Output "B5.2-N2 MSIX BUILD: PASS"
+    Write-Output "MSIX BUILD: PASS"
     Write-Output "MSIX=$msix"
 }
 catch {
-    Write-Output "B5.2-N2 MSIX BUILD: BLOCKED"
+    Write-Output "MSIX BUILD: BLOCKED"
     Write-Output $_.Exception.Message
     exit 1
 }
