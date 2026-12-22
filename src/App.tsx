@@ -17,6 +17,7 @@ import type {
   FormulaScripturePreviewCapability,
 } from "./application/formulaThemeChain/FormulaScripturePreviewCapability.js";
 import type { FormulaChapterPairCapability } from "./application/formulaThemeChain/FormulaChapterPairCapability.js";
+import type { FormulaImportCapability } from "./application/themeChainExcel/FormulaImportCapability.js";
 import {
   createFormulaWorkspaceSession,
   type FormulaWorkspaceSession,
@@ -91,7 +92,7 @@ import {
 } from "./components/fingerprintOverlayModel.js";
 import type { EvidenceWorkbenchCapability } from "./components/EvidenceWorkbench.js";
 import type { ReviewedThemeChainReader } from "./application/reviewedThemeChain/ReviewedThemeChainReader.js";
-import type { BrowserReviewedThemeChainV3Runtime } from "./platform/browser/createBrowserReviewedThemeChainV3Runtime.js";
+import type { ReviewedThemeChainV3RuntimeCapability } from "./application/reviewedThemeChain/ReviewedThemeChainV3Runtime.js";
 import {
   resolveStructureStepResearchWithReader,
 } from "./application/reviewedThemeChain/structureStepResearchCache.js";
@@ -1797,6 +1798,7 @@ export default function App({
   formulaIndexCapability,
   formulaChapterPairCapability,
   formulaPreviewCapability,
+  formulaImportCapability,
   ref,
   researchService: _researchService,
   historyRead: _historyRead,
@@ -1815,7 +1817,7 @@ export default function App({
   readonly fingerprintCapability?: PassageFingerprintCapability;
   readonly bibleLibraryManagement?: BibleLibraryManagementCapability;
   readonly themeChainReader?: ReviewedThemeChainReader;
-  readonly themeChainV3Runtime?: BrowserReviewedThemeChainV3Runtime;
+  readonly themeChainV3Runtime?: ReviewedThemeChainV3RuntimeCapability;
   readonly sharedThemeChainPresentationPreviewEnabled?: boolean;
   readonly l2l3Pilot?: RuthL2L3PilotCapability;
   readonly l2l3StepAnalysis?: StepAnalysisAdapter;
@@ -1824,6 +1826,7 @@ export default function App({
   readonly formulaIndexCapability?: FormulaIndexCapability;
   readonly formulaChapterPairCapability?: FormulaChapterPairCapability;
   readonly formulaPreviewCapability?: FormulaScripturePreviewCapability;
+  readonly formulaImportCapability?: FormulaImportCapability;
   readonly ref?: Ref<ScripturePaneNavigation>;
 }) {
   const [approvedAnalysisLiveStatus, setApprovedAnalysisLiveStatus] =
@@ -3835,6 +3838,7 @@ export default function App({
             capability={formulaIndexCapability}
             chapterPairCapability={formulaChapterPairCapability}
             previewCapability={formulaPreviewCapability}
+            formulaImportCapability={formulaImportCapability}
             reviewedThemeChainReader={themeChainReader}
             repository={repository}
             session={formulaWorkspaceSession}

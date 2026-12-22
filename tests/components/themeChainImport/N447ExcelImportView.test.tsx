@@ -8,12 +8,16 @@ import * as XLSX from "xlsx";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { N447ExcelImportView } from "../../../src/features/themeChainPresentation/N447ExcelImportView.js";
 import { SqliteThemeChainImportStaging, type CandidateDataset, type ThemeChainImportStaging } from "../../../src/platform/sqlite/SqliteThemeChainImportStaging.js";
+import { createBrowserFormulaImportCapability } from "../../../src/platform/browser/createBrowserFormulaImportCapability.js";
+import type { FormulaImportCapability } from "../../../src/application/themeChainExcel/FormulaImportCapability.js";
 
 let wasmBinary: Uint8Array;
+let realFormulaImportCapability: FormulaImportCapability;
 
 beforeAll(async () => {
   const require = createRequire(import.meta.url);
   wasmBinary = new Uint8Array(await readFile(require.resolve("sql.js/dist/sql-wasm.wasm")));
+  realFormulaImportCapability = createBrowserFormulaImportCapability({ wasmBinary });
 });
 
 afterEach(cleanup);
@@ -95,6 +99,48 @@ async function openRealStaging(): Promise<SqliteThemeChainImportStaging> {
   return SqliteThemeChainImportStaging.open({ wasmBinary });
 }
 
+function capabilityForStaging(staging: ThemeChainImportStaging): FormulaImportCapability {
+  let activeSessionId: string | null = null;
+  return {
+    getActiveSessionId: () => activeSessionId,
+    confirm: async (input) => {
+      const session = await staging.createSession({
+        formulaId: input.dataset.formulaId,
+        datasetId: input.dataset.datasetId,
+        sourceFileName: input.sourceFileName,
+        sourceHash: input.sourceHash,
+      });
+      activeSessionId = session.sessionId;
+      if (session.status === "CREATED") {
+        if (input.signal?.aborted) throw new Error("cancelled");
+        await staging.writeCandidateDataset(session.sessionId, input.dataset);
+      }
+      if (input.signal?.aborted) throw new Error("cancelled");
+      const dataset = await staging.readCandidateDataset(session.sessionId);
+      if (input.signal?.aborted) throw new Error("cancelled");
+      const comparison = staging.compareCandidateDataset(input.dataset, dataset);
+      if (!comparison.equal) throw new Error(`SQLite 深度比较失败：${comparison.mismatches.map((item) => item.path).join(", ")}`);
+      return { status: session.status, sessionId: session.sessionId, dataset };
+    },
+    save: async () => {
+      throw new Error("Synthetic staging capability does not export SQLite.");
+    },
+    open: async () => {
+      throw new Error("Synthetic staging capability does not open SQLite.");
+    },
+    disposeSession: async (sessionId) => {
+      const target = sessionId ?? activeSessionId;
+      if (!target) return;
+      if (activeSessionId === target) activeSessionId = null;
+      await staging.deleteSession(target).catch(() => undefined);
+      await staging.close().catch(() => undefined);
+    },
+    dispose: async () => {
+      await staging.close().catch(() => undefined);
+    },
+  };
+}
+
 function selectExcelAndImport(file: File) {
   fireEvent.click(screen.getByRole("radio", { name: "Excel (.xlsx)" }));
   fireEvent.change(screen.getByLabelText("选择 Excel 文件"), { target: { files: [file] } });
@@ -111,7 +157,7 @@ describe("N447ExcelImportView unified data operation", () => {
   it("imports Excel, validates staging, and passes a candidate model to the shared workspace", async () => {
     const onCandidateModel = vi.fn();
     const onClose = vi.fn();
-    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "b".repeat(64)} onCandidateModel={onCandidateModel} onClose={onClose} />);
+    render(<N447ExcelImportView formulaImportCapability={realFormulaImportCapability} sha256Provider={async () => "b".repeat(64)} onCandidateModel={onCandidateModel} onClose={onClose} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
@@ -125,7 +171,7 @@ describe("N447ExcelImportView unified data operation", () => {
   });
 
   it("shows structured Excel errors without publishing the research model", async () => {
-    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "c".repeat(64)} />);
+    render(<N447ExcelImportView formulaImportCapability={realFormulaImportCapability} sha256Provider={async () => "c".repeat(64)} />);
     selectExcelAndImport(xlsxFile(false));
     expect(await screen.findByRole("alert", { name: "导入错误" })).toBeVisible();
     expect(screen.getByText("03_候选与证据")).toBeVisible();
@@ -145,7 +191,7 @@ describe("N447ExcelImportView unified data operation", () => {
       deleteSession: async (sessionId) => { deleteSession(sessionId); },
       close: async () => { close(); },
     };
-    render(<N447ExcelImportView stagingFactory={async () => staging} />);
+    render(<N447ExcelImportView formulaImportCapability={capabilityForStaging(staging)} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
@@ -164,7 +210,7 @@ describe("N447ExcelImportView unified data operation", () => {
       deleteSession: async () => undefined,
       close,
     };
-    const rendered = render(<N447ExcelImportView stagingFactory={async () => staging} />);
+    const rendered = render(<N447ExcelImportView formulaImportCapability={capabilityForStaging(staging)} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
@@ -221,7 +267,7 @@ describe("N447ExcelImportView unified data operation", () => {
   });
 
   it("DIALOG-04: validation failure preserves four pairs and disables confirmation", async () => {
-    render(<N447ExcelImportView stagingFactory={openRealStaging} sha256Provider={async () => "d".repeat(64)} />);
+    render(<N447ExcelImportView formulaImportCapability={realFormulaImportCapability} sha256Provider={async () => "d".repeat(64)} />);
     selectExcelAndImport(mismatchedXlsxFile());
     const alert = await screen.findByRole("alert", { name: "导入错误" });
     expect(alert).toBeVisible();
@@ -233,11 +279,19 @@ describe("N447ExcelImportView unified data operation", () => {
   });
 
   it("DIALOG-05: validation failure never calls stagingFactory", async () => {
-    const stagingFactory = vi.fn(async () => openRealStaging());
-    render(<N447ExcelImportView stagingFactory={stagingFactory} sha256Provider={async () => "e".repeat(64)} />);
+    const confirm = vi.fn();
+    const capability: FormulaImportCapability = {
+      getActiveSessionId: () => null,
+      confirm,
+      save: vi.fn(),
+      open: vi.fn(),
+      disposeSession: vi.fn(),
+      dispose: vi.fn(),
+    };
+    render(<N447ExcelImportView formulaImportCapability={capability} sha256Provider={async () => "e".repeat(64)} />);
     selectExcelAndImport(mismatchedXlsxFile());
     await screen.findByRole("alert", { name: "导入错误" });
-    expect(stagingFactory).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it("DIALOG-06: cancellation during createSession prevents writes", async () => {
@@ -254,7 +308,7 @@ describe("N447ExcelImportView unified data operation", () => {
       close,
     };
     const onCandidateModel = vi.fn();
-    render(<N447ExcelImportView stagingFactory={async () => staging} onCandidateModel={onCandidateModel} />);
+    render(<N447ExcelImportView formulaImportCapability={capabilityForStaging(staging)} onCandidateModel={onCandidateModel} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
@@ -280,7 +334,7 @@ describe("N447ExcelImportView unified data operation", () => {
       close,
     };
     const onCandidateModel = vi.fn();
-    render(<N447ExcelImportView stagingFactory={async () => staging} onCandidateModel={onCandidateModel} />);
+    render(<N447ExcelImportView formulaImportCapability={capabilityForStaging(staging)} onCandidateModel={onCandidateModel} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
@@ -305,7 +359,7 @@ describe("N447ExcelImportView unified data operation", () => {
       close,
     };
     const onCandidateModel = vi.fn();
-    render(<N447ExcelImportView stagingFactory={async () => staging} onCandidateModel={onCandidateModel} />);
+    render(<N447ExcelImportView formulaImportCapability={capabilityForStaging(staging)} onCandidateModel={onCandidateModel} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "确认导入" }));
@@ -328,7 +382,7 @@ describe("N447ExcelImportView unified data operation", () => {
       deleteSession: async () => undefined,
       close: async () => undefined,
     };
-    render(<N447ExcelImportView stagingFactory={async () => staging} />);
+    render(<N447ExcelImportView formulaImportCapability={capabilityForStaging(staging)} />);
     selectExcelAndImport(xlsxFile());
     await waitFor(() => expect(screen.getByRole("button", { name: "确认导入" })).toBeEnabled());
     const confirm = screen.getByRole("button", { name: "确认导入" });

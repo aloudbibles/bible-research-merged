@@ -83,6 +83,7 @@ import {
 import { SharedFormulaThemeChainWorkspaceView } from "./SharedFormulaThemeChainWorkspaceView.js";
 import { findReviewedThemeDatasetIdForFormula } from "../../application/formulaThemeChain/formulaReviewedThemeChainRegistry.js";
 import { useInterfaceLanguage } from "../../i18n/InterfaceLanguageProvider.js";
+import type { FormulaImportCapability } from "../../application/themeChainExcel/FormulaImportCapability.js";
 
 function NativeThemeResearchStatusWorkspace({
   chains,
@@ -216,6 +217,7 @@ interface FormulaThemeChainWorkspaceProps {
   readonly capability?: FormulaIndexCapability;
   readonly chapterPairCapability?: FormulaChapterPairCapability;
   readonly previewCapability?: FormulaScripturePreviewCapability;
+  readonly formulaImportCapability?: FormulaImportCapability;
   readonly reviewedThemeChainReader?: ReviewedThemeChainReader;
   readonly repository?: BibleRepository;
   readonly session: FormulaWorkspaceSession;
@@ -624,6 +626,7 @@ export function FormulaThemeChainWorkspace({
   capability,
   chapterPairCapability,
   previewCapability,
+  formulaImportCapability: _formulaImportCapability,
   reviewedThemeChainReader,
   repository,
   session,

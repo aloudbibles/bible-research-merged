@@ -38,3 +38,19 @@ export type {
   ThemeChainAbsoluteChapterValidation,
   ThemeChainChapterPairInput,
 } from "./validateThemeChainAbsoluteChapterPairs.js";
+export {
+  FormulaImportCapabilityError,
+  createFormulaImportCapability,
+} from "./FormulaImportCapability.js";
+export type {
+  CandidateDataset,
+  FormulaImportConfirmInput,
+  FormulaImportConfirmResult,
+  FormulaImportCapability,
+  FormulaImportErrorCode,
+  FormulaImportOpenResult,
+  FormulaImportPlatformPort,
+  FormulaImportSaveResult,
+  FormulaImportSavedMetadata,
+  ThemeChainImportChapter,
+} from "./FormulaImportCapability.js";

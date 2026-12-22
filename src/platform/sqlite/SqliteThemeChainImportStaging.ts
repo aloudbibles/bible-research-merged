@@ -1,23 +1,12 @@
 import type { Database, SqlJsStatic } from "sql.js";
 import type { ThemeChainResearchCandidatePresentation } from "../../application/themeChainPresentation/ThemeChainPresentationModel.js";
+import type {
+  CandidateDataset,
+  ThemeChainImportChapter,
+} from "../../application/themeChainExcel/FormulaImportCapability.js";
 import { initializeSqlJs } from "./initializeSqlJs.js";
 
-export interface ThemeChainImportChapter {
-  readonly chapterThemeId: string;
-  readonly sequenceNo: number;
-  readonly themeName: string;
-  readonly commonQuestion: string;
-  readonly extensionJson?: unknown;
-}
-
-export interface CandidateDataset {
-  readonly formulaId: string;
-  readonly datasetId: string;
-  readonly chapters: readonly ThemeChainImportChapter[];
-  readonly candidates: readonly ThemeChainResearchCandidatePresentation[];
-  readonly formalStepCount: number;
-  readonly extensionJson?: unknown;
-}
+export type { CandidateDataset, ThemeChainImportChapter } from "../../application/themeChainExcel/FormulaImportCapability.js";
 
 export interface ImportSessionInput {
   readonly sessionId?: string;

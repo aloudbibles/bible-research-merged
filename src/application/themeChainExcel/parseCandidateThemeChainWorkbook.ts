@@ -2,7 +2,7 @@ import * as XLSX from "xlsx";
 import type {
   CandidateDataset,
   ThemeChainImportChapter,
-} from "../../platform/sqlite/SqliteThemeChainImportStaging.js";
+} from "./FormulaImportCapability.js";
 import type {
   ThemeChainFieldProvenance,
   ThemeChainResearchCandidatePresentation,

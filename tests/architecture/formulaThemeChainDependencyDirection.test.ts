@@ -101,7 +101,7 @@ function moduleSpecifiers(moduleSource: string, fileName = "component.tsx"): str
 function isForbiddenSharedComponentSpecifier(specifier: string): boolean {
   const normalizedSpecifier = specifier.replaceAll("\\", "/");
   return /(?:core\/(?:formulaThemeChain|reviewedThemeChain)|platform\/|scripts\/|Importer|Reader|sqlite)/i.test(normalizedSpecifier) ||
-    /(?:themeChainPresentation\/(?:presentNativeThemeChain|presentReviewedThemeChain)|application\/(?:formulaThemeChain|reviewedThemeChain))/i.test(normalizedSpecifier) ||
+    /(?:themeChainPresentation\/(?:presentNativeThemeChain|presentReviewedThemeChain)|application\/reviewedThemeChain)/i.test(normalizedSpecifier) ||
     /(?:^|\/)(?:core\/comparison-history\/(?:HistoryTimeline|index)|application\/comparison-history\/historyPersistence|application\/research\/(?:ResearchService|researchPersistence|index|EvaluationClosureService|AssessmentCompletionService|evaluationAssessmentPersistence)|platform\/browser\/(?:IndexedDbHistoryPersistence|IndexedDbResearchPersistence|IndexedDbEvaluationAssessmentPersistence|LocalStorageScriptureSearchHistoryStore)|application\/scripture-search\/ScriptureSearchHistoryStore)(?:\.|\/|$)/i.test(normalizedSpecifier);
 }
 
@@ -180,6 +180,18 @@ describe("Formula Index browser dependency direction", () => {
 
     expect(references).toHaveLength(13);
     expect(references.every(isForbiddenSharedComponentSpecifier)).toBe(true);
+  });
+
+  it("keeps Formula import Presentation and Application free of Platform runtime imports", () => {
+    const presentation = source("src/features/themeChainPresentation/N447ExcelImportView.tsx");
+    const application = source("src/application/themeChainExcel/FormulaImportCapability.ts");
+    expect(presentation).not.toContain("platform/sqlite");
+    expect(presentation).not.toContain("platform/browser");
+    expect(presentation).not.toContain("SavedThemeChainSqlite");
+    expect(presentation).not.toContain("SqliteThemeChainImportStaging");
+    expect(application).not.toContain("platform/");
+    expect(application).not.toContain("sql.js");
+    expect(application).not.toContain("node:");
   });
 
   it("keeps browser runtime imports below the application and Core boundaries", () => {

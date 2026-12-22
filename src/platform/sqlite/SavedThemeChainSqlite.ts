@@ -1,5 +1,5 @@
 import type { Database, SqlJsStatic } from "sql.js";
-import type { CandidateDataset } from "./SqliteThemeChainImportStaging.js";
+import type { CandidateDataset } from "../../application/themeChainExcel/FormulaImportCapability.js";
 import {
   SqliteThemeChainImportStaging,
   type ThemeChainImportStaging,

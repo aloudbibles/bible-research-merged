@@ -1,4 +1,4 @@
-import type { CandidateDataset } from "../../platform/sqlite/SqliteThemeChainImportStaging.js";
+import type { CandidateDataset } from "./FormulaImportCapability.js";
 import type {
   ThemeChainDetailSectionPresentation,
   ThemeChainMetadataPresentation,
