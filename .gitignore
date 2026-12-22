@@ -3,6 +3,7 @@ node_modules/
 
 # Build output and TypeScript incremental state
 dist/
+dist-*/
 coverage/
 *.tsbuildinfo
 
@@ -24,6 +25,7 @@ Desktop.ini
 
 /local-input/fingerprint-provisioning/
 /local-input/bible/
+/local-output/
 /local-output/fingerprint-provisioning/
 /local-output/fingerprint-assessment/
 /local-output/fingerprint-analysis/
