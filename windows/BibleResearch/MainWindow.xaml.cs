@@ -12,8 +12,14 @@ public partial class MainWindow : Window
 {
     private const string VirtualHost = "appassets.example";
     private const string VirtualOrigin = "https://appassets.example/";
-    private const string ProfileDirectory = @"C:\Temp\brm-webview2-n1\profile";
-    private const string CheckDirectory = @"C:\Temp\brm-webview2-n1";
+    private static readonly string ProductDataDirectory =
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Aloudbibles.BibleResearch");
+    private static readonly string ProfileDirectory =
+        Path.Combine(ProductDataDirectory, "WebView2", "EBWebView");
+    private static readonly string CheckDirectory =
+        Path.Combine(ProductDataDirectory, "Diagnostics");
     private string _activeProfileDirectory = ProfileDirectory;
 
     public MainWindow()
@@ -27,11 +33,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _activeProfileDirectory = Directory.Exists(ProfileDirectory)
-                ? ProfileDirectory + "-" + DateTime.Now.ToString(
-                    "yyyyMMdd-HHmmss",
-                    System.Globalization.CultureInfo.InvariantCulture)
-                : ProfileDirectory;
+            _activeProfileDirectory = ProfileDirectory;
 
             Directory.CreateDirectory(_activeProfileDirectory);
             Directory.CreateDirectory(CheckDirectory);
@@ -73,7 +75,7 @@ public partial class MainWindow : Window
             {
                 kind = "profile",
                 activeProfileDirectory = _activeProfileDirectory,
-                fixedProfileWasPresent = Directory.Exists(ProfileDirectory),
+                stableProfileDirectory = ProfileDirectory,
             });
 
             WebView.CoreWebView2.Navigate(VirtualOrigin + "index.html");
@@ -270,7 +272,7 @@ public partial class MainWindow : Window
         try
         {
             var line = JsonSerializer.Serialize(value);
-            var path = Path.Combine(CheckDirectory, "b5-2-n1-host.jsonl");
+            var path = Path.Combine(CheckDirectory, "b5-2-windows-host.jsonl");
             File.AppendAllText(path, line + Environment.NewLine, Encoding.UTF8);
         }
         catch
