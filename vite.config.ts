@@ -378,7 +378,8 @@ function isolatedLightNativeAssetAliasPlugin(enabled: boolean) {
 }
 
 export default defineConfig(({ mode }) => {
-  const isolatedLightProduction = mode === 'bible-bundled-cuvs-ui-v1-light'
+  const isolatedLightProduction = mode === 'production' ||
+    mode === 'bible-bundled-cuvs-ui-v1-light'
   const cuvsUiCandidateProduction = mode === 'cuvs-ui-v1' ||
     mode === 'bible-bundled-cuvs-ui-v1' || isolatedLightProduction
   const bundledBibleProduction = mode === 'bible-bundled-candidate' ||

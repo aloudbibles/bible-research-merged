@@ -9,6 +9,8 @@ describe("B5.2-E1 combined build mode", () => {
   const main = readFileSync("src/main.tsx", "utf8");
 
   it("defines an independent combined command and output mode", () => {
+    expect(packageJson.scripts.build)
+      .toContain("--mode production");
     expect(packageJson.scripts["build:bible-bundled-cuvs-ui-v1"])
       .toContain("--outDir dist-bible-bundled-cuvs-ui-v1");
     expect(packageJson.scripts["build:bible-bundled-cuvs-ui-v1-light"])
@@ -21,7 +23,8 @@ describe("B5.2-E1 combined build mode", () => {
     expect(viteConfig).toContain("mode === 'cuvs-ui-v1'");
     expect(viteConfig).toContain("mode === 'bible-bundled-candidate'");
     expect(viteConfig).toContain("mode === 'bible-bundled-cuvs-ui-v1'");
-    expect(main).toContain("import.meta.env.BRM_B5_COMBINED");
+    expect(viteConfig).toContain("mode === 'production'");
+    expect(main).toContain('import.meta.env.BRM_B5_CUVS_UI_CANDIDATE === "1"');
   });
 
   it("keeps the candidate reader explicit and never routes unknown works to it", () => {

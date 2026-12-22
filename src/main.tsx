@@ -49,9 +49,7 @@ import "./styles.css";
 const cuvsUiCandidateEnabled =
   import.meta.env.DEV
     ? new URLSearchParams(window.location.search).get("fingerprintCandidate") === "cuvs-ui-v1"
-    : import.meta.env.BRM_B5_COMBINED === "1" ||
-      (import.meta.env.BRM_B5_CUVS_UI_CANDIDATE === "1" &&
-       new URLSearchParams(window.location.search).get("fingerprintCandidate") === "cuvs-ui-v1");
+    : import.meta.env.BRM_B5_CUVS_UI_CANDIDATE === "1";
 const fingerprintRuntime = cuvsUiCandidateEnabled
   ? createBrowserCuvsUiFingerprintRuntime({
     candidateUrl: import.meta.env.DEV
