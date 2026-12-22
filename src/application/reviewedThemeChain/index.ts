@@ -1,4 +1,5 @@
 export type { ReviewedThemeChainReader } from "./ReviewedThemeChainReader.js";
+export type { ReviewedThemeChainV3RuntimeCapability } from "./ReviewedThemeChainV3Runtime.js";
 export { loadReviewedThemeChainOverview } from "./loadReviewedThemeChainOverview.js";
 export { loadReviewedThemeChainChapter } from "./loadReviewedThemeChainChapter.js";
 export {
