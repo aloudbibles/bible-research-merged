@@ -125,10 +125,10 @@ jobs:
             "$APP/Contents/Resources/web/index-m1c.html" >/dev/null
           grep -E 'href="\./assets/[^"]+\.css"' \
             "$APP/Contents/Resources/web/index-m1c.html" >/dev/null
-          JS_REF=$(sed -nE 's|.*src="\([^"]+\)"[^>]*>.*|\1|p' \
-            "$APP/Contents/Resources/web/index-m1c.html" | head -n 1)
-          CSS_REF=$(sed -nE 's|.*href="\([^"]+\)"[^>]*>.*|\1|p' \
-            "$APP/Contents/Resources/web/index-m1c.html" | head -n 1)
+          JS_REF=$(grep -oE 'src="\./assets/[^"]+\.js"' \
+            "$APP/Contents/Resources/web/index-m1c.html" | head -n 1 | cut -d'"' -f2)
+          CSS_REF=$(grep -oE 'href="\./assets/[^"]+\.css"' \
+            "$APP/Contents/Resources/web/index-m1c.html" | head -n 1 | cut -d'"' -f2)
           test -n "$JS_REF"
           test -n "$CSS_REF"
           test -f "$APP/Contents/Resources/web/$JS_REF"
