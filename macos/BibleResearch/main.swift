@@ -9,6 +9,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private var timeoutTimer: Timer?
     private var probeComplete = false
     private var navigationFinished = false
+    private var m1CPollingActive = false
     private let isProbeMode = CommandLine.arguments.contains("--m1b-probe")
     private let isM1CProbeMode = CommandLine.arguments.contains("--m1c-probe")
 
@@ -130,6 +131,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private func passM1C() {
         guard isM1CProbeMode, !probeComplete else { return }
         probeComplete = true
+        m1CPollingActive = false
         timeoutTimer?.invalidate()
         timeoutTimer = nil
         print("M1C_WKWEBVIEW_PASS")
@@ -157,6 +159,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private func failM1C(_ reason: String) {
         guard isM1CProbeMode, !probeComplete else { return }
         probeComplete = true
+        m1CPollingActive = false
         timeoutTimer?.invalidate()
         timeoutTimer = nil
         print("M1C_WKWEBVIEW_FAIL")
@@ -164,6 +167,135 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         DispatchQueue.main.async {
             self.window?.close()
             exit(1)
+        }
+    }
+
+    private func startM1CPolling(in webView: WKWebView) {
+        guard isM1CProbeMode, !probeComplete, !m1CPollingActive else { return }
+        m1CPollingActive = true
+        scheduleM1CPoll(in: webView)
+    }
+
+    private func scheduleM1CPoll(in webView: WKWebView) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak webView] in
+            guard let self = self,
+                  let webView = webView,
+                  self.isM1CProbeMode,
+                  !self.probeComplete,
+                  self.m1CPollingActive else { return }
+
+            let script = """
+            (() => {
+              try {
+                const root = document.getElementById('root');
+                const mounted = document.getElementById('m1c-react-mounted');
+                const jsStatus = document.getElementById('m1c-js-status');
+                const cssStatus = document.getElementById('m1c-css-status');
+
+                if (!root || !mounted || !jsStatus || !cssStatus ||
+                    window.__M1C_JS_READY !== true ||
+                    window.__M1C_REACT_READY !== true) {
+                  return JSON.stringify({
+                    status: 'pending'
+                  });
+                }
+
+                const jsStyle = getComputedStyle(mounted);
+                return JSON.stringify({
+                  status: 'ready',
+                  jsReady: window.__M1C_JS_READY,
+                  reactReady: window.__M1C_REACT_READY,
+                  reactText: mounted.textContent,
+                  jsText: jsStatus.textContent,
+                  cssText: cssStatus.textContent,
+                  cssDisplay: jsStyle.display,
+                  cssBackground: jsStyle.backgroundColor
+                });
+              } catch (error) {
+                return JSON.stringify({
+                  status: 'error',
+                  error: error && error.message ? error.message : String(error)
+                });
+              }
+            })()
+            """
+
+            webView.evaluateJavaScript(script) { [weak self, weak webView] result, error in
+                guard let self = self,
+                      let webView = webView,
+                      self.isM1CProbeMode,
+                      !self.probeComplete,
+                      self.m1CPollingActive else { return }
+
+                if let error = error {
+                    self.failM1C("JS_EVALUATION_ERROR=\(error.localizedDescription)")
+                    return
+                }
+
+                guard let json = result as? String,
+                      !json.isEmpty,
+                      json != "undefined",
+                      let data = json.data(using: .utf8),
+                      let values = try? JSONSerialization.jsonObject(
+                        with: data,
+                        options: []
+                      ) as? [String: Any],
+                      let status = values["status"] as? String else {
+                    self.failM1C("M1C_POLL_RESULT_NOT_JSON_OBJECT")
+                    return
+                }
+
+                switch status {
+                case "pending":
+                    self.scheduleM1CPoll(in: webView)
+
+                case "error":
+                    let reason = values["error"] as? String
+                    if let reason = reason, !reason.isEmpty {
+                        self.failM1C("JS_POLL_ERROR=\(reason)")
+                    } else {
+                        self.failM1C("JS_POLL_ERROR")
+                    }
+
+                case "ready":
+                    guard let jsReady = values["jsReady"] as? Bool,
+                          let reactReady = values["reactReady"] as? Bool,
+                          let reactText = values["reactText"] as? String,
+                          let jsText = values["jsText"] as? String,
+                          let cssText = values["cssText"] as? String,
+                          let cssDisplay = values["cssDisplay"] as? String,
+                          let cssBackground = values["cssBackground"] as? String else {
+                        self.failM1C("M1C_READY_FIELDS_MISSING")
+                        return
+                    }
+
+                    guard jsReady == true else {
+                        self.failM1C("JS_BUNDLE_NOT_READY")
+                        return
+                    }
+
+                    guard reactReady == true,
+                          reactText == "BRM-M1C-REACT-READY" else {
+                        self.failM1C("REACT_MOUNT_NOT_READY")
+                        return
+                    }
+
+                    guard jsText == "BRM-M1C-JS-READY",
+                          cssText == "BRM-M1C-CSS-READY",
+                          cssDisplay == "block",
+                          cssBackground == "rgb(19, 78, 74)" else {
+                        self.failM1C("CSS_NOT_APPLIED")
+                        return
+                    }
+                    print("M1C_JS_BUNDLE_LOADED")
+                    print("M1C_REACT_MOUNTED")
+                    print("M1C_CSS_LOADED")
+                    self.passM1C()
+
+                default:
+                    self.failM1C("M1C_POLL_STATUS_INVALID")
+                }
+            }
         }
     }
 
@@ -180,86 +312,7 @@ extension BibleResearchApp: WKNavigationDelegate {
 
         if isM1CProbeMode {
             print("M1C_NAVIGATION_DID_FINISH")
-            let script = """
-            (() => new Promise((resolve, reject) => {
-              const deadline = Date.now() + 10000;
-              const check = () => {
-                const root = document.getElementById('root');
-                const mounted = document.getElementById('m1c-react-mounted');
-                const jsStatus = document.getElementById('m1c-js-status');
-                const cssStatus = document.getElementById('m1c-css-status');
-                if (root && mounted && jsStatus && cssStatus &&
-                    window.__M1C_JS_READY === true &&
-                    window.__M1C_REACT_READY === true) {
-                  const jsStyle = getComputedStyle(mounted);
-                  resolve(JSON.stringify({
-                    jsReady: window.__M1C_JS_READY,
-                    reactReady: window.__M1C_REACT_READY,
-                    reactText: mounted.textContent,
-                    jsText: jsStatus.textContent,
-                    cssText: cssStatus.textContent,
-                    cssDisplay: jsStyle.display,
-                    cssBackground: jsStyle.backgroundColor
-                  }));
-                } else if (Date.now() >= deadline) {
-                  reject(new Error('M1C_ASYNC_MOUNT_TIMEOUT'));
-                } else {
-                  setTimeout(check, 25);
-                }
-              };
-              check();
-            }))()
-            """
-
-            webView.evaluateJavaScript(script) { [weak self] result, error in
-                guard let self = self else { return }
-
-                if let error = error {
-                    self.failM1C("JS_EVALUATION_ERROR=\(error.localizedDescription)")
-                    return
-                }
-
-                guard let json = result as? String,
-                      let data = json.data(using: .utf8),
-                      let values = try? JSONSerialization.jsonObject(
-                        with: data,
-                        options: []
-                      ) as? [String: Any] else {
-                    self.failM1C("M1C_DOM_RESULT_NOT_JSON_STRING")
-                    return
-                }
-
-                let jsReady = values["jsReady"] as? Bool
-                let reactReady = values["reactReady"] as? Bool
-                let reactText = values["reactText"] as? String
-                let jsText = values["jsText"] as? String
-                let cssText = values["cssText"] as? String
-                let cssDisplay = values["cssDisplay"] as? String
-                let cssBackground = values["cssBackground"] as? String
-
-                guard jsReady == true else {
-                    self.failM1C("JS_BUNDLE_NOT_READY")
-                    return
-                }
-                print("M1C_JS_BUNDLE_LOADED")
-
-                guard reactReady == true,
-                      reactText == "BRM-M1C-REACT-READY" else {
-                    self.failM1C("REACT_MOUNT_NOT_READY")
-                    return
-                }
-                print("M1C_REACT_MOUNTED")
-
-                guard jsText == "BRM-M1C-JS-READY",
-                      cssText == "BRM-M1C-CSS-READY",
-                      cssDisplay == "block",
-                      cssBackground == "rgb(19, 78, 74)" else {
-                    self.failM1C("CSS_NOT_APPLIED")
-                    return
-                }
-                print("M1C_CSS_LOADED")
-                self.passM1C()
-            }
+            startM1CPolling(in: webView)
             return
         }
 
