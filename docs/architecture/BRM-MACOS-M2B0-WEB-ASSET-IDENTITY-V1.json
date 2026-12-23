@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "candidateId": "BRM-MACOS-M2B0-WEB-ASSET-CANDIDATE-V1",
+  "sourceConfidence": "SOURCE_PARTIAL",
+  "sourceDirectory": "C:\\Temp\\brm-msix-n6d\\verified-layout\\web\\dist",
+  "sourceGitHead": null,
+  "totalFiles": 29,
+  "totalBytes": 200788894,
+  "entries": [
+    {
+      "relativePath": "assets/SqliteFingerprintRepository-O59JX2fZ.js",
+      "bytes": 27057,
+      "sha256": "b2b94a217ca5b9176a2aa803c88f4179da7ea52a2934a4551167f41c9695081b",
+      "role": "javascript-resource"
+    },
+    {
+      "relativePath": "assets/bible/CUVS/CUVS.db",
+      "bytes": 844800,
+      "sha256": "d7f2605809d06717035258e606cb4743f9952fb5327c80538624ffeece514dc3",
+      "role": "database-resource"
+    },
+    {
+      "relativePath": "assets/bible/CUVS/CUVS.manifest.json",
+      "bytes": 278,
+      "sha256": "148bc7eb64eca753984d93ca110d35b46ae34ad57f4059d08e72a3167b960d2e",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/bible/CUVS/CUVS.txt",
+      "bytes": 3159350,
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "role": "scripture-text-resource"
+    },
+    {
+      "relativePath": "assets/bible/KJV/KJV.db",
+      "bytes": 866304,
+      "sha256": "2b94be4ffe7a22b147c494da6eabbd7fbd05493d8d3e29d29b2a49aa2d44d873",
+      "role": "database-resource"
+    },
+    {
+      "relativePath": "assets/bible/KJV/KJV.manifest.json",
+      "bytes": 276,
+      "sha256": "d4748c1b97d8e8825ce4538b46a79ad46459d6dab0c82ab560efe9066df8c244",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/bible/KJV/KJV.txt",
+      "bytes": 4106803,
+      "sha256": "8385c53308884812ef058629e5e0df0cd1e854faeecebe45676010d29cc66715",
+      "role": "scripture-text-resource"
+    },
+    {
+      "relativePath": "assets/bible/bundled-library-index.json",
+      "bytes": 1817,
+      "sha256": "0883ded388fcc1f0d33186eedfca0f2d0b2ec4d4005f98b5f839f08e3adc8bb3",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/bible/bundled/bibles.manifest.json",
+      "bytes": 1529,
+      "sha256": "151d81d23498302ca3f1f84b68a1337416e91f84a54a1c2f71234a53698eecb6",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/bible/bundled/bibles.sqlite",
+      "bytes": 1716224,
+      "sha256": "75414041703e350872bdf5762665a0575f3b57b69e6aad596dd684f1809369dc",
+      "role": "sqlite-resource"
+    },
+    {
+      "relativePath": "assets/brm-fingerprint-kjv-zkAtp3Ik.sqlite",
+      "bytes": 84320256,
+      "sha256": "e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67",
+      "role": "sqlite-resource"
+    },
+    {
+      "relativePath": "assets/brm-fingerprint-kjv.manifest-Djg4O2_h.json",
+      "bytes": 920,
+      "sha256": "355b2e011260168d8b7bd185f13e05fb5e9ae55b329efc0ff8bc7fca581c8a7e",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-fingerprint-kjv.manifest.json",
+      "bytes": 920,
+      "sha256": "355b2e011260168d8b7bd185f13e05fb5e9ae55b329efc0ff8bc7fca581c8a7e",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-fingerprint-kjv.sqlite",
+      "bytes": 84320256,
+      "sha256": "e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67",
+      "role": "sqlite-resource"
+    },
+    {
+      "relativePath": "assets/brm-formula-index-v1-tJJUHDGN.json",
+      "bytes": 4242,
+      "sha256": "565c3debf50782bf75cdb243cb544eb2e09145a54db058aec4de5480b63f6ff1",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-formula-index-v1.manifest-B1jcFF3Y.json",
+      "bytes": 805,
+      "sha256": "24e693ebd54ceb1a1f9936d7a4950d0d93cbfcddbcc7a37af18deb7798c32200",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-n644-chapter-pair-evaluation-v1-BLzl1uQy.json",
+      "bytes": 769,
+      "sha256": "2ebafd495d562b064b98bd3cb3913bf9e98254ca9e2184928a985032c3d6155b",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-n644-chapter-pair-evaluation-v1.manifest-xq3RmyMv.json",
+      "bytes": 565,
+      "sha256": "b432bd35c16e3eb419b897f44ca248dfd9c14c36ad36e5d7fb18ae6bd1010ec8",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-reviewed-theme-chain-CNiWOFsI.sqlite",
+      "bytes": 1196032,
+      "sha256": "19fa3720e5f8f1a136f1ae01098c809143e26df83a780fdedddde2710f0465e6",
+      "role": "sqlite-resource"
+    },
+    {
+      "relativePath": "assets/brm-reviewed-theme-chain-D3Vujquk.sqlite",
+      "bytes": 565248,
+      "sha256": "cd2493fcb55de754bf8a999dde5b12e699d6b122ce13cf80f6b52f1558b285f1",
+      "role": "sqlite-resource"
+    },
+    {
+      "relativePath": "assets/brm-reviewed-theme-chain.manifest-DDQUJiZz.json",
+      "bytes": 3273,
+      "sha256": "e4232dbdc2f69942fa7e5139df5f897ef35889ba876cb5688e19eadd690dd571",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/brm-reviewed-theme-chain.manifest-UQyLJrc6.json",
+      "bytes": 2767,
+      "sha256": "6259bcc66f1d1330bf4a8b3318a5ec37cdf6876e08cd6a80f6dffa5794debe01",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "assets/index-DRAPCRc7.css",
+      "bytes": 76026,
+      "sha256": "d10aed7b69f78bc17c38957c9dae6146a1a85385f07289f86d9e642764c8af24",
+      "role": "stylesheet-resource"
+    },
+    {
+      "relativePath": "assets/index-zomOF-W3.js",
+      "bytes": 1377773,
+      "sha256": "bb642fc0dce4cb05269d6d666c7a318ea67edf6cb0cc4d6dc5cf881847b19391",
+      "role": "javascript-resource"
+    },
+    {
+      "relativePath": "assets/sql-wasm-B-9ndiyM.wasm",
+      "bytes": 685235,
+      "sha256": "0dfeecda2070b36da0cd4f6afa250af9453de528a983770f85b13d5d6b667572",
+      "role": "webassembly-resource"
+    },
+    {
+      "relativePath": "fingerprint-candidates/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json",
+      "bytes": 2138,
+      "sha256": "455cfa63b60d6dc9ecc99ddac44ad59f6f7403e16c9f09505cc6f609f2a31a2b",
+      "role": "json-resource"
+    },
+    {
+      "relativePath": "fingerprint-candidates/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite",
+      "bytes": 17506304,
+      "sha256": "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15",
+      "role": "sqlite-resource"
+    },
+    {
+      "relativePath": "index.html",
+      "bytes": 371,
+      "sha256": "71f1b8dda657c2e78bedb74a896abdfa0cc2771d8cd6e6dd9bd6b46731a0b19d",
+      "role": "html-entry"
+    },
+    {
+      "relativePath": "isolated-resource-manifest.json",
+      "bytes": 556,
+      "sha256": "7be1f9b7dd860c05e380a682ae075a86ac76c3cd3c6b68490c85ac809d6147fc",
+      "role": "json-resource"
+    }
+  ],
+  "exclusions": [
+    "CUVS formal fingerprint database (289927168 bytes; sha256 cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f)",
+    "JND",
+    "User History",
+    "IndexedDB",
+    "Secrets",
+    "Private keys",
+    "Test logs",
+    "SQLite WAL",
+    "SQLite SHM",
+    "Backup files"
+  ],
+  "unresolvedProvenance": [
+    "sourceGitHead is not established for the isolated verified layout",
+    "source directory is retained only as audit metadata and is not a runtime dependency"
+  ]
+}
