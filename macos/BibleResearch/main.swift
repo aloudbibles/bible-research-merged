@@ -56,11 +56,8 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
 
     private func loadBundledProbe(in webView: WKWebView) {
         if isM1CProbeMode {
-            guard let webRoot = Bundle.main.resourceURL?.appendingPathComponent("web", isDirectory: true),
-                  let htmlURL = URL(
-                    fileURLWithPath: webRoot.path,
-                    isDirectory: true
-                  ).appendingPathComponent("index-m1c.html") else {
+            guard let webRoot = Bundle.main.resourceURL?
+				.appendingPathComponent("web", isDirectory: true) else {
                 failM1C("BUNDLED_M1C_RESOURCE_MISSING")
                 return
             }
