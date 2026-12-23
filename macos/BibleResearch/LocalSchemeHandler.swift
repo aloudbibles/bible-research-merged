@@ -81,7 +81,9 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                         return
                     }
 
-                    self.markFinished(for: urlSchemeTask)
+                    guard self.claimFinished(for: urlSchemeTask) else {
+                        return
+                    }
                     urlSchemeTask.didFinish()
                     print(
                         "M1CE_SCHEME_FILE_SERVED " +
@@ -270,11 +272,11 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     private func mimeType(forExtension extensionName: String) -> String? {
         switch extensionName {
         case "html":
-            return "text/html; charset=utf-8"
+            return "text/html"
         case "js":
-            return "text/javascript; charset=utf-8"
+            return "text/javascript"
         case "css":
-            return "text/css; charset=utf-8"
+            return "text/css"
         default:
             return nil
         }
@@ -312,11 +314,16 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         beginDelivery(for: task)
     }
 
-    private func markFinished(for task: any WKURLSchemeTask) {
+    private func claimFinished(for task: any WKURLSchemeTask) -> Bool {
         let id = ObjectIdentifier(task)
         stateLock.lock()
+        if cancelledTasks.contains(id) || finishedTasks.contains(id) {
+            stateLock.unlock()
+            return false
+        }
         finishedTasks.insert(id)
         stateLock.unlock()
+        return true
     }
 
     private func finishFailure(
@@ -394,7 +401,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 for: URL(string: "brm-local://app/index-m1c.html")!
             )
             guard entry.relativePath == "index-m1c.html",
-                  entry.mimeType == "text/html; charset=utf-8",
+                  entry.mimeType == "text/html",
                   !entry.data.isEmpty else {
                 print("M1CE_HANDLER_TEST_VALID_FAIL=index")
                 exit(1)
@@ -404,12 +411,22 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             let js = try handler.resolveResource(
                 for: URL(string: "brm-local://app/assets/valid.js")!
             )
-            guard js.mimeType == "text/javascript; charset=utf-8",
+            guard js.mimeType == "text/javascript",
                   !js.data.isEmpty else {
                 print("M1CE_HANDLER_TEST_VALID_FAIL=js")
                 exit(1)
             }
             print("M1CE_HANDLER_TEST_VALID_PASS=js")
+
+            let css = try handler.resolveResource(
+                for: URL(string: "brm-local://app/assets/valid.css")!
+            )
+            guard css.mimeType == "text/css",
+                  !css.data.isEmpty else {
+                print("M1CE_HANDLER_TEST_VALID_FAIL=css")
+                exit(1)
+            }
+            print("M1CE_HANDLER_TEST_VALID_PASS=css")
         } catch {
             print("M1CE_HANDLER_TEST_VALID_FAIL")
             exit(1)
@@ -436,7 +453,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 for: URL(string: "brm-local://app/index-m1c.html")!
             )
             guard actualEntry.relativePath == "index-m1c.html",
-                  actualEntry.mimeType == "text/html; charset=utf-8",
+                  actualEntry.mimeType == "text/html",
                   !actualEntry.data.isEmpty else {
                 print("M1CE_HANDLER_TEST_BUNDLE_FAIL=entry")
                 exit(1)
