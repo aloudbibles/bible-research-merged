@@ -2,6 +2,43 @@ import Foundation
 import WebKit
 
 final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
+    private enum RequestStatus: String {
+        case started
+        case resolving
+        case resolved
+        case delivering
+        case cancelled
+        case finished
+        case failed
+
+        var isTerminal: Bool {
+            self == .cancelled || self == .finished || self == .failed
+        }
+    }
+
+    private final class RequestState {
+        let requestID: UInt64
+        let shouldLog: Bool
+        weak var task: (any WKURLSchemeTask)?
+        let relativePath: String
+        let resourceType: String
+        var status = RequestStatus.started
+
+        init(
+            requestID: UInt64,
+            shouldLog: Bool,
+            task: any WKURLSchemeTask,
+            relativePath: String,
+            resourceType: String
+        ) {
+            self.requestID = requestID
+            self.shouldLog = shouldLog
+            self.task = task
+            self.relativePath = relativePath
+            self.resourceType = resourceType
+        }
+    }
+
     struct ResolvedResource {
         let url: URL
         let relativePath: String
@@ -24,8 +61,11 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
 
     private let webRoot: URL
     private let stateLock = NSLock()
-    private var cancelledTasks = Set<ObjectIdentifier>()
-    private var finishedTasks = Set<ObjectIdentifier>()
+    private var requestStates = [ObjectIdentifier: RequestState]()
+    private var nextRequestID: UInt64 = 0
+    private var loggedRequestCount = 0
+    private var didLogDiagnosticLimit = false
+    private let maxLoggedRequests = 128
 
     init(webRoot: URL) {
         let root = webRoot.standardizedFileURL
@@ -36,35 +76,77 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     func webView(_ webView: WKWebView,
                  start urlSchemeTask: any WKURLSchemeTask) {
         let requestURL = urlSchemeTask.request.url
-        print("M1CE_SCHEME_REQUEST url=\(requestURL?.absoluteString ?? "<nil>")")
-
-        guard let requestURL = requestURL else {
-            finishFailure(
-                urlSchemeTask,
-                phase: "INVALID_REQUEST_URL",
-                error: nsError(URLError(.badURL))
+        let (relativePath, resourceType) = diagnosticResource(for: requestURL)
+        let (state, isNewRequest) = registerRequest(
+            urlSchemeTask,
+            relativePath: relativePath,
+            resourceType: resourceType
+        )
+        guard isNewRequest else {
+            emit(
+                "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                state: state,
+                status: currentStatus(for: state).rawValue,
+                reason: "duplicateStart"
             )
             return
         }
+        emit("M1CE_SCHEME_START", state: state, status: "started")
 
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self = self else {
-                let error = NSError(
-                    domain: "BibleResearch.LocalScheme",
-                    code: 1,
-                    userInfo: [NSLocalizedDescriptionKey: "Handler released"]
-                )
-                DispatchQueue.main.async {
-                    urlSchemeTask.didFailWithError(error)
-                }
-                return
+        guard let requestURL = requestURL else {
+            let error = nsError(URLError(.badURL))
+            emit(
+                "M1CE_SCHEME_RESOLVE_FAIL",
+                state: state,
+                status: "started",
+                reason: "invalidURL",
+                error: error
+            )
+            DispatchQueue.main.async { [self] in
+                finishFailure(urlSchemeTask, state: state, reason: "invalidURL", error: error)
             }
+            return
+        }
 
+        guard beginResolution(state) else {
+            emit(
+                "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                state: state,
+                status: currentStatus(for: state).rawValue,
+                reason: "cancelledBeforeResolve"
+            )
+            return
+        }
+        emit("M1CE_SCHEME_RESOLVE_STARTED", state: state, status: "resolving")
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
             do {
-                let resource = try self.resolveResource(for: requestURL)
-                DispatchQueue.main.async { [weak self] in
-                    guard let self = self else { return }
-                    guard self.beginDelivery(for: urlSchemeTask) else { return }
+                let resource = try resolveResource(for: requestURL)
+                let resolvedStatus = markResolved(state)
+                emit(
+                    "M1CE_SCHEME_RESOLVE_OK",
+                    state: state,
+                    status: resolvedStatus.rawValue,
+                    fields: [
+                        "mime": resource.mimeType,
+                        "bytes": String(resource.data.count),
+                        "encoding": "utf-8"
+                    ]
+                )
+                DispatchQueue.main.async { [self] in
+                    guard beginDelivery(for: state) else {
+                        emit(
+                            "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                            state: state,
+                            status: currentStatus(for: state).rawValue,
+                            reason: "deliveryNotAllowed"
+                        )
+                        return
+                    }
+                    emit(
+                        "M1CE_SCHEME_DELIVERY_STARTED",
+                        state: state,
+                        status: "delivering"
+                    )
 
                     let response = URLResponse(
                         url: resource.url,
@@ -73,38 +155,64 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                         textEncodingName: "utf-8"
                     )
 
-                    guard self.beginCallback(for: urlSchemeTask) else { return }
+                    guard beginCallback(for: state, stage: "response") else { return }
                     urlSchemeTask.didReceive(response)
-                    guard self.beginCallback(for: urlSchemeTask) else { return }
-                    urlSchemeTask.didReceive(resource.data)
-                    guard self.beginCallback(for: urlSchemeTask) else {
-                        return
-                    }
+                    emit("M1CE_SCHEME_RESPONSE_SENT", state: state, status: "delivering")
 
-                    guard self.claimFinished(for: urlSchemeTask) else {
+                    guard beginCallback(for: state, stage: "data") else { return }
+                    urlSchemeTask.didReceive(resource.data)
+                    emit(
+                        "M1CE_SCHEME_DATA_SENT",
+                        state: state,
+                        status: "delivering",
+                        fields: ["bytes": String(resource.data.count)]
+                    )
+
+                    guard claimFinished(state) else {
+                        emit(
+                            "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                            state: state,
+                            status: currentStatus(for: state).rawValue,
+                            reason: "terminalBeforeFinish"
+                        )
                         return
                     }
                     urlSchemeTask.didFinish()
-                    print(
-                        "M1CE_SCHEME_FILE_SERVED " +
-                        "relativePath=\(resource.relativePath) " +
-                        "mime=\(resource.mimeType) " +
-                        "bytes=\(resource.data.count)"
+                    emit(
+                        "M1CE_SCHEME_DELIVERY_FINISHED",
+                        state: state,
+                        status: "finished",
+                        fields: [
+                            "mime": resource.mimeType,
+                            "bytes": String(resource.data.count)
+                        ]
+                    )
+                    emit(
+                        "M1CE_SCHEME_FILE_SERVED",
+                        state: state,
+                        status: "finished",
+                        fields: [
+                            "mime": resource.mimeType,
+                            "bytes": String(resource.data.count)
+                        ]
                     )
                 }
             } catch {
-                let phase: String
-                if let resolveError = error as? ResolveError {
-                    phase = String(describing: resolveError).uppercased()
-                } else {
-                    phase = "READ_FAILED"
-                }
-                DispatchQueue.main.async { [weak self] in
-                    guard let self = self else { return }
-                    self.finishFailure(
+                let nativeError = nsError(error)
+                let reason = resolveFailureReason(error)
+                emit(
+                    "M1CE_SCHEME_RESOLVE_FAIL",
+                    state: state,
+                    status: currentStatus(for: state).rawValue,
+                    reason: reason,
+                    error: nativeError
+                )
+                DispatchQueue.main.async { [self] in
+                    finishFailure(
                         urlSchemeTask,
-                        phase: phase,
-                        error: self.nsError(error)
+                        state: state,
+                        reason: reason,
+                        error: nativeError
                     )
                 }
             }
@@ -115,11 +223,30 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                  stop urlSchemeTask: any WKURLSchemeTask) {
         let id = ObjectIdentifier(urlSchemeTask)
         stateLock.lock()
-        if !finishedTasks.contains(id) {
-            cancelledTasks.insert(id)
+        guard let state = requestStates[id], state.task != nil else {
+            stateLock.unlock()
+            return
         }
+        let shouldCancel = !state.status.isTerminal
+        if shouldCancel {
+            state.status = .cancelled
+        }
+        let status = state.status
         stateLock.unlock()
-        print("M1CE_SCHEME_TASK_CANCELLED")
+        if shouldCancel {
+            emit(
+                "M1CE_SCHEME_TASK_CANCELLED",
+                state: state,
+                status: status.rawValue
+            )
+        } else {
+            emit(
+                "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                state: state,
+                status: status.rawValue,
+                reason: "stopAfterTerminal"
+            )
+        }
     }
 
     func resolveResource(for url: URL) throws -> ResolvedResource {
@@ -216,23 +343,19 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             throw ResolveError.directory
         }
 
-        var isReadable = false
-        if let values = try? resolvedTarget.resourceValues(
+        let values = try resolvedTarget.resourceValues(
             forKeys: [.isReadableKey, .isRegularFileKey]
-        ) {
-            isReadable = values.isReadable == true
-            if values.isRegularFile != true {
-                throw ResolveError.unreadableFile
-            }
+        )
+        let isReadable = values.isReadable == true
+        if values.isRegularFile != true {
+            throw ResolveError.unreadableFile
         }
         guard isReadable,
               FileManager.default.isReadableFile(atPath: resolvedTarget.path) else {
             throw ResolveError.unreadableFile
         }
 
-        guard let data = try? Data(contentsOf: resolvedTarget, options: .mappedIfSafe) else {
-            throw ResolveError.unreadableFile
-        }
+        let data = try Data(contentsOf: resolvedTarget, options: .mappedIfSafe)
         guard !data.isEmpty else {
             throw ResolveError.unreadableFile
         }
@@ -293,54 +416,221 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         if let urlError = error as? URLError {
             return urlError as NSError
         }
-        return NSError(
-            domain: "BibleResearch.LocalScheme",
-            code: 100,
-            userInfo: [NSLocalizedDescriptionKey: error.localizedDescription]
-        )
+        return error as NSError
     }
 
-    private func beginDelivery(for task: any WKURLSchemeTask) -> Bool {
+    private func registerRequest(
+        _ task: any WKURLSchemeTask,
+        relativePath: String,
+        resourceType: String
+    ) -> (RequestState, Bool) {
         let id = ObjectIdentifier(task)
         stateLock.lock()
-        defer { stateLock.unlock() }
-        if cancelledTasks.contains(id) || finishedTasks.contains(id) {
-            return false
+        let staleIDs = requestStates.compactMap {
+            $0.value.task == nil ? $0.key : nil
         }
-        return true
-    }
-
-    private func beginCallback(for task: any WKURLSchemeTask) -> Bool {
-        beginDelivery(for: task)
-    }
-
-    private func claimFinished(for task: any WKURLSchemeTask) -> Bool {
-        let id = ObjectIdentifier(task)
-        stateLock.lock()
-        if cancelledTasks.contains(id) || finishedTasks.contains(id) {
+        for staleID in staleIDs {
+            requestStates.removeValue(forKey: staleID)
+        }
+        if let existing = requestStates[id], existing.task != nil {
             stateLock.unlock()
-            return false
+            return (existing, false)
         }
-        finishedTasks.insert(id)
+
+        nextRequestID += 1
+        let shouldLog = loggedRequestCount < maxLoggedRequests
+        if shouldLog {
+            loggedRequestCount += 1
+        }
+        let state = RequestState(
+            requestID: nextRequestID,
+            shouldLog: shouldLog,
+            task: task,
+            relativePath: relativePath,
+            resourceType: resourceType
+        )
+        requestStates[id] = state
+        let logLimitReached = !shouldLog && !didLogDiagnosticLimit
+        if logLimitReached {
+            didLogDiagnosticLimit = true
+        }
         stateLock.unlock()
-        return true
+
+        if logLimitReached {
+            print("M1CE_SCHEME_DIAGNOSTIC_LIMIT_REACHED limit=\(maxLoggedRequests)")
+        }
+        return (state, true)
+    }
+
+    private func diagnosticResource(for url: URL?) -> (String, String) {
+        guard let url,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let decodedPath = components.percentEncodedPath.removingPercentEncoding,
+              !decodedPath.contains("\\"),
+              !decodedPath.contains("\u{0000}") else {
+            return ("<unresolved>", "unknown")
+        }
+
+        let segments = decodedPath
+            .dropFirst(decodedPath.hasPrefix("/") ? 1 : 0)
+            .split(separator: "/", omittingEmptySubsequences: false)
+        guard segments.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            return ("<unresolved>", "unknown")
+        }
+        let path = segments.joined(separator: "/")
+        let validAssetName: (String) -> Bool = { name in
+            !name.isEmpty &&
+            name.rangeOfCharacter(
+                from: CharacterSet(
+                    charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-"
+                ).inverted
+            ) == nil
+        }
+        let isEntry = path == "index-m1c.html"
+        let isAsset = segments.count == 2 &&
+            segments[0] == "assets" &&
+            validAssetName(String(segments[1]))
+        guard isEntry || isAsset else {
+            return ("<unresolved>", "unknown")
+        }
+
+        let ext = URL(fileURLWithPath: path).pathExtension.lowercased()
+        let type: String
+        switch ext {
+        case "html": type = "html"
+        case "js": type = "javascript"
+        case "css": type = "css"
+        default: type = "unknown"
+        }
+        return (path, type)
+    }
+
+    private func beginResolution(_ state: RequestState) -> Bool {
+        stateLock.lock()
+        let canResolve = state.status == .started
+        if canResolve {
+            state.status = .resolving
+        }
+        stateLock.unlock()
+        return canResolve
+    }
+
+    private func markResolved(_ state: RequestState) -> RequestStatus {
+        stateLock.lock()
+        if state.status == .resolving {
+            state.status = .resolved
+        }
+        let status = state.status
+        stateLock.unlock()
+        return status
+    }
+
+    private func beginDelivery(for state: RequestState) -> Bool {
+        stateLock.lock()
+        let canStart = state.status == .resolved
+        if canStart {
+            state.status = .delivering
+        }
+        stateLock.unlock()
+        return canStart
+    }
+
+    private func beginCallback(for state: RequestState, stage: String) -> Bool {
+        stateLock.lock()
+        let canContinue = state.status == .delivering
+        let status = state.status
+        stateLock.unlock()
+        if !canContinue {
+            emit(
+                "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                state: state,
+                status: status.rawValue,
+                reason: "callback_\(stage)"
+            )
+        }
+        return canContinue
+    }
+
+    private func claimFinished(_ state: RequestState) -> Bool {
+        stateLock.lock()
+        let canFinish = state.status == .delivering
+        if canFinish {
+            state.status = .finished
+        }
+        stateLock.unlock()
+        return canFinish
     }
 
     private func finishFailure(
         _ task: any WKURLSchemeTask,
-        phase: String,
+        state: RequestState,
+        reason: String,
         error: NSError
     ) {
-        let id = ObjectIdentifier(task)
         stateLock.lock()
-        if cancelledTasks.contains(id) || finishedTasks.contains(id) {
-            stateLock.unlock()
+        let canFail = !state.status.isTerminal
+        if canFail {
+            state.status = .failed
+        }
+        let status = state.status
+        stateLock.unlock()
+        guard canFail else {
+            emit(
+                "M1CE_SCHEME_DELIVERY_SUPPRESSED",
+                state: state,
+                status: status.rawValue,
+                reason: "failureAfterTerminal_\(reason)"
+            )
             return
         }
-        finishedTasks.insert(id)
-        stateLock.unlock()
-        print("M1CE_SCHEME_REQUEST_REJECTED phase=\(phase)")
+
         task.didFailWithError(error)
+        emit(
+            "M1CE_SCHEME_DELIVERY_FAILED",
+            state: state,
+            status: "failed",
+            reason: reason,
+            error: error
+        )
+    }
+
+    private func currentStatus(for state: RequestState) -> RequestStatus {
+        stateLock.lock()
+        let status = state.status
+        stateLock.unlock()
+        return status
+    }
+
+    private func emit(
+        _ event: String,
+        state: RequestState,
+        status: String,
+        reason: String? = nil,
+        error: NSError? = nil,
+        fields: [String: String] = [:]
+    ) {
+        guard state.shouldLog else { return }
+        var message =
+            "\(event) requestID=\(state.requestID) " +
+            "relativePath=\(state.relativePath) " +
+            "resourceType=\(state.resourceType) status=\(status)"
+        if let reason {
+            message += " reason=\(reason)"
+        }
+        if let error {
+            message += " errorDomain=\(error.domain) errorCode=\(error.code)"
+        }
+        for (key, value) in fields.sorted(by: { $0.key < $1.key }) {
+            message += " \(key)=\(value)"
+        }
+        print(message)
+    }
+
+    private func resolveFailureReason(_ error: Error) -> String {
+        if let resolveError = error as? ResolveError {
+            return String(describing: resolveError)
+        }
+        return "fileReadError"
     }
 
     static func runHandlerTests(bundleWebRoot: URL) {
