@@ -3,9 +3,10 @@
   "version": 1,
   "contract": "BRM_CUVS_FINGERPRINT_UI_V1",
   "source": {
-    "path": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
-    "size": 289927168,
-    "sha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+    "status": "RETIRED",
+    "historicalSize": 289927168,
+    "historicalSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+    "buildInput": false,
     "applicationId": 1112688208,
     "userVersion": 2
   },

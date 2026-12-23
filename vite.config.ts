@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { devLibraryPlugin } from './scripts/bible/devLibraryPlugin.js'
 import { createHash } from 'node:crypto'
@@ -157,15 +156,11 @@ function combinedIdentityAndInventoryPlugin(enabled: boolean) {
         throw new Error('Combined CUVS UI candidate asset identity mismatch.')
       }
 
-      const cuvsFingerprint = await readFile(resolve(root, 'assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite'))
       const kjvFingerprint = await readFile(resolve(root, 'assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite'))
-      const cuvsFingerprintSha = createHash('sha256').update(cuvsFingerprint).digest('hex')
       const kjvFingerprintSha = createHash('sha256').update(kjvFingerprint).digest('hex')
-      if (cuvsFingerprint.byteLength !== 289927168 ||
-          cuvsFingerprintSha !== 'cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f' ||
-          kjvFingerprint.byteLength !== 84320256 ||
+      if (kjvFingerprint.byteLength !== 84320256 ||
           kjvFingerprintSha !== 'e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67') {
-        throw new Error('Combined native Fingerprint asset identity mismatch.')
+        throw new Error('Combined native KJV Fingerprint asset identity mismatch.')
       }
 
       const bundledRoot = resolve(root, 'local-output/b5-2-bundled-bible/assets/bible')
@@ -226,7 +221,6 @@ function combinedIdentityAndInventoryPlugin(enabled: boolean) {
           content: { byteLength: 4106803, sha256: '8385c53308884812ef058629e5e0df0cd1e854faeecebe45676010d29cc66715' },
         },
         cuvsFingerprintCandidate: { byteLength: candidateDb.byteLength, sha256: candidateSha },
-        cuvsFingerprintNative: { byteLength: cuvsFingerprint.byteLength, sha256: cuvsFingerprintSha },
         kjvFingerprintNative: { byteLength: kjvFingerprint.byteLength, sha256: kjvFingerprintSha },
       }
       this.emitFile({
@@ -270,13 +264,6 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
           kjvFingerprint.byteLength !== kjvManifest.byteLength ||
           kjvSha !== kjvManifest.sha256) {
         throw new Error('Isolated native KJV Fingerprint asset identity mismatch.')
-      }
-
-      const cuvsFormal = await readFile(resolve(root, 'assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite'))
-      const cuvsFormalSha = createHash('sha256').update(cuvsFormal).digest('hex')
-      if (cuvsFormal.byteLength !== 289927168 ||
-          cuvsFormalSha !== 'cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f') {
-        throw new Error('Frozen formal CUVS Fingerprint identity mismatch.')
       }
 
       const bundledRoot = resolve(root, 'local-output/b5-2-bundled-bible/assets/bible')
@@ -344,9 +331,11 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
         format: 'BRM_B5_2_F_ISOLATED_RESOURCE_MANIFEST',
         version: 1,
         mode: 'bible-bundled-cuvs-ui-v1-light',
-        cuvsFingerprintNativeExcluded: {
-          byteLength: cuvsFormal.byteLength,
-          sha256: cuvsFormalSha,
+        cuvsFingerprintNativeRetired: {
+          status: 'RETIRED',
+          historicalByteLength: 289927168,
+          historicalSha256: 'cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f',
+          buildInput: false,
         },
         cuvsFingerprintCandidate: { byteLength: candidateDb.byteLength, sha256: candidateSha },
         kjvFingerprintNative: { byteLength: kjvFingerprint.byteLength, sha256: kjvSha },
@@ -356,23 +345,6 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
         fileName: 'isolated-resource-manifest.json',
         source: JSON.stringify(inventory, null, 2) + '\n',
       })
-    },
-  }
-}
-
-function isolatedLightNativeAssetAliasPlugin(enabled: boolean) {
-  return {
-    name: 'brm-b5-2-f-isolated-native-assets',
-    load(id: string) {
-      if (!enabled) return null
-      const normalized = id.replace(/\\/g, '/')
-      if (normalized.endsWith('/src/platform/browser/nativeFingerprintAssets.ts')) {
-        return readFileSync(resolve(
-          dirname(fileURLToPath(import.meta.url)),
-          'src/platform/browser/nativeFingerprintAssetsLight.ts',
-        ), 'utf8')
-      }
-      return null
     },
   }
 }
@@ -388,7 +360,6 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
-      isolatedLightNativeAssetAliasPlugin(isolatedLightProduction),
       devLibraryPlugin(dirname(fileURLToPath(import.meta.url))),
       reviewedThemeChainV3DevPlugin(),
       cuvsUiFingerprintCandidateDevPlugin(),

@@ -440,6 +440,13 @@ validation, not independent acceptance or user-database execution authority.
 
 ### Published production CUVS asset
 
+**RETIRED / NOT A CURRENT BUILD OR RUNTIME INPUT:** The formal 289927168-byte
+native CUVS SQLite asset has been retired. Its historical published identity
+was SHA-256 `cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f`.
+This section and the exact historical identity are retained only as acceptance
+and provenance history; the formal asset is not read, registered, emitted or
+required by current light/production builds.
+
 The separately authorized production asset is
 `assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`: FP01 through FP06 (whole Bible,
 66 books / 1,189 chapters), 1,189 Artifacts with unique keys, 1,189 initial revisions
