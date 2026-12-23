@@ -1,5 +1,6 @@
 param(
-    [string]$OutputRoot = "C:\Temp\brm-msix-n6d"
+    [string]$OutputRoot = "C:\Temp\brm-msix-n6d",
+    [string]$PackageVersion = "1.0.3.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,7 +12,7 @@ $dist = Join-Path $repo "dist"
 $outputRoot = $OutputRoot
 $publish = Join-Path $outputRoot "publish"
 $layout = Join-Path $outputRoot "layout"
-$msix = Join-Path $outputRoot "BibleResearch-1.0.3.0-x64.msix"
+$msix = Join-Path $outputRoot ("BibleResearch-" + $PackageVersion + "-x64.msix")
 $log = Join-Path $outputRoot "build.log"
 
 $makeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe -ErrorAction SilentlyContinue |
@@ -51,7 +52,11 @@ try {
     $packageWebRoot = Join-Path $layout "web\dist"
     New-Item -ItemType Directory -Path $packageWebRoot -Force | Out-Null
     Copy-Item -Path (Join-Path $dist "*") -Destination $packageWebRoot -Recurse -Force
-    Copy-Item -Path $manifest -Destination (Join-Path $layout "AppxManifest.xml") -Force
+    [xml]$manifestXml = Get-Content $manifest
+    $manifestIdentity = $manifestXml.SelectSingleNode("/*[local-name()='Package']/*[local-name()='Identity']")
+    if (-not $manifestIdentity) { throw "Package Identity is missing." }
+    $manifestIdentity.SetAttribute("Version", $PackageVersion)
+    $manifestXml.Save((Join-Path $layout "AppxManifest.xml"))
 
     $assetsSource = Join-Path $PSScriptRoot "Assets"
     if (-not (Test-Path $assetsSource)) { throw "MSIX visual assets directory is missing." }
