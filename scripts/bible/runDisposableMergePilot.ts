@@ -218,14 +218,10 @@ async function stage(root: string, source: SourcePackage): Promise<void> {
 export async function runPilot(reportPath: string): Promise<void> {
   await initializeNodeSqlJs();
   const before = await sourceSnapshot();
-  const assetPath = resolve("assets", "fingerprint", "cuvs", "brm-fingerprint-cuvs.sqlite");
-  const assetEntries = (await readdir(resolve("assets", "fingerprint", "cuvs"))).sort();
-  const assetBytes = await readFile(assetPath);
-  const assetIdentity = `${assetBytes.length} ${sha256(assetBytes)}`;
   const root = await mkdtemp(join(tmpdir(), "brm-multi-work-bible-pilot-"));
   const notes: string[] = [`# CUVS-KJV disposable merge pilot`, `Starting HEAD: 108607c20ffdebd60996852a162d625978d91a08`,
     `Disposable root: ${root} (removed after validation)`, `Source identities: ${JSON.stringify(before)}`,
-    `Protected Fingerprint: ${assetIdentity}`, `Asset entries: ${assetEntries.join(", ")}`];
+    `Formal CUVS Fingerprint asset: RETIRED; no build or pilot dependency`];
   let database: Database | undefined;
   try {
     await mkdir(join(root, "sources"));
