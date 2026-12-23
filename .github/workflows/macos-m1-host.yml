@@ -1,0 +1,72 @@
+name: macOS M1 WKWebView Host Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Build macOS application
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP="build/BibleResearch.app"
+          mkdir -p "$APP/Contents/MacOS"
+
+          swiftc \
+            macos/BibleResearch/main.swift \
+            -framework AppKit \
+            -framework WebKit \
+            -o "$APP/Contents/MacOS/BibleResearch"
+
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleIdentifier</key>
+            <string>com.aloudbibles.BibleResearch</string>
+            <key>CFBundleName</key>
+            <string>Bible Research</string>
+            <key>CFBundleExecutable</key>
+            <string>BibleResearch</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.1.0</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+
+          plutil -lint "$APP/Contents/Info.plist"
+          test -s "$APP/Contents/MacOS/BibleResearch"
+          file "$APP/Contents/MacOS/BibleResearch"
+
+          echo "M1 macOS host build passed."
+
+      - name: Upload unsigned prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: BibleResearch-macOS-M1-unsigned
+          path: build/BibleResearch.app/
+          retention-days: 7
