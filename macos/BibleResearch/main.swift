@@ -408,7 +408,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
 
         screenshotProcess = capture
         screenshotTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: false) {
-            [weak self] in
+            [weak self] _ in
             guard let self = self, !self.probeComplete else { return }
             self.failM1D("SCREENSHOT_CAPTURE_TIMEOUT_10_SECONDS")
         }
