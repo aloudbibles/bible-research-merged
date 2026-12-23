@@ -574,7 +574,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
     }
 
-    private func productMimeType(for relativePath: String) -> String? {
+    private static func productMimeType(for relativePath: String) -> String? {
         let lower = relativePath.lowercased()
         if lower.hasSuffix(".html") { return "text/html" }
         if lower.hasSuffix(".js") { return "text/javascript" }
@@ -936,6 +936,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js", .rejectedPercentEncoding)
         expectReject("double-encoding", "brm-local://app/assets/%252e%252e/index.js", .rejectedPercentEncoding)
         expectReject("backslash", "brm-local://app/assets%5c..%5coutside.js", .rejectedPath)
+        expectReject("nul", "brm-local://app/assets/%00.js", .rejectedPath)
         do {
             let savedIndex = tempRoot.appendingPathComponent("index.saved.html")
             try fileManager.moveItem(
@@ -982,17 +983,36 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 print("M2B1_HANDLER_TEST_SETUP_FAIL=valid-index")
                 exit(1)
             }
-            let valid = try manifestHandler.resolveResource(
-                for: URL(string: "brm-local://app/index.html")!
-            )
-            guard valid.relativePath == "index.html",
-                  valid.mimeType == "text/html",
-                  valid.data == sourceData else {
-                print("M2B1_HANDLER_TEST_VALID_FAIL=index=identity")
-                exit(1)
+            let manifestData = try Data(contentsOf: bundleManifestURL)
+            let manifestObject = try JSONSerialization.jsonObject(with: manifestData) as! [String: Any]
+            let entries = manifestObject["entries"] as! [[String: Any]]
+            for entry in entries {
+                guard let relativePath = entry["relativePath"] as? String,
+                      let bytes = entry["bytes"] as? Int,
+                      let sha256 = entry["sha256"] as? String,
+                      let url = URL(string: "brm-local://app/\(relativePath)") else {
+                    print("M2B1_HANDLER_TEST_VALID_FAIL=manifest-entry=url")
+                    exit(1)
+                }
+                let valid = try manifestHandler.resolveResource(for: url)
+                let actualData = try Data(contentsOf: bundleWebRoot.appendingPathComponent(relativePath))
+                guard valid.relativePath == relativePath,
+                      valid.data == actualData,
+                      valid.data.count == bytes,
+                      valid.mimeType == Self.productMimeType(for: relativePath) else {
+                    print("M2B1_HANDLER_TEST_VALID_FAIL=manifest-entry=\(relativePath)")
+                    exit(1)
+                }
+                let digest = SHA256.hash(data: valid.data)
+                let hash = digest.map { String(format: "%02x", $0) }.joined()
+                guard hash == sha256 else {
+                    print("M2B1_HANDLER_TEST_VALID_FAIL=manifest-entry-sha=\(relativePath)")
+                    exit(1)
+                }
             }
+            print("M2B1_HANDLER_TEST_VALID_PASS=manifest-29-files")
             print("M2B1_HANDLER_TEST_VALID_PASS=index")
-            try Data(repeating: 0x41, count: valid.data.count).write(
+            try Data(repeating: 0x41, count: sourceData.count).write(
                 to: tempWeb.appendingPathComponent("index.html")
             )
             expectReject("stale-sha", "brm-local://app/index.html", .staleShaIdentity)
@@ -1134,17 +1154,45 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         }
 
         if let url = URL(string: "brm-local://app/index.html") {
-            let task = MockURLSchemeTask(request: URLRequest(url: url))
+            let cancelledTask = MockURLSchemeTask(request: URLRequest(url: url))
             let webView = WKWebView(frame: .zero)
-            manifestHandler.webView(webView, start: task)
-            manifestHandler.webView(webView, stop: task)
-            Thread.sleep(forTimeInterval: 0.05)
-            if task.receivedData == 0,
-               task.receivedResponse == 0,
-               task.finished == 0 {
+            manifestHandler.webView(webView, start: cancelledTask)
+            manifestHandler.webView(webView, stop: cancelledTask)
+            manifestHandler.webView(webView, stop: cancelledTask)
+            let cancellationBarrier = DispatchSemaphore(value: 0)
+            DispatchQueue.global(qos: .userInitiated).async {
+                DispatchQueue.main.async {
+                    cancellationBarrier.signal()
+                }
+            }
+            let cancellationScheduled = cancellationBarrier.wait(timeout: .now() + 5)
+            if cancellationScheduled == .success,
+               cancelledTask.receivedData == 0,
+               cancelledTask.receivedResponse == 0,
+               cancelledTask.failed == 0,
+               cancelledTask.finished == 0 {
                 print("M2B1_HANDLER_TEST_REJECT_PASS=cancellation")
             } else {
                 print("M2B1_HANDLER_TEST_REJECT_FAIL=cancellation=deliveryOccurred")
+                exit(1)
+            }
+
+            let duplicateTask = MockURLSchemeTask(request: URLRequest(url: url))
+            manifestHandler.webView(webView, start: duplicateTask)
+            manifestHandler.webView(webView, start: duplicateTask)
+            let duplicateBarrier = DispatchSemaphore(value: 0)
+            DispatchQueue.global(qos: .userInitiated).async {
+                DispatchQueue.main.async {
+                    duplicateBarrier.signal()
+                }
+            }
+            _ = duplicateBarrier.wait(timeout: .now() + 5)
+            if duplicateTask.receivedResponse <= 1,
+               duplicateTask.failed <= 1,
+               duplicateTask.finished <= 1 {
+                print("M2B1_HANDLER_TEST_REJECT_PASS=duplicate-start-finish-failure")
+            } else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=duplicate-callback=multipleTerminalCallbacks")
                 exit(1)
             }
         } else {
