@@ -1,0 +1,45 @@
+name: macOS M0 Environment Probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: macOS toolchain and npm
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout clean source
+        uses: actions/checkout@v4
+
+      - name: Show macOS and Xcode
+        shell: bash
+        run: |
+          sw_vers
+          uname -m
+          xcode-select -p
+          xcodebuild -version
+          swift --version
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Show Node and npm
+        run: |
+          node --version
+          npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Confirm environment
+        run: |
+          echo "M0 macOS environment probe passed."
+          echo "Production build intentionally not run."
