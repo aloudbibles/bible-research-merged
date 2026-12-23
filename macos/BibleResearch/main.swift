@@ -61,6 +61,8 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 failM1C("BUNDLED_M1C_RESOURCE_MISSING")
                 return
             }
+			
+			let htmlURL = webRoot.appendingPathComponent("index-m1c.html")
 
             guard FileManager.default.fileExists(atPath: htmlURL.path) else {
                 failM1C("M1C_ENTRY_FILE_MISSING")
