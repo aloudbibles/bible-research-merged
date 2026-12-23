@@ -4,9 +4,47 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bible Research - M1-C React Probe</title>
+    <script>
+      window.__M1C_HTML_SCRIPT_READY = true
+      document.documentElement.dataset.m1cHtmlClassic =
+        'BRM-M1C-HTML-CLASSIC-RAN'
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/m1c-probe/main.tsx"></script>
+    <script>
+      (() => {
+        window.__M1C_DIAGNOSTIC_ERRORS = []
+
+        const record = (prefix, message) => {
+          const entry = `${prefix}: ${message}`
+          window.__M1C_DIAGNOSTIC_ERRORS.push(entry)
+          console.error(entry)
+        }
+
+        window.addEventListener('error', (event) => {
+          const message = event.message
+            ? `${event.message} @ ${event.filename || ''}:${event.lineno || 0}:${event.colno || 0}`
+            : String(event)
+          record('M1C_DIAG_WINDOW_ERROR', message)
+        })
+
+        window.addEventListener('unhandledrejection', (event) => {
+          const reason = event.reason
+          const message = reason instanceof Error
+            ? `${reason.name}: ${reason.message}`
+            : String(reason)
+          record('M1C_DIAG_UNHANDLED_REJECTION', message)
+        })
+
+        const moduleScript =
+          document.querySelector('script[type="module"][src="/src/m1c-probe/main.tsx"]') ||
+          document.querySelector('script[type="module"]')
+        moduleScript?.addEventListener('error', () => {
+          record('M1C_DIAG_MODULE_LOAD_ERROR', 'module script load failed')
+        })
+      })()
+    </script>
   </body>
 </html>

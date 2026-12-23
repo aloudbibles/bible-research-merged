@@ -10,6 +10,8 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private var probeComplete = false
     private var navigationFinished = false
     private var m1CPollingActive = false
+    private var m1CDiagnosticStartTime: Date?
+    private var m1CDiagnosticSnapshotPhases = Set<String>()
     private let isProbeMode = CommandLine.arguments.contains("--m1b-probe")
     private let isM1CProbeMode = CommandLine.arguments.contains("--m1c-probe")
 
@@ -173,7 +175,60 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private func startM1CPolling(in webView: WKWebView) {
         guard isM1CProbeMode, !probeComplete, !m1CPollingActive else { return }
         m1CPollingActive = true
+        m1CDiagnosticStartTime = Date()
+        m1CDiagnosticSnapshotPhases.removeAll()
         scheduleM1CPoll(in: webView)
+    }
+
+    private func printM1CDiagnosticSnapshot(
+        values: [String: Any],
+        elapsedSeconds: TimeInterval
+    ) {
+        let phase: String
+        if elapsedSeconds < 1.0 {
+            phase = "first"
+        } else if elapsedSeconds < 10.0 {
+            phase = "5s"
+        } else if elapsedSeconds < 20.0 {
+            phase = "15s"
+        } else {
+            phase = "28s"
+        }
+
+        guard m1CDiagnosticSnapshotPhases.insert(phase).inserted else { return }
+
+        let snapshot = values["snapshot"] as? [String: Any] ?? [:]
+        let documentReadyState = snapshot["documentReadyState"] as? String ?? "unknown"
+        let documentURL = snapshot["documentURL"] as? String ?? "unknown"
+        let documentBaseURI = snapshot["documentBaseURI"] as? String ?? "unknown"
+        let htmlClassicMarker = snapshot["htmlClassicMarker"] as? Bool ?? false
+        let moduleReadyMarker = snapshot["moduleReadyMarker"] as? Bool ?? false
+        let reactReadyMarker = snapshot["reactReadyMarker"] as? Bool ?? false
+        let rootExists = snapshot["rootExists"] as? Bool ?? false
+        let moduleScriptSrc = snapshot["moduleScriptSrc"] as? String ?? ""
+        let cssLinkHref = snapshot["cssLinkHref"] as? String ?? ""
+        let styleSheetsCount = snapshot["styleSheetsCount"] as? Int ?? -1
+
+        print(
+            "M1C_DIAG_SNAPSHOT phase=\(phase) " +
+            "document.readyState=\(documentReadyState) " +
+            "document.URL=\(documentURL) " +
+            "document.baseURI=\(documentBaseURI) " +
+            "htmlClassicMarker=\(htmlClassicMarker) " +
+            "moduleReadyMarker=\(moduleReadyMarker) " +
+            "reactReadyMarker=\(reactReadyMarker) " +
+            "rootExists=\(rootExists) " +
+            "moduleScriptSrc=\(moduleScriptSrc) " +
+            "cssLinkHref=\(cssLinkHref) " +
+            "document.styleSheets=\(styleSheetsCount)"
+        )
+
+        if let runtimeErrors = snapshot["runtimeErrors"] as? [String],
+           !runtimeErrors.isEmpty {
+            for runtimeError in runtimeErrors {
+                print("M1C_DIAG_RUNTIME_ERROR=\(runtimeError)")
+            }
+        }
     }
 
     private func scheduleM1CPoll(in webView: WKWebView) {
@@ -191,18 +246,45 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 const mounted = document.getElementById('m1c-react-mounted');
                 const jsStatus = document.getElementById('m1c-js-status');
                 const cssStatus = document.getElementById('m1c-css-status');
+                const moduleScript =
+                  document.querySelector('script[type="module"][src="/src/m1c-probe/main.tsx"]') ||
+                  document.querySelector('script[type="module"]');
+                const cssLink = document.querySelector('link[rel="stylesheet"]');
+                const htmlClassicMarker =
+                  window.__M1C_HTML_SCRIPT_READY === true &&
+                  document.documentElement.dataset.m1cHtmlClassic ===
+                    'BRM-M1C-HTML-CLASSIC-RAN';
+                const snapshot = {
+                  documentReadyState: document.readyState,
+                  documentURL: document.URL,
+                  documentBaseURI: document.baseURI,
+                  htmlClassicMarker,
+                  moduleReadyMarker:
+                    window.__M1C_MODULE_READY === true ||
+                    window.__M1C_JS_READY === true,
+                  reactReadyMarker: window.__M1C_REACT_READY === true,
+                  rootExists: root !== null,
+                  moduleScriptSrc: moduleScript?.getAttribute('src') || '',
+                  cssLinkHref: cssLink?.getAttribute('href') || '',
+                  styleSheetsCount: document.styleSheets.length,
+                  runtimeErrors: Array.isArray(window.__M1C_DIAGNOSTIC_ERRORS)
+                    ? window.__M1C_DIAGNOSTIC_ERRORS
+                    : []
+                };
 
                 if (!root || !mounted || !jsStatus || !cssStatus ||
                     window.__M1C_JS_READY !== true ||
                     window.__M1C_REACT_READY !== true) {
                   return JSON.stringify({
-                    status: 'pending'
+                    status: 'pending',
+                    snapshot
                   });
                 }
 
                 const jsStyle = getComputedStyle(mounted);
                 return JSON.stringify({
                   status: 'ready',
+                  snapshot,
                   jsReady: window.__M1C_JS_READY,
                   reactReady: window.__M1C_REACT_READY,
                   reactText: mounted.textContent,
@@ -212,9 +294,33 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                   cssBackground: jsStyle.backgroundColor
                 });
               } catch (error) {
+                const moduleScript =
+                  document.querySelector('script[type="module"]');
+                const cssLink = document.querySelector('link[rel="stylesheet"]');
+                const root = document.getElementById('root');
                 return JSON.stringify({
                   status: 'error',
-                  error: error && error.message ? error.message : String(error)
+                  error: error && error.message ? error.message : String(error),
+                  snapshot: {
+                    documentReadyState: document.readyState,
+                    documentURL: document.URL,
+                    documentBaseURI: document.baseURI,
+                    htmlClassicMarker:
+                      window.__M1C_HTML_SCRIPT_READY === true &&
+                      document.documentElement.dataset.m1cHtmlClassic ===
+                        'BRM-M1C-HTML-CLASSIC-RAN',
+                    moduleReadyMarker:
+                      window.__M1C_MODULE_READY === true ||
+                      window.__M1C_JS_READY === true,
+                    reactReadyMarker: window.__M1C_REACT_READY === true,
+                    rootExists: root !== null,
+                    moduleScriptSrc: moduleScript?.getAttribute('src') || '',
+                    cssLinkHref: cssLink?.getAttribute('href') || '',
+                    styleSheetsCount: document.styleSheets.length,
+                    runtimeErrors: Array.isArray(window.__M1C_DIAGNOSTIC_ERRORS)
+                      ? window.__M1C_DIAGNOSTIC_ERRORS
+                      : []
+                  }
                 });
               }
             })()
@@ -228,6 +334,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                       self.m1CPollingActive else { return }
 
                 if let error = error {
+                    print("M1C_DIAG_JS_EVALUATION_ERROR=\(error.localizedDescription)")
                     self.failM1C("JS_EVALUATION_ERROR=\(error.localizedDescription)")
                     return
                 }
@@ -245,6 +352,14 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                     return
                 }
 
+                let elapsed = self.m1CDiagnosticStartTime.map {
+                    Date().timeIntervalSince($0)
+                } ?? 0
+                self.printM1CDiagnosticSnapshot(
+                    values: values,
+                    elapsedSeconds: elapsed
+                )
+
                 switch status {
                 case "pending":
                     self.scheduleM1CPoll(in: webView)
@@ -252,6 +367,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 case "error":
                     let reason = values["error"] as? String
                     if let reason = reason, !reason.isEmpty {
+                        print("M1C_DIAG_JS_POLL_ERROR=\(reason)")
                         self.failM1C("JS_POLL_ERROR=\(reason)")
                     } else {
                         self.failM1C("JS_POLL_ERROR")

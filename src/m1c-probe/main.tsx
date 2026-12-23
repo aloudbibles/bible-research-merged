@@ -5,7 +5,10 @@ import './styles.css'
 declare global {
   interface Window {
     __M1C_JS_READY?: boolean
+    __M1C_MODULE_READY?: boolean
     __M1C_REACT_READY?: boolean
+    __M1C_HTML_SCRIPT_READY?: boolean
+    __M1C_DIAGNOSTIC_ERRORS?: string[]
   }
 }
 
@@ -37,6 +40,7 @@ function M1CProbe() {
   )
 }
 
+window.__M1C_MODULE_READY = true
 window.__M1C_JS_READY = true
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
