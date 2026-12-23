@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8"><title>Disposable Bible library transport probe</title></head>
+  <body>
+    <h1>Windows PWA filesystem transport probe</h1>
+    <p>Select an empty disposable directory created for this experiment. Never select a Bible library, source package, repository, or parent directory.</p>
+    <button id="select">Select empty disposable directory and request readwrite permission</button>
+    <button id="run" disabled>Run isolated probe</button>
+    <button id="inventory" disabled>Inventory after reload/interruption</button>
+    <button id="cleanup" disabled>Remove probe-owned entries (requires marker)</button>
+    <pre id="output" role="status"></pre>
+    <script type="module" src="/src/dev/bible-library-transport-probe/probe.ts"></script>
+  </body>
+</html>

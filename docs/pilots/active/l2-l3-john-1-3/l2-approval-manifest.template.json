@@ -1,0 +1,45 @@
+{
+  "manifest_type": "BRM_L2_APPROVAL_MANIFEST",
+  "status": "DRAFT_NOT_APPROVED",
+  "pilot_id": "BRM-L2-L3-JOHN-1-3-PILOT-01",
+  "work_code": "CUVS",
+  "book": "John",
+  "chapters": [
+    1,
+    2,
+    3
+  ],
+  "l2_contract": "brm.l2.observation.v0.2.1",
+  "owner_task_manifest": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/owner-task-manifest.json",
+    "sha256": "<TO_BE_FILLED>"
+  },
+  "source_artifact": {
+    "path": "<COPY_FROM_OWNER_TASK_MANIFEST>",
+    "sha256": "<COPY_FROM_OWNER_TASK_MANIFEST>"
+  },
+  "l2_files": [],
+  "extraction_report": {
+    "path": "<TO_BE_FILLED>",
+    "sha256": "<TO_BE_FILLED>"
+  },
+  "independent_review": {
+    "path": "<TO_BE_FILLED>",
+    "sha256": "<TO_BE_FILLED>",
+    "verdict": "<PASS_FOR_OWNER_GATE_REQUIRED>"
+  },
+  "gate_results": {
+    "schema": "<PASS_REQUIRED>",
+    "identity": "<PASS_REQUIRED>",
+    "order": "<PASS_REQUIRED>",
+    "traceability": "<PASS_REQUIRED>",
+    "raw_observation_fidelity": "<PASS_REQUIRED>",
+    "provenance": "<PASS_REQUIRED>",
+    "interpretation_leakage_count": 0,
+    "unapproved_evidence_count": 0,
+    "open_blockers": 0
+  },
+  "owner_decision": "NOT_YET_RECORDED",
+  "owner_approval_date": null,
+  "notes": "This template does not authorize L3. Change status to APPROVED_FOR_L3_INPUT only after independent review and explicit Owner approval."
+}

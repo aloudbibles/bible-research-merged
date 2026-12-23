@@ -1,0 +1,634 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:322e424aacc798fb792d7df4d0c55580c4649311084a3248332f69e537ccb515",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 12,
+      "chapter_line_start": 1,
+      "chapter_line_end": 50
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 50
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 50
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 12
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 1,
+          "step_line_end": 8,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:1-8",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 1,
+          "end_chapter": 12,
+          "end_verse": 8,
+          "canonical_label": "John.12:1-8"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 8
+        },
+        "raw_path": "$.chapters[12].verses[1-8]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "逾越节前六日耶稣来到伯大尼，有人为他预备筵席，马大伺候，拉撒路也同席；马利亚拿一斤极贵的真哪哒香膏抹耶稣的脚，又用头发擦，屋里满了香气；将要卖耶稣的加略人犹大说为什么不卖三十两银子周济穷人，经文说他不是挂念穷人乃因他是贼，带着钱囊常取其中所存的；耶稣说由她吧，她是为我安葬之日存留的，常有穷人同在只是你们不常有我。",
+        "actor_observation_raw": "马利亚，以香膏抹脚者；加略人犹大，借穷人为名反对者；耶稣，为马利亚辩护者",
+        "action_observation_raw": "抹膏擦脚；反对；辩护",
+        "target_observation_raw": "伯大尼筵席上的耶稣双脚",
+        "resulting_state_observation_raw": "香膏已抹，犹大的反对被驳回，“为安葬之日存留”已说出",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:e86430fae8d589d97f808ff3f49d5c575cafd8c1b0576e69e0c475f24b921896",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 9,
+          "step_line_end": 11,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:9-11",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 9,
+          "end_chapter": 12,
+          "end_verse": 11,
+          "canonical_label": "John.12:9-11"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 9,
+          "line_end": 11
+        },
+        "raw_path": "$.chapters[12].verses[9-11]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "许多犹太人知道耶稣在那里就来了，不但为耶稣，也要看他从死里所复活的拉撒路；祭司长商议连拉撒路也要杀，因有好些犹太人为拉撒路的缘故回去信了耶稣。",
+        "actor_observation_raw": "祭司长，商议连拉撒路也杀者；犹太人，因拉撒路而信者",
+        "action_observation_raw": "聚集观看；商议灭口；相信",
+        "target_observation_raw": "从死里复活的拉撒路",
+        "resulting_state_observation_raw": "杀拉撒路的商议已起，尚未执行",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:3124731464dcd41dc70bf13fb4316a4c6c925a110192d4f83848c17045bef39e",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 12,
+          "step_line_end": 19,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:12-19",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 12,
+          "end_chapter": 12,
+          "end_verse": 19,
+          "canonical_label": "John.12:12-19"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 12,
+          "line_end": 19
+        },
+        "raw_path": "$.chapters[12].verses[12-19]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "第二天许多过节的人听见耶稣将到耶路撒冷，拿着棕树枝出去迎接，喊着和散那，奉主名来的以色列王是应当称颂的；耶稣得了一个驴驹就骑上，如经上所记锡安的民不要惧怕，你的王骑着驴驹来了，门徒起先不明白，到耶稣得了荣耀以后才想起；见证拉撒路出坟的众人也作见证，众人因此去迎接他，法利赛人彼此说你们徒劳无益，世人都随从他去了。",
+        "actor_observation_raw": "过节的众人，持棕树枝迎接者；耶稣，骑驴驹入城者；法利赛人，自叹无益者",
+        "action_observation_raw": "迎接欢呼；骑驴；彼此议论",
+        "target_observation_raw": "将到耶路撒冷的耶稣",
+        "resulting_state_observation_raw": "欢迎已发生，经上骑驴驹的话被叙述者标为应验",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:6c05b18f74b6318e971a371b82d7be18a41d53ca045f7912652efc8320ba4daa",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 20,
+          "step_line_end": 26,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:20-26",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 20,
+          "end_chapter": 12,
+          "end_verse": 26,
+          "canonical_label": "John.12:20-26"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 20,
+          "line_end": 26
+        },
+        "raw_path": "$.chapters[12].verses[20-26]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "上来过节的人中有几个希利尼人，来见伯赛大的腓力说我们愿意见耶稣，腓力告诉安得烈，二人去告诉耶稣；耶稣说人子得荣耀的时候到了，一粒麦子不落在地里死了仍旧是一粒，若是死了就结出许多子粒，爱惜自己生命的就失丧生命，恨恶自己生命的要保守生命到永生，服事他的当跟从他，父必尊重服事他的人。",
+        "actor_observation_raw": "希利尼人，求见耶稣者；腓力和安得烈，转达者；耶稣，宣告得荣耀时候到了者",
+        "action_observation_raw": "求见、转达；宣告并设喻",
+        "target_observation_raw": "求见耶稣的几个希利尼人",
+        "resulting_state_observation_raw": "“得荣耀的时候到了”的宣告与麦子之喻已说出，未记是否接见",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:c7cf15730d520631d37de0ec03f2dea9b8b0641e8a1c22330ac4d79b89c073c2",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 27,
+          "step_line_end": 36,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:27-36",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 27,
+          "end_chapter": 12,
+          "end_verse": 36,
+          "canonical_label": "John.12:27-36"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 27,
+          "line_end": 36
+        },
+        "raw_path": "$.chapters[12].verses[27-36]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "耶稣说我现在心里忧愁，父阿救我脱离这时候，但我原是为这时候来的，父阿愿你荣耀你的名，就有声音从天上来说我已经荣耀了我的名还要再荣耀；旁边的人有说打雷了有说天使对他说话，他说这声音是为你们来的，现在这世界受审判，这世界的王要被赶出去，我若从地上被举起来就要吸引万人归我，经文说明这是指他将要怎样死；众人说律法说基督是永存的，人子是谁，他说光在你们中间还有不多时候，趁着有光信从这光，说了就离开他们隐藏了。",
+        "actor_observation_raw": "耶稣，忧愁中求父荣耀其名者；天上的声音，回应者；众人，质问人子是谁者",
+        "action_observation_raw": "祷告；天声回应；质问；劝勉后隐藏",
+        "target_observation_raw": "听见天声的众人",
+        "resulting_state_observation_raw": "天声已回应，被举的预言已说出，耶稣已离开隐藏",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:ce2c13ac509ac24aa081851c869c797700945d175324c846bae95bb4b98d19df",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 37,
+          "step_line_end": 43,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:37-43",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 37,
+          "end_chapter": 12,
+          "end_verse": 43,
+          "canonical_label": "John.12:37-43"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 37,
+          "line_end": 43
+        },
+        "raw_path": "$.chapters[12].verses[37-43]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "他虽在他们面前行了许多神迹，他们还是不信，这是要应验以赛亚的话：主阿我们所传的有谁信呢，主的膀臂向谁显露呢；他们所以不能信，因以赛亚又说主叫他们瞎了眼硬了心，免得眼睛看见心里明白回转过来我就医治他们，以赛亚因看见他的荣耀就指着他说这话；官长中却有好些信他的，因法利赛人的缘故不承认，恐怕被赶出会堂，因他们爱人的荣耀过于爱神的荣耀。",
+        "actor_observation_raw": "叙述者，以以赛亚之言解释不信者；信而不认的官长，怕被赶出会堂者",
+        "action_observation_raw": "解释不信并记暗中信者",
+        "target_observation_raw": "见过神迹仍不信的众人与暗中信的官长",
+        "resulting_state_observation_raw": "不信被标为应验以赛亚的话，暗中信的官长未承认",
+        "relation_order_observation_raw": "CONSEQUENCE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:483caa948f7c9606cf3c09cb3cd4fa36165048f9a0d2defd432f88476b879580",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12,
+          "chapter_line_start": 1,
+          "chapter_line_end": 50,
+          "step_line_start": 44,
+          "step_line_end": 50,
+          "step_order": 7
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 12
+        },
+        "source_range_raw": "John 12:44-50",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 12,
+          "start_verse": 44,
+          "end_chapter": 12,
+          "end_verse": 50,
+          "canonical_label": "John.12:44-50"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 44,
+          "line_end": 50
+        },
+        "raw_path": "$.chapters[12].verses[44-50]"
+      },
+      "observation": {
+        "step_label": "S07",
+        "step_order": 7,
+        "source_summary_raw": "耶稣大声说信我的不是信我乃是信差我来的，看见我就是看见差我来的，我到世上来乃是光叫信我的不住在黑暗里；听见我话不遵守的我不审判他，我来本是要拯救世界，弃绝我不领受我话的人，我所讲的道在末日要审判他；我没有凭着自己讲，差我来的父已给我命令说什么讲什么，他的命令就是永生，我所讲的正是照着父对我所说的。",
+        "actor_observation_raw": "耶稣，大声总结差遣与审判者",
+        "action_observation_raw": "宣告",
+        "target_observation_raw": "听他话却不领受的人",
+        "resulting_state_observation_raw": "“我所讲的道在末日要审判他”的宣告已发出",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:a59f6fdff3ab8282000d572fee1bc2f1db34ddccf795a36956cb3b358f16eebd",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 12 contains 7 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

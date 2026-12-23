@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "manifestType": "APPROVED_L3_PACKAGE",
+  "packageId": "brm-john-4-6-l3-approved-v1",
+  "workCode": "JOHN",
+  "scope": {
+    "chapters": [
+      4,
+      5,
+      6
+    ]
+  },
+  "artifacts": [
+    {
+      "fileName": "l3-approval-manifest.json",
+      "byteLength": 1776,
+      "sha256": "400406478c87f71080ff167e2309c42b2d8647b2ddfcfd9c9b956d14b650e65d"
+    },
+    {
+      "fileName": "john-4-6.l3.approved.json",
+      "byteLength": 6070,
+      "sha256": "49be633bd67e7b0bd800f19e3d85e0a57459135fd301b60f5a08e4e2ea4c0bae"
+    }
+  ],
+  "productionRegistration": true
+}

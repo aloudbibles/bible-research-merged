@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "assetId": "brm-formula-discovery-register-v1",
+  "payloadPath": "brm-formula-index-v1.json",
+  "payloadSha256": "565c3debf50782bf75cdb243cb544eb2e09145a54db058aec4de5480b63f6ff1",
+  "formulaCount": 7,
+  "projectCount": 0,
+  "publishedRevisionCount": 0,
+  "generatedAt": "2026-12-04T19:39:28.515+10:00",
+  "sourceDescription": "Formula definitions and evaluated ranges supplied directly by the project owner",
+  "reviewDecision": "accepted-as-partial",
+  "reviewProvenance": {
+    "sourcePackageVersion": 1,
+    "sourcePackageId": "brm-formula-discovery-register-v1",
+    "sourcePackageTitle": "BRM Formula Discovery Register V1",
+    "contentOwnerOrSubmittingAuthority": "project owner",
+    "reviewerOrReviewRole": "project owner and content reviewer"
+  }
+}

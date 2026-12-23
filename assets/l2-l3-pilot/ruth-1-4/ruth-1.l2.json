@@ -1,0 +1,484 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:7b6adf1c79bb0058bf78395bd000f98c8dd780447017be9b3bdbacb1400ff8cf",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+      "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+      "source_byte_length": 950586,
+      "project_id": "FP-PROVISIONING-03",
+      "work_code": "CUVS",
+      "book_code": "Ruth",
+      "chapter": 1,
+      "chapter_line_start": 2159,
+      "chapter_line_end": 2205
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "FP-PROVISIONING-03",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+      "sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+      "byte_length": 950586
+    },
+    "parser_profile": {
+      "family": "V05",
+      "version": 1,
+      "ordinal_mode": "PROJECT_LOCAL",
+      "book_aliases": {
+        "约书亚记": "Josh",
+        "士师记": "Judg",
+        "路得记": "Ruth",
+        "撒母耳记上": "1Sam",
+        "撒母耳记下": "2Sam",
+        "列王记上": "1Kgs",
+        "列王记下": "2Kgs",
+        "历代记上": "1Chr",
+        "历代记下": "2Chr",
+        "以斯拉": "Ezra",
+        "尼希米": "Neh",
+        "以斯贴": "Esth",
+        "约伯记": "Job",
+        "诗篇": "Ps",
+        "箴言书": "Prov",
+        "传道书": "Eccl",
+        "雅歌": "Song",
+        "以赛亚书": "Isa",
+        "耶利米书": "Jer",
+        "耶利米哀歌": "Lam",
+        "以西结书": "Ezek",
+        "但以理书": "Dan",
+        "何西阿书": "Hos",
+        "约珥书": "Joel",
+        "阿摩司书": "Amos",
+        "俄巴底亚书": "Obad",
+        "约拿书": "Jonah",
+        "弥迦书": "Mic",
+        "那鸿书": "Nah",
+        "哈巴谷书": "Hab",
+        "西番雅书": "Zeph",
+        "哈该书": "Hag",
+        "撒迦利亚书": "Zech",
+        "玛拉基书": "Mal",
+        "马太福音": "Matt",
+        "马可福音": "Mark",
+        "路加福音": "Luke",
+        "约翰福音": "John",
+        "使徒行传": "Acts",
+        "罗马书": "Rom",
+        "哥林多前书": "1Cor",
+        "哥林多后书": "2Cor",
+        "加拉太书": "Gal",
+        "以弗所书": "Eph",
+        "腓立比书": "Phil",
+        "歌罗西书": "Col",
+        "贴撒罗尼迦前书": "1Thess",
+        "贴撒罗尼迦后书": "2Thess",
+        "提摩太前书": "1Tim",
+        "提摩太后书": "2Tim",
+        "提多书": "Titus",
+        "腓利门书": "Phlm",
+        "希伯来书": "Heb",
+        "雅各书": "Jas",
+        "彼得前书": "1Pet",
+        "彼得后书": "2Pet",
+        "约翰一书": "1John",
+        "约翰二书": "2John",
+        "约翰三书": "3John",
+        "犹大书": "Jude",
+        "启示录": "Rev"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 2159,
+      "line_end": 2205
+    },
+    "parsed_chapter_span": {
+      "line_start": 2159,
+      "line_end": 2205
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5",
+      "projectLocalOrdinal": 46,
+      "passage": "Ruth 1 (路得记 1:1-22)",
+      "headingChinese": "路得记1",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [],
+      "unrecognizedFields": []
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "Ruth",
+    "chapter": 1
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1,
+          "chapter_line_start": 2159,
+          "chapter_line_end": 2205,
+          "step_line_start": 2166,
+          "step_line_end": 2174,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1
+        },
+        "source_range_raw": "Ruth 1:1-5",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 1,
+          "start_verse": 1,
+          "end_chapter": 1,
+          "end_verse": 5,
+          "canonical_label": "Ruth.1:1-5"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2166,
+          "line_end": 2174
+        },
+        "raw_path": "$.steps[0]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "士师时代遇饥荒，伯利恒的以法他人以利米勒带妻子拿俄米和儿子玛伦、基连寄居摩押；以利米勒死后，两个儿子娶摩押女子俄珥巴和路得，约十年后二人也死了，只剩拿俄米。",
+        "actor_observation_raw": "拿俄米，在摩押失去丈夫与两子的伯利恒妇人",
+        "action_observation_raw": "随家寄居摩押并相继丧夫丧子",
+        "target_observation_raw": "以利米勒一家的男丁与家系",
+        "resulting_state_observation_raw": "以利米勒家的男丁全部死亡，只剩拿俄米和两个摩押寡妇",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1-5节为背景与丧亡"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 1:1-5",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1-5节为背景与丧亡",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 1:1-5",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1-5节为背景与丧亡",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1,
+          "chapter_line_start": 2159,
+          "chapter_line_end": 2205,
+          "step_line_start": 2176,
+          "step_line_end": 2184,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1
+        },
+        "source_range_raw": "Ruth 1:6-14",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 1,
+          "start_verse": 6,
+          "end_chapter": 1,
+          "end_verse": 14,
+          "canonical_label": "Ruth.1:6-14"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2176,
+          "line_end": 2184
+        },
+        "raw_path": "$.steps[1]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "拿俄米听说耶和华眷顾百姓赐粮，便与两个儿妇启程回犹大；途中她劝儿妇各回娘家求新夫家的平安，说自己不能再生子作她们的丈夫，耶和华伸手攻击她；二人放声哭，俄珥巴亲嘴告别，路得却舍不得离开。",
+        "actor_observation_raw": "拿俄米，劝儿妇改嫁的寡居婆婆",
+        "action_observation_raw": "三度劝两个儿妇回摩押娘家",
+        "target_observation_raw": "俄珥巴与路得的去留",
+        "resulting_state_observation_raw": "俄珥巴已回娘家，路得仍留在拿俄米身边未定",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 6-14节为启程与劝归"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 1:6-14",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "6-14节为启程与劝归",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 1:6-14",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "6-14节为启程与劝归",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1,
+          "chapter_line_start": 2159,
+          "chapter_line_end": 2205,
+          "step_line_start": 2186,
+          "step_line_end": 2194,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1
+        },
+        "source_range_raw": "Ruth 1:15-18",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 1,
+          "start_verse": 15,
+          "end_chapter": 1,
+          "end_verse": 18,
+          "canonical_label": "Ruth.1:15-18"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2186,
+          "line_end": 2194
+        },
+        "raw_path": "$.steps[2]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "拿俄米再劝路得随嫂子回她的神那里，路得说你往哪里去我也往哪里去，你的国就是我的国，你的神就是我的神，至死不相离，否则愿耶和华重罚；拿俄米见她定意，就不再劝。",
+        "actor_observation_raw": "路得，誓言跟随婆婆的摩押儿妇",
+        "action_observation_raw": "以指着耶和华的誓言委身拿俄米及其神",
+        "target_observation_raw": "拿俄米、以色列民与以色列的神",
+        "resulting_state_observation_raw": "路得的归属正式从摩押转向以色列与耶和华，拿俄米停止劝阻",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 15-18节为路得的誓言"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 1:15-18",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "15-18节为路得的誓言",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 1:15-18",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "15-18节为路得的誓言",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:46c9554935c7a5392742669aae0e6a18de9b2a1c0a3c9cde1d1708b85ec0947e",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1,
+          "chapter_line_start": 2159,
+          "chapter_line_end": 2205,
+          "step_line_start": 2196,
+          "step_line_end": 2204,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 1
+        },
+        "source_range_raw": "Ruth 1:19-22",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 1,
+          "start_verse": 19,
+          "end_chapter": 1,
+          "end_verse": 22,
+          "canonical_label": "Ruth.1:19-22"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2196,
+          "line_end": 2204
+        },
+        "raw_path": "$.steps[3]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "二人回到伯利恒，合城惊讶问这是拿俄米吗；她说不要叫她拿俄米要叫玛拉，因全能者使她受大苦，满满出去空空回来；她们到时正是割大麦的时候。",
+        "actor_observation_raw": "拿俄米，空手归乡并自称玛拉的寡妇",
+        "action_observation_raw": "向伯利恒妇女诉说被全能者苦待",
+        "target_observation_raw": "伯利恒城中的妇女与她的名字",
+        "resulting_state_observation_raw": "拿俄米已带路得回到伯利恒，正值大麦收割季，她的身份自认从“甜”变为“苦”",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 19-22节为抵达与哀诉"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 1:19-22",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "19-22节为抵达与哀诉",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 1:19-22",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "19-22节为抵达与哀诉",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "伯利恒人以利米勒因饥荒带妻子拿俄米和两个儿子寄居摩押，父子三人相继死去。拿俄米听说耶和华赐粮给百姓便启程回乡，劝两个摩押儿妇回娘家，俄珥巴告别，路得却誓言跟随她和她的神。二人在收割大麦时回到伯利恒，拿俄米说自己满满出去空空回来，要人叫她玛拉。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5",
+      "projectLocalOrdinal": 46,
+      "passage": "Ruth 1 (路得记 1:1-22)",
+      "headingChinese": "路得记1",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [],
+      "unrecognizedFields": []
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "0.2.1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

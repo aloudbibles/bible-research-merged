@@ -1,0 +1,6 @@
+{
+  "expectedCode": "INPUT_HASH_MISMATCH",
+  "operation": "set",
+  "path": ["runIdentity", "inputHashes", "chapter-a-fingerprint.json"],
+  "value": "0000000000000000000000000000000000000000000000000000000000000000"
+}

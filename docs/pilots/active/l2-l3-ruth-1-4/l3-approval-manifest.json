@@ -1,0 +1,88 @@
+{
+  "manifest_type": "BRM_L3_OWNER_APPROVAL_MANIFEST",
+  "status": "APPROVED",
+  "pilot_id": "BRM-L2-L3-RUTH-1-4-PILOT-01",
+  "scope": {
+    "work_code": "CUVS",
+    "book": "Ruth",
+    "chapters": [1, 2, 3, 4],
+    "canonical_address": "Ruth 1-4"
+  },
+  "contract": {
+    "schema_version": "brm.l3.relational.v0.6.2",
+    "contract_path": "docs/contracts/BRM_L3_v0.6.2_Complete.md",
+    "contract_sha256": "62d828045d459f02e18c4f15e8bf29d90f0b1c661538b2611fe65cb162ef4e4b"
+  },
+  "approved_l2_input": {
+    "owner_approval_commit": "d47161cd98750258cd32b0055eb29db19e4bba89",
+    "approval_manifest_path": "docs/pilots/active/l2-l3-ruth-1-4/l2-approval-manifest.json",
+    "approval_manifest_sha256": "18c40d528a9bba22ee7ddb488eba18548255fe06438b2421fd3a6aab6038eec5",
+    "artifact_count": 4,
+    "record_count": 16,
+    "binding_status": "PASS"
+  },
+  "extraction": {
+    "commit": "17a407d6d7acbf960b46e35d040d4d75bc9082b0",
+    "package_path": "docs/pilots/active/l2-l3-ruth-1-4/l3-output/ruth-1-4.l3.json",
+    "package_binding_id": "7caee5c97bb6393923cd1ddf3e7a70ccc975e09667d0df676edea6f639e8e80c",
+    "package_raw_sha256": "22ae4ba57030c546e8202d5333090cf1d746b586cae16741ffd80a7ecebe8125",
+    "execution_report_path": "docs/pilots/active/l2-l3-ruth-1-4/l3-execution-report.md",
+    "execution_report_sha256": "031c3508fdcbef8755775a302a98481b2dcd7b58ed83ac5a48a02a4947a5dc5a"
+  },
+  "independent_review": {
+    "commit": "89f5af6e95cc70681b71c19a3d293f99e39ef780",
+    "path": "docs/pilots/active/l2-l3-ruth-1-4/l3-independent-review.md",
+    "sha256": "4d6fa6f56a4db0b885bee256ea15857081ffb4ccd36cf166fab2a1d94028f165",
+    "verdict": "PASS_FOR_OWNER_GATE",
+    "findings": {
+      "blocker": 0,
+      "major": 0,
+      "minor": 0,
+      "observation": 0
+    }
+  },
+  "package_summary": {
+    "actor_count": 14,
+    "relational_trait_count": 15,
+    "reference_resolution_count": 0,
+    "interpretive_hotspot_count": 1,
+    "material_hotspot_count": 0,
+    "unknown_assessment_count": 0,
+    "unresolved_candidate_count": 0,
+    "contradiction_count": 0,
+    "qa_queue_item_count": 1,
+    "invariant_count": 21,
+    "invariant_pass_count": 21,
+    "final_status": "PASS_WITH_REVIEW_ITEMS",
+    "protocol_fit": "SUFFICIENT"
+  },
+  "accepted_review_items": [
+    {
+      "hotspot_id": "hotspot:nearer-redeemer-reference",
+      "disposition": "ACCEPTED_NON_BLOCKING_UNRESOLVED_IDENTITY",
+      "resolution_status": "UNRESOLVED",
+      "semantic_impact": "LOW",
+      "blocked_assertion_count": 0,
+      "blocked_dimension_count": 0,
+      "repair_performed": false
+    }
+  ],
+  "owner_gate": {
+    "decision": "APPROVE_RUTH_1_4_L3_PACKAGE",
+    "l3_stage_status": "APPROVED_COMPLETE",
+    "approved_for_possible_aei_input": true,
+    "approved_at": "2026-11-28T09:54:32.360Z"
+  },
+  "authorization": {
+    "aei_input_preparation_authorized_in_this_task": false,
+    "aei_execution_authorized_in_this_task": false,
+    "aei_started_in_this_task": false,
+    "direction_authorized_in_this_task": false,
+    "direction_started_in_this_task": false,
+    "source_chain_authorized": false,
+    "six_chain_authorized": false,
+    "four_mirror_authorized": false,
+    "higher_correspondence_authorized": false,
+    "l3_package_modification_authorized": false
+  }
+}

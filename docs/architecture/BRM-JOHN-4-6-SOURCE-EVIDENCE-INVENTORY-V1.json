@@ -1,0 +1,49 @@
+{
+  "status": "candidate_source_authorized_read_only",
+  "packageCandidate": {
+    "packageId": "brm.analysis.cuvs.john.4-6",
+    "contractVersion": "V1",
+    "sourceWorkCode": "CUVS",
+    "osisBookCode": "John",
+    "chapterStart": 4,
+    "chapterEnd": 6
+  },
+  "sourceAuthority": {
+    "sourceName": "CUVS local Bible source",
+    "sourcePath": "local-input/bible/sources/CUVS/CUVS.txt",
+    "sourceSha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+    "owner": "OWNER",
+    "reviewer": "OWNER",
+    "authorizationDate": null,
+    "authorizationScope": "candidate_generation_only"
+  },
+  "coverage": [
+    {
+      "chapter": 4,
+      "expectedVerseCount": 54,
+      "verified": true
+    },
+    {
+      "chapter": 5,
+      "expectedVerseCount": 47,
+      "verified": true
+    },
+    {
+      "chapter": 6,
+      "expectedVerseCount": 71,
+      "verified": true
+    }
+  ],
+  "normalization": {
+    "policyDocument": "READ_ONLY_NO_SOURCE_MODIFICATION",
+    "modificationsAllowed": false,
+    "notes": "The existing CUVS source and manifest remain unchanged. No L2/L3 normalization or source modification is authorized."
+  },
+  "approvals": {
+    "l2CandidateAuthorized": true,
+    "l2Approved": false,
+    "l3CandidateAuthorized": false,
+    "l3Approved": false,
+    "productionRegistrationAuthorized": false
+  }
+}

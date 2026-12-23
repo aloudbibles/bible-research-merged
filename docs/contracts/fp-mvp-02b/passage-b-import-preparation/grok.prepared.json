@@ -1,0 +1,1467 @@
+{
+  "representation": "PREPARED",
+  "analyst": "GROK",
+  "intendedRevisionNumber": 1,
+  "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+  "compatibilityCommand": null,
+  "draft": {
+    "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:grok",
+    "passage": {
+      "bookCode": "1Sam",
+      "startChapter": 24,
+      "startVerse": 1,
+      "endChapter": 24,
+      "endVerse": 22,
+      "canonicalLabel": "1 Samuel 24:1–22",
+      "createdAt": "2026-11-09T04:47:53.626Z"
+    },
+    "witness": {
+      "workCode": "CUVS",
+      "languageCode": "zh-Hans",
+      "sourceVersion": null,
+      "contentHash": null,
+      "createdAt": "2026-11-09T04:47:53.626Z"
+    },
+    "vocabulary": {
+      "snapshotCode": "FP02A-B-1SAM24-SEED",
+      "snapshotVersion": "V0.1",
+      "status": "FROZEN",
+      "definition": {
+        "recoveredSnapshotMarkdown": "# FP02A-B-1SAM24-SEED-V0.1 — Recovered Historical Snapshot\n\n## 1. Identity\n\n- **Snapshot ID:** `FP02A-B-1SAM24-SEED-V0.1`\n- **Experiment:** `FP-MVP-02A`\n- **Passage:** 1 Samuel 24:1–22\n- **Passage category:** Conflict / Retaliation / Forgiveness pressure\n- **Method use:** Method B — Controlled Single-Pass\n- **Status:** `RECOVERED FROM PRESERVED HISTORICAL AUTHORITIES`\n\n## 2. Provenance and Recovery Boundary\n\n- **Standalone original snapshot file:** `NOT ESTABLISHED`\n- **Original byte-identical snapshot artifact:** `NOT ESTABLISHED`\n- **Snapshot identity and Active Concept membership:** `RECOVERED`\n- **Historical prompt-embedded definition packet:** `NOT AVAILABLE AS AN INDEPENDENT BYTE-IDENTICAL ARTIFACT`\n- **Definition packet below:** `BOUNDED RECOVERY / PRESERVATION NORMALIZATION`\n\nRecovery authorities:\n\n1. `FP-MVP-02-CANONICAL-FINGERPRINT-KNOWLEDGE-MODEL-DRAFT-V0.2.md`, which establishes the candidate pools, Concept lifecycle, proposal boundary, and the rule that the active calibration set must be smaller than the candidate pool.\n2. `FP-MVP-02A-MINIMAL-SEED-VOCABULARY-CALIBRATION-PROTOCOL-DRAFT-V0.1.md`, which explicitly identifies the Passage B candidate family.\n3. The independent GROK and MY Passage B frozen analyst outputs, used to verify the declared snapshot identity, actual use boundaries, abstention behavior, and run-time proposals.\n4. The recovered historical Passage B cross-analyst arbitration, used to preserve the final historical disposition without rewriting either analyst SOURCE.\n5. The Passage A recovered snapshot, used only as a format and boundary precedent, not as Passage B semantic authority.\n\nThe definitions below are concise operational boundaries assembled from those preserved authorities. They do not claim byte-identical recovery of an original standalone definition file. They must not be used to rewrite the two frozen analyst outputs.\n\n## 3. Global Rules\n\n### 3.1 Observation remains authoritative\n\nRaw observation must remain available alongside every Concept Resolution. A Concept is a reusable abstraction, not a replacement for the observed wording.\n\n### 3.2 No forced classification\n\nWhen no supplied Concept is faithful, use one of the permitted non-selection outcomes rather than forcing a neat Concept ID.\n\n### 3.3 Neutral fallbacks are domain-specific\n\n- `ROLE_AGENT` means a participant functioning as an actor where a more specific supplied Role is not justified.\n- `ACT_SPEAK` means the principal observed action is genuinely speech, while no more specific supplied speech Concept is justified.\n- `REL_NONE` means no stronger semantic relation is responsibly justified. It is not an unknown bucket.\n- `THEN` records textual order without asserting a stronger semantic relation.\n\n### 3.4 Strong relational meanings require explicit support\n\nNon-harm, restraint, dialogue, acknowledgment, request, oath, de-escalation, or physical separation do not automatically establish forgiveness, reconciliation, a forgiven state, a reconciled state, or peace.\n\n### 3.5 Proposals are not adopted Concepts\n\n`NEW_CONCEPT_PROPOSAL` preserves a missing distinction for review. A proposed code is not automatically part of the Active Seed Set or active reusable vocabulary.\n\n## 4. Active Concept Membership\n\n### Roles\n\n- `ROLE_AGENT`\n- `ROLE_OPPONENT`\n- `ROLE_OFFENDER`\n- `ROLE_HARMED_PARTY`\n- `ROLE_RECIPIENT`\n\n### Actions\n\n- `ACT_ATTACK`\n- `ACT_RESIST`\n- `ACT_RETALIATE`\n- `ACT_WITHHOLD`\n- `ACT_FORGIVE`\n- `ACT_RECONCILE`\n- `ACT_PROTECT`\n\n### States\n\n- `STATE_CONFLICT`\n- `STATE_RECONCILED`\n- `STATE_FORGIVEN`\n- `STATE_PEACE`\n\n### Ordering and relations\n\n- `START`\n- `THEN`\n- `REL_RESPONSE`\n- `REL_CONTRAST`\n- `REL_NONE`\n\n### Operational neutral Concepts additionally evidenced in the frozen outputs\n\nThe frozen outputs use neutral cross-passage Concepts from the adopted calibration baseline:\n\n- `ROLE_SPEAKER`\n- `ROLE_AUDIENCE`\n- `ACT_SPEAK`\n\nTheir presence in the outputs is preserved. This section records operational availability and does not silently alter the Protocol’s narrower Passage B candidate-family list.\n\n## 5. Role Concept Definition Packet\n\n### `ROLE_AGENT`\n\nA participant functioning as the active doer of the represented Step.\n\n**Include when:** the participant performs or initiates the Step’s principal observed movement.\n\n**Exclude when:** a more structurally specific supplied Role is justified and materially useful.\n\n### `ROLE_OPPONENT`\n\nA participant positioned in explicit opposition or active conflict relative to another participant.\n\n**Include when:** the Step explicitly presents pursuit, opposition, threat, attack, or an adversarial stance.\n\n**Exclude when:** the participant is merely a recipient, audience, or different party without established opposition.\n\n### `ROLE_OFFENDER`\n\nA participant whose wrongdoing toward another participant is explicitly presented or acknowledged in the represented context.\n\n**Include when:** wrongdoing or harmful conduct is textually established or explicitly acknowledged.\n\n**Exclude when:** conflict alone is present without support for classifying the participant as the wrongdoer in that Step.\n\n### `ROLE_HARMED_PARTY`\n\nA participant who is harmed, threatened, pursued for harm, or presented as the object of another participant’s harmful conduct.\n\n**Include when:** the relevant harm or threat is textually supported.\n\n**Exclude when:** the participant is merely an opponent or audience without established harm exposure.\n\n### `ROLE_RECIPIENT`\n\nA participant who receives an act, commitment, provision, communication outcome, or other directed movement.\n\n**Include when:** receipt is the participant’s relevant Step function.\n\n**Exclude when:** the participant merely witnesses or hears something without functioning as the recipient of the represented act.\n\n### `ROLE_SPEAKER`\n\nA participant whose principal Step function is speaking.\n\n**Include when:** the Step is structurally organized around that participant’s speech.\n\n**Exclude when:** speech is incidental to a different principal action.\n\n### `ROLE_AUDIENCE`\n\nA participant directly addressed or receiving speech as audience.\n\n**Include when:** the represented speech is directed to that participant.\n\n**Exclude when:** the participant’s more important Step function is receipt of a non-speech act or another specific Role.\n\n## 6. Action Concept Definition Packet\n\n### `ACT_SPEAK`\n\nAn actor communicates by speech where no more specific supplied speech-action Concept is justified.\n\n**Include when:** speech itself is the principal observed action.\n\n**Exclude when:** the structurally important distinction is a request, promise, command, warning, answer, or another supported specific speech act.\n\n**Information-loss warning:** defense, evidence presentation, acknowledgment, request, oath, or appeal may be materially compressed by this fallback.\n\n### `ACT_ATTACK`\n\nAn actor executes or attempts a harmful assault against a target.\n\n**Include when:** executed or attempted attack is textually supported.\n\n**Exclude when:** the observation establishes hostile pursuit, search-for-harm, threat, or intent but not an executed or attempted attack.\n\n### `ACT_RESIST`\n\nAn actor opposes, blocks, or withstands another action or pressure.\n\n**Include when:** active opposition to an action or demand is the represented movement.\n\n**Exclude when:** the actor merely refrains from acting, or protects a party without an opposition movement being central.\n\n### `ACT_RETALIATE`\n\nAn actor inflicts or attempts responsive harm because of prior harm, threat, or offense.\n\n**Include when:** responsive counter-harm is actually enacted or attempted.\n\n**Exclude when:** a counter-harm opportunity exists but the actor withholds harm.\n\n### `ACT_WITHHOLD`\n\nAn actor deliberately refrains from carrying out an available or contemplated action, especially harm, despite having the opportunity or capacity to act.\n\n**Include when:** non-enactment is explicit and structurally consequential.\n\n**Exclude when:** no relevant opportunity, intention, pressure, or available act is established.\n\n### `ACT_FORGIVE`\n\nAn actor explicitly releases, remits, or treats an offense as forgiven.\n\n**Include when:** forgiveness or remission is textually established rather than inferred from restraint.\n\n**Exclude when:** the evidence shows only non-retaliation, non-harm, de-escalation, continued dialogue, or temporary restraint.\n\n### `ACT_RECONCILE`\n\nAn actor undertakes or completes a movement that explicitly restores a disrupted relationship.\n\n**Include when:** relationship restoration is textually supported as the action’s structural function.\n\n**Exclude when:** the evidence shows only acknowledgment, dialogue, request, promise, non-harm, separation, or temporary de-escalation.\n\n### `ACT_PROTECT`\n\nAn actor acts to keep another participant from harm or danger.\n\n**Include when:** harm prevention for the protected participant is clearly supported.\n\n**Exclude when:** “protection” would obscure a more precise mechanism such as restraining one’s own group, withholding harm, escape, or resistance.\n\n## 7. State Concept Definition Packet\n\n### `STATE_CONFLICT`\n\nTwo or more participants remain in explicit opposition, dispute, threat, or adversarial relation.\n\n**Include when:** conflict is textually active or remains the supported background condition.\n\n**Exclude when:** disagreement or opposition is not established.\n\n**Boundary:** `STATE_CONFLICT` can coexist with `ACT_WITHHOLD`; conflict does not entail retaliation.\n\n### `STATE_RECONCILED`\n\nA disrupted relationship has been explicitly restored.\n\n**Include when:** the represented state establishes relationship restoration, not merely reduced hostility.\n\n**Exclude when:** the evidence shows only communication, acknowledgment, restraint, request, oath, de-escalation, or physical separation.\n\n### `STATE_FORGIVEN`\n\nAn offense or offender is explicitly represented as forgiven.\n\n**Include when:** forgiven status is textually supported.\n\n**Exclude when:** the evidence shows only non-retaliation, non-harm, protection, or willingness to communicate.\n\n### `STATE_PEACE`\n\nParticipants are explicitly represented as being in a condition of peace rather than merely experiencing a pause or separation.\n\n**Include when:** peace is established as the resulting relation-state.\n\n**Exclude when:** immediate harm is avoided, the parties separate, conflict pauses, or an oath is exchanged without an explicit peace state.\n\n## 8. Ordering and Relation Definition Packet\n\n### `START`\n\nThe first Step in the represented sequence.\n\n### `THEN`\n\nThe Step is textually ordered after the preceding Step without asserting a stronger semantic relation.\n\n### `REL_RESPONSE`\n\nThe Step responds to a preceding action, event, speech, request, or condition.\n\n**Exclude when:** only temporal succession is established.\n\n### `REL_CONTRAST`\n\nThe Step presents a materially contrasting movement or response relative to the preceding Step.\n\n**Exclude when:** the difference is incidental or only sequence is justified.\n\n### `REL_NONE`\n\nNo stronger semantic relation than the separately recorded ordering is responsibly justified.\n\n`REL_NONE` is not an uncertainty or unknown value.\n\n## 9. Permitted Resolution Outcomes\n\n- `EXISTING_CONCEPT` — a supplied Concept is faithfully selected.\n- `AMBIGUOUS` — more than one supplied interpretation remains viable and no single selection is justified.\n- `NEW_CONCEPT_PROPOSAL` — the observation exposes a potentially reusable distinction absent from the Active Seed Set.\n- `NOT_APPLICABLE` — the field/domain does not apply to the represented Step.\n- `UNRESOLVED_OBSERVATION` — the observation is preserved, but no supplied Concept or bounded alternative set faithfully resolves it.\n\nThese outcomes are resolution states, not Scripture Concepts.\n\n## 10. Passage B Proposal Boundary\n\nThe following were produced by the MY Passage B run and retained by the historical arbitration as proposals only:\n\n### `ACT_REQUEST`\n\n- **Historical status:** `PROPOSED / NOT ADOPTED`\n- **Passage B association:** B4 request component\n- **Boundary:** a request seeks an action, commitment, answer, or provision; generic `ACT_SPEAK` loses the request-response structure.\n- **Cross-passage status at arbitration:** check deferred to Passage C.\n\n### `ACT_PROMISE`\n\n- **Historical status:** `PROPOSED / NOT ADOPTED`\n- **Passage B association:** B5 oath component\n- **Boundary:** a promise or oath creates an explicit future-oriented commitment; generic `ACT_SPEAK` loses the commitment function.\n- **Second independent passage evidence at arbitration:** `NOT_CHECKED`.\n\nNeither proposal is part of the recovered Passage B Active Seed membership.\n\n## 11. Passage B Boundary Findings Preserved by the Packet\n\n1. `ACT_WITHHOLD` does not automatically imply `ACT_FORGIVE`.\n2. `STATE_CONFLICT` can coexist with non-retaliatory action.\n3. Dialogue and acknowledgment do not automatically establish `ACT_RECONCILE` or `STATE_RECONCILED`.\n4. An oath and physical separation do not automatically establish `STATE_PEACE`.\n5. Hostile pursuit/search-for-harm must not be forced into `ACT_ATTACK` where executed or attempted attack is not established.\n6. `ACT_PROTECT` may lose the mechanism of restraining one’s own group and therefore remained outside the common core.\n\n## 12. Recovery Assessment\n\n- **Snapshot identity:** `RECOVERED`\n- **Passage B Active Concept membership:** `RECOVERED`\n- **Global calibration rules:** `RECOVERED`\n- **Concept definitions/boundaries:** `BOUNDED RECOVERY / PRESERVATION NORMALIZATION`\n- **Standalone original snapshot file:** `NOT ESTABLISHED`\n- **Original byte identity:** `NOT ESTABLISHED`\n- **Analyst outputs rewritten:** `NO`\n- **Arbitration rewritten:** `NO`\n\n## 13. Integrity Statement\n\n- New Concept adopted during recovery: `NO`\n- Later vocabulary substituted: `NO`\n- `ACT_REQUEST` adopted: `NO`\n- `ACT_PROMISE` adopted: `NO`\n- Scripture reanalysis performed: `NO`\n- GROK/MY differences normalized away: `NO`\n- Standalone original snapshot file claimed: `NO`\n"
+      },
+      "createdAt": "2026-11-09T04:47:53.626Z"
+    },
+    "parentRevisionId": null,
+    "supersedesRevisionId": null,
+    "methodCode": "METHOD_B",
+    "contractVersion": "FP-MVP-02A-MINIMAL-SEED-VOCABULARY-CALIBRATION-PROTOCOL-DRAFT-V0.1",
+    "generatorType": "AI",
+    "generatorIdentity": "GROK",
+    "generationStatus": "FROZEN_ANALYST_OUTPUT_CANDIDATE",
+    "usabilityJudgment": "USABLE_AS_METHOD_B_FINGERPRINT",
+    "createdAt": "2026-11-09T04:47:53.626Z",
+    "steps": [
+      {
+        "stepId": "step:fp02a-b-method-b-grok-r1-b1",
+        "stepLabel": "B-1",
+        "stepOrder": 1,
+        "sourceRange": "1–3",
+        "sourceSummary": "扫罗从追赶非利士人回来后得知大卫在隐基底旷野，率领三千精兵前往寻索；行至路旁羊圈的洞穴时进去大解，而大卫与跟随者正藏在洞的深处。",
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+          "historicalStepHeading": "**Step 1**",
+          "stepFields": {
+            "Step ID": "B-1",
+            "Source Range": "1–3",
+            "Source Summary": "扫罗从追赶非利士人回来后得知大卫在隐基底旷野，率领三千精兵前往寻索；行至路旁羊圈的洞穴时进去大解，而大卫与跟随者正藏在洞的深处。"
+          },
+          "observationFields": {
+            "Actor observation": "扫罗（率领精兵）",
+            "Action observation": "得知位置后主动寻索并进入洞穴",
+            "Target observation": "大卫和跟随他的人",
+            "Resulting-state observation": "扫罗进入大卫藏身处，处于可被接近的位置，但未察觉对方存在",
+            "Relation/order observation": "本段序列的起始情境",
+            "Uncertainty": "精兵的具体参与程度在此范围内有限"
+          },
+          "pressureFields": {
+            "multiActionPressure": "NO",
+            "multiParticipantPressure": "YES",
+            "granularityPressure": "NO"
+          },
+          "witnessProvenance": {
+            "workCode": {
+              "value": "CUVS",
+              "authorityClassification": "COORDINATOR_ATTESTED",
+              "historicalAnalystMetadata": false
+            },
+            "languageCode": {
+              "value": "zh-Hans",
+              "authorityClassification": "PREPARATION_MAPPING_DECISION",
+              "basis": "coordinator-attested simplified-Chinese CUVS witness",
+              "historicalAnalystMetadata": false
+            },
+            "sourceVersion": {
+              "value": null,
+              "historicalStatus": "NOT_ESTABLISHED"
+            },
+            "contentHash": {
+              "value": null,
+              "historicalStatus": "NOT_ESTABLISHED"
+            },
+            "originalWitnessByteIdentity": "NOT_ESTABLISHED",
+            "historicalWitnessByteAuthentication": "NOT_ESTABLISHED"
+          },
+          "artifactEvidence": {
+            "identity": {
+              "ArtifactType": "PASSAGE_FINGERPRINT_METHOD_B",
+              "Experiment": "FP-MVP-02A",
+              "Passage": "1 Samuel 24:1–22",
+              "PassageCategory": "Conflict / Retaliation / Forgiveness pressure",
+              "Method": "METHOD_B",
+              "SeedVocabularySnapshot": "FP02A-B-1SAM24-SEED-V0.1",
+              "Analyst": "GROK",
+              "Status": "FROZEN_ANALYST_OUTPUT_CANDIDATE"
+            },
+            "recoveredSourceMarkdown": "# Recovered Historical Source\n\n- **Source file:** `GROK-B-RAW-PASTE.txt`\n- **Transformation:** mechanical readability repair only\n- **Semantic rewriting:** none intended\n- **Historical analyst:** GROK\n- **Raw byte size:** 16496\n- **Raw SHA-256:** `9ed6041f3a5f08d12263b3ca44f9ffecd59252ef036dadf77035f802fcfda235`\n\n---\n\n## BEGIN MECHANICALLY REPAIRED HISTORICAL ARTIFACT\n\n# FP-MVP-02A Passage B — Method B Fingerprint\n ## 1. Artifact Identity\n ArtifactType: PASSAGE_FINGERPRINT_METHOD_B\n Experiment: FP-MVP-02A\n Passage: 1 Samuel 24:1–22\n PassageCategory: Conflict / Retaliation / Forgiveness pressure\n Method: METHOD_B\n SeedVocabularySnapshot: FP02A-B-1SAM24-SEED-V0.1\n Analyst: GROK\n Status: FROZEN_ANALYST_OUTPUT_CANDIDATE\n ## 2. Coarse Fingerprint\n **Step 1**\n Step ID: B-1\n Source Range: 1–3\n Source Summary: 扫罗从追赶非利士人回来后得知大卫在隐基底旷野，率领三千精兵前往寻索；行至路旁羊圈的洞穴时进去大解，而大卫与跟随者正藏在洞的深处。\n Structural Observation: - Actor observation: 扫罗（率领精兵） - Action observation: 得知位置后主动寻索并进入洞穴 - Target observation: 大卫和跟随他的人 - Resulting-state observation: 扫罗进入大卫藏身处，处于可被接近的位置，但未察觉对方存在 - Relation/order observation: 本段序列的起始情境 - Uncertainty: 精兵的具体参与程度在此范围内有限\n Concept Resolution: - Actor Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_OPPONENT  - alternativeConceptIds: ROLE_AGENT  - reason: 扫罗以寻索大卫为目标进入现场，构成冲突中的对立方  - textualAnchor: “扫罗就从以色列人中挑选三千精兵……寻索大卫”  - informationLostByAbstraction: 具体军事规模与组织细节  - addedPremise: none  - forcedFitWarning: none - Action:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ACT_ATTACK  - alternativeConceptIds: (none in seed closer than seeking-to-harm)  - reason: “寻索”在冲突语境中是主动接近以对付对方  - textualAnchor: “寻索大卫和跟随他的人”  - informationLostByAbstraction: 尚未实施直接伤害  - addedPremise: none  - forcedFitWarning: mild — ACT_ATTACK 覆盖寻索意图，但本步尚未发生接触性攻击 - Target Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_HARMED_PARTY  - alternativeConceptIds: ROLE_OPPONENT  - reason: 大卫是被寻索对象  - textualAnchor: “寻索大卫”  - informationLostByAbstraction: none major  - addedPremise: none  - forcedFitWarning: none - Resulting State:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: STATE_CONFLICT  - alternativeConceptIds: none  - reason: 主动寻索已建立冲突情境  - textualAnchor: 整段寻索行为  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Relation:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: START  - alternativeConceptIds: none  - reason: 序列开端  - textualAnchor: 经文起始  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none\n multiActionPressure: NO  multiParticipantPressure: YES  granularityPressure: NO\n **Step 2**\n Step ID: B-2\n Source Range: 4–7\n Source Summary: 跟随者指出时机已到并催促；大卫悄悄割下扫罗外袍衣襟，随后心中自责，向跟随者声明不敢伸手害耶和华的受膏者，并用这话拦住他们；扫罗起身出洞行路。\n Structural Observation: - Actor observation: 大卫（及跟随者的催促） - Action observation: 跟随者催促杀害；大卫割下衣襟后自责并明确拒绝伸手加害，同时拦住跟随者；扫罗离开 - Target observation: 扫罗（作为可被伤害的对象） - Resulting-state observation: 扫罗未受人身伤害并离开洞穴；大卫与跟随者未实施杀害 - Relation/order observation: 紧接上一步的洞穴内遭遇之后 - Uncertainty: 割衣襟本身是否构成某种象征性动作，文本未进一步说明\n Concept Resolution: - Actor Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_AGENT  - alternativeConceptIds: ROLE_HARMED_PARTY  - reason: 大卫在此主动作出反应与限制  - textualAnchor: “大卫就起来……对跟随他的人说”  - informationLostByAbstraction: 跟随者作为次要参与者的催促角色  - addedPremise: none  - forcedFitWarning: none - Action:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ACT_WITHHOLD  - alternativeConceptIds: ACT_RESIST  - reason: 核心是拒绝实施伤害并拦住他人  - textualAnchor: “我在耶和华面前万不敢伸手害他……拦住跟随他的人，不容他们起来害扫罗”  - informationLostByAbstraction: 割衣襟的具体动作与随后自责  - addedPremise: none  - forcedFitWarning: none（ACT_WITHHOLD 与文本“不敢伸手害”“不容……害”直接对应） - Target Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_OPPONENT  - alternativeConceptIds: ROLE_RECIPIENT  - reason: 扫罗是被拒绝伤害的对象  - textualAnchor: “害扫罗”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Resulting State:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: STATE_CONFLICT  - alternativeConceptIds: none  - reason: 冲突未消除，仅未发生直接伤害  - textualAnchor: 扫罗离开继续行路  - informationLostByAbstraction: 暂时未受伤害的状态  - addedPremise: none  - forcedFitWarning: none - Relation:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: THEN  - alternativeConceptIds: REL_RESPONSE  - reason: 紧随洞穴内可及状态之后的反应  - textualAnchor: “随后”“于是”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none\n multiActionPressure: YES  multiParticipantPressure: YES  granularityPressure: YES\n **Step 3**\n Step ID: B-3\n Source Range: 8–15\n Source Summary: 大卫出洞呼叫“我主，我王”，屈身下拜；随后向扫罗陈述：今日耶和华将你交在我手里，有人催我杀你，我却爱惜未杀，并以手中衣襟为证，表明无恶意；同时声明自己不亲手加害，求耶和华判断伸冤，并贬低自己被追赶的对象身份。\n Structural Observation: - Actor observation: 大卫 - Action observation: 呼叫、下拜、长篇陈述（证明未杀、声明不加害、求神判断） - Target observation: 扫罗 - Resulting-state observation: 扫罗听到并面对大卫的陈述与证据 - Relation/order observation: 扫罗离开后大卫主动现身的后续 - Uncertainty: 下拜与称呼“我父”的关系定位强度\n Concept Resolution: - Actor Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_SPEAKER  - alternativeConceptIds: ROLE_AGENT  - reason: 本步以向扫罗说话为核心  - textualAnchor: “大卫对扫罗说”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Action:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ACT_SPEAK  - alternativeConceptIds: none  - reason: 主要动作是陈述与证明  - textualAnchor: 整段“大卫对扫罗说……愿耶和华……”  - informationLostByAbstraction: 具体证明内容与求判断的细节  - addedPremise: none  - forcedFitWarning: none - Target Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_AUDIENCE  - alternativeConceptIds: ROLE_OPPONENT  - reason: 扫罗是被直接称呼与陈述的对象  - textualAnchor: “对扫罗说”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Resulting State:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: STATE_CONFLICT  - alternativeConceptIds: none  - reason: 陈述发生在持续冲突背景中，未改变冲突状态本身  - textualAnchor: 整段仍围绕被追赶与未加害  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Relation:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: REL_RESPONSE  - alternativeConceptIds: THEN  - reason: 对前一步洞穴内遭遇与离开的主动回应  - textualAnchor: “随后大卫也起来……呼叫”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none\n multiActionPressure: YES  multiParticipantPressure: NO  granularityPressure: YES\n **Step 4**\n Step ID: B-4\n Source Range: 16–21\n Source Summary: 扫罗听完后问“我儿大卫，这是你的声音吗？”并放声大哭；随后称大卫比自己公义，因大卫以善待己而自己以恶待之，并承认今日未杀自己；询问人遇仇敌岂肯放其平安去，求耶和华以善报大卫；承认大卫必作王，并要求大卫指着耶和华起誓不剪除其后裔、不灭没其名。\n Structural Observation: - Actor observation: 扫罗 - Action observation: 哭泣、承认大卫公义与今日未杀、承认其必作王、要求起誓保护后裔与名 - Target observation: 大卫 - Resulting-state observation: 扫罗作出情感与言语上的承认，并提出未来不伤害其后裔的要求 - Relation/order observation: 对大卫陈述的直接回应 - Uncertainty: “放他平安无事地去”的描述是否仅限于今日事件\n Concept Resolution: - Actor Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_SPEAKER  - alternativeConceptIds: ROLE_OPPONENT  - reason: 扫罗作出回应性陈述  - textualAnchor: “扫罗说……对大卫说”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Action:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ACT_SPEAK  - alternativeConceptIds: none  - reason: 哭泣后的承认与要求均为言语行为  - textualAnchor: “对大卫说：‘你比我公义……现在你要指着耶和华向我起誓’”  - informationLostByAbstraction: 情感强度与具体承认内容  - addedPremise: none  - forcedFitWarning: none - Target Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_AUDIENCE  - alternativeConceptIds: ROLE_RECIPIENT  - reason: 大卫是被直接称呼的对象  - textualAnchor: “对大卫说”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Resulting State:  - resolutionOutcome: UNRESOLVED_OBSERVATION  - selectedConceptId: (none)  - alternativeConceptIds: STATE_CONFLICT  - reason: 文本显示承认与要求，但未明确达到和解或和平；冲突背景仍在  - textualAnchor: 承认公义与未杀，同时要求起誓  - informationLostByAbstraction: 情感承认的具体程度  - addedPremise: 若强行选 STATE_RECONCILED 或 STATE_PEACE 会加入文本未支持的前提  - forcedFitWarning: 强行选择 STATE_RECONCILED / STATE_FORGIVEN / STATE_PEACE 会构成 forced fit - Relation:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: REL_RESPONSE  - alternativeConceptIds: none  - reason: 对大卫陈述的直接回应  - textualAnchor: “大卫向扫罗说完这话，扫罗说”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none\n multiActionPressure: YES  multiParticipantPressure: NO  granularityPressure: YES\n **Step 5**\n Step ID: B-5\n Source Range: 22\n Source Summary: 大卫向扫罗起誓；扫罗回家去，大卫和跟随他的人上山寨去了。\n Structural Observation: - Actor observation: 大卫（起誓）；随后双方分别离开 - Action observation: 大卫起誓；双方分道 - Target observation: 起誓对象为扫罗的要求；离开无特定新目标 - Resulting-state observation: 双方分离，扫罗回家，大卫上山寨 - Relation/order observation: 对扫罗要求的回应及序列结束 - Uncertainty: none\n Concept Resolution: - Actor Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_AGENT  - alternativeConceptIds: ROLE_SPEAKER  - reason: 大卫执行起誓  - textualAnchor: “大卫向扫罗起誓”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Action:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ACT_SPEAK  - alternativeConceptIds: none  - reason: 起誓为言语承诺  - textualAnchor: “大卫向扫罗起誓”  - informationLostByAbstraction: 起誓的具体内容范围  - addedPremise: none  - forcedFitWarning: none - Target Role:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: ROLE_RECIPIENT  - alternativeConceptIds: ROLE_AUDIENCE  - reason: 扫罗是起誓的接收方  - textualAnchor: “向扫罗起誓”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none - Resulting State:  - resolutionOutcome: UNRESOLVED_OBSERVATION  - selectedConceptId: (none)  - alternativeConceptIds: STATE_CONFLICT  - reason: 文本仅记录分离，未表明冲突结束或达成和平  - textualAnchor: “扫罗就回家去。大卫和跟随他的人上山寨去了”  - informationLostByAbstraction: none  - addedPremise: 将分离解释为和平会加入前提  - forcedFitWarning: 强行选择 STATE_PEACE 或 STATE_RECONCILED 会构成 forced fit - Relation:  - resolutionOutcome: EXISTING_CONCEPT  - selectedConceptId: REL_RESPONSE  - alternativeConceptIds: THEN  - reason: 对前一步要求的履行及序列收束  - textualAnchor: “于是”  - informationLostByAbstraction: none  - addedPremise: none  - forcedFitWarning: none\n multiActionPressure: NO  multiParticipantPressure: YES  granularityPressure: NO\n ## 3. Concept Resolution Summary\n - Concepts actually used: ROLE_OPPONENT, ROLE_AGENT, ROLE_HARMED_PARTY, ROLE_SPEAKER, ROLE_AUDIENCE, ROLE_RECIPIENT, ACT_ATTACK, ACT_WITHHOLD, ACT_SPEAK, STATE_CONFLICT, START, THEN, REL_RESPONSE - Supplied Concepts not used: ROLE_OFFENDER, ACT_RESIST, ACT_RETALIATE, ACT_FORGIVE, ACT_RECONCILE, ACT_PROTECT, STATE_RECONCILED, STATE_FORGIVEN, STATE_PEACE, REL_CONTRAST, REL_NONE - AMBIGUOUS results: none - NOT_APPLICABLE results: none - UNRESOLVED_OBSERVATION results: Step 4 Resulting State; Step 5 Resulting State - NEW_CONCEPT_PROPOSAL results: none\n ## 4. Information-Loss / Added-Premise Findings\n - Step 2: 割衣襟与自责的具体细节在 ACT_WITHHOLD 中被抽象，但未丢失核心“拒绝伤害”结构。 - Step 3: 长篇证明与求判断的细节在 ACT_SPEAK 中被压缩。 - Step 4 & 5: 若将扫罗的承认与双方分离强制映射为 STATE_RECONCILED / STATE_FORGIVEN / STATE_PEACE，会加入文本未支持的“冲突已解决”前提。已通过 UNRESOLVED_OBSERVATION 保留。\n ## 5. Forced-Fit Findings\n NONE OBSERVED（在实际选择中未强制使用不匹配概念；对 STATE_RECONCILED 等的潜在风险已在 Resolution 中明确标注为会构成 forced fit，故未选择）\n ## 6. Multi-Action / Multi-Participant / Granularity Pressure\n - multiActionPressure: 出现于 Step 2、3、4（催促+割衣襟+自责+拦住；呼叫+下拜+长篇陈述；哭泣+承认+要求等） - multiParticipantPressure: 出现于 Step 1、2、5（扫罗与精兵；大卫与跟随者；双方分离） - granularityPressure: 出现于 Step 2、3、4（一个粗 Step 内含多个可区分动作或参与者）\n 压力已被记录，未因此改变 Step 划分或提出 schema 重设计。\n ## 7. Passage-B Boundary Findings\n - 文本清晰支持“拒绝实施伤害 / 拦住他人实施伤害”（ACT_WITHHOLD），而未支持将此等同于 ACT_FORGIVE。 - 扫罗的承认与要求起誓后双方分离，文本未提供达到 STATE_RECONCILED 或 STATE_PEACE 的证据；冲突状态保持开放。 - 未出现可独立识别的 ACT_RETALIATE 或 ACT_RECONCILE。 - 起誓为言语承诺，未自动转化为和解。\n ## 8. New Concept Proposals\n NONE\n ## 9. Method-B Escalation Check\n FORCED_FIT_DISTORTS_OBSERVATION: NO\n POSSIBLE_OBSERVATION_CONCEPT_CONTAMINATION: NO\n PERSISTENT_AMBIGUITY: NO\n ADDED_PREMISE_RISK: NO（已通过 UNRESOLVED 避免）\n STRUCTURALLY_CONSEQUENTIAL_DISAGREEMENT_OR_UNRESOLVED_CASE: NO\n METHOD_A_ESCALATION_RECOMMENDED: NO\n ## 10. Fingerprint Usability Judgment\n USABLE_AS_METHOD_B_FINGERPRINT\n 理由：观察优先完成；核心结构（寻索进入、拒绝伤害并拦住、陈述证明、承认与要求、起誓后分离）被保留；未强制使用 Seed 中不匹配的 ACT_FORGIVE / ACT_RECONCILE / STATE_RECONCILED / STATE_PEACE；未解决项已显式标记；多动作与多参与者压力已记录。可直接用于后续确定性比较与人工审阅。\n\n## END MECHANICALLY REPAIRED HISTORICAL ARTIFACT\n",
+            "sections": [
+              "## 3. Concept Resolution Summary\n - Concepts actually used: ROLE_OPPONENT, ROLE_AGENT, ROLE_HARMED_PARTY, ROLE_SPEAKER, ROLE_AUDIENCE, ROLE_RECIPIENT, ACT_ATTACK, ACT_WITHHOLD, ACT_SPEAK, STATE_CONFLICT, START, THEN, REL_RESPONSE - Supplied Concepts not used: ROLE_OFFENDER, ACT_RESIST, ACT_RETALIATE, ACT_FORGIVE, ACT_RECONCILE, ACT_PROTECT, STATE_RECONCILED, STATE_FORGIVEN, STATE_PEACE, REL_CONTRAST, REL_NONE - AMBIGUOUS results: none - NOT_APPLICABLE results: none - UNRESOLVED_OBSERVATION results: Step 4 Resulting State; Step 5 Resulting State - NEW_CONCEPT_PROPOSAL results: none",
+              "## 4. Information-Loss / Added-Premise Findings\n - Step 2: 割衣襟与自责的具体细节在 ACT_WITHHOLD 中被抽象，但未丢失核心“拒绝伤害”结构。 - Step 3: 长篇证明与求判断的细节在 ACT_SPEAK 中被压缩。 - Step 4 & 5: 若将扫罗的承认与双方分离强制映射为 STATE_RECONCILED / STATE_FORGIVEN / STATE_PEACE，会加入文本未支持的“冲突已解决”前提。已通过 UNRESOLVED_OBSERVATION 保留。",
+              "## 5. Forced-Fit Findings\n NONE OBSERVED（在实际选择中未强制使用不匹配概念；对 STATE_RECONCILED 等的潜在风险已在 Resolution 中明确标注为会构成 forced fit，故未选择）",
+              "## 6. Multi-Action / Multi-Participant / Granularity Pressure\n - multiActionPressure: 出现于 Step 2、3、4（催促+割衣襟+自责+拦住；呼叫+下拜+长篇陈述；哭泣+承认+要求等） - multiParticipantPressure: 出现于 Step 1、2、5（扫罗与精兵；大卫与跟随者；双方分离） - granularityPressure: 出现于 Step 2、3、4（一个粗 Step 内含多个可区分动作或参与者）\n 压力已被记录，未因此改变 Step 划分或提出 schema 重设计。",
+              "## 7. Passage-B Boundary Findings\n - 文本清晰支持“拒绝实施伤害 / 拦住他人实施伤害”（ACT_WITHHOLD），而未支持将此等同于 ACT_FORGIVE。 - 扫罗的承认与要求起誓后双方分离，文本未提供达到 STATE_RECONCILED 或 STATE_PEACE 的证据；冲突状态保持开放。 - 未出现可独立识别的 ACT_RETALIATE 或 ACT_RECONCILE。 - 起誓为言语承诺，未自动转化为和解。",
+              "## 8. New Concept Proposals\n NONE",
+              "## 9. Method-B Escalation Check\n FORCED_FIT_DISTORTS_OBSERVATION: NO\n POSSIBLE_OBSERVATION_CONCEPT_CONTAMINATION: NO\n PERSISTENT_AMBIGUITY: NO\n ADDED_PREMISE_RISK: NO（已通过 UNRESOLVED 避免）\n STRUCTURALLY_CONSEQUENTIAL_DISAGREEMENT_OR_UNRESOLVED_CASE: NO\n METHOD_A_ESCALATION_RECOMMENDED: NO",
+              "## 10. Fingerprint Usability Judgment\n USABLE_AS_METHOD_B_FINGERPRINT\n 理由：观察优先完成；核心结构（寻索进入、拒绝伤害并拦住、陈述证明、承认与要求、起誓后分离）被保留；未强制使用 Seed 中不匹配的 ACT_FORGIVE / ACT_RECONCILE / STATE_RECONCILED / STATE_PEACE；未解决项已显式标记；多动作与多参与者压力已记录。可直接用于后续确定性比较与人工审阅。\n\n## END MECHANICALLY REPAIRED HISTORICAL ARTIFACT"
+            ],
+            "additionalNamedSourceFields": [
+              {
+                "sourceField": "Source file",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:3",
+                "sourceSpan": {
+                  "start": 50,
+                  "end": 72,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "`GROK-B-RAW-PASTE.txt`"
+              },
+              {
+                "sourceField": "Transformation",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:4",
+                "sourceSpan": {
+                  "start": 95,
+                  "end": 129,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "mechanical readability repair only"
+              },
+              {
+                "sourceField": "Semantic rewriting",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:5",
+                "sourceSpan": {
+                  "start": 156,
+                  "end": 169,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "none intended"
+              },
+              {
+                "sourceField": "Historical analyst",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:6",
+                "sourceSpan": {
+                  "start": 196,
+                  "end": 200,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "GROK"
+              },
+              {
+                "sourceField": "Raw byte size",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:7",
+                "sourceSpan": {
+                  "start": 222,
+                  "end": 227,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "16496"
+              },
+              {
+                "sourceField": "Raw SHA-256",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:8",
+                "sourceSpan": {
+                  "start": 247,
+                  "end": 313,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "`9ed6041f3a5f08d12263b3ca44f9ffecd59252ef036dadf77035f802fcfda235`"
+              },
+              {
+                "sourceField": "Concepts actually used",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:61",
+                "sourceSpan": {
+                  "start": 10334,
+                  "end": 10503,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "ROLE_OPPONENT, ROLE_AGENT, ROLE_HARMED_PARTY, ROLE_SPEAKER, ROLE_AUDIENCE, ROLE_RECIPIENT, ACT_ATTACK, ACT_WITHHOLD, ACT_SPEAK, STATE_CONFLICT, START, THEN, REL_RESPONSE"
+              },
+              {
+                "sourceField": "Supplied Concepts not used",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:61",
+                "sourceSpan": {
+                  "start": 10534,
+                  "end": 10686,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "ROLE_OFFENDER, ACT_RESIST, ACT_RETALIATE, ACT_FORGIVE, ACT_RECONCILE, ACT_PROTECT, STATE_RECONCILED, STATE_FORGIVEN, STATE_PEACE, REL_CONTRAST, REL_NONE"
+              },
+              {
+                "sourceField": "AMBIGUOUS results",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:61",
+                "sourceSpan": {
+                  "start": 10708,
+                  "end": 10712,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "none"
+              },
+              {
+                "sourceField": "NOT_APPLICABLE results",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:61",
+                "sourceSpan": {
+                  "start": 10739,
+                  "end": 10743,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "none"
+              },
+              {
+                "sourceField": "UNRESOLVED_OBSERVATION results",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:61",
+                "sourceSpan": {
+                  "start": 10778,
+                  "end": 10824,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "Step 4 Resulting State; Step 5 Resulting State"
+              },
+              {
+                "sourceField": "NEW_CONCEPT_PROPOSAL results",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:61",
+                "sourceSpan": {
+                  "start": 10857,
+                  "end": 10861,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "none"
+              },
+              {
+                "sourceField": "multiActionPressure",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:67",
+                "sourceSpan": {
+                  "start": 11350,
+                  "end": 11399,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "出现于 Step 2、3、4（催促+割衣襟+自责+拦住；呼叫+下拜+长篇陈述；哭泣+承认+要求等）"
+              },
+              {
+                "sourceField": "multiParticipantPressure",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:67",
+                "sourceSpan": {
+                  "start": 11428,
+                  "end": 11461,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "出现于 Step 1、2、5（扫罗与精兵；大卫与跟随者；双方分离）"
+              },
+              {
+                "sourceField": "granularityPressure",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:67",
+                "sourceSpan": {
+                  "start": 11485,
+                  "end": 11523,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "出现于 Step 2、3、4（一个粗 Step 内含多个可区分动作或参与者）"
+              },
+              {
+                "sourceField": "FORCED_FIT_DISTORTS_OBSERVATION",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:74",
+                "sourceSpan": {
+                  "start": 11898,
+                  "end": 11900,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "NO"
+              },
+              {
+                "sourceField": "POSSIBLE_OBSERVATION_CONCEPT_CONTAMINATION",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:75",
+                "sourceSpan": {
+                  "start": 11946,
+                  "end": 11948,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "NO"
+              },
+              {
+                "sourceField": "PERSISTENT_AMBIGUITY",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:76",
+                "sourceSpan": {
+                  "start": 11972,
+                  "end": 11974,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "NO"
+              },
+              {
+                "sourceField": "ADDED_PREMISE_RISK",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:77",
+                "sourceSpan": {
+                  "start": 11996,
+                  "end": 12017,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "NO（已通过 UNRESOLVED 避免）"
+              },
+              {
+                "sourceField": "STRUCTURALLY_CONSEQUENTIAL_DISAGREEMENT_OR_UNRESOLVED_CASE",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:78",
+                "sourceSpan": {
+                  "start": 12079,
+                  "end": 12081,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "NO"
+              },
+              {
+                "sourceField": "METHOD_A_ESCALATION_RECOMMENDED",
+                "sourceLocation": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md:79",
+                "sourceSpan": {
+                  "start": 12116,
+                  "end": 12118,
+                  "unit": "UTF16_CODE_UNIT",
+                  "endExclusive": true
+                },
+                "value": "NO"
+              }
+            ]
+          },
+          "historicalResolutionOrder": [
+            {
+              "sourceOrder": 1,
+              "historicalField": "Actor Role",
+              "fieldCode": "ACTOR_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source1",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/0/resolutions/0",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 2,
+              "historicalField": "Action",
+              "fieldCode": "ACTION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source2",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/0/resolutions/1",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 3,
+              "historicalField": "Target Role",
+              "fieldCode": "TARGET_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source3",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/0/resolutions/2",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 4,
+              "historicalField": "Resulting State",
+              "fieldCode": "RESULTING_STATE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source4",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/0/resolutions/3",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 5,
+              "historicalField": "Relation",
+              "fieldCode": "ORDERING",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source5",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/0/resolutions/4",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            }
+          ]
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source1",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_OPPONENT",
+            "alternatives": [
+              "ROLE_AGENT"
+            ],
+            "reason": "扫罗以寻索大卫为目标进入现场，构成冲突中的对立方",
+            "textualAnchor": "“扫罗就从以色列人中挑选三千精兵……寻索大卫”",
+            "informationLost": "具体军事规模与组织细节",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Actor Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_OPPONENT",
+                "alternativeConceptIds": "ROLE_AGENT",
+                "reason": "扫罗以寻索大卫为目标进入现场，构成冲突中的对立方",
+                "textualAnchor": "“扫罗就从以色列人中挑选三千精兵……寻索大卫”",
+                "informationLostByAbstraction": "具体军事规模与组织细节",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source2",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_ATTACK",
+            "alternatives": [],
+            "reason": "“寻索”在冲突语境中是主动接近以对付对方",
+            "textualAnchor": "“寻索大卫和跟随他的人”",
+            "informationLost": "尚未实施直接伤害",
+            "addedPremise": "none",
+            "forcedFitWarning": "mild — ACT_ATTACK 覆盖寻索意图，但本步尚未发生接触性攻击",
+            "extension": {
+              "historicalField": "Action",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ACT_ATTACK",
+                "alternativeConceptIds": "(none in seed closer than seeking-to-harm)",
+                "reason": "“寻索”在冲突语境中是主动接近以对付对方",
+                "textualAnchor": "“寻索大卫和跟随他的人”",
+                "informationLostByAbstraction": "尚未实施直接伤害",
+                "addedPremise": "none",
+                "forcedFitWarning": "mild — ACT_ATTACK 覆盖寻索意图，但本步尚未发生接触性攻击"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source3",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_HARMED_PARTY",
+            "alternatives": [
+              "ROLE_OPPONENT"
+            ],
+            "reason": "大卫是被寻索对象",
+            "textualAnchor": "“寻索大卫”",
+            "informationLost": "none major",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Target Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_HARMED_PARTY",
+                "alternativeConceptIds": "ROLE_OPPONENT",
+                "reason": "大卫是被寻索对象",
+                "textualAnchor": "“寻索大卫”",
+                "informationLostByAbstraction": "none major",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source4",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "STATE_CONFLICT",
+            "alternatives": [],
+            "reason": "主动寻索已建立冲突情境",
+            "textualAnchor": "整段寻索行为",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Resulting State",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "STATE_CONFLICT",
+                "alternativeConceptIds": "none",
+                "reason": "主动寻索已建立冲突情境",
+                "textualAnchor": "整段寻索行为",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b1-source5",
+            "fieldCode": "ORDERING",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "START",
+            "alternatives": [],
+            "reason": "序列开端",
+            "textualAnchor": "经文起始",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Relation",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "START",
+                "alternativeConceptIds": "none",
+                "reason": "序列开端",
+                "textualAnchor": "经文起始",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          }
+        ],
+        "actorObservation": "扫罗（率领精兵）",
+        "actionObservation": "得知位置后主动寻索并进入洞穴",
+        "targetObservation": "大卫和跟随他的人",
+        "resultingStateObservation": "扫罗进入大卫藏身处，处于可被接近的位置，但未察觉对方存在",
+        "relationOrderObservation": "本段序列的起始情境",
+        "uncertainty": "精兵的具体参与程度在此范围内有限",
+        "multiActionPressure": false,
+        "multiParticipantPressure": true,
+        "granularityPressure": false
+      },
+      {
+        "stepId": "step:fp02a-b-method-b-grok-r1-b2",
+        "stepLabel": "B-2",
+        "stepOrder": 2,
+        "sourceRange": "4–7",
+        "sourceSummary": "跟随者指出时机已到并催促；大卫悄悄割下扫罗外袍衣襟，随后心中自责，向跟随者声明不敢伸手害耶和华的受膏者，并用这话拦住他们；扫罗起身出洞行路。",
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+          "historicalStepHeading": "**Step 2**",
+          "stepFields": {
+            "Step ID": "B-2",
+            "Source Range": "4–7",
+            "Source Summary": "跟随者指出时机已到并催促；大卫悄悄割下扫罗外袍衣襟，随后心中自责，向跟随者声明不敢伸手害耶和华的受膏者，并用这话拦住他们；扫罗起身出洞行路。"
+          },
+          "observationFields": {
+            "Actor observation": "大卫（及跟随者的催促）",
+            "Action observation": "跟随者催促杀害；大卫割下衣襟后自责并明确拒绝伸手加害，同时拦住跟随者；扫罗离开",
+            "Target observation": "扫罗（作为可被伤害的对象）",
+            "Resulting-state observation": "扫罗未受人身伤害并离开洞穴；大卫与跟随者未实施杀害",
+            "Relation/order observation": "紧接上一步的洞穴内遭遇之后",
+            "Uncertainty": "割衣襟本身是否构成某种象征性动作，文本未进一步说明"
+          },
+          "pressureFields": {
+            "multiActionPressure": "YES",
+            "multiParticipantPressure": "YES",
+            "granularityPressure": "YES"
+          },
+          "historicalResolutionOrder": [
+            {
+              "sourceOrder": 1,
+              "historicalField": "Actor Role",
+              "fieldCode": "ACTOR_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source1",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/1/resolutions/0",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 2,
+              "historicalField": "Action",
+              "fieldCode": "ACTION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source2",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/1/resolutions/1",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 3,
+              "historicalField": "Target Role",
+              "fieldCode": "TARGET_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source3",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/1/resolutions/2",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 4,
+              "historicalField": "Resulting State",
+              "fieldCode": "RESULTING_STATE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source4",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/1/resolutions/3",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 5,
+              "historicalField": "Relation",
+              "fieldCode": "ORDERING",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source5",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/1/resolutions/4",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            }
+          ]
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source1",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_AGENT",
+            "alternatives": [
+              "ROLE_HARMED_PARTY"
+            ],
+            "reason": "大卫在此主动作出反应与限制",
+            "textualAnchor": "“大卫就起来……对跟随他的人说”",
+            "informationLost": "跟随者作为次要参与者的催促角色",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Actor Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_AGENT",
+                "alternativeConceptIds": "ROLE_HARMED_PARTY",
+                "reason": "大卫在此主动作出反应与限制",
+                "textualAnchor": "“大卫就起来……对跟随他的人说”",
+                "informationLostByAbstraction": "跟随者作为次要参与者的催促角色",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source2",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_WITHHOLD",
+            "alternatives": [
+              "ACT_RESIST"
+            ],
+            "reason": "核心是拒绝实施伤害并拦住他人",
+            "textualAnchor": "“我在耶和华面前万不敢伸手害他……拦住跟随他的人，不容他们起来害扫罗”",
+            "informationLost": "割衣襟的具体动作与随后自责",
+            "addedPremise": "none",
+            "forcedFitWarning": "none（ACT_WITHHOLD 与文本“不敢伸手害”“不容……害”直接对应）",
+            "extension": {
+              "historicalField": "Action",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ACT_WITHHOLD",
+                "alternativeConceptIds": "ACT_RESIST",
+                "reason": "核心是拒绝实施伤害并拦住他人",
+                "textualAnchor": "“我在耶和华面前万不敢伸手害他……拦住跟随他的人，不容他们起来害扫罗”",
+                "informationLostByAbstraction": "割衣襟的具体动作与随后自责",
+                "addedPremise": "none",
+                "forcedFitWarning": "none（ACT_WITHHOLD 与文本“不敢伸手害”“不容……害”直接对应）"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source3",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_OPPONENT",
+            "alternatives": [
+              "ROLE_RECIPIENT"
+            ],
+            "reason": "扫罗是被拒绝伤害的对象",
+            "textualAnchor": "“害扫罗”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Target Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_OPPONENT",
+                "alternativeConceptIds": "ROLE_RECIPIENT",
+                "reason": "扫罗是被拒绝伤害的对象",
+                "textualAnchor": "“害扫罗”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source4",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "STATE_CONFLICT",
+            "alternatives": [],
+            "reason": "冲突未消除，仅未发生直接伤害",
+            "textualAnchor": "扫罗离开继续行路",
+            "informationLost": "暂时未受伤害的状态",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Resulting State",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "STATE_CONFLICT",
+                "alternativeConceptIds": "none",
+                "reason": "冲突未消除，仅未发生直接伤害",
+                "textualAnchor": "扫罗离开继续行路",
+                "informationLostByAbstraction": "暂时未受伤害的状态",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b2-source5",
+            "fieldCode": "ORDERING",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "THEN",
+            "alternatives": [
+              "REL_RESPONSE"
+            ],
+            "reason": "紧随洞穴内可及状态之后的反应",
+            "textualAnchor": "“随后”“于是”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Relation",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "THEN",
+                "alternativeConceptIds": "REL_RESPONSE",
+                "reason": "紧随洞穴内可及状态之后的反应",
+                "textualAnchor": "“随后”“于是”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          }
+        ],
+        "actorObservation": "大卫（及跟随者的催促）",
+        "actionObservation": "跟随者催促杀害；大卫割下衣襟后自责并明确拒绝伸手加害，同时拦住跟随者；扫罗离开",
+        "targetObservation": "扫罗（作为可被伤害的对象）",
+        "resultingStateObservation": "扫罗未受人身伤害并离开洞穴；大卫与跟随者未实施杀害",
+        "relationOrderObservation": "紧接上一步的洞穴内遭遇之后",
+        "uncertainty": "割衣襟本身是否构成某种象征性动作，文本未进一步说明",
+        "multiActionPressure": true,
+        "multiParticipantPressure": true,
+        "granularityPressure": true
+      },
+      {
+        "stepId": "step:fp02a-b-method-b-grok-r1-b3",
+        "stepLabel": "B-3",
+        "stepOrder": 3,
+        "sourceRange": "8–15",
+        "sourceSummary": "大卫出洞呼叫“我主，我王”，屈身下拜；随后向扫罗陈述：今日耶和华将你交在我手里，有人催我杀你，我却爱惜未杀，并以手中衣襟为证，表明无恶意；同时声明自己不亲手加害，求耶和华判断伸冤，并贬低自己被追赶的对象身份。",
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+          "historicalStepHeading": "**Step 3**",
+          "stepFields": {
+            "Step ID": "B-3",
+            "Source Range": "8–15",
+            "Source Summary": "大卫出洞呼叫“我主，我王”，屈身下拜；随后向扫罗陈述：今日耶和华将你交在我手里，有人催我杀你，我却爱惜未杀，并以手中衣襟为证，表明无恶意；同时声明自己不亲手加害，求耶和华判断伸冤，并贬低自己被追赶的对象身份。"
+          },
+          "observationFields": {
+            "Actor observation": "大卫",
+            "Action observation": "呼叫、下拜、长篇陈述（证明未杀、声明不加害、求神判断）",
+            "Target observation": "扫罗",
+            "Resulting-state observation": "扫罗听到并面对大卫的陈述与证据",
+            "Relation/order observation": "扫罗离开后大卫主动现身的后续",
+            "Uncertainty": "下拜与称呼“我父”的关系定位强度"
+          },
+          "pressureFields": {
+            "multiActionPressure": "YES",
+            "multiParticipantPressure": "NO",
+            "granularityPressure": "YES"
+          },
+          "historicalResolutionOrder": [
+            {
+              "sourceOrder": 1,
+              "historicalField": "Actor Role",
+              "fieldCode": "ACTOR_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source1",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/2/resolutions/0",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 2,
+              "historicalField": "Action",
+              "fieldCode": "ACTION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source2",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/2/resolutions/1",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 3,
+              "historicalField": "Target Role",
+              "fieldCode": "TARGET_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source3",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/2/resolutions/2",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 4,
+              "historicalField": "Resulting State",
+              "fieldCode": "RESULTING_STATE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source4",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/2/resolutions/3",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 5,
+              "historicalField": "Relation",
+              "fieldCode": "SEMANTIC_RELATION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source5",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/2/resolutions/4",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            }
+          ]
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source1",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_SPEAKER",
+            "alternatives": [
+              "ROLE_AGENT"
+            ],
+            "reason": "本步以向扫罗说话为核心",
+            "textualAnchor": "“大卫对扫罗说”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Actor Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_SPEAKER",
+                "alternativeConceptIds": "ROLE_AGENT",
+                "reason": "本步以向扫罗说话为核心",
+                "textualAnchor": "“大卫对扫罗说”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source2",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_SPEAK",
+            "alternatives": [],
+            "reason": "主要动作是陈述与证明",
+            "textualAnchor": "整段“大卫对扫罗说……愿耶和华……”",
+            "informationLost": "具体证明内容与求判断的细节",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Action",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ACT_SPEAK",
+                "alternativeConceptIds": "none",
+                "reason": "主要动作是陈述与证明",
+                "textualAnchor": "整段“大卫对扫罗说……愿耶和华……”",
+                "informationLostByAbstraction": "具体证明内容与求判断的细节",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source3",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_AUDIENCE",
+            "alternatives": [
+              "ROLE_OPPONENT"
+            ],
+            "reason": "扫罗是被直接称呼与陈述的对象",
+            "textualAnchor": "“对扫罗说”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Target Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_AUDIENCE",
+                "alternativeConceptIds": "ROLE_OPPONENT",
+                "reason": "扫罗是被直接称呼与陈述的对象",
+                "textualAnchor": "“对扫罗说”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source4",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "STATE_CONFLICT",
+            "alternatives": [],
+            "reason": "陈述发生在持续冲突背景中，未改变冲突状态本身",
+            "textualAnchor": "整段仍围绕被追赶与未加害",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Resulting State",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "STATE_CONFLICT",
+                "alternativeConceptIds": "none",
+                "reason": "陈述发生在持续冲突背景中，未改变冲突状态本身",
+                "textualAnchor": "整段仍围绕被追赶与未加害",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b3-source5",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "THEN"
+            ],
+            "reason": "对前一步洞穴内遭遇与离开的主动回应",
+            "textualAnchor": "“随后大卫也起来……呼叫”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Relation",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "REL_RESPONSE",
+                "alternativeConceptIds": "THEN",
+                "reason": "对前一步洞穴内遭遇与离开的主动回应",
+                "textualAnchor": "“随后大卫也起来……呼叫”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          }
+        ],
+        "actorObservation": "大卫",
+        "actionObservation": "呼叫、下拜、长篇陈述（证明未杀、声明不加害、求神判断）",
+        "targetObservation": "扫罗",
+        "resultingStateObservation": "扫罗听到并面对大卫的陈述与证据",
+        "relationOrderObservation": "扫罗离开后大卫主动现身的后续",
+        "uncertainty": "下拜与称呼“我父”的关系定位强度",
+        "multiActionPressure": true,
+        "multiParticipantPressure": false,
+        "granularityPressure": true
+      },
+      {
+        "stepId": "step:fp02a-b-method-b-grok-r1-b4",
+        "stepLabel": "B-4",
+        "stepOrder": 4,
+        "sourceRange": "16–21",
+        "sourceSummary": "扫罗听完后问“我儿大卫，这是你的声音吗？”并放声大哭；随后称大卫比自己公义，因大卫以善待己而自己以恶待之，并承认今日未杀自己；询问人遇仇敌岂肯放其平安去，求耶和华以善报大卫；承认大卫必作王，并要求大卫指着耶和华起誓不剪除其后裔、不灭没其名。",
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+          "historicalStepHeading": "**Step 4**",
+          "stepFields": {
+            "Step ID": "B-4",
+            "Source Range": "16–21",
+            "Source Summary": "扫罗听完后问“我儿大卫，这是你的声音吗？”并放声大哭；随后称大卫比自己公义，因大卫以善待己而自己以恶待之，并承认今日未杀自己；询问人遇仇敌岂肯放其平安去，求耶和华以善报大卫；承认大卫必作王，并要求大卫指着耶和华起誓不剪除其后裔、不灭没其名。"
+          },
+          "observationFields": {
+            "Actor observation": "扫罗",
+            "Action observation": "哭泣、承认大卫公义与今日未杀、承认其必作王、要求起誓保护后裔与名",
+            "Target observation": "大卫",
+            "Resulting-state observation": "扫罗作出情感与言语上的承认，并提出未来不伤害其后裔的要求",
+            "Relation/order observation": "对大卫陈述的直接回应",
+            "Uncertainty": "“放他平安无事地去”的描述是否仅限于今日事件"
+          },
+          "pressureFields": {
+            "multiActionPressure": "YES",
+            "multiParticipantPressure": "NO",
+            "granularityPressure": "YES"
+          },
+          "historicalResolutionOrder": [
+            {
+              "sourceOrder": 1,
+              "historicalField": "Actor Role",
+              "fieldCode": "ACTOR_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source1",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/3/resolutions/0",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 2,
+              "historicalField": "Action",
+              "fieldCode": "ACTION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source2",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/3/resolutions/1",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 3,
+              "historicalField": "Target Role",
+              "fieldCode": "TARGET_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source3",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/3/resolutions/2",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 4,
+              "historicalField": "Resulting State",
+              "fieldCode": "RESULTING_STATE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source4",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/3/resolutions/3",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 5,
+              "historicalField": "Relation",
+              "fieldCode": "SEMANTIC_RELATION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source5",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/3/resolutions/4",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            }
+          ]
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source1",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_SPEAKER",
+            "alternatives": [
+              "ROLE_OPPONENT"
+            ],
+            "reason": "扫罗作出回应性陈述",
+            "textualAnchor": "“扫罗说……对大卫说”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Actor Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_SPEAKER",
+                "alternativeConceptIds": "ROLE_OPPONENT",
+                "reason": "扫罗作出回应性陈述",
+                "textualAnchor": "“扫罗说……对大卫说”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source2",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_SPEAK",
+            "alternatives": [],
+            "reason": "哭泣后的承认与要求均为言语行为",
+            "textualAnchor": "“对大卫说：‘你比我公义……现在你要指着耶和华向我起誓’”",
+            "informationLost": "情感强度与具体承认内容",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Action",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ACT_SPEAK",
+                "alternativeConceptIds": "none",
+                "reason": "哭泣后的承认与要求均为言语行为",
+                "textualAnchor": "“对大卫说：‘你比我公义……现在你要指着耶和华向我起誓’”",
+                "informationLostByAbstraction": "情感强度与具体承认内容",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source3",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_AUDIENCE",
+            "alternatives": [
+              "ROLE_RECIPIENT"
+            ],
+            "reason": "大卫是被直接称呼的对象",
+            "textualAnchor": "“对大卫说”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Target Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_AUDIENCE",
+                "alternativeConceptIds": "ROLE_RECIPIENT",
+                "reason": "大卫是被直接称呼的对象",
+                "textualAnchor": "“对大卫说”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source4",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "UNRESOLVED_OBSERVATION",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "STATE_CONFLICT"
+            ],
+            "reason": "文本显示承认与要求，但未明确达到和解或和平；冲突背景仍在",
+            "textualAnchor": "承认公义与未杀，同时要求起誓",
+            "informationLost": "情感承认的具体程度",
+            "addedPremise": "若强行选 STATE_RECONCILED 或 STATE_PEACE 会加入文本未支持的前提",
+            "forcedFitWarning": "强行选择 STATE_RECONCILED / STATE_FORGIVEN / STATE_PEACE 会构成 forced fit",
+            "extension": {
+              "historicalField": "Resulting State",
+              "historicalFields": {
+                "resolutionOutcome": "UNRESOLVED_OBSERVATION",
+                "selectedConceptId": "(none)",
+                "alternativeConceptIds": "STATE_CONFLICT",
+                "reason": "文本显示承认与要求，但未明确达到和解或和平；冲突背景仍在",
+                "textualAnchor": "承认公义与未杀，同时要求起誓",
+                "informationLostByAbstraction": "情感承认的具体程度",
+                "addedPremise": "若强行选 STATE_RECONCILED 或 STATE_PEACE 会加入文本未支持的前提",
+                "forcedFitWarning": "强行选择 STATE_RECONCILED / STATE_FORGIVEN / STATE_PEACE 会构成 forced fit"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b4-source5",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [],
+            "reason": "对大卫陈述的直接回应",
+            "textualAnchor": "“大卫向扫罗说完这话，扫罗说”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Relation",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "REL_RESPONSE",
+                "alternativeConceptIds": "none",
+                "reason": "对大卫陈述的直接回应",
+                "textualAnchor": "“大卫向扫罗说完这话，扫罗说”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          }
+        ],
+        "actorObservation": "扫罗",
+        "actionObservation": "哭泣、承认大卫公义与今日未杀、承认其必作王、要求起誓保护后裔与名",
+        "targetObservation": "大卫",
+        "resultingStateObservation": "扫罗作出情感与言语上的承认，并提出未来不伤害其后裔的要求",
+        "relationOrderObservation": "对大卫陈述的直接回应",
+        "uncertainty": "“放他平安无事地去”的描述是否仅限于今日事件",
+        "multiActionPressure": true,
+        "multiParticipantPressure": false,
+        "granularityPressure": true
+      },
+      {
+        "stepId": "step:fp02a-b-method-b-grok-r1-b5",
+        "stepLabel": "B-5",
+        "stepOrder": 5,
+        "sourceRange": "22",
+        "sourceSummary": "大卫向扫罗起誓；扫罗回家去，大卫和跟随他的人上山寨去了。",
+        "extension": {
+          "sourceEvidenceReference": "FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+          "historicalStepHeading": "**Step 5**",
+          "stepFields": {
+            "Step ID": "B-5",
+            "Source Range": "22",
+            "Source Summary": "大卫向扫罗起誓；扫罗回家去，大卫和跟随他的人上山寨去了。"
+          },
+          "observationFields": {
+            "Actor observation": "大卫（起誓）；随后双方分别离开",
+            "Action observation": "大卫起誓；双方分道",
+            "Target observation": "起誓对象为扫罗的要求；离开无特定新目标",
+            "Resulting-state observation": "双方分离，扫罗回家，大卫上山寨",
+            "Relation/order observation": "对扫罗要求的回应及序列结束",
+            "Uncertainty": "none"
+          },
+          "pressureFields": {
+            "multiActionPressure": "NO",
+            "multiParticipantPressure": "YES",
+            "granularityPressure": "NO"
+          },
+          "historicalResolutionOrder": [
+            {
+              "sourceOrder": 1,
+              "historicalField": "Actor Role",
+              "fieldCode": "ACTOR_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source1",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/4/resolutions/0",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 2,
+              "historicalField": "Action",
+              "fieldCode": "ACTION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source2",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/4/resolutions/1",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 3,
+              "historicalField": "Target Role",
+              "fieldCode": "TARGET_ROLE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source3",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/4/resolutions/2",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 4,
+              "historicalField": "Resulting State",
+              "fieldCode": "RESULTING_STATE",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source4",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/4/resolutions/3",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            },
+            {
+              "sourceOrder": 5,
+              "historicalField": "Relation",
+              "fieldCode": "SEMANTIC_RELATION",
+              "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source5",
+              "storage": "CORE_TYPED",
+              "preparedPointer": "/draft/steps/4/resolutions/4",
+              "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+              "historicalInformationLoss": "NONE"
+            }
+          ]
+        },
+        "resolutions": [
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source1",
+            "fieldCode": "ACTOR_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_AGENT",
+            "alternatives": [
+              "ROLE_SPEAKER"
+            ],
+            "reason": "大卫执行起誓",
+            "textualAnchor": "“大卫向扫罗起誓”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Actor Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_AGENT",
+                "alternativeConceptIds": "ROLE_SPEAKER",
+                "reason": "大卫执行起誓",
+                "textualAnchor": "“大卫向扫罗起誓”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source2",
+            "fieldCode": "ACTION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ACT_SPEAK",
+            "alternatives": [],
+            "reason": "起誓为言语承诺",
+            "textualAnchor": "“大卫向扫罗起誓”",
+            "informationLost": "起誓的具体内容范围",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Action",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ACT_SPEAK",
+                "alternativeConceptIds": "none",
+                "reason": "起誓为言语承诺",
+                "textualAnchor": "“大卫向扫罗起誓”",
+                "informationLostByAbstraction": "起誓的具体内容范围",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source3",
+            "fieldCode": "TARGET_ROLE",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "ROLE_RECIPIENT",
+            "alternatives": [
+              "ROLE_AUDIENCE"
+            ],
+            "reason": "扫罗是起誓的接收方",
+            "textualAnchor": "“向扫罗起誓”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Target Role",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "ROLE_RECIPIENT",
+                "alternativeConceptIds": "ROLE_AUDIENCE",
+                "reason": "扫罗是起誓的接收方",
+                "textualAnchor": "“向扫罗起誓”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source4",
+            "fieldCode": "RESULTING_STATE",
+            "resolutionOutcome": "UNRESOLVED_OBSERVATION",
+            "selectedConceptCode": null,
+            "alternatives": [
+              "STATE_CONFLICT"
+            ],
+            "reason": "文本仅记录分离，未表明冲突结束或达成和平",
+            "textualAnchor": "“扫罗就回家去。大卫和跟随他的人上山寨去了”",
+            "informationLost": "none",
+            "addedPremise": "将分离解释为和平会加入前提",
+            "forcedFitWarning": "强行选择 STATE_PEACE 或 STATE_RECONCILED 会构成 forced fit",
+            "extension": {
+              "historicalField": "Resulting State",
+              "historicalFields": {
+                "resolutionOutcome": "UNRESOLVED_OBSERVATION",
+                "selectedConceptId": "(none)",
+                "alternativeConceptIds": "STATE_CONFLICT",
+                "reason": "文本仅记录分离，未表明冲突结束或达成和平",
+                "textualAnchor": "“扫罗就回家去。大卫和跟随他的人上山寨去了”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "将分离解释为和平会加入前提",
+                "forcedFitWarning": "强行选择 STATE_PEACE 或 STATE_RECONCILED 会构成 forced fit"
+              }
+            },
+            "proposal": null
+          },
+          {
+            "resolutionId": "resolution:fp02a-b-method-b-grok-r1-b5-source5",
+            "fieldCode": "SEMANTIC_RELATION",
+            "resolutionOutcome": "EXISTING_CONCEPT",
+            "selectedConceptCode": "REL_RESPONSE",
+            "alternatives": [
+              "THEN"
+            ],
+            "reason": "对前一步要求的履行及序列收束",
+            "textualAnchor": "“于是”",
+            "informationLost": "none",
+            "addedPremise": "none",
+            "forcedFitWarning": "none",
+            "extension": {
+              "historicalField": "Relation",
+              "historicalFields": {
+                "resolutionOutcome": "EXISTING_CONCEPT",
+                "selectedConceptId": "REL_RESPONSE",
+                "alternativeConceptIds": "THEN",
+                "reason": "对前一步要求的履行及序列收束",
+                "textualAnchor": "“于是”",
+                "informationLostByAbstraction": "none",
+                "addedPremise": "none",
+                "forcedFitWarning": "none"
+              }
+            },
+            "proposal": null
+          }
+        ],
+        "actorObservation": "大卫（起誓）；随后双方分别离开",
+        "actionObservation": "大卫起誓；双方分道",
+        "targetObservation": "起誓对象为扫罗的要求；离开无特定新目标",
+        "resultingStateObservation": "双方分离，扫罗回家，大卫上山寨",
+        "relationOrderObservation": "对扫罗要求的回应及序列结束",
+        "uncertainty": "none",
+        "multiActionPressure": false,
+        "multiParticipantPressure": true,
+        "granularityPressure": false
+      }
+    ]
+  }
+}

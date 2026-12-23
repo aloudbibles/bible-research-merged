@@ -1,0 +1,484 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:8f100244602a538916f3e93835016b2fdaedccda5a46edddbeacd3e3d66af5e7",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+      "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+      "source_byte_length": 950586,
+      "project_id": "FP-PROVISIONING-03",
+      "work_code": "CUVS",
+      "book_code": "Ruth",
+      "chapter": 4,
+      "chapter_line_start": 2300,
+      "chapter_line_end": 2346
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "FP-PROVISIONING-03",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+      "sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+      "byte_length": 950586
+    },
+    "parser_profile": {
+      "family": "V05",
+      "version": 1,
+      "ordinal_mode": "PROJECT_LOCAL",
+      "book_aliases": {
+        "约书亚记": "Josh",
+        "士师记": "Judg",
+        "路得记": "Ruth",
+        "撒母耳记上": "1Sam",
+        "撒母耳记下": "2Sam",
+        "列王记上": "1Kgs",
+        "列王记下": "2Kgs",
+        "历代记上": "1Chr",
+        "历代记下": "2Chr",
+        "以斯拉": "Ezra",
+        "尼希米": "Neh",
+        "以斯贴": "Esth",
+        "约伯记": "Job",
+        "诗篇": "Ps",
+        "箴言书": "Prov",
+        "传道书": "Eccl",
+        "雅歌": "Song",
+        "以赛亚书": "Isa",
+        "耶利米书": "Jer",
+        "耶利米哀歌": "Lam",
+        "以西结书": "Ezek",
+        "但以理书": "Dan",
+        "何西阿书": "Hos",
+        "约珥书": "Joel",
+        "阿摩司书": "Amos",
+        "俄巴底亚书": "Obad",
+        "约拿书": "Jonah",
+        "弥迦书": "Mic",
+        "那鸿书": "Nah",
+        "哈巴谷书": "Hab",
+        "西番雅书": "Zeph",
+        "哈该书": "Hag",
+        "撒迦利亚书": "Zech",
+        "玛拉基书": "Mal",
+        "马太福音": "Matt",
+        "马可福音": "Mark",
+        "路加福音": "Luke",
+        "约翰福音": "John",
+        "使徒行传": "Acts",
+        "罗马书": "Rom",
+        "哥林多前书": "1Cor",
+        "哥林多后书": "2Cor",
+        "加拉太书": "Gal",
+        "以弗所书": "Eph",
+        "腓立比书": "Phil",
+        "歌罗西书": "Col",
+        "贴撒罗尼迦前书": "1Thess",
+        "贴撒罗尼迦后书": "2Thess",
+        "提摩太前书": "1Tim",
+        "提摩太后书": "2Tim",
+        "提多书": "Titus",
+        "腓利门书": "Phlm",
+        "希伯来书": "Heb",
+        "雅各书": "Jas",
+        "彼得前书": "1Pet",
+        "彼得后书": "2Pet",
+        "约翰一书": "1John",
+        "约翰二书": "2John",
+        "约翰三书": "3John",
+        "犹大书": "Jude",
+        "启示录": "Rev"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 2300,
+      "line_end": 2346
+    },
+    "parsed_chapter_span": {
+      "line_start": 2300,
+      "line_end": 2346
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5",
+      "projectLocalOrdinal": 49,
+      "passage": "Ruth 4 (路得记 4:1-22)",
+      "headingChinese": "路得记4",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [],
+      "unrecognizedFields": []
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "Ruth",
+    "chapter": 4
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4,
+          "chapter_line_start": 2300,
+          "chapter_line_end": 2346,
+          "step_line_start": 2307,
+          "step_line_end": 2315,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4
+        },
+        "source_range_raw": "Ruth 4:1-8",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 4,
+          "start_verse": 1,
+          "end_chapter": 4,
+          "end_verse": 8,
+          "canonical_label": "Ruth.4:1-8"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2307,
+          "line_end": 2315
+        },
+        "raw_path": "$.steps[0]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "波阿斯坐在城门，叫住那位至近亲属并请十位长老坐下，说拿俄米要卖以利米勒的地，问他赎不赎，那人说肯赎；波阿斯说买地时也须娶路得使死人存名，那人说恐怕有碍自己的产业而放弃，照以色列旧例脱鞋给波阿斯作证。",
+        "actor_observation_raw": "那位更近的亲属，放弃赎回权的族人",
+        "action_observation_raw": "在城门长老面前先答应后放弃赎地娶妇",
+        "target_observation_raw": "以利米勒的地与玛伦的寡妇路得",
+        "resulting_state_observation_raw": "赎回权已通过脱鞋仪式正式转给波阿斯",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 1-8节为城门交涉"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 4:1-8",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1-8节为城门交涉",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 4:1-8",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "1-8节为城门交涉",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4,
+          "chapter_line_start": 2300,
+          "chapter_line_end": 2346,
+          "step_line_start": 2317,
+          "step_line_end": 2325,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4
+        },
+        "source_range_raw": "Ruth 4:9-12",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 4,
+          "start_verse": 9,
+          "end_chapter": 4,
+          "end_verse": 12,
+          "canonical_label": "Ruth.4:9-12"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2317,
+          "line_end": 2325
+        },
+        "raw_path": "$.steps[1]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "波阿斯请长老和众民作见证，宣布从拿俄米手中置买以利米勒、基连、玛伦的一切，并娶玛伦的妻路得，使死人的名不在本族灭没；长老与众民作证，祝愿路得像拉结和利亚，祝波阿斯的家像法勒斯家。",
+        "actor_observation_raw": "波阿斯，当众完成赎买与娶妻的赎回者",
+        "action_observation_raw": "公开置买以利米勒家产业并聘娶路得",
+        "target_observation_raw": "以利米勒家的产业与路得",
+        "resulting_state_observation_raw": "赎买与婚约已被城门众人见证并祝福",
+        "relation_order_observation_raw": "RESULT"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 9-12节为公开宣告与祝福"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 4:9-12",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "9-12节为公开宣告与祝福",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 4:9-12",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "9-12节为公开宣告与祝福",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4,
+          "chapter_line_start": 2300,
+          "chapter_line_end": 2346,
+          "step_line_start": 2327,
+          "step_line_end": 2335,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4
+        },
+        "source_range_raw": "Ruth 4:13-17",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 4,
+          "start_verse": 13,
+          "end_chapter": 4,
+          "end_verse": 17,
+          "canonical_label": "Ruth.4:13-17"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2327,
+          "line_end": 2335
+        },
+        "raw_path": "$.steps[2]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "波阿斯娶路得为妻，耶和华使她怀孕生子；妇女们称颂耶和华没有撇下拿俄米无至近亲属，说这儿妇比七个儿子还好；拿俄米抱孩子作养母，邻舍妇人给孩子起名俄备得，他是耶西的父、大卫的祖父。",
+        "actor_observation_raw": "拿俄米，从空手而归到抱孙的婆婆",
+        "action_observation_raw": "成为新生儿俄备得的养母",
+        "target_observation_raw": "波阿斯与路得所生的儿子俄备得",
+        "resulting_state_observation_raw": "以利米勒家有了继承人，拿俄米的空苦变为丰满，俄备得被连到大卫",
+        "relation_order_observation_raw": "RESULT"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 13-17节为婚姻与生子"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 4:13-17",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "13-17节为婚姻与生子",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 4:13-17",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "13-17节为婚姻与生子",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:f1b24383ea984f1148fb3f5b33215c5671769736341c18806388852ec018f264",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+          "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+          "source_byte_length": 950586,
+          "project_id": "FP-PROVISIONING-03",
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4,
+          "chapter_line_start": 2300,
+          "chapter_line_end": 2346,
+          "step_line_start": 2337,
+          "step_line_end": 2345,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "Ruth",
+          "chapter": 4
+        },
+        "source_range_raw": "Ruth 4:18-22",
+        "source_range_parsed": {
+          "book_code": "Ruth",
+          "start_chapter": 4,
+          "start_verse": 18,
+          "end_chapter": 4,
+          "end_verse": 22,
+          "canonical_label": "Ruth.4:18-22"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+        "source_sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+        "parsed_step_span": {
+          "line_start": 2337,
+          "line_end": 2345
+        },
+        "raw_path": "$.steps[3]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "列出法勒斯的后代：法勒斯生希斯仑，希斯仑生兰，兰生亚米拿达，亚米拿达生拿顺，拿顺生撒门，撒门生波阿斯，波阿斯生俄备得，俄备得生耶西，耶西生大卫。",
+        "actor_observation_raw": "法勒斯一系，从犹大之孙延续到大卫的家族",
+        "action_observation_raw": "十代传承直到大卫",
+        "target_observation_raw": "从法勒斯到大卫的家谱",
+        "resulting_state_observation_raw": "波阿斯与路得的婚姻被纳入通向大卫王的谱系",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 18-22节为家谱附录"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "路得记 4:18-22",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "18-22节为家谱附录",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "路得记 4:18-22",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "18-22节为家谱附录",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "波阿斯在城门召集十位长老，问更近的亲属是否赎以利米勒的地，那人愿赎地却不愿连带娶路得，便脱鞋让出赎权。波阿斯当众置买以利米勒家的产业并娶路得，长老祝福；路得生俄备得，妇女称颂耶和华，拿俄米作养母；章末列出从法勒斯到大卫的家谱。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5",
+      "projectLocalOrdinal": 49,
+      "passage": "Ruth 4 (路得记 4:1-22)",
+      "headingChinese": "路得记4",
+      "majorMovementsIdentified": 4,
+      "majorMovementsRepresented": 4,
+      "movementMappingNote": null,
+      "correctionV05R": [],
+      "unrecognizedFields": []
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "0.2.1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

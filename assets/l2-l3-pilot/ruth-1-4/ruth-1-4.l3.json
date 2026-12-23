@@ -1,0 +1,781 @@
+{
+  "schema_version": "brm.l3.relational.v0.6.2",
+  "input_l2_schema_version_actual": "brm.l2.observation.v0.2.1",
+  "input_l2_admission_status": "ADMITTED_EXACT",
+  "passage_address": {
+    "work_code": "CUVS",
+    "book_code": "Ruth",
+    "chapters": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "actor_registry": [
+    {
+      "actor_id": "actor:ruth",
+      "label": "路得",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb",
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f",
+        "sha256:6797abb1b915e5ec189e5ba6cb0c4f150f875993597799a10020250581c5ba39",
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0",
+        "sha256:cb66c16bc0dbf2cdbb7d87f8a8c54b63cec6aa460df4d0dab6be91745c30867f",
+        "sha256:efe970e0dbc7f33917a0208e74fd61ba7283cc71ecbe0f8861e62e93eeb17287",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9",
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:naomi",
+      "label": "拿俄米",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f",
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb",
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f",
+        "sha256:46c9554935c7a5392742669aae0e6a18de9b2a1c0a3c9cde1d1708b85ec0947e",
+        "sha256:a79a12cd69ab9c3936ab33fa39f7b8d39dfcadea1b060db98770c029b0274b86",
+        "sha256:7a52ec16e700c37583ae0b34cc6ffff68ffa2786c1a954f2fec41a668b023d72",
+        "sha256:84f11c1b105a2305389b615075ea4896a5da60f1e872b54a43d9d8c5cc6c2906",
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:orpah",
+      "label": "俄珥巴",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:elimelech",
+      "label": "以利米勒",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f",
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:mahlon",
+      "label": "玛伦",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f",
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:chilion",
+      "label": "基连",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f",
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:boaz",
+      "label": "波阿斯",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:6797abb1b915e5ec189e5ba6cb0c4f150f875993597799a10020250581c5ba39",
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0",
+        "sha256:a79a12cd69ab9c3936ab33fa39f7b8d39dfcadea1b060db98770c029b0274b86",
+        "sha256:efe970e0dbc7f33917a0208e74fd61ba7283cc71ecbe0f8861e62e93eeb17287",
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185",
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9",
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:nearer_redeemer",
+      "label": "那位更近的亲属",
+      "actor_type": "PERSON",
+      "identity_status": "UNRESOLVED",
+      "evidence_refs": [
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185",
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0"
+      ],
+      "notes": [
+        "The approved L2 does not preserve an individual name for this relative."
+      ]
+    },
+    {
+      "actor_id": "actor:elders_bethlehem",
+      "label": "伯利恒城门长老",
+      "actor_type": "GROUP",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:women_bethlehem",
+      "label": "伯利恒妇女／邻舍妇人",
+      "actor_type": "GROUP",
+      "identity_status": "CONTEXTUAL",
+      "evidence_refs": [
+        "sha256:46c9554935c7a5392742669aae0e6a18de9b2a1c0a3c9cde1d1708b85ec0947e",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9",
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:reapers",
+      "label": "收割的人／使女／仆人",
+      "actor_type": "GROUP",
+      "identity_status": "CONTEXTUAL",
+      "evidence_refs": [
+        "sha256:6797abb1b915e5ec189e5ba6cb0c4f150f875993597799a10020250581c5ba39",
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0"
+      ],
+      "notes": [
+        "Separate L2 references are not evidence to merge these roles beyond the L2 record scope."
+      ]
+    },
+    {
+      "actor_id": "actor:obed",
+      "label": "俄备得",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa",
+        "sha256:f1b24383ea984f1148fb3f5b33215c5671769736341c18806388852ec018f264"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:david",
+      "label": "大卫",
+      "actor_type": "PERSON",
+      "identity_status": "DISTINCT",
+      "evidence_refs": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa",
+        "sha256:f1b24383ea984f1148fb3f5b33215c5671769736341c18806388852ec018f264"
+      ],
+      "notes": []
+    },
+    {
+      "actor_id": "actor:perez_line",
+      "label": "法勒斯一系传承人物",
+      "actor_type": "GROUP",
+      "identity_status": "CONTEXTUAL",
+      "evidence_refs": [
+        "sha256:f1b24383ea984f1148fb3f5b33215c5671769736341c18806388852ec018f264"
+      ],
+      "notes": [
+        "L2 records the lineage as a continuation chain; this is registry context, not a newly inferred close relationship."
+      ]
+    }
+  ],
+  "relational_traits": [
+    {
+      "trait_id": "trait:r1s1-naomi-separated",
+      "actor_id": "actor:naomi",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_SEPARATED",
+      "polarity": "NEGATIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "NARRATOR_STATEMENT",
+      "provenance_class": "DIRECT",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f"
+      ],
+      "source_range": "Ruth 1:1-5",
+      "evidence_refs": [
+        "sha256:5064252ffe2a1db64f0d029fce58b8a46efff54b8327bd1b0881e7b9f632335f"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "The approved L2 explicitly records that Naomi's husband and sons died and the family male line was left only by her and her daughters-in-law."
+    },
+    {
+      "trait_id": "trait:r1s2-naomi-requesting",
+      "actor_id": "actor:naomi",
+      "dimension": "RESPONSE_STATE",
+      "value": "REQUESTING",
+      "polarity": "CONTEXT_DEPENDENT",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "RULE_DERIVED",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb"
+      ],
+      "source_range": "Ruth 1:6-14",
+      "evidence_refs": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": "R-111",
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Naomi directly urges both daughters-in-law to return to their mother's house."
+    },
+    {
+      "trait_id": "trait:r1s2-orpah-departing",
+      "actor_id": "actor:orpah",
+      "dimension": "SOURCE_STANCE",
+      "value": "DEPARTING_FROM_SOURCE",
+      "polarity": "NEGATIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb"
+      ],
+      "source_range": "Ruth 1:6-14",
+      "evidence_refs": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "The L2 explicitly reports Orpah returning to her mother's house while Ruth remains."
+    },
+    {
+      "trait_id": "trait:r1s3-ruth-remaining",
+      "actor_id": "actor:ruth",
+      "dimension": "SOURCE_STANCE",
+      "value": "REMAINING_WITH_SOURCE",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb",
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f"
+      ],
+      "source_range": "Ruth 1:6-18",
+      "evidence_refs": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb",
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Ruth rejects Naomi's request to return and repeatedly binds herself to accompany Naomi."
+    },
+    {
+      "trait_id": "trait:r1s3-ruth-naomi-connected",
+      "actor_id": "actor:ruth",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_CONNECTED",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_SPEECH",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f"
+      ],
+      "source_range": "Ruth 1:15-18",
+      "evidence_refs": [
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Ruth's oath expressly joins her people and God to Naomi's people and God and excludes separation."
+    },
+    {
+      "trait_id": "trait:r2s2-boaz-ruth-connected",
+      "actor_id": "actor:boaz",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_CONNECTED",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0"
+      ],
+      "source_range": "Ruth 2:8-16",
+      "evidence_refs": [
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Boaz explicitly protects, provides food and drink, and increases Ruth's gleaning yield."
+    },
+    {
+      "trait_id": "trait:r2s3-ruth-naomi-provisioning",
+      "actor_id": "actor:ruth",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_REMAINING",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:cb66c16bc0dbf2cdbb7d87f8a8c54b63cec6aa460df4d0dab6be91745c30867f"
+      ],
+      "source_range": "Ruth 2:17-18",
+      "evidence_refs": [
+        "sha256:cb66c16bc0dbf2cdbb7d87f8a8c54b63cec6aa460df4d0dab6be91745c30867f"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Ruth brings the gleaned barley and remaining food back to Naomi."
+    },
+    {
+      "trait_id": "trait:r2s4-ruth-obeying",
+      "actor_id": "actor:ruth",
+      "dimension": "RESPONSE_STATE",
+      "value": "OBEYING",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "RULE_DERIVED",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0",
+        "sha256:a79a12cd69ab9c3936ab33fa39f7b8d39dfcadea1b060db98770c029b0274b86"
+      ],
+      "source_range": "Ruth 2:8-23",
+      "evidence_refs": [
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0",
+        "sha256:a79a12cd69ab9c3936ab33fa39f7b8d39dfcadea1b060db98770c029b0274b86"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": "R-007",
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Boaz locates a command that Ruth remain with his maidens, and the later L2 records that she follows and remains through harvest."
+    },
+    {
+      "trait_id": "trait:r3s2-ruth-requesting",
+      "actor_id": "actor:ruth",
+      "dimension": "RESPONSE_STATE",
+      "value": "REQUESTING",
+      "polarity": "CONTEXT_DEPENDENT",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_SPEECH",
+      "provenance_class": "RULE_DERIVED",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:efe970e0dbc7f33917a0208e74fd61ba7283cc71ecbe0f8861e62e93eeb17287"
+      ],
+      "source_range": "Ruth 3:6-9",
+      "evidence_refs": [
+        "sha256:efe970e0dbc7f33917a0208e74fd61ba7283cc71ecbe0f8861e62e93eeb17287"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": "R-111",
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Ruth directly asks Boaz to spread his garment over her, stating his status as near relative."
+    },
+    {
+      "trait_id": "trait:r3s3-boaz-acknowledging",
+      "actor_id": "actor:boaz",
+      "dimension": "RESPONSE_STATE",
+      "value": "ACKNOWLEDGING",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_SPEECH",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185"
+      ],
+      "source_range": "Ruth 3:10-15",
+      "evidence_refs": [
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [
+        "hotspot:nearer-redeemer-reference"
+      ],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Boaz acknowledges Ruth's request and explicitly responds with a conditional oath, while preserving the nearer-relative condition."
+    },
+    {
+      "trait_id": "trait:r3s3-boaz-connected",
+      "actor_id": "actor:boaz",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_CONNECTED",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185"
+      ],
+      "source_range": "Ruth 3:10-15",
+      "evidence_refs": [
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [
+        "hotspot:nearer-redeemer-reference"
+      ],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Boaz commits conditionally to Ruth's requested redemption if the nearer relative does not act."
+    },
+    {
+      "trait_id": "trait:r4s1-nearer-refusing",
+      "actor_id": "actor:nearer_redeemer",
+      "dimension": "RESPONSE_STATE",
+      "value": "REFUSING",
+      "polarity": "NEGATIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0"
+      ],
+      "source_range": "Ruth 4:1-8",
+      "evidence_refs": [
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [
+        "hotspot:nearer-redeemer-reference"
+      ],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "The approved L2 records that the nearer relative relinquishes the redemption right after initially agreeing."
+    },
+    {
+      "trait_id": "trait:r4s2-boaz-ruth-connected",
+      "actor_id": "actor:boaz",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_CONNECTED",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "ACTOR_ACTION",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "source_range": "Ruth 4:9-12",
+      "evidence_refs": [
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "Boaz publicly redeems the property and takes Ruth as wife before the elders and people."
+    },
+    {
+      "trait_id": "trait:r4s3-naomi-restored",
+      "actor_id": "actor:naomi",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_RESTORED",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "NARRATOR_STATEMENT",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "source_range": "Ruth 4:13-17",
+      "evidence_refs": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "The approved L2 describes Naomi's state changing from empty and bereaved to receiving an heir and becoming the child's caregiver."
+    },
+    {
+      "trait_id": "trait:r4s3-obed-naomi-connected",
+      "actor_id": "actor:obed",
+      "dimension": "RELATIONAL_OUTCOME",
+      "value": "RELATION_CONNECTED",
+      "polarity": "POSITIVE",
+      "evidence_level": "E3_EXPLICIT",
+      "confidence": "HIGH",
+      "assertion_basis": "NARRATOR_STATEMENT",
+      "provenance_class": "SEMANTIC_CLEAR",
+      "decision_lane": "CLEAR",
+      "review": "NONE",
+      "l2_record_ids": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "source_range": "Ruth 4:13-17",
+      "evidence_refs": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "source_evaluation_id": null,
+      "derivation_rule_id": null,
+      "depends_on_reference_ids": [],
+      "depends_on_hotspot_ids": [],
+      "entrustment_anchor_id": null,
+      "update_operation": "ADD",
+      "temporal_scope": "CURRENT_STEP",
+      "reasoning_note": "The L2 records Obed as Naomi's grandson-like heir and that she becomes his caregiver."
+    }
+  ],
+  "reference_resolutions": [],
+  "interpretive_hotspots": [
+    {
+      "hotspot_id": "hotspot:nearer-redeemer-reference",
+      "source_range": "Ruth 3:10-15; Ruth 4:1-8",
+      "l2_record_ids": [
+        "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185",
+        "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0"
+      ],
+      "step_orders": [
+        3,
+        1
+      ],
+      "actor_ids": [
+        "actor:nearer_redeemer"
+      ],
+      "hotspot_type": "ACTOR_REFERENCE",
+      "expression": "那位更近的亲属",
+      "local_context": "L2 preserves the role and action of a nearer relative but does not supply the individual name.",
+      "candidate_readings": [
+        {
+          "reading_id": "reading-unnamed-relative",
+          "description": "A specific unnamed male relative with the nearer redemption role.",
+          "candidate_actor_ids": [
+            "actor:nearer_redeemer"
+          ],
+          "candidate_target_ids": [
+            "actor:ruth",
+            "actor:elimelech",
+            "actor:boaz"
+          ],
+          "evidence_refs": [
+            "sha256:93591b15aa48ceef212c4b7731f544e15c705dd1cfa6074f13a7ba6efbba3185",
+            "sha256:fb25ab9db729f6da98273aeb8f028cbc00d0e8a8b69c72d52dd5fa6f8615cfa0"
+          ],
+          "supporting_factors": [
+            "The same L2 Step records the role of a nearer relative and a later relinquishment in the city gate."
+          ],
+          "opposing_factors": [
+            "The approved L2 does not give a personal name or a unique external identifier."
+          ],
+          "downstream_effects": [
+            "Can affect the role's identity but not the explicit fact that the redemption right passed from that role to Boaz."
+          ]
+        }
+      ],
+      "preferred_reading": "reading-unnamed-relative",
+      "resolution_status": "UNRESOLVED",
+      "semantic_impact": "LOW",
+      "blocked_assertion_ids": [],
+      "blocked_dimensions": [],
+      "scripture_lookup_used": false,
+      "scripture_lookup_refs": [],
+      "review_priority": "LOW",
+      "notes": [
+        "The role is clear enough for the approved L2 action and resulting transfer; only the person's individual identity remains unnamed."
+      ]
+    }
+  ],
+  "entrustment_anchors": [],
+  "actor_snapshots": [
+    {
+      "snapshot_id": "snapshot:ruth-naomi-ruth1",
+      "actor_id": "actor:ruth",
+      "source_range": "Ruth 1:6-18",
+      "l2_record_ids": [
+        "sha256:216554fdb582fad4e12ba47fb47c104dcaed78cbbe1efd030156079df54276eb",
+        "sha256:dff79f952e82df69e9296aec0fa9d0802d4afbc52918dc1d6f34e58cf0aa5a7f"
+      ],
+      "step_orders": [
+        2,
+        3
+      ],
+      "story_id": null,
+      "trait_ids": [
+        "trait:r1s3-ruth-remaining",
+        "trait:r1s3-ruth-naomi-connected"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "snapshot_status": "COMPLETE"
+    },
+    {
+      "snapshot_id": "snapshot:boaz-ruth2-ruth4",
+      "actor_id": "actor:boaz",
+      "source_range": "Ruth 2:8-16; Ruth 4:9-12",
+      "l2_record_ids": [
+        "sha256:d49b8eb46102d9784ab86b2910f7ca0cfad2798bc76bb6529b416516d8605dd0",
+        "sha256:594e170604620b4e175564c9e193d39d00b68b5cda344994776ae02837c9f2c9"
+      ],
+      "step_orders": [
+        2,
+        2
+      ],
+      "story_id": null,
+      "trait_ids": [
+        "trait:r2s2-boaz-ruth-connected",
+        "trait:r4s2-boaz-ruth-connected"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "snapshot_status": "COMPLETE"
+    },
+    {
+      "snapshot_id": "snapshot:naomi-ruth4",
+      "actor_id": "actor:naomi",
+      "source_range": "Ruth 4:13-17",
+      "l2_record_ids": [
+        "sha256:28d2408020a28ffd227743fae7138312009993d5e5feaf60d9eed9bd2d1259aa"
+      ],
+      "step_orders": [
+        3
+      ],
+      "story_id": null,
+      "trait_ids": [
+        "trait:r4s3-naomi-restored"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "snapshot_status": "COMPLETE"
+    }
+  ],
+  "actor_trajectories": [],
+  "source_evaluations": [],
+  "unknown_assessments": [],
+  "unresolved_candidates": [],
+  "contradiction_log": [],
+  "scripture_lookup_log": [],
+  "validation_log": [],
+  "protocol_issues": [],
+  "execution_summary": {
+    "range": "Ruth 1-4",
+    "input_l2_schema_version_actual": "brm.l2.observation.v0.2.1",
+    "input_l2_admission_status": "ADMITTED_EXACT",
+    "chapters_processed": 4,
+    "l2_steps_processed": 16,
+    "actors_identified": 14,
+    "reference_resolutions": 0,
+    "interpretive_hotspots": 1,
+    "material_hotspots": 0,
+    "clear_traits": 15,
+    "interpretive_traits": 0,
+    "uncertain_traits": 0,
+    "unknown_assessments": 0,
+    "unresolved_candidates": 0,
+    "contradictions": 0,
+    "scripture_lookups": 0,
+    "protocol_issues": 0,
+    "qa_queue_items": 1,
+    "final_status": "PASS_WITH_REVIEW_ITEMS",
+    "protocol_fit": "SUFFICIENT"
+  }
+}

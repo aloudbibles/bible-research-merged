@@ -1,0 +1,324 @@
+{
+  "manifest_schema": "BRM_L2_L3_JOHN_SLICE_B_MANIFEST",
+  "schema_version": "1",
+  "status": "SLICE_B_PREPARED",
+  "not_production_registered": true,
+  "package_identity": {
+    "packageId": "brm.analysis.cuvs.john.1-3",
+    "contractVersion": "V1",
+    "sourceWorkCode": "CUVS",
+    "osisBookCode": "John",
+    "bookNumber": 43,
+    "includedChapters": [
+      1,
+      2,
+      3
+    ]
+  },
+  "source_authority": [
+    {
+      "role": "JOHN_1_L2",
+      "repositoryRelativePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-1.l2.json",
+      "byteLength": 30986,
+      "sha256": "8e1bf6b66b1a77e8a539699eafd960f8e64ea1d02e5f03c013e366bd91fbc1ae"
+    },
+    {
+      "role": "JOHN_2_L2",
+      "repositoryRelativePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-2.l2.json",
+      "byteLength": 20503,
+      "sha256": "f503fc93ce4080acf4088565b13ae8f81dc803d76f725d12429cbcbdaf78a9ae"
+    },
+    {
+      "role": "JOHN_3_L2",
+      "repositoryRelativePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-3.l2.json",
+      "byteLength": 24325,
+      "sha256": "9d823e02a931ba8442a31e3bf0489ced591fbd75cd4cae83988786fd9f0b55c3"
+    },
+    {
+      "role": "L2_APPROVAL_MANIFEST",
+      "repositoryRelativePath": "docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json",
+      "byteLength": 3691,
+      "sha256": "224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6"
+    },
+    {
+      "role": "JOHN_1_3_L3",
+      "repositoryRelativePath": "docs/pilots/active/l2-l3-john-1-3/l3-output/john-1-3.l3.json",
+      "byteLength": 18958,
+      "sha256": "2c75fb366ed2d9d193d0c61a7ab13371685fc184d12bc980a1e3326eeb57bc5d"
+    },
+    {
+      "role": "L3_APPROVAL_MANIFEST",
+      "repositoryRelativePath": "docs/pilots/active/l2-l3-john-1-3/l3-approval-manifest.json",
+      "byteLength": 4579,
+      "sha256": "5b570a7b1314eeb0d9542aff3834b746f0e086ecba9d7dc2c39be27abe650bc6"
+    }
+  ],
+  "browser_assets": [
+    {
+      "repositoryRelativePath": "assets/l2-l3-pilot/john-1-3/john-1.l2.json",
+      "role": "JOHN_1_L2",
+      "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-1.l2.json",
+      "byteLength": 30986,
+      "sha256": "8e1bf6b66b1a77e8a539699eafd960f8e64ea1d02e5f03c013e366bd91fbc1ae",
+      "copyMode": "EXACT_BYTE_COPY"
+    },
+    {
+      "repositoryRelativePath": "assets/l2-l3-pilot/john-1-3/john-2.l2.json",
+      "role": "JOHN_2_L2",
+      "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-2.l2.json",
+      "byteLength": 20503,
+      "sha256": "f503fc93ce4080acf4088565b13ae8f81dc803d76f725d12429cbcbdaf78a9ae",
+      "copyMode": "EXACT_BYTE_COPY"
+    },
+    {
+      "repositoryRelativePath": "assets/l2-l3-pilot/john-1-3/john-3.l2.json",
+      "role": "JOHN_3_L2",
+      "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-3.l2.json",
+      "byteLength": 24325,
+      "sha256": "9d823e02a931ba8442a31e3bf0489ced591fbd75cd4cae83988786fd9f0b55c3",
+      "copyMode": "EXACT_BYTE_COPY"
+    },
+    {
+      "repositoryRelativePath": "assets/l2-l3-pilot/john-1-3/l2-approval-manifest.json",
+      "role": "L2_APPROVAL_MANIFEST",
+      "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json",
+      "byteLength": 3691,
+      "sha256": "224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6",
+      "copyMode": "EXACT_BYTE_COPY"
+    },
+    {
+      "repositoryRelativePath": "assets/l2-l3-pilot/john-1-3/john-1-3.l3.json",
+      "role": "JOHN_1_3_L3",
+      "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l3-output/john-1-3.l3.json",
+      "byteLength": 18958,
+      "sha256": "2c75fb366ed2d9d193d0c61a7ab13371685fc184d12bc980a1e3326eeb57bc5d",
+      "copyMode": "EXACT_BYTE_COPY"
+    },
+    {
+      "repositoryRelativePath": "assets/l2-l3-pilot/john-1-3/l3-approval-manifest.json",
+      "role": "L3_APPROVAL_MANIFEST",
+      "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l3-approval-manifest.json",
+      "byteLength": 4579,
+      "sha256": "5b570a7b1314eeb0d9542aff3834b746f0e086ecba9d7dc2c39be27abe650bc6",
+      "copyMode": "EXACT_BYTE_COPY"
+    }
+  ],
+  "l2_catalog_evidence": {
+    "chapterStepCounts": {
+      "1": 7,
+      "2": 4,
+      "3": 5
+    },
+    "totalSteps": 16,
+    "orderedInventory": [
+      {
+        "l2RecordId": "sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d",
+        "chapter": 1,
+        "stepOrder": 1,
+        "startVerse": 1,
+        "endVerse": 5,
+        "canonicalRange": "John 1:1-5"
+      },
+      {
+        "l2RecordId": "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7",
+        "chapter": 1,
+        "stepOrder": 2,
+        "startVerse": 6,
+        "endVerse": 13,
+        "canonicalRange": "John 1:6-13"
+      },
+      {
+        "l2RecordId": "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739",
+        "chapter": 1,
+        "stepOrder": 3,
+        "startVerse": 14,
+        "endVerse": 18,
+        "canonicalRange": "John 1:14-18"
+      },
+      {
+        "l2RecordId": "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c",
+        "chapter": 1,
+        "stepOrder": 4,
+        "startVerse": 19,
+        "endVerse": 28,
+        "canonicalRange": "John 1:19-28"
+      },
+      {
+        "l2RecordId": "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780",
+        "chapter": 1,
+        "stepOrder": 5,
+        "startVerse": 29,
+        "endVerse": 34,
+        "canonicalRange": "John 1:29-34"
+      },
+      {
+        "l2RecordId": "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8",
+        "chapter": 1,
+        "stepOrder": 6,
+        "startVerse": 35,
+        "endVerse": 42,
+        "canonicalRange": "John 1:35-42"
+      },
+      {
+        "l2RecordId": "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b",
+        "chapter": 1,
+        "stepOrder": 7,
+        "startVerse": 43,
+        "endVerse": 51,
+        "canonicalRange": "John 1:43-51"
+      },
+      {
+        "l2RecordId": "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d",
+        "chapter": 2,
+        "stepOrder": 1,
+        "startVerse": 1,
+        "endVerse": 11,
+        "canonicalRange": "John 2:1-11"
+      },
+      {
+        "l2RecordId": "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+        "chapter": 2,
+        "stepOrder": 2,
+        "startVerse": 12,
+        "endVerse": 12,
+        "canonicalRange": "John 2:12-12"
+      },
+      {
+        "l2RecordId": "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4",
+        "chapter": 2,
+        "stepOrder": 3,
+        "startVerse": 13,
+        "endVerse": 22,
+        "canonicalRange": "John 2:13-22"
+      },
+      {
+        "l2RecordId": "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17",
+        "chapter": 2,
+        "stepOrder": 4,
+        "startVerse": 23,
+        "endVerse": 25,
+        "canonicalRange": "John 2:23-25"
+      },
+      {
+        "l2RecordId": "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac",
+        "chapter": 3,
+        "stepOrder": 1,
+        "startVerse": 1,
+        "endVerse": 8,
+        "canonicalRange": "John 3:1-8"
+      },
+      {
+        "l2RecordId": "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845",
+        "chapter": 3,
+        "stepOrder": 2,
+        "startVerse": 9,
+        "endVerse": 15,
+        "canonicalRange": "John 3:9-15"
+      },
+      {
+        "l2RecordId": "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5",
+        "chapter": 3,
+        "stepOrder": 3,
+        "startVerse": 16,
+        "endVerse": 21,
+        "canonicalRange": "John 3:16-21"
+      },
+      {
+        "l2RecordId": "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b",
+        "chapter": 3,
+        "stepOrder": 4,
+        "startVerse": 22,
+        "endVerse": 30,
+        "canonicalRange": "John 3:22-30"
+      },
+      {
+        "l2RecordId": "sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9",
+        "chapter": 3,
+        "stepOrder": 5,
+        "startVerse": 31,
+        "endVerse": 36,
+        "canonicalRange": "John 3:31-36"
+      }
+    ],
+    "uniqueRecordIdCount": 16,
+    "duplicateRecordIdCount": 0,
+    "duplicateCanonicalAddressCount": 0,
+    "unresolvedTransformIssueCount": 0
+  },
+  "l3_evidence": {
+    "relationalTraitCount": 14,
+    "interpretiveHotspotCount": 1,
+    "uniqueReferencedL2RecordIdCount": 10,
+    "approvedEmptyRecordIdCount": 6,
+    "approvedEmptyRecordIds": [
+      "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+      "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4",
+      "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5",
+      "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739",
+      "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8",
+      "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845"
+    ],
+    "unknownL2ReferenceCount": 0,
+    "invalidL3BindingCount": 0,
+    "hotspot": {
+      "hotspotId": "hotspot:j3s1-nicodemus-reference",
+      "l2RecordId": "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac"
+    }
+  },
+  "generation_evidence": {
+    "generatorPath": "scripts/l2l3/prepareJohnSliceB.ts",
+    "generatorContractVersion": "BRM-JOHN-SLICE-B-V1",
+    "ordering": "SOURCE_ROLE_ORDER_THEN_CHAPTER_STEP_ORDER",
+    "copyMode": "EXACT_BYTE_COPY",
+    "timestampIncluded": false,
+    "sourceToOutputMapping": [
+      {
+        "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-1.l2.json",
+        "assetPath": "assets/l2-l3-pilot/john-1-3/john-1.l2.json"
+      },
+      {
+        "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-2.l2.json",
+        "assetPath": "assets/l2-l3-pilot/john-1-3/john-2.l2.json"
+      },
+      {
+        "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-3.l2.json",
+        "assetPath": "assets/l2-l3-pilot/john-1-3/john-3.l2.json"
+      },
+      {
+        "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json",
+        "assetPath": "assets/l2-l3-pilot/john-1-3/l2-approval-manifest.json"
+      },
+      {
+        "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l3-output/john-1-3.l3.json",
+        "assetPath": "assets/l2-l3-pilot/john-1-3/john-1-3.l3.json"
+      },
+      {
+        "sourcePath": "docs/pilots/active/l2-l3-john-1-3/l3-approval-manifest.json",
+        "assetPath": "assets/l2-l3-pilot/john-1-3/l3-approval-manifest.json"
+      }
+    ]
+  },
+  "authorization": {
+    "governingOwnerDecisionPath": "docs/architecture/BRM-JOHN-1-3-GENERIC-PACKAGE-OWNER-DECISION-V1.md",
+    "sliceBAuthorized": true,
+    "sliceCAuthorized": false,
+    "developmentTestRegistryWiringAuthorized": false,
+    "productionRegistrationAuthorized": false,
+    "userFacingProductExposureAuthorized": false,
+    "nativeKjvPackageAuthorized": false,
+    "approvedSourceMutationAuthorized": false,
+    "status": "CANDIDATE_NOT_REGISTERED"
+  },
+  "cuvs_kjv_boundary": {
+    "nativeSourceWorkCode": "CUVS",
+    "nativeBook": "John",
+    "nativeChapters": [
+      1,
+      2,
+      3
+    ],
+    "kjvPackageCreated": false,
+    "kjvProjectionImplemented": false,
+    "nativeKjvEvidenceApproved": false
+  }
+}

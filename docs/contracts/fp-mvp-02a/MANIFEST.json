@@ -1,0 +1,20 @@
+{
+  "packageId": "FP-MVP-02A-HISTORICAL-CONTRACT-PACKAGE-V1.0",
+  "files": [
+    {
+      "fileName": "FP02A-A-LUKE15-SEED-V0.1B-RECOVERED-SNAPSHOT.md",
+      "byteSize": 9585,
+      "sha256": "e68c287a36d070f3bb5ccf089d05445ed45c99e5325591569a0e8172df07709a"
+    },
+    {
+      "fileName": "HISTORICAL-CALIBRATION-ARTIFACT-PRESERVATION-CHECKLIST.md",
+      "byteSize": 1548,
+      "sha256": "61d144d5417e380f4b5cac50f460a84637875d216711eb8e94611b67f75b7682"
+    },
+    {
+      "fileName": "README.md",
+      "byteSize": 2349,
+      "sha256": "37cc487abdacb96499a9f111e45d5232409517f42e98a22803399ffd42dc0bb8"
+    }
+  ]
+}

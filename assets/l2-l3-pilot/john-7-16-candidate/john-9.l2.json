@@ -1,0 +1,634 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:606c969709e1f1b897f6808a17759e9e09ee188176c325d39818188cf092ce2e",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 9,
+      "chapter_line_start": 1,
+      "chapter_line_end": 41
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 41
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 41
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 9
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 1,
+          "step_line_end": 7,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:1-7",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 1,
+          "end_chapter": 9,
+          "end_verse": 7,
+          "canonical_label": "John.9:1-7"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 7
+        },
+        "raw_path": "$.chapters[9].verses[1-7]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣过去时看见一个生来瞎眼的人，门徒问是这人还是他父母犯了罪，他说都不是，是要在他身上显出神的作为来，趁着白日必须作差他者的工，他在世上时是世上的光；说了就吐唾沫和泥抹在瞎子眼睛上，叫他往西罗亚池子去洗，他去一洗回头就看见了。",
+        "actor_observation_raw": "门徒，问瞎眼因由者；耶稣，以泥抹眼并差他去洗者；生来瞎眼的人，照命去洗者",
+        "action_observation_raw": "发问；抹泥并吩咐；去洗",
+        "target_observation_raw": "生来瞎眼的人",
+        "resulting_state_observation_raw": "那人洗后已能看见",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:e9d65c2cfb47e4d3fb2e86d6f5698220a2318bd0c48e0df999bcb178d613a90d",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 8,
+          "step_line_end": 12,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:8-12",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 8,
+          "end_chapter": 9,
+          "end_verse": 12,
+          "canonical_label": "John.9:8-12"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 8,
+          "line_end": 12
+        },
+        "raw_path": "$.chapters[9].verses[8-12]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "邻舍和素常见他讨饭的说这不是从前坐着讨饭的人吗，有人说是他有人说只是像他，他自己说是我；他们问眼睛怎么开的，他说有个名叫耶稣的人和泥抹我眼睛叫我去西罗亚洗，我一洗就看见了，他们问那人在哪里，他说不知道。",
+        "actor_observation_raw": "从前讨饭的瞎子，自认并述说经过者；邻舍，争论辨认者",
+        "action_observation_raw": "辨认；述说",
+        "target_observation_raw": "认出他的邻舍与旧识",
+        "resulting_state_observation_raw": "身份已由本人确认，耶稣的去向他不知道",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:61c8955bd29eee96437a725683f8675ae4c8ca260d00ea57d5b69007f07036c4",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 13,
+          "step_line_end": 17,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:13-17",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 13,
+          "end_chapter": 9,
+          "end_verse": 17,
+          "canonical_label": "John.9:13-17"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 13,
+          "line_end": 17
+        },
+        "raw_path": "$.chapters[9].verses[13-17]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "他们把从前瞎眼的人带到法利赛人那里，那天是耶稣和泥开他眼睛的安息日；法利赛人问他怎么得看见，他说抹泥一洗就看见了；有的说这人不守安息日不是从神来的，有的说罪人怎能行这样的神迹，就起了纷争，他们问他说那人是怎样的人，他说是个先知。",
+        "actor_observation_raw": "法利赛人，盘问并分裂者；从前瞎眼的人，称耶稣为先知者",
+        "action_observation_raw": "盘问；作答",
+        "target_observation_raw": "被带到法利赛人面前的从前瞎眼者",
+        "resulting_state_observation_raw": "法利赛人分为两派，他称开眼者“是个先知”",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:f9909797433b23e04c3c9f81402bd7505586c7c1537dc874f837de05f068d62b",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 18,
+          "step_line_end": 23,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:18-23",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 18,
+          "end_chapter": 9,
+          "end_verse": 23,
+          "canonical_label": "John.9:18-23"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 18,
+          "line_end": 23
+        },
+        "raw_path": "$.chapters[9].verses[18-23]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "犹太人不信他从前瞎眼，叫来他父母问这是你们生来瞎眼的儿子吗，如今怎么看见了；父母说他是我们的儿子生来就瞎，如今怎么看见、谁开了他的眼睛我们都不知道，他已成人你们问他；他们这样说是怕犹太人，因犹太人已商议定了认耶稣是基督的要被赶出会堂。",
+        "actor_observation_raw": "犹太人，传唤父母查证者；瞎子的父母，因惧怕推托者",
+        "action_observation_raw": "查证；承认身份并推托",
+        "target_observation_raw": "从前瞎眼者的父母",
+        "resulting_state_observation_raw": "生来瞎眼已被父母证实，开眼之事被推给本人",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:7746e710feeb3e980f542a8736a839153f63dfce2feb244222507f2c5b0ad497",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 24,
+          "step_line_end": 34,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:24-34",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 24,
+          "end_chapter": 9,
+          "end_verse": 34,
+          "canonical_label": "John.9:24-34"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 24,
+          "line_end": 34
+        },
+        "raw_path": "$.chapters[9].verses[24-34]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "法利赛人第二次叫他来说你该将荣耀归给神，我们知道这人是罪人，他说他是不是罪人我不知道，有一件事我知道从前瞎如今看见；他们再问怎么开的，他说方才告诉你们你们不听，莫非你们也要作他门徒，他们骂他说你是他的门徒我们是摩西的门徒，不知道这人从哪里来；他说他开了我的眼睛你们竟不知道他从哪里来真是奇怪，神不听罪人，从创世以来未曾听见有人开生来瞎子的眼，这人若不是从神来的什么也不能作；他们说你全然生在罪孽中还要教训我们吗，就把他赶出去了。",
+        "actor_observation_raw": "法利赛人，二次盘问并赶他出去者；从前瞎眼的人，据理反驳者",
+        "action_observation_raw": "盘问、辱骂并驱逐；作见证反驳",
+        "target_observation_raw": "坚持“如今能看见”的从前瞎眼者",
+        "resulting_state_observation_raw": "他已被赶出去",
+        "relation_order_observation_raw": "CONSEQUENCE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:6b861775786e81f61ec712f3f9ebe68613adfd841a67ea08ff9f86d67e22f434",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 35,
+          "step_line_end": 38,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:35-38",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 35,
+          "end_chapter": 9,
+          "end_verse": 38,
+          "canonical_label": "John.9:35-38"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 35,
+          "line_end": 38
+        },
+        "raw_path": "$.chapters[9].verses[35-38]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "耶稣听说他们把他赶出去，后来遇见他问你信神的儿子吗，他说主阿谁是神的儿子叫我信他，耶稣说你已经看见他，现在和你说话的就是他，他说主阿我信，就拜耶稣。",
+        "actor_observation_raw": "耶稣，寻见被赶出者并自明为神的儿子者；被赶出的人，认信下拜者",
+        "action_observation_raw": "发问并自明；认信下拜",
+        "target_observation_raw": "被赶出会堂的从前瞎眼者",
+        "resulting_state_observation_raw": "他已认信并拜耶稣",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:ae7fb96ea7ddef0ef4850a7a26680c24ec55f1f0ae7c8a3eec260b7f92ba376f",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9,
+          "chapter_line_start": 1,
+          "chapter_line_end": 41,
+          "step_line_start": 39,
+          "step_line_end": 41,
+          "step_order": 7
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 9
+        },
+        "source_range_raw": "John 9:39-41",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 9,
+          "start_verse": 39,
+          "end_chapter": 9,
+          "end_verse": 41,
+          "canonical_label": "John.9:39-41"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 39,
+          "line_end": 41
+        },
+        "raw_path": "$.chapters[9].verses[39-41]"
+      },
+      "observation": {
+        "step_label": "S07",
+        "step_order": 7,
+        "source_summary_raw": "耶稣说他为审判到这世上来，叫不能看见的可以看见，能看见的反瞎了眼；同在那里的法利赛人说难道我们也瞎了眼吗，他说你们若瞎了眼就没有罪了，如今你们说我们能看见，所以你们的罪还在。",
+        "actor_observation_raw": "耶稣，宣告审判并定法利赛人罪者；法利赛人，反问者",
+        "action_observation_raw": "宣告；反问；回答",
+        "target_observation_raw": "同在那里自认能看见的法利赛人",
+        "resulting_state_observation_raw": "“你们的罪还在”的判词已说出",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:75f0c11b7129b65aa0a950a442fdb1f5277a8d23367697478ca516b9a2302bc5",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 9 contains 7 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

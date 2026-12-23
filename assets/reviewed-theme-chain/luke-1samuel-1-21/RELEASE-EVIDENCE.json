@@ -1,0 +1,76 @@
+{
+  "authorizationStartHead": "95a8de87955ffae0de36228b0f2302ffd4f32a2f",
+  "datasetId": "dataset:luke-1samuel-1-21",
+  "datasetCode": "LUKE_1SAMUEL_01_21",
+  "revisionId": "revision:luke-1samuel-1-21:1",
+  "revisionNumber": 1,
+  "publicationStatus": "PUBLISHED",
+  "sourceLockStatus": "FROZEN_FOR_DEVELOPMENT",
+  "createdAt": "2026-12-07T01:52:17.000Z",
+  "publicationKind": "initial-publication",
+  "targetDirectory": "assets/reviewed-theme-chain/luke-1samuel-1-21",
+  "sqliteTarget": "assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.sqlite",
+  "manifestTarget": "assets/reviewed-theme-chain/luke-1samuel-1-21/brm-reviewed-theme-chain.manifest.json",
+  "sourceIdentities": [
+    {
+      "sourceFileName": "luke-1samuel-chapters-01-05.research-batch-v2.1.final.json",
+      "sourceFileHash": "98d82ac75c50e727793e3303550ab902907ef1a328f48f1a279b68036ca33641"
+    },
+    {
+      "sourceFileName": "luke-1samuel-chapters-06-10.research-batch-v2.1.final.json",
+      "sourceFileHash": "8ee8aa0e937d6c14ef2102e9c26d1be40f1ffa551cfb8e9283a211506cc32421"
+    },
+    {
+      "sourceFileName": "luke-1samuel-chapters-11-15.research-batch-v2.3.final.json",
+      "sourceFileHash": "27e034f292abcd107c874dd8274064a061fb1087f5b079b145b96b29c8008493"
+    },
+    {
+      "sourceFileName": "luke-1samuel-chapters-16-21.research-batch-v2.1.final.json",
+      "sourceFileHash": "49c405e6476250069dff12ba993a35636e4b4bceed2a22b966a591062908c40b"
+    }
+  ],
+  "aggregateSourceSha256": "269edcd6723fc37f345a9f77e03ecde11de0f087933acf6207bfa21b4ffd6a81",
+  "preparedContentSha256": "9df46d9811bdba9313894fc770570d9b31263508727288948c03df8cce9c31fc",
+  "candidatePreparedFileSha256": "13a0e3b14194868db40c5e933e2579fc5ba61630dacfa6c2b4ade6f288801c23",
+  "sqliteSha256": "cd2493fcb55de754bf8a999dde5b12e699d6b122ce13cf80f6b52f1558b285f1",
+  "manifestSha256": "6259bcc66f1d1330bf4a8b3318a5ec37cdf6876e08cd6a80f6dffa5794debe01",
+  "tableCounts": {
+    "dataset": 1,
+    "revision": 1,
+    "members": 2,
+    "chapters": 21,
+    "chapterMembers": 42,
+    "steps": 149,
+    "stepMembers": 298,
+    "anchors": 301,
+    "transitions": 20,
+    "notes": 24
+  },
+  "integrityCheck": "ok",
+  "foreignKeyCheckRowCount": 0,
+  "reader": {
+    "finalTargetReopen": "PASS",
+    "sampledChapters": [1, 5, 6, 10, 11, 15, 16, 19, 21],
+    "chapter1IncomingCount": 0,
+    "chapter21OutgoingCount": 0,
+    "boundaryTransitions": ["5->6", "10->11", "15->16"],
+    "luke19Range": "Luke 19:1-48"
+  },
+  "mark2KingsRegression": {
+    "sqliteSha256": "19fa3720e5f8f1a136f1ae01098c809143e26df83a780fdedddde2710f0465e6",
+    "manifestSha256": "e4232dbdc2f69942fa7e5139df5f897ef35889ba876cb5688e19eadd690dd571",
+    "focusedReaderTests": "PASS"
+  },
+  "validation": {
+    "build": "PASS",
+    "focusedReviewedThemeChainTests": "26 passed, 2 skipped",
+    "complete149FilePartitions": "PASS",
+    "partitionCount": 10,
+    "aggregatePassedTests": 2992,
+    "aggregateFailedTests": 0,
+    "aggregateSkippedTests": 27,
+    "defaultNpmTest": "BLOCKED_BY_SUITE_LOAD_TIMEOUT_ON_ONE_JOHN_4_6_TEST; isolated rerun PASS"
+  },
+  "rollbackDrill": "initial-publication: remove new registration and new asset pair; existing Mark/2 Kings pair remains unchanged",
+  "publicationCommitHash": "3b4decb"
+}

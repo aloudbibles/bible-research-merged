@@ -1,0 +1,601 @@
+{
+  "candidateContract": "brm.l3.candidate-review.v1",
+  "candidateStatus": "NOT_APPROVED",
+  "ownerReviewStatus": "PENDING",
+  "l3Approved": false,
+  "approvedEmptySetApproved": false,
+  "packagePublicationAuthorized": false,
+  "productionRegistrationAuthorized": false,
+  "userFacingProductExposureAuthorized": false,
+  "nativeKjvPackageAuthorized": false,
+  "package": {
+    "packageId": "brm.analysis.cuvs.john.4-6",
+    "contractVersion": "V1",
+    "l3Contract": "brm.l3.relational.v0.6.2",
+    "nativeScope": "CUVS / John / Chapters 4-6"
+  },
+  "passageAddress": {
+    "workCode": "CUVS",
+    "bookCode": "John",
+    "chapters": [
+      4,
+      5,
+      6
+    ]
+  },
+  "approvedL2Inputs": [
+    {
+      "filename": "john-4.l2.json",
+      "sha256": "57278df1d4e95c8518073b3dc7f34832681b30b402412e6b9d494954465dddcd",
+      "byteLength": 21692
+    },
+    {
+      "filename": "john-5.l2.json",
+      "sha256": "813bc89bc07db0397344b330e3c48ccd49316b4e64d5d7caa0f8069776dc977a",
+      "byteLength": 18672
+    },
+    {
+      "filename": "john-6.l2.json",
+      "sha256": "8f2c3bdb065f1cd71f33d7cbab2091e16dab9e6f1c40bfce579ad7f44a964f76",
+      "byteLength": 28199
+    }
+  ],
+  "l2ApprovalManifest": {
+    "filename": "l2-approval-manifest.json",
+    "sha256": "80fb0c1fbe17e7e3c15a6970a98e0890a2ff7e9c840cad2512828ccdddba9d5e",
+    "byteLength": 3645
+  },
+  "relationshipCandidates": [
+    {
+      "candidateId": "sha256:354f9b4c3ff5c56dd88417486240affcf3e448f1dbc48555621704be35980ca7",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+      "targetStepRecordId": "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+      "sourceChapter": 4,
+      "targetChapter": 4,
+      "sourceRange": "John 4:1-3",
+      "targetRange": "John 4:4-15",
+      "rationale": "耶稣离开犹太往加利利的行程直接承接到他进入撒玛利亚井边与妇人的对话。",
+      "evidenceRefs": [
+        "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+        "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:d4e66a736587f5232e3a3dec4cfa4e6d21cd14809d087ee47ceb4e6a1bc26b39",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "EXPLANATION",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+      "targetStepRecordId": "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+      "sourceChapter": 4,
+      "targetChapter": 4,
+      "sourceRange": "John 4:4-15",
+      "targetRange": "John 4:27-38",
+      "rationale": "井边关于活水的对话继续进入门徒对耶稣教导收割的说明与妇人见证。",
+      "evidenceRefs": [
+        "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+        "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:03d02fccc955abc1cff1b207406c5166f4a106541ac83d54fa136b33d2c94d40",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+      "targetStepRecordId": "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+      "sourceChapter": 4,
+      "targetChapter": 4,
+      "sourceRange": "John 4:27-38",
+      "targetRange": "John 4:39-42",
+      "rationale": "妇人与城中撒玛利亚人的见证叙事承接门徒收割教导之后的信从结果。",
+      "evidenceRefs": [
+        "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+        "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:1b70a85a3c692a89a90bea2c8bcd9f5b602eec28e714a0a26218e142a8199075",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+      "targetStepRecordId": "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+      "sourceChapter": 4,
+      "targetChapter": 4,
+      "sourceRange": "John 4:39-42",
+      "targetRange": "John 4:43-54",
+      "rationale": "撒玛利亚人的信从叙事之后，耶稣离开撒玛利亚并在加利利行出另一段医治与全家相信。",
+      "evidenceRefs": [
+        "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+        "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:e09ac1f1ad18d19e8d762ec8207b95aa0aa674c31cd9495268ce2ca690e8674a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "REPEATED_ACTOR_ACTION_STATE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+      "targetStepRecordId": "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+      "sourceChapter": 4,
+      "targetChapter": 5,
+      "sourceRange": "John 4:43-54",
+      "targetRange": "John 5:1-9",
+      "rationale": "耶稣的医治行动和被医者信或康复的状态与约翰第5章第一步中的医治叙事形成可核验的重复行动。",
+      "evidenceRefs": [
+        "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+        "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:85dd7c5d3c59ea71e4e368af08993adde16e28c9adf04521441b0c7adb2fa996",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "CONTRAST",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+      "targetStepRecordId": "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+      "sourceChapter": 5,
+      "targetChapter": 5,
+      "sourceRange": "John 5:1-9",
+      "targetRange": "John 5:10-15",
+      "rationale": "第5章的医治状态直接进入携带褥子的安息日争议，叙事从康复推进到责问。",
+      "evidenceRefs": [
+        "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+        "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:5eb23c241cf83d69b32e2c31e9673fa5b9f60f5b16f3de69a7b8a3bf88f20cc6",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "EXPLANATION",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+      "targetStepRecordId": "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+      "sourceChapter": 5,
+      "targetChapter": 5,
+      "sourceRange": "John 5:10-15",
+      "targetRange": "John 5:19-30",
+      "rationale": "安息日争议后的耶稣教导解释子与父、生命与审判权柄的论述层次。",
+      "evidenceRefs": [
+        "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+        "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:8f256b889f05d573b44fa1ae6f410fee4f55b065fe4ba549f73ebe563a1d843e",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "EXPLANATION",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+      "targetStepRecordId": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+      "sourceChapter": 5,
+      "targetChapter": 5,
+      "sourceRange": "John 5:19-30",
+      "targetRange": "John 5:31-47",
+      "rationale": "子赐生命与行审判权柄的声明之后，约翰记载约翰、见证的工作、父、经文和摩西作为所陈明主张的见证或证据材料。",
+      "evidenceRefs": [
+        "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+        "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:ae0b78d931b4ff79d0e56e9855bb18c6c26d256348e1df810b93eb2efa07c7e4",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+      "targetStepRecordId": "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+      "sourceChapter": 6,
+      "targetChapter": 6,
+      "sourceRange": "John 6:1-15",
+      "targetRange": "John 6:16-21",
+      "rationale": "第6章群众吃饱后的行程直接承接门徒夜间渡海。",
+      "evidenceRefs": [
+        "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+        "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:a05f18f95e8c3e81bd5dfb044dd27321bf4dc7fad7490fdcbf1332858b93ebb3",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+      "targetStepRecordId": "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+      "sourceChapter": 6,
+      "targetChapter": 6,
+      "sourceRange": "John 6:16-21",
+      "targetRange": "John 6:22-27",
+      "rationale": "门徒渡海到达彼岸后，群众寻找耶稣并转入关于永生食物的问答。",
+      "evidenceRefs": [
+        "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+        "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:dbc109daa4e1ba71366512b2e50d0ae27fbf5c94a1dc4a4f2c2c9cf495fcf74a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "EXPLANATION",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+      "targetStepRecordId": "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+      "sourceChapter": 6,
+      "targetChapter": 6,
+      "sourceRange": "John 6:22-27",
+      "targetRange": "John 6:28-40",
+      "rationale": "群众追问神的工作后，耶稣将信与永生、生命之粮和末日复活连成教导。",
+      "evidenceRefs": [
+        "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+        "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:3bc5903c5a5cc787b1d4b327bb1d2b88480c7f9bbc5b6378eba23a1f280a86fd",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "THEMATIC_CONTINUITY",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+      "targetStepRecordId": "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+      "sourceChapter": 6,
+      "targetChapter": 6,
+      "sourceRange": "John 6:28-40",
+      "targetRange": "John 6:41-51",
+      "rationale": "生命之粮、父吸引人和永生的主题从群众对话延续到犹太人的议论与耶稣回答。",
+      "evidenceRefs": [
+        "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+        "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:d078e792afbc79e8d6b20ac56aa62756d84c1b40a69e0d6eb7c009a1c473383b",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "CONTRAST",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+      "targetStepRecordId": "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+      "sourceChapter": 6,
+      "targetChapter": 6,
+      "sourceRange": "John 6:41-51",
+      "targetRange": "John 6:60-66",
+      "rationale": "生命之粮的教导之后，约翰记载许多门徒因教训退去、不再跟从耶稣，形成从教导到拒绝或离开的叙事推进。",
+      "evidenceRefs": [
+        "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+        "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:1dd7968674e8c7840ee6b853f23489f1c788044ad8239d2a47afb311611395ac",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "CONTRAST",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+      "targetStepRecordId": "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f",
+      "sourceChapter": 6,
+      "targetChapter": 6,
+      "sourceRange": "John 6:60-66",
+      "targetRange": "John 6:67-71",
+      "rationale": "源步骤中的离去门徒与目标步骤中剩下门徒对耶稣所作的回应形成对比，目标可保留彼得的承认而不预选犹大的结论。",
+      "evidenceRefs": [
+        "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+        "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    }
+  ],
+  "hotspotCandidates": [
+    {
+      "candidateId": "sha256:783701fb23ff4a7e88166d32f2564dbc77ff47231f4b93486ac69f4bd9a959ab",
+      "candidateType": "INTERPRETIVE_HOTSPOT",
+      "stepRecordId": "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+      "chapter": 4,
+      "stepOrder": 3,
+      "sourceRange": "John 4:16-26",
+      "hotspotType": "STATE_TRANSITION",
+      "issue": "妇人承认先前五个丈夫的叙述与现今男子的婚姻状态是否构成所指婚姻关系。",
+      "observableEvidence": [
+        "约翰福音4章16至18节明确记录妇人先有五个丈夫，并说明现在的不是她丈夫。"
+      ],
+      "reviewQuestion": "现今男子应如何在关系状态中解释；这是婚姻、同居、未婚同住或仅为叙述上的婚姻状态？",
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:ee4a279800435c96a7bbb651bd0dae89ff15a53c64b18f1655081e4e17ef1a61",
+      "candidateType": "INTERPRETIVE_HOTSPOT",
+      "stepRecordId": "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
+      "chapter": 5,
+      "stepOrder": 3,
+      "sourceRange": "John 5:16-18",
+      "hotspotType": "AUTHORITY_SOURCE",
+      "issue": "耶稣称神为自己的父并陈明子与父同行、使人活及施行审判的权柄范围。",
+      "observableEvidence": [
+        "约翰福音5章16至18节记录犹太人因安息日争议追逼耶稣，并认为耶稣称神为自己的父即与神同等。"
+      ],
+      "reviewQuestion": "候选应保存何种权威来源与同等关系解释，不得在候选中由作者预选结论。",
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:9e0e82bdf4dba78d38994dd46e0440f2ffc01f8f95df92a8378a94ad1a00d351",
+      "candidateType": "INTERPRETIVE_HOTSPOT",
+      "stepRecordId": "sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984",
+      "chapter": 6,
+      "stepOrder": 6,
+      "sourceRange": "John 6:52-59",
+      "hotspotType": "SEMANTIC_SCOPE",
+      "issue": "吃肉喝血的教导在字面行动、生命联结或其他语义范围之间的解释压力。",
+      "observableEvidence": [
+        "约翰福音6章52至59节记录犹太人彼此争论耶稣怎能给人吃肉喝血。"
+      ],
+      "reviewQuestion": "该表述应在何种可核验语义范围内解释；候选不得把后文神学结论倒灌为本段唯一含义。",
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    }
+  ],
+  "approvedEmptyCandidates": [],
+  "ownerReviewRequired": [
+    {
+      "stepRecordId": "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+      "disposition": "HAS_HOTSPOT_CANDIDATE"
+    },
+    {
+      "stepRecordId": "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
+      "disposition": "HAS_HOTSPOT_CANDIDATE"
+    },
+    {
+      "stepRecordId": "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984",
+      "disposition": "HAS_HOTSPOT_CANDIDATE"
+    },
+    {
+      "stepRecordId": "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    }
+  ],
+  "dispositionMatrix": [
+    {
+      "stepRecordId": "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+      "chapter": 4,
+      "stepOrder": 1,
+      "sourceRange": "John 4:1-3",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+      "chapter": 4,
+      "stepOrder": 2,
+      "sourceRange": "John 4:4-15",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+      "chapter": 4,
+      "stepOrder": 3,
+      "sourceRange": "John 4:16-26",
+      "disposition": "HAS_HOTSPOT_CANDIDATE"
+    },
+    {
+      "stepRecordId": "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+      "chapter": 4,
+      "stepOrder": 4,
+      "sourceRange": "John 4:27-38",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+      "chapter": 4,
+      "stepOrder": 5,
+      "sourceRange": "John 4:39-42",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+      "chapter": 4,
+      "stepOrder": 6,
+      "sourceRange": "John 4:43-54",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+      "chapter": 5,
+      "stepOrder": 1,
+      "sourceRange": "John 5:1-9",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+      "chapter": 5,
+      "stepOrder": 2,
+      "sourceRange": "John 5:10-15",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
+      "chapter": 5,
+      "stepOrder": 3,
+      "sourceRange": "John 5:16-18",
+      "disposition": "HAS_HOTSPOT_CANDIDATE"
+    },
+    {
+      "stepRecordId": "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+      "chapter": 5,
+      "stepOrder": 4,
+      "sourceRange": "John 5:19-30",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+      "chapter": 5,
+      "stepOrder": 5,
+      "sourceRange": "John 5:31-47",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+      "chapter": 6,
+      "stepOrder": 1,
+      "sourceRange": "John 6:1-15",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+      "chapter": 6,
+      "stepOrder": 2,
+      "sourceRange": "John 6:16-21",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+      "chapter": 6,
+      "stepOrder": 3,
+      "sourceRange": "John 6:22-27",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+      "chapter": 6,
+      "stepOrder": 4,
+      "sourceRange": "John 6:28-40",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+      "chapter": 6,
+      "stepOrder": 5,
+      "sourceRange": "John 6:41-51",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984",
+      "chapter": 6,
+      "stepOrder": 6,
+      "sourceRange": "John 6:52-59",
+      "disposition": "HAS_HOTSPOT_CANDIDATE"
+    },
+    {
+      "stepRecordId": "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+      "chapter": 6,
+      "stepOrder": 7,
+      "sourceRange": "John 6:60-66",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f",
+      "chapter": 6,
+      "stepOrder": 8,
+      "sourceRange": "John 6:67-71",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    }
+  ],
+  "orderedApprovedL2RecordIds": [
+    "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+    "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+    "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+    "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+    "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+    "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+    "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+    "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+    "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
+    "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+    "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+    "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+    "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+    "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+    "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+    "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f",
+    "sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984",
+    "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+    "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f"
+  ]
+}

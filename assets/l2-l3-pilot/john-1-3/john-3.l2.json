@@ -1,0 +1,569 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+      "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+      "source_byte_length": 1248278,
+      "project_id": "FP-PROVISIONING-06",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 3,
+      "chapter_line_start": 4729,
+      "chapter_line_end": 4785
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "FP-PROVISIONING-06",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+      "sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+      "byte_length": 1248278
+    },
+    "parser_profile": {
+      "family": "V05",
+      "version": 1,
+      "ordinal_mode": "PROJECT_LOCAL",
+      "book_aliases": {
+        "约书亚记": "Josh",
+        "士师记": "Judg",
+        "路得记": "Ruth",
+        "撒母耳记上": "1Sam",
+        "撒母耳记下": "2Sam",
+        "列王记上": "1Kgs",
+        "列王记下": "2Kgs",
+        "历代记上": "1Chr",
+        "历代记下": "2Chr",
+        "以斯拉": "Ezra",
+        "尼希米": "Neh",
+        "以斯贴": "Esth",
+        "约伯记": "Job",
+        "诗篇": "Ps",
+        "箴言书": "Prov",
+        "传道书": "Eccl",
+        "雅歌": "Song",
+        "以赛亚书": "Isa",
+        "耶利米书": "Jer",
+        "耶利米哀歌": "Lam",
+        "以西结书": "Ezek",
+        "但以理书": "Dan",
+        "何西阿书": "Hos",
+        "约珥书": "Joel",
+        "阿摩司书": "Amos",
+        "俄巴底亚书": "Obad",
+        "约拿书": "Jonah",
+        "弥迦书": "Mic",
+        "那鸿书": "Nah",
+        "哈巴谷书": "Hab",
+        "西番雅书": "Zeph",
+        "哈该书": "Hag",
+        "撒迦利亚书": "Zech",
+        "玛拉基书": "Mal",
+        "马太福音": "Matt",
+        "马可福音": "Mark",
+        "路加福音": "Luke",
+        "约翰福音": "John",
+        "使徒行传": "Acts",
+        "罗马书": "Rom",
+        "哥林多前书": "1Cor",
+        "哥林多后书": "2Cor",
+        "加拉太书": "Gal",
+        "以弗所书": "Eph",
+        "腓立比书": "Phil",
+        "歌罗西书": "Col",
+        "贴撒罗尼迦前书": "1Thess",
+        "贴撒罗尼迦后书": "2Thess",
+        "提摩太前书": "1Tim",
+        "提摩太后书": "2Tim",
+        "提多书": "Titus",
+        "腓利门书": "Phlm",
+        "希伯来书": "Heb",
+        "雅各书": "Jas",
+        "彼得前书": "1Pet",
+        "彼得后书": "2Pet",
+        "约翰一书": "1John",
+        "约翰二书": "2John",
+        "约翰三书": "3John",
+        "犹大书": "Jude",
+        "启示录": "Rev"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 4729,
+      "line_end": 4785
+    },
+    "parsed_chapter_span": {
+      "line_start": 4729,
+      "line_end": 4785
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5R",
+      "projectLocalOrdinal": 71,
+      "passage": "John 3 (约翰福音 3:1-36)",
+      "headingChinese": "约翰福音3",
+      "majorMovementsIdentified": 5,
+      "majorMovementsRepresented": 5,
+      "movementMappingNote": null,
+      "correctionV05R": [
+        "bounded consistency fix (Luke 9 only) — MAJOR_MOVEMENTS_IDENTIFIED/REPRESENTED 10→11 and mapping note MM=10→MM=11, because S10 (9:51-62) carries two movements (9:51-56, 9:57-62) per the frozen MAP; Step boundaries and semantic fields unchanged; MAJOR_MOVEMENTS totals 1354→1355; movement–Step difference 3 = Mark 6 (+1), Mark 11 (+1), Luke 9 (+1); source artifact SHA-256 18ec831cae004fcf8f6a7a796e8b3305fa0aae2f1878a034c4f6e3c617a8cb13 preserved unmodified"
+      ],
+      "unrecognizedFields": []
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 3
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3,
+          "chapter_line_start": 4729,
+          "chapter_line_end": 4785,
+          "step_line_start": 4736,
+          "step_line_end": 4744,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3
+        },
+        "source_range_raw": "John 3:1-8",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 3,
+          "start_verse": 1,
+          "end_chapter": 3,
+          "end_verse": 8,
+          "canonical_label": "John.3:1-8"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4736,
+          "line_end": 4744
+        },
+        "raw_path": "$.steps[0]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "法利赛人中作官的尼哥底母夜里来见耶稣，说我们知道你是由神那里来作师傅的，因你所行的神迹若没有神同在无人能行；耶稣说人若不重生就不能见神的国，尼哥底母问人老了岂能再进母腹，耶稣说人若不是从水和圣灵生的就不能进神的国，从肉身生的是肉身从灵生的是灵，风随着意思吹，凡从圣灵生的也是如此。",
+        "actor_observation_raw": "尼哥底母，夜访的法利赛人官；耶稣，论重生者",
+        "action_observation_raw": "夜访并发问；宣告重生之必要",
+        "target_observation_raw": "作犹太人官的尼哥底母",
+        "resulting_state_observation_raw": "“必须重生”的宣告已发出，尼哥底母尚不明白",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 3:4尼哥底母按字面误解"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 3:1-8",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:4尼哥底母按字面误解",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 3:1-8",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:4尼哥底母按字面误解",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3,
+          "chapter_line_start": 4729,
+          "chapter_line_end": 4785,
+          "step_line_start": 4746,
+          "step_line_end": 4754,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3
+        },
+        "source_range_raw": "John 3:9-15",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 3,
+          "start_verse": 9,
+          "end_chapter": 3,
+          "end_verse": 15,
+          "canonical_label": "John.3:9-15"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4746,
+          "line_end": 4754
+        },
+        "raw_path": "$.steps[1]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "尼哥底母问怎能有这事，耶稣说你是以色列人的先生还不明白吗，我们所说的是我们知道的，你们却不领受我们的见证，说地上的事你们尚且不信，若说天上的事如何能信；除了从天降下仍旧在天的人子没有人升过天，摩西在旷野怎样举蛇人子也必照样被举起来，叫一切信他的都得永生。",
+        "actor_observation_raw": "耶稣，责问并讲人子被举者",
+        "action_observation_raw": "责问并宣告",
+        "target_observation_raw": "问“怎能有这事”的尼哥底母",
+        "resulting_state_observation_raw": "人子必被举起的宣告已说出，尼哥底母的回应未记",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 3:14“必照样被举起来”为将来；3:15括注按原文"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 3:9-15",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:14“必照样被举起来”为将来；3:15括注按原文",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 3:9-15",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:14“必照样被举起来”为将来；3:15括注按原文",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3,
+          "chapter_line_start": 4729,
+          "chapter_line_end": 4785,
+          "step_line_start": 4756,
+          "step_line_end": 4764,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3
+        },
+        "source_range_raw": "John 3:16-21",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 3,
+          "start_verse": 16,
+          "end_chapter": 3,
+          "end_verse": 21,
+          "canonical_label": "John.3:16-21"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4756,
+          "line_end": 4764
+        },
+        "raw_path": "$.steps[2]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "神爱世人甚至将独生子赐给他们，叫一切信他的不至灭亡反得永生，神差儿子降世不是要定世人的罪乃是要叫世人因他得救；信他的不被定罪，不信的罪已经定了；光来到世间，世人因行为恶不爱光倒爱黑暗，作恶的恨光不来就光，行真理的必来就光，显明所行是靠神而行。",
+        "actor_observation_raw": "神，赐下独生子者；光，来到世间者",
+        "action_observation_raw": "陈述神爱与定罪之理",
+        "target_observation_raw": "信与不信独生子之名的世人",
+        "resulting_state_observation_raw": "信者不被定罪、不信者罪已定的论述已确立",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 3:17括注“或作审判世人下同”按原文；此段为论述"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 3:16-21",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:17括注“或作审判世人下同”按原文；此段为论述",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 3:16-21",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:17括注“或作审判世人下同”按原文；此段为论述",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3,
+          "chapter_line_start": 4729,
+          "chapter_line_end": 4785,
+          "step_line_start": 4766,
+          "step_line_end": 4774,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3
+        },
+        "source_range_raw": "John 3:22-30",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 3,
+          "start_verse": 22,
+          "end_chapter": 3,
+          "end_verse": 30,
+          "canonical_label": "John.3:22-30"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4766,
+          "line_end": 4774
+        },
+        "raw_path": "$.steps[3]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "这事以后耶稣和门徒到犹太地居住施洗，约翰在靠近撒冷的哀嫩也施洗，那时他还没下在监里；约翰的门徒和一个犹太人辩论洁净的礼，来告诉约翰说他所见证的那位现在施洗众人都往他那里去了；约翰说若不是从天上赐的人不能得什么，我不是基督是奉差在他前面的，娶新妇的是新郎，新郎的朋友听见新郎声音就甚喜乐，故此我这喜乐满足了，他必兴旺我必衰微。",
+        "actor_observation_raw": "约翰的门徒，报告众人归向耶稣者；约翰，以新郎朋友自比者",
+        "action_observation_raw": "报告；回答并表明喜乐",
+        "target_observation_raw": "在犹太施洗、众人归向的耶稣",
+        "resulting_state_observation_raw": "约翰以“他必兴旺，我必衰微”回应门徒的忧虑",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 3:24说明约翰“还没有下在监里”"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 3:22-30",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:24说明约翰“还没有下在监里”",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 3:22-30",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:24说明约翰“还没有下在监里”",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+          "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+          "source_byte_length": 1248278,
+          "project_id": "FP-PROVISIONING-06",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3,
+          "chapter_line_start": 4729,
+          "chapter_line_end": 4785,
+          "step_line_start": 4776,
+          "step_line_end": 4784,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 3
+        },
+        "source_range_raw": "John 3:31-36",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 3,
+          "start_verse": 31,
+          "end_chapter": 3,
+          "end_verse": 36,
+          "canonical_label": "John.3:31-36"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/fingerprint-provisioning/fp-provisioning-06/artifacts/FP-PROVISIONING-06-GROK-GENERATION-MAT001-REV022-V05R.txt",
+        "source_sha256": "07d7dbf819dc59581147600d62bf248b6a1cfdb89b1d4ae2f61502ee9ee2ad81",
+        "parsed_step_span": {
+          "line_start": 4776,
+          "line_end": 4784
+        },
+        "raw_path": "$.steps[4]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "从天上来的在万有之上，从地上来的属乎地，他将所见所闻的见证出来却没有人领受，领受他见证的就印上印证明神是真的；神所差来的说神的话，神赐圣灵给他没有限量，父爱子已将万有交在他手里；信子的人有永生，不信子的人得不着永生，神的震怒常在他身上。",
+        "actor_observation_raw": "从天上来的子，作见证者；父，将万有交给子者",
+        "action_observation_raw": "陈述见证与交付",
+        "target_observation_raw": "信子与不信子的人",
+        "resulting_state_observation_raw": "信子有永生、不信者在震怒之下的论述已确立",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | 3:31所供文字含重复句按原文；3:36括注“原文作不得见永生”"
+      },
+      "extensions": {
+        "raw_provenance": {
+          "authoredSourceRange": "约翰福音 3:31-36",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:31所供文字含重复句按原文；3:36括注“原文作不得见永生”",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "raw_extensions": {
+          "authoredSourceRange": "约翰福音 3:31-36",
+          "boundedFidelityCheckStatus": "PASS",
+          "boundedFidelityCheckExplanation": "3:31所供文字含重复句按原文；3:36括注“原文作不得见永生”",
+          "labelSuffix": "",
+          "unrecognizedFields": []
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "法利赛人尼哥底母夜里来见耶稣，承认他是从神来的师傅，耶稣说人若不重生、不是从水和圣灵生的就不能进神的国，以风为喻，并责他身为先生还不明白；耶稣讲论人子必照摩西举蛇被举起来，神爱世人赐下独生子叫信的得永生，信的不被定罪，光来到世间而世人爱黑暗。随后耶稣和门徒在犹太施洗，约翰在哀嫩施洗，约翰的门徒为众人都往耶稣那里去而来告诉他，约翰说他必兴旺我必衰微，又讲从天上来的在万有之上、信子的人有永生。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "artifactVersion": "V0.5R",
+      "projectLocalOrdinal": 71,
+      "passage": "John 3 (约翰福音 3:1-36)",
+      "headingChinese": "约翰福音3",
+      "majorMovementsIdentified": 5,
+      "majorMovementsRepresented": 5,
+      "movementMappingNote": null,
+      "correctionV05R": [
+        "bounded consistency fix (Luke 9 only) — MAJOR_MOVEMENTS_IDENTIFIED/REPRESENTED 10→11 and mapping note MM=10→MM=11, because S10 (9:51-62) carries two movements (9:51-56, 9:57-62) per the frozen MAP; Step boundaries and semantic fields unchanged; MAJOR_MOVEMENTS totals 1354→1355; movement–Step difference 3 = Mark 6 (+1), Mark 11 (+1), Luke 9 (+1); source artifact SHA-256 18ec831cae004fcf8f6a7a796e8b3305fa0aae2f1878a034c4f6e3c617a8cb13 preserved unmodified"
+      ],
+      "unrecognizedFields": []
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "0.2.1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

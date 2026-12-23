@@ -1,0 +1,1999 @@
+{
+  "candidateContract": "brm.l3.candidate-review.v1",
+  "candidateStatus": "NOT_APPROVED",
+  "ownerReviewStatus": "PENDING",
+  "l3Approved": false,
+  "approvedEmptySetApproved": false,
+  "packagePublicationAuthorized": false,
+  "productionRegistrationAuthorized": false,
+  "userFacingProductExposureAuthorized": false,
+  "nativeKjvPackageAuthorized": false,
+  "package": {
+    "packageId": "brm.analysis.cuvs.john.7-16",
+    "contractVersion": "V1",
+    "l3Contract": "brm.l3.relational.v0.6.2",
+    "nativeScope": "CUVS / John / Chapters 7-16"
+  },
+  "passageAddress": {
+    "workCode": "CUVS",
+    "bookCode": "John",
+    "chapters": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ]
+  },
+  "approvedL2Inputs": [
+    {
+      "filename": "john-7.l2.json",
+      "sha256": "2b8e3677b27d0c1facf37c2752ed8d75ecdc4917715bab63d39886891e8be012",
+      "byteLength": 26855
+    },
+    {
+      "filename": "john-8.l2.json",
+      "sha256": "d385007d7c62f953222cf716ad57d574ca487916bbacaf679714dcdf1fb224e6",
+      "byteLength": 27124
+    },
+    {
+      "filename": "john-9.l2.json",
+      "sha256": "8f62c5db0261bf3751c71533a95d420f72e17a078a7567c7816982af28b4ccfa",
+      "byteLength": 26458
+    },
+    {
+      "filename": "john-10.l2.json",
+      "sha256": "9d3e85264c5b055a6de893be7b71bb4994769da3330b0c1487d80f7a8ac429a8",
+      "byteLength": 22848
+    },
+    {
+      "filename": "john-11.l2.json",
+      "sha256": "d12922cb3fab2bc07efaaf1f8c449e1a7532fe3bb6beb59b4ff8c8f08d8382fe",
+      "byteLength": 27133
+    },
+    {
+      "filename": "john-12.l2.json",
+      "sha256": "f586398f2b18c21a7c85379ec89108e90a81dd923730bf8cdcaf89afe1acd61c",
+      "byteLength": 27401
+    },
+    {
+      "filename": "john-13.l2.json",
+      "sha256": "cf9dfae9105c887fe5995299a43e8e355c4c653209973b45f55c3c78cf950910",
+      "byteLength": 20028
+    },
+    {
+      "filename": "john-14.l2.json",
+      "sha256": "a7bb766d45dedb4359961215f674c0c0d87e9bae151bc0b42b062ad408d36055",
+      "byteLength": 23220
+    },
+    {
+      "filename": "john-15.l2.json",
+      "sha256": "9a3402fa8081589f8ce72ecc99e2189d427bee45b62208eab84adc13f810cefe",
+      "byteLength": 16336
+    },
+    {
+      "filename": "john-16.l2.json",
+      "sha256": "951447ca9c9f57ca9ef68e1978be117672ca49a411c478d4e3bd3669f43856f8",
+      "byteLength": 22987
+    }
+  ],
+  "l2ApprovalManifest": null,
+  "relationshipCandidates": [
+    {
+      "candidateId": "sha256:c49618a6c61b6c289b6e093aea19caf50b2d15690e1c20e86c3a88ad82aa127a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:9a3ad5f5ea790604f56d6e9c351603fca855f0e710e277cddc17ddcaac90a0c4",
+      "targetStepRecordId": "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41",
+      "sourceChapter": 7,
+      "targetChapter": 7,
+      "sourceRange": "John 7:1-9",
+      "targetRange": "John 7:10-13",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:9a3ad5f5ea790604f56d6e9c351603fca855f0e710e277cddc17ddcaac90a0c4",
+        "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:1c1707df21c6f4eeb5f706416843264758f3a7617dcb491a0d052b0d9caed206",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41",
+      "targetStepRecordId": "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c",
+      "sourceChapter": 7,
+      "targetChapter": 7,
+      "sourceRange": "John 7:10-13",
+      "targetRange": "John 7:14-24",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41",
+        "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:79909d12017a2022fac166029a1d4441c9987ab5b9a4b1fe4ff0c4e80291bbb7",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c",
+      "targetStepRecordId": "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e",
+      "sourceChapter": 7,
+      "targetChapter": 7,
+      "sourceRange": "John 7:14-24",
+      "targetRange": "John 7:25-31",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c",
+        "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:cc0de6f0f3f8b15283fb3778d389b80c3487380bbb4b859499487eaab50aad10",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e",
+      "targetStepRecordId": "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8",
+      "sourceChapter": 7,
+      "targetChapter": 7,
+      "sourceRange": "John 7:25-31",
+      "targetRange": "John 7:32-36",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e",
+        "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:f1c2f427b4c5c484cfb545c87eb8e40eb48fafe401d4cd6d5c75057c388ef7d4",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8",
+      "targetStepRecordId": "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca",
+      "sourceChapter": 7,
+      "targetChapter": 7,
+      "sourceRange": "John 7:32-36",
+      "targetRange": "John 7:37-44",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8",
+        "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:4ba193901a9da93a2005750133f74449b1925f871140a696ee5d7fd0061e840a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca",
+      "targetStepRecordId": "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e",
+      "sourceChapter": 7,
+      "targetChapter": 7,
+      "sourceRange": "John 7:37-44",
+      "targetRange": "John 7:45-52",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca",
+        "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:a2ceb113fa0a1f05b9b8adafa8211d1ee98b4900097b96f3009e307db2626dc7",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e",
+      "targetStepRecordId": "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+      "sourceChapter": 7,
+      "targetChapter": 8,
+      "sourceRange": "John 7:45-52",
+      "targetRange": "John 8:1-11",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e",
+        "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:252c3e5de1c156f072b97c55aac1f28cc022f3ac8f11182fe102728196afb4b5",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+      "targetStepRecordId": "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+      "sourceChapter": 8,
+      "targetChapter": 8,
+      "sourceRange": "John 8:1-11",
+      "targetRange": "John 8:12-20",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+        "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:f85042b6190a16915d6c7a1679033c2df11aefc3eec02f09b6e2423ec8977112",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+      "targetStepRecordId": "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+      "sourceChapter": 8,
+      "targetChapter": 8,
+      "sourceRange": "John 8:12-20",
+      "targetRange": "John 8:21-30",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+        "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:26185955e14d14f04858d0c6c78ccb3366e94eee8ee0da478e7a603cf4e04ad2",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+      "targetStepRecordId": "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+      "sourceChapter": 8,
+      "targetChapter": 8,
+      "sourceRange": "John 8:21-30",
+      "targetRange": "John 8:31-36",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+        "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:2db234a944fd2588681db91ec653006ed638b27025649d755841714b640a6e42",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+      "targetStepRecordId": "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+      "sourceChapter": 8,
+      "targetChapter": 8,
+      "sourceRange": "John 8:31-36",
+      "targetRange": "John 8:37-47",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+        "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:4c3e0b80ff76e2c09034d413c52f9627b78f41afd046de483d72ae6f4cc4b85e",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+      "targetStepRecordId": "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+      "sourceChapter": 8,
+      "targetChapter": 8,
+      "sourceRange": "John 8:37-47",
+      "targetRange": "John 8:48-55",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+        "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:a4d2f1b61f528b6e12b3b5717679600bdb62fd61305956d0789d48bacfcbe942",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+      "targetStepRecordId": "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+      "sourceChapter": 8,
+      "targetChapter": 8,
+      "sourceRange": "John 8:48-55",
+      "targetRange": "John 8:56-59",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+        "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:3c182def3c084c353e0ec5cf5ea7448eda0f7df2d47aef07bdf84ce1900f9529",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+      "targetStepRecordId": "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+      "sourceChapter": 8,
+      "targetChapter": 9,
+      "sourceRange": "John 8:56-59",
+      "targetRange": "John 9:1-7",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+        "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:a959815d8bbf9d0e5a6774d86a507087506a3cf698fb512a2812b97c29587fac",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+      "targetStepRecordId": "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+      "sourceChapter": 9,
+      "targetChapter": 9,
+      "sourceRange": "John 9:1-7",
+      "targetRange": "John 9:8-12",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+        "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:d4cf85625d5bf2b8aa0318e77c9a538d3a24956ac29bf44a6b4359d7c6c3d0ca",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+      "targetStepRecordId": "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+      "sourceChapter": 9,
+      "targetChapter": 9,
+      "sourceRange": "John 9:8-12",
+      "targetRange": "John 9:13-17",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+        "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:56275da47af115708a460dddd75b6711206fd0d1794af5daf5b85b6380ba192a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+      "targetStepRecordId": "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+      "sourceChapter": 9,
+      "targetChapter": 9,
+      "sourceRange": "John 9:13-17",
+      "targetRange": "John 9:18-23",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+        "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:4d64a5e8a34fbfb3480e7b75aef45de47637630a369601a71554726402d58cfc",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+      "targetStepRecordId": "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+      "sourceChapter": 9,
+      "targetChapter": 9,
+      "sourceRange": "John 9:18-23",
+      "targetRange": "John 9:24-34",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+        "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:fc7ab6e9665986ce798415458dfee71b7ffac81708d51501f16374de4d3a34a2",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+      "targetStepRecordId": "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+      "sourceChapter": 9,
+      "targetChapter": 9,
+      "sourceRange": "John 9:24-34",
+      "targetRange": "John 9:35-38",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+        "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:15e4279aee5b405c7a32ff54bb488eb9436cd6663d40b72427bc8cc0cf987725",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+      "targetStepRecordId": "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+      "sourceChapter": 9,
+      "targetChapter": 9,
+      "sourceRange": "John 9:35-38",
+      "targetRange": "John 9:39-41",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+        "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:c2f9abe5e6ccb5ac81fb29284df81925468225b45b84501a7230a22f85d00b26",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+      "targetStepRecordId": "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+      "sourceChapter": 9,
+      "targetChapter": 10,
+      "sourceRange": "John 9:39-41",
+      "targetRange": "John 10:1-6",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+        "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:18858c7e7111e18730eafb27c71b9af77e3977216d2ab232e784aa8d2c304c0f",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+      "targetStepRecordId": "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+      "sourceChapter": 10,
+      "targetChapter": 10,
+      "sourceRange": "John 10:1-6",
+      "targetRange": "John 10:7-10",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+        "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:ce6ae4dad73f3419c55ec2f7d3b79983eaf8818bff054f1c6932460f64690dcc",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+      "targetStepRecordId": "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+      "sourceChapter": 10,
+      "targetChapter": 10,
+      "sourceRange": "John 10:7-10",
+      "targetRange": "John 10:11-18",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+        "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:249393bf1c09cab6bd60371e43dc9887a888df8d24ffa73debf017c84cad4287",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+      "targetStepRecordId": "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+      "sourceChapter": 10,
+      "targetChapter": 10,
+      "sourceRange": "John 10:11-18",
+      "targetRange": "John 10:19-21",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+        "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:6bed90b56982b449eae51f4b3a0df3022c7329310033f63be70c82cba97fab2c",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+      "targetStepRecordId": "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+      "sourceChapter": 10,
+      "targetChapter": 10,
+      "sourceRange": "John 10:19-21",
+      "targetRange": "John 10:22-39",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+        "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:02441e562cf9b471589e3dc9c591c4834cf6c4ed468ef79c4884f34726121a1c",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+      "targetStepRecordId": "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+      "sourceChapter": 10,
+      "targetChapter": 10,
+      "sourceRange": "John 10:22-39",
+      "targetRange": "John 10:40-42",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+        "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:5d5f487370d5337ebf2e067b8385d5f62baee08e2d6fc001e8cc99b8370b1c5b",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+      "targetStepRecordId": "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13",
+      "sourceChapter": 10,
+      "targetChapter": 11,
+      "sourceRange": "John 10:40-42",
+      "targetRange": "John 11:1-16",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+        "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:2fc9468cc94b9ae84318ac1ef9f29047eca8d41e008f30ea98e529002dfbbae1",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13",
+      "targetStepRecordId": "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00",
+      "sourceChapter": 11,
+      "targetChapter": 11,
+      "sourceRange": "John 11:1-16",
+      "targetRange": "John 11:17-27",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13",
+        "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:3dbf944330be7eccc7b413d986463720e0d53e576f24cb488593abb98e9d4ba2",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00",
+      "targetStepRecordId": "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70",
+      "sourceChapter": 11,
+      "targetChapter": 11,
+      "sourceRange": "John 11:17-27",
+      "targetRange": "John 11:28-37",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00",
+        "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:c65884ffb9efed33580bc246bcdfae411782168c471ad382a4c0c6399c8bd10a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70",
+      "targetStepRecordId": "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a",
+      "sourceChapter": 11,
+      "targetChapter": 11,
+      "sourceRange": "John 11:28-37",
+      "targetRange": "John 11:38-44",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70",
+        "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:774a9052b26d7ccfd32862364ccdf371063373040113e79a6b04659c5ae327c1",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a",
+      "targetStepRecordId": "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407",
+      "sourceChapter": 11,
+      "targetChapter": 11,
+      "sourceRange": "John 11:38-44",
+      "targetRange": "John 11:45-46",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a",
+        "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:0d9d86728ddbbfc85f1a9bfb483e70ee43ee9b53452d26fa318013619e70b570",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407",
+      "targetStepRecordId": "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02",
+      "sourceChapter": 11,
+      "targetChapter": 11,
+      "sourceRange": "John 11:45-46",
+      "targetRange": "John 11:47-53",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407",
+        "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:79324e8d4942f902402249d76977dfd301720d9a478b1f70fa1c00798d393de9",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02",
+      "targetStepRecordId": "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e",
+      "sourceChapter": 11,
+      "targetChapter": 11,
+      "sourceRange": "John 11:47-53",
+      "targetRange": "John 11:54-57",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02",
+        "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:1cfb35a51f5a6aa298974fa2783cbbcfe48648d59eeee394caf652f197599f78",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e",
+      "targetStepRecordId": "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+      "sourceChapter": 11,
+      "targetChapter": 12,
+      "sourceRange": "John 11:54-57",
+      "targetRange": "John 12:1-8",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e",
+        "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:27b23b359fdc8ded5b871eb6043090645fafe374d54befdc254ba9b6df996c6d",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+      "targetStepRecordId": "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+      "sourceChapter": 12,
+      "targetChapter": 12,
+      "sourceRange": "John 12:1-8",
+      "targetRange": "John 12:9-11",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+        "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:22d13bf5bb0a87ac29ecbee1a8988732dcea1c998599d86c17743d8d9ee2f39a",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+      "targetStepRecordId": "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+      "sourceChapter": 12,
+      "targetChapter": 12,
+      "sourceRange": "John 12:9-11",
+      "targetRange": "John 12:12-19",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+        "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:d3ed0b917f089f469df5f32728bbd55ef6d2d241aa082e6e7ebe840a8ba27e75",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+      "targetStepRecordId": "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+      "sourceChapter": 12,
+      "targetChapter": 12,
+      "sourceRange": "John 12:12-19",
+      "targetRange": "John 12:20-26",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+        "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:d425e95953149067c8f4e23aad39b9d6396c3d2497ad02af735676834fa1c4cb",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+      "targetStepRecordId": "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+      "sourceChapter": 12,
+      "targetChapter": 12,
+      "sourceRange": "John 12:20-26",
+      "targetRange": "John 12:27-36",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+        "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:869e6dd20f67bb1eec10eb1a99d9e06f74b99654740df2047c12895a75070db6",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+      "targetStepRecordId": "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+      "sourceChapter": 12,
+      "targetChapter": 12,
+      "sourceRange": "John 12:27-36",
+      "targetRange": "John 12:37-43",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+        "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:52525598bac06fb45c0e45f96e361b87986072039169729f867ec9ec029ab138",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+      "targetStepRecordId": "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+      "sourceChapter": 12,
+      "targetChapter": 12,
+      "sourceRange": "John 12:37-43",
+      "targetRange": "John 12:44-50",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+        "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:072fda5bdd17029b297ea194f519e70e4e4bfedcced9321a14455b325d66db1b",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+      "targetStepRecordId": "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+      "sourceChapter": 12,
+      "targetChapter": 13,
+      "sourceRange": "John 12:44-50",
+      "targetRange": "John 13:1-11",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+        "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:bf1ea272bd93451b6ed3b52e71c106505519ea7777033e85a1bbb3e081416b44",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+      "targetStepRecordId": "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+      "sourceChapter": 13,
+      "targetChapter": 13,
+      "sourceRange": "John 13:1-11",
+      "targetRange": "John 13:12-20",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+        "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:6b03937ca88a2c8d6ce1f94a4dadf45a5fddd205e9d43eb8ea5d17f195979ad3",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+      "targetStepRecordId": "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+      "sourceChapter": 13,
+      "targetChapter": 13,
+      "sourceRange": "John 13:12-20",
+      "targetRange": "John 13:21-30",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+        "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:c12f3a9c89c6235b15a64888bde929ddf5c11e921bcd82ff7a0ed31a0b6db304",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+      "targetStepRecordId": "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+      "sourceChapter": 13,
+      "targetChapter": 13,
+      "sourceRange": "John 13:21-30",
+      "targetRange": "John 13:31-35",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+        "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:bba1b57ece7b053acac19ec42d7891d1ec6b8407d7199b337aa1ef76af8cf8ba",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+      "targetStepRecordId": "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+      "sourceChapter": 13,
+      "targetChapter": 13,
+      "sourceRange": "John 13:31-35",
+      "targetRange": "John 13:36-38",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+        "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:822949a3cb0c3da62f94aa81e231e339523328dca6495d8eeb7974b8042550ab",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+      "targetStepRecordId": "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68",
+      "sourceChapter": 13,
+      "targetChapter": 14,
+      "sourceRange": "John 13:36-38",
+      "targetRange": "John 14:1-4",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+        "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:1da58ebcc9b75352ccce9f45eb744a9b63021edec57270f37a3968a6d08914ab",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68",
+      "targetStepRecordId": "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08",
+      "sourceChapter": 14,
+      "targetChapter": 14,
+      "sourceRange": "John 14:1-4",
+      "targetRange": "John 14:5-7",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68",
+        "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:ea2f9d8c0446c2d33826e74db7f53f519e1d5658b8ac8f0221ff22665df3d889",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08",
+      "targetStepRecordId": "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610",
+      "sourceChapter": 14,
+      "targetChapter": 14,
+      "sourceRange": "John 14:5-7",
+      "targetRange": "John 14:8-14",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08",
+        "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:a1515bf5c102c3484dbbf03f3c2b22d26312934a4e1702ad21ca70c4f7d796d8",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610",
+      "targetStepRecordId": "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887",
+      "sourceChapter": 14,
+      "targetChapter": 14,
+      "sourceRange": "John 14:8-14",
+      "targetRange": "John 14:15-21",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610",
+        "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:e86621273c3659c44fe7078c1642a006fa43d7a32c0240ae9da4c2ab7c1082b4",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887",
+      "targetStepRecordId": "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb",
+      "sourceChapter": 14,
+      "targetChapter": 14,
+      "sourceRange": "John 14:15-21",
+      "targetRange": "John 14:22-26",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887",
+        "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:47414e7693aab87d826401def4f8810f7f97dff259c480517d46d5a6bb70d67b",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb",
+      "targetStepRecordId": "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8",
+      "sourceChapter": 14,
+      "targetChapter": 14,
+      "sourceRange": "John 14:22-26",
+      "targetRange": "John 14:27-31",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb",
+        "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:2f1b7a6d7580fd0f882c7f9dd8f9fb1eb9395d49fa6906c8c218b6e1f89d03fa",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8",
+      "targetStepRecordId": "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+      "sourceChapter": 14,
+      "targetChapter": 15,
+      "sourceRange": "John 14:27-31",
+      "targetRange": "John 15:1-8",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8",
+        "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:c6e8528de6300042a2adaae86cff97eab3e9693545b1db2f320e83fc98ac98bb",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+      "targetStepRecordId": "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+      "sourceChapter": 15,
+      "targetChapter": 15,
+      "sourceRange": "John 15:1-8",
+      "targetRange": "John 15:9-17",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+        "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:2e424f6e9327ff6fa4998285d36804da3628d420fefa22b0ab727963b259a4d0",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+      "targetStepRecordId": "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+      "sourceChapter": 15,
+      "targetChapter": 15,
+      "sourceRange": "John 15:9-17",
+      "targetRange": "John 15:18-25",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+        "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:36b6f234e8406ecae6628fa03e2fcffeeecf1d2c60b26cbf48bab69ccd3caafc",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+      "targetStepRecordId": "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+      "sourceChapter": 15,
+      "targetChapter": 15,
+      "sourceRange": "John 15:18-25",
+      "targetRange": "John 15:26-27",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+        "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:4b1afb986918619bccae4ef35b4d544450ee19afdc3190695af9aa8d54123f36",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+      "targetStepRecordId": "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+      "sourceChapter": 15,
+      "targetChapter": 16,
+      "sourceRange": "John 15:26-27",
+      "targetRange": "John 16:1-4",
+      "rationale": "The final native CUVS Fingerprint Step of one Chapter is followed by the first native Fingerprint Step of the next canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+        "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:8e663e2a0a985fdec32f41d850a5af625e6abfd6d1d4b4f3296a72690f020713",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+      "targetStepRecordId": "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+      "sourceChapter": 16,
+      "targetChapter": 16,
+      "sourceRange": "John 16:1-4",
+      "targetRange": "John 16:5-15",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+        "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:1c3dbf2fa09879dc36092ae3d8a0468dba089d76cf26bfaae30124dd981c2081",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+      "targetStepRecordId": "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+      "sourceChapter": 16,
+      "targetChapter": 16,
+      "sourceRange": "John 16:5-15",
+      "targetRange": "John 16:16-19",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+        "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:5e290d2f17ca728cb8c44b1451929b3e200711fdba0590a6299a46487c2d8d21",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+      "targetStepRecordId": "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+      "sourceChapter": 16,
+      "targetChapter": 16,
+      "sourceRange": "John 16:16-19",
+      "targetRange": "John 16:20-24",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+        "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:28a5745b4e2d3d2dd1d050758806cca82d9d5da9bd9f0ffe3780d7ec07e5aa7c",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+      "targetStepRecordId": "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+      "sourceChapter": 16,
+      "targetChapter": 16,
+      "sourceRange": "John 16:20-24",
+      "targetRange": "John 16:25-30",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+        "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    },
+    {
+      "candidateId": "sha256:26f202a73bada028564e8754a04c4778dc77cb5ba8bf3446eca478cb1245312c",
+      "candidateType": "RELATIONSHIP",
+      "relationshipType": "NARRATIVE_SEQUENCE",
+      "direction": "FORWARD",
+      "sourceStepRecordId": "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+      "targetStepRecordId": "sha256:cd39f7e22f22e36235a17cf556a1ccf46e69c47d5074c6dbbec8fb3950239e21",
+      "sourceChapter": 16,
+      "targetChapter": 16,
+      "sourceRange": "John 16:25-30",
+      "targetRange": "John 16:31-33",
+      "rationale": "The source and target are consecutive native CUVS Fingerprint Steps in the same canonical Chapter.",
+      "evidenceRefs": [
+        "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+        "sha256:cd39f7e22f22e36235a17cf556a1ccf46e69c47d5074c6dbbec8fb3950239e21"
+      ],
+      "candidateStatus": "NOT_APPROVED",
+      "ownerReviewStatus": "PENDING"
+    }
+  ],
+  "hotspotCandidates": [],
+  "approvedEmptyCandidates": [],
+  "ownerReviewRequired": [
+    {
+      "stepRecordId": "sha256:9a3ad5f5ea790604f56d6e9c351603fca855f0e710e277cddc17ddcaac90a0c4",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:cd39f7e22f22e36235a17cf556a1ccf46e69c47d5074c6dbbec8fb3950239e21",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    }
+  ],
+  "dispositionMatrix": [
+    {
+      "stepRecordId": "sha256:9a3ad5f5ea790604f56d6e9c351603fca855f0e710e277cddc17ddcaac90a0c4",
+      "chapter": 7,
+      "stepOrder": 1,
+      "sourceRange": "John 7:1-9",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41",
+      "chapter": 7,
+      "stepOrder": 2,
+      "sourceRange": "John 7:10-13",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c",
+      "chapter": 7,
+      "stepOrder": 3,
+      "sourceRange": "John 7:14-24",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e",
+      "chapter": 7,
+      "stepOrder": 4,
+      "sourceRange": "John 7:25-31",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8",
+      "chapter": 7,
+      "stepOrder": 5,
+      "sourceRange": "John 7:32-36",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca",
+      "chapter": 7,
+      "stepOrder": 6,
+      "sourceRange": "John 7:37-44",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e",
+      "chapter": 7,
+      "stepOrder": 7,
+      "sourceRange": "John 7:45-52",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+      "chapter": 8,
+      "stepOrder": 1,
+      "sourceRange": "John 8:1-11",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+      "chapter": 8,
+      "stepOrder": 2,
+      "sourceRange": "John 8:12-20",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+      "chapter": 8,
+      "stepOrder": 3,
+      "sourceRange": "John 8:21-30",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+      "chapter": 8,
+      "stepOrder": 4,
+      "sourceRange": "John 8:31-36",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+      "chapter": 8,
+      "stepOrder": 5,
+      "sourceRange": "John 8:37-47",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+      "chapter": 8,
+      "stepOrder": 6,
+      "sourceRange": "John 8:48-55",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+      "chapter": 8,
+      "stepOrder": 7,
+      "sourceRange": "John 8:56-59",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+      "chapter": 9,
+      "stepOrder": 1,
+      "sourceRange": "John 9:1-7",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+      "chapter": 9,
+      "stepOrder": 2,
+      "sourceRange": "John 9:8-12",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+      "chapter": 9,
+      "stepOrder": 3,
+      "sourceRange": "John 9:13-17",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+      "chapter": 9,
+      "stepOrder": 4,
+      "sourceRange": "John 9:18-23",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+      "chapter": 9,
+      "stepOrder": 5,
+      "sourceRange": "John 9:24-34",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+      "chapter": 9,
+      "stepOrder": 6,
+      "sourceRange": "John 9:35-38",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+      "chapter": 9,
+      "stepOrder": 7,
+      "sourceRange": "John 9:39-41",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+      "chapter": 10,
+      "stepOrder": 1,
+      "sourceRange": "John 10:1-6",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+      "chapter": 10,
+      "stepOrder": 2,
+      "sourceRange": "John 10:7-10",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+      "chapter": 10,
+      "stepOrder": 3,
+      "sourceRange": "John 10:11-18",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+      "chapter": 10,
+      "stepOrder": 4,
+      "sourceRange": "John 10:19-21",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+      "chapter": 10,
+      "stepOrder": 5,
+      "sourceRange": "John 10:22-39",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+      "chapter": 10,
+      "stepOrder": 6,
+      "sourceRange": "John 10:40-42",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13",
+      "chapter": 11,
+      "stepOrder": 1,
+      "sourceRange": "John 11:1-16",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00",
+      "chapter": 11,
+      "stepOrder": 2,
+      "sourceRange": "John 11:17-27",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70",
+      "chapter": 11,
+      "stepOrder": 3,
+      "sourceRange": "John 11:28-37",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a",
+      "chapter": 11,
+      "stepOrder": 4,
+      "sourceRange": "John 11:38-44",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407",
+      "chapter": 11,
+      "stepOrder": 5,
+      "sourceRange": "John 11:45-46",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02",
+      "chapter": 11,
+      "stepOrder": 6,
+      "sourceRange": "John 11:47-53",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e",
+      "chapter": 11,
+      "stepOrder": 7,
+      "sourceRange": "John 11:54-57",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+      "chapter": 12,
+      "stepOrder": 1,
+      "sourceRange": "John 12:1-8",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+      "chapter": 12,
+      "stepOrder": 2,
+      "sourceRange": "John 12:9-11",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+      "chapter": 12,
+      "stepOrder": 3,
+      "sourceRange": "John 12:12-19",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+      "chapter": 12,
+      "stepOrder": 4,
+      "sourceRange": "John 12:20-26",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+      "chapter": 12,
+      "stepOrder": 5,
+      "sourceRange": "John 12:27-36",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+      "chapter": 12,
+      "stepOrder": 6,
+      "sourceRange": "John 12:37-43",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+      "chapter": 12,
+      "stepOrder": 7,
+      "sourceRange": "John 12:44-50",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+      "chapter": 13,
+      "stepOrder": 1,
+      "sourceRange": "John 13:1-11",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+      "chapter": 13,
+      "stepOrder": 2,
+      "sourceRange": "John 13:12-20",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+      "chapter": 13,
+      "stepOrder": 3,
+      "sourceRange": "John 13:21-30",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+      "chapter": 13,
+      "stepOrder": 4,
+      "sourceRange": "John 13:31-35",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+      "chapter": 13,
+      "stepOrder": 5,
+      "sourceRange": "John 13:36-38",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68",
+      "chapter": 14,
+      "stepOrder": 1,
+      "sourceRange": "John 14:1-4",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08",
+      "chapter": 14,
+      "stepOrder": 2,
+      "sourceRange": "John 14:5-7",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610",
+      "chapter": 14,
+      "stepOrder": 3,
+      "sourceRange": "John 14:8-14",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887",
+      "chapter": 14,
+      "stepOrder": 4,
+      "sourceRange": "John 14:15-21",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb",
+      "chapter": 14,
+      "stepOrder": 5,
+      "sourceRange": "John 14:22-26",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8",
+      "chapter": 14,
+      "stepOrder": 6,
+      "sourceRange": "John 14:27-31",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+      "chapter": 15,
+      "stepOrder": 1,
+      "sourceRange": "John 15:1-8",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+      "chapter": 15,
+      "stepOrder": 2,
+      "sourceRange": "John 15:9-17",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+      "chapter": 15,
+      "stepOrder": 3,
+      "sourceRange": "John 15:18-25",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+      "chapter": 15,
+      "stepOrder": 4,
+      "sourceRange": "John 15:26-27",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+      "chapter": 16,
+      "stepOrder": 1,
+      "sourceRange": "John 16:1-4",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+      "chapter": 16,
+      "stepOrder": 2,
+      "sourceRange": "John 16:5-15",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+      "chapter": 16,
+      "stepOrder": 3,
+      "sourceRange": "John 16:16-19",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+      "chapter": 16,
+      "stepOrder": 4,
+      "sourceRange": "John 16:20-24",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+      "chapter": 16,
+      "stepOrder": 5,
+      "sourceRange": "John 16:25-30",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    },
+    {
+      "stepRecordId": "sha256:cd39f7e22f22e36235a17cf556a1ccf46e69c47d5074c6dbbec8fb3950239e21",
+      "chapter": 16,
+      "stepOrder": 6,
+      "sourceRange": "John 16:31-33",
+      "disposition": "HAS_RELATIONSHIP_CANDIDATES"
+    }
+  ],
+  "orderedApprovedL2RecordIds": [
+    "sha256:9a3ad5f5ea790604f56d6e9c351603fca855f0e710e277cddc17ddcaac90a0c4",
+    "sha256:36d2f4140fdb8fc37f3ef63f0b0eb4f054d7bb0ae50692dbc06f9eae7bd70e41",
+    "sha256:d42a85b886d3557aafb3593f8baa4468f621e069e390207fe5b1a587348c079c",
+    "sha256:8aefa81f239fa3249a07b1083928684d521204c246418b541e3c14c9810a7f2e",
+    "sha256:e128f988b508e27df18c11201615e182f3fb7cc72551812c18832e480324ccc8",
+    "sha256:30ecae6ee625afaadb917daedacdc7c7178c22d08d49d147f0f5e271e35a49ca",
+    "sha256:ece0475618ba5ac9d2ccadc5ff46bdf85e9a623c5e996c0cc7a83baad197528e",
+    "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+    "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+    "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+    "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+    "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+    "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+    "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+    "sha256:6e4c69152e73bfc90b775e477ea970fd85ea7ed16e77a3e4b76fa66d73f3b8cf",
+    "sha256:db7c9b1d776ef833fdf81d0d1298848966ac77df9c56fec7fd32fea846f14123",
+    "sha256:ce4b20e0e78155ff83e523b2ce8bd8594f06db28c55e9a33b45a7e7269900121",
+    "sha256:fb82ee12a793079ee79776ea94610a1a2752b46ff70425e54602f8346670e3db",
+    "sha256:d87215ea526594a7b367013d1aeb5bb97dc1254fe45fd8207c286b9af58e5c5e",
+    "sha256:a3ee5c4ceeacaeeb9cf3759d8b8d6dcf4f0c30a13c92ea0f26cdc023c9805168",
+    "sha256:5634d8ec20f0f1ef25253bfbf555e0fb658766ce45ae4497b6e27817493e56d9",
+    "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+    "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+    "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+    "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+    "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+    "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+    "sha256:2c622b3d981d1850db9939b16d1723bbb6e04defcee13dae097a290c0efd6b13",
+    "sha256:bfa67386a6d81ca1ee8d5ba1a7e9f46cc64870a9d039d680326837e03e56ed00",
+    "sha256:852c1c5331399410af9edecff6e7ee86b2f87ecd0dd3e9676f059c652eb9fd70",
+    "sha256:c535f8f24f14c6fffe7a7c6d6e1936bc078731c50e4d76d7f96753b55b73a08a",
+    "sha256:fa736b39bb8aeeb3287af91868f5bbe0ff5abf956bfa69bd67dca09a963ac407",
+    "sha256:0ef04ac94903af737b72f8d9d39dc67e8094b9265ccefe5d3f3e7194b4297d02",
+    "sha256:b09199aa1cc892c479261654cd109933a7a00d887dbaf789b8fae002731d7d3e",
+    "sha256:e9e56357bf6d5aeb46980e234840f0fe2ef582c9f96c076ae77b13f6147ca49f",
+    "sha256:aaa39218f2cb4d6ea5733c9f6a8a53b942e5e8dfb6c0f7fb8b3ace1480190058",
+    "sha256:ff0d6588ae15a6b9d92d3296bf14cb28dccd3e31b330c185db62353e56abc4fe",
+    "sha256:9b4c18dd27bb2ad848e16ecfe615ea38073604ae7ffb8fccaeb0c48163151a49",
+    "sha256:ee92e74bc4cdfb3e7616425517cc843b1329585c66ea1d4b71e25161177ce7b8",
+    "sha256:b8ae931d80089ce93f19e1b98ed4fb20d8fdc3289729972a2146965b7e230a05",
+    "sha256:36dbbf7dbecaa1271c540f159eb1b2fb5f53b3ce2663b0228afe2133429d8d26",
+    "sha256:a4b880713a5584fae0f68e1fe08af953328ccc9d340d629e5a0eb6dab94fb4a5",
+    "sha256:72e3208579fc099d316d8d11fa7e5ca49fa129b4e7b60f32403c9629ad0cf0a7",
+    "sha256:7e6080bc4a48fee22f8371d427822e588a2aa176d44ea16e54bb2085fd956aea",
+    "sha256:39a55b278dac10582be4584956d0415b17b4773dffa7e26f3fb4f951ef02ac11",
+    "sha256:037302a7f085a668f8d0ba0fdbea8cdd134d4dd246a3151ee9519e3c17b8a138",
+    "sha256:f1489b8c4be54796255b1661954ae7ccc36d0f6b4e09925f708a336cc8a02e68",
+    "sha256:42957dfd46f4cc74e40b30b32dbe18273de9bcd248897fddb3dfb33ec991ec08",
+    "sha256:d903fa0d0e2667ac3f36e242963859cb39d2a9444ec7248c8309d97e57ee3610",
+    "sha256:ef042012f4d2cd19a1fd210730a77d6a0d7774e14ebfaa2fdaf319a3c54cf887",
+    "sha256:0b398e52423f2c9fb23a35b5e05e782879f14ff53ffd389dd4385308142c76eb",
+    "sha256:29b6086ba29b578d0547868e66fb850c0e467f0ce036b15caa2d0cdce98237d8",
+    "sha256:59626193c04bef28e239f2e3879c47558417facb0f43d2287a648fadcb5b7907",
+    "sha256:a1b850c78f768095b0bd3893a3883c55c2068a04bc9edd53c282104a677130d6",
+    "sha256:91a61380bb5d444e809917bc25fd5a79912332028853facd6850bc9d9b29202b",
+    "sha256:bbc7a76b36f52146afbf5ae8cd66a9236f1f0dbccde3a51e6a89df5c4b9e3d3a",
+    "sha256:6df7bddaf7b013e3158aad4b5b8c5df1a99ae1b8de6d014808c51afdd98737ff",
+    "sha256:403a9bdf5bb3be75e62192e50e3cfa1666691df0210504bbea940125d4fd5877",
+    "sha256:e94650893bf9161d4de5c300814070bd87171d65e5b9f3e0aa0d31e0e5d70f0e",
+    "sha256:13c2cf159c27aaa749be55c13499aa0272c0ea79d89ed66f149376ca4ae10ca2",
+    "sha256:1640a61e8a47e8b199cd392d550b9891017ec7b262b5130051be5d9cf81b976e",
+    "sha256:cd39f7e22f22e36235a17cf556a1ccf46e69c47d5074c6dbbec8fb3950239e21"
+  ]
+}

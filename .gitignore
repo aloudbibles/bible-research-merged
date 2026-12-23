@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build output and TypeScript incremental state
+dist/
+dist-*/
+coverage/
+*.tsbuildinfo
+
+# Windows WPF / WebView2 build artifacts
+/windows/BibleResearch/bin/
+/windows/BibleResearch/obj/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+/local-input/fingerprint-provisioning/
+/local-input/bible/
+/local-output/
+/local-output/fingerprint-provisioning/
+/local-output/fingerprint-assessment/
+/local-output/fingerprint-analysis/
+
+/local-output/reviewed-theme-chain/
+
+# Existing local research directories
+/local-input/john-4-6-readiness-pack/
+/local-output/copilot-input/
+/local-output/l2/

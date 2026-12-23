@@ -1,0 +1,182 @@
+{
+  "manifest_type": "BRM_AEI_INPUT_PREPARATION",
+  "status": "READY_FOR_AEI_OWNER_GATE",
+  "pilot_id": "BRM-AEI-REAL-EVIDENCE-JOHN-1-3-01",
+  "fixed_address": {
+    "work_code": "CUVS",
+    "book": "John",
+    "chapters": [
+      1,
+      2,
+      3
+    ]
+  },
+  "fixed_question": {
+    "question_id": "aei-question:john-1-3:source-and-response:v1",
+    "question_text": "这些章节中的证据如何表明生命、话语、权柄或行动的来源，以及人物如何回应这一来源？",
+    "question_domain": "SOURCE_AND_RESPONSE",
+    "question_scope": "CUVS John 1-3; approved L2 and L3 evidence only",
+    "comparison_dimensions": [
+      "life_source",
+      "word_source",
+      "authority_source",
+      "action_source",
+      "actor_response"
+    ],
+    "fixed_before_evidence_scan": true
+  },
+  "l2_approval_manifest": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json",
+    "sha256": "224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6"
+  },
+  "l3_approval_manifest": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/l3-approval-manifest.json",
+    "sha256": "5b570a7b1314eeb0d9542aff3834b746f0e086ecba9d7dc2c39be27abe650bc6"
+  },
+  "approved_l2_artifacts": [
+    {
+      "label": "John 1",
+      "chapter": 1,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-1.l2.json",
+      "sha256": "8e1bf6b66b1a77e8a539699eafd960f8e64ea1d02e5f03c013e366bd91fbc1ae",
+      "chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "approved_record_count": 7
+    },
+    {
+      "label": "John 2",
+      "chapter": 2,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-2.l2.json",
+      "sha256": "f503fc93ce4080acf4088565b13ae8f81dc803d76f725d12429cbcbdaf78a9ae",
+      "chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "approved_record_count": 4
+    },
+    {
+      "label": "John 3",
+      "chapter": 3,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-3.l2.json",
+      "sha256": "9d823e02a931ba8442a31e3bf0489ced591fbd75cd4cae83988786fd9f0b55c3",
+      "chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "approved_record_count": 5
+    }
+  ],
+  "approved_l3_package": {
+    "primary_artifact": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/l3-output/john-1-3.l3.json",
+      "sha256": "2c75fb366ed2d9d193d0c61a7ab13371685fc184d12bc980a1e3326eeb57bc5d"
+    },
+    "supporting_artifacts": [
+      {
+        "path": "docs/pilots/active/l2-l3-john-1-3/l3-output/batch-qa-summary.md",
+        "sha256": "705541e1a348bc5f6915409d3869fb9c17ad7a9924c10e39594aecce1a43eccb"
+      },
+      {
+        "path": "docs/pilots/active/l2-l3-john-1-3/l3-output/hotspot-review-queue.md",
+        "sha256": "a6f8645a04a0e8d82a06267aec633318740fd32e6b2f43cd129eb739ae02bd5a"
+      },
+      {
+        "path": "docs/pilots/active/l2-l3-john-1-3/l3-extraction-report.md",
+        "sha256": "e26f1a2164aa3a3030bb6d753ee0a9d76833180b6cbab66fa2885741cf01c233"
+      },
+      {
+        "path": "docs/pilots/active/l2-l3-john-1-3/l3-independent-review.md",
+        "sha256": "f7d0de5abd63367b7c998f322d78f9f1e349e574dc1af5c4edbed8cf267ea8c4"
+      }
+    ],
+    "counts": {
+      "approved_l2_artifacts": 3,
+      "approved_l2_records": 16,
+      "actors": 13,
+      "relational_traits": 14,
+      "clear_traits": 14,
+      "interpretive_traits": 0,
+      "uncertain_traits": 0,
+      "interpretive_hotspots": 1,
+      "material_hotspots": 0,
+      "qa_queue_items": 1,
+      "unresolved_candidates": 0,
+      "contradictions": 0,
+      "protocol_issues": 0
+    }
+  },
+  "aei_contract": {
+    "contract_id": "brm.alignment.evidence.v0.1",
+    "path": "docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete.md",
+    "sha256": "4d78715e166513a1cd79767ec9b5e55fc39b83135fbbdc6ad3a00a8ddda63b78"
+  },
+  "executable_authority": {
+    "identity_method": "SHA256_OF_RAW_GIT_BLOB_BYTES",
+    "target_commit": "e25c0bd00c6aaf35bf8c57f4789a45ff50b46b59",
+    "reviewed_by_commit": "82c357c90cb1720039fde26e13476e27b60e40dd",
+    "approved_by_commit": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3",
+    "identity_review": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/aei-executable-authority-identity-review.md",
+      "commit": "8f8d1c3df3b8218291d9bbd2043c719905320a77",
+      "result": "STALE_APPROVAL_METADATA_CONFIRMED",
+      "impact": "METADATA_ONLY"
+    },
+    "aeiTypes": {
+      "path": "src/core/fingerprint/aei/aeiTypes.ts",
+      "git_blob_oid": "35ad50e70904f96e8ccfd3e1e1b1278d7532381d",
+      "sha256": "b79fe41091b03ca3e456a4347cba665823de9ebecc7081c60999fe3a495da71e"
+    },
+    "aeiPilot": {
+      "path": "src/core/fingerprint/aei/aeiPilot.ts",
+      "git_blob_oid": "cd447c50e122fdf864c52d470d0e120cf129274b",
+      "sha256": "107393325a1784a9cbf466c690ef1db625ecefb39b0349bc3ebe81ecdb70b1cb"
+    },
+    "index": {
+      "path": "src/core/fingerprint/aei/index.ts",
+      "git_blob_oid": "51a5705ba1571231dd766427226c20ffbf119f76",
+      "sha256": "e2ae33fb42b2451291b00022ce0a0631ac42618585b872ec4cd3aa534896e2f8"
+    }
+  },
+  "accepted_upstream_findings": [
+    {
+      "finding_id": "L3-JOHN-REVIEW-001",
+      "disposition": "ACCEPTED_NON_BLOCKING_FOLLOW_UP",
+      "must_preserve": true,
+      "repair_authorized": false
+    }
+  ],
+  "address_compatibility": {
+    "approval_manifest_path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-compatibility-approval.json",
+    "approval_manifest_sha256": "119a14dc2b2174d36a82a4bf7e88da647aa4782e2056380a357f1f219cd38fb0",
+    "approval_commit": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3",
+    "projection_owner": "AEI_INPUT_BOUNDARY",
+    "projection_mechanism": "DETERMINISTIC_BOUNDARY_PROJECTION",
+    "structured_scope": {
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapters": [1, 2, 3]
+    },
+    "projected_canonical_address": "John 1-3",
+    "workcode_binding_preserved": true
+  },
+  "binding_admission": {
+    "admission_status": "AEI_ADMITTED",
+    "resolved_l2_record_count": 16,
+    "resolved_l3_package_count": 1,
+    "duplicate_l2_reference_count": 0,
+    "duplicate_l3_package_key_count": 0,
+    "unresolved_reference_count": 0,
+    "cross_package_conflict_count": 0,
+    "issue_count": 0
+  },
+  "authorized_stage": "AEI_INPUT_PREPARATION_ONLY",
+  "aei_execution_started": false,
+  "alignment_evidence_bundle_created": false,
+  "relevance_assessment_started": false,
+  "coverage_calculation_started": false,
+  "continuity_assessment_started": false,
+  "counterevidence_classification_started": false,
+  "external_evidence_acquisition": "PROHIBITED",
+  "l2_modification": "PROHIBITED",
+  "l3_modification": "PROHIBITED",
+  "hotspot_repair": "NOT_AUTHORIZED",
+  "direction_output": "NOT_AUTHORIZED",
+  "source_chain_output": "NOT_AUTHORIZED",
+  "six_chain_output": "NOT_AUTHORIZED",
+  "four_mirror_output": "NOT_AUTHORIZED",
+  "higher_correspondence_output": "NOT_AUTHORIZED",
+  "preparation_baseline_head": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3"
+}

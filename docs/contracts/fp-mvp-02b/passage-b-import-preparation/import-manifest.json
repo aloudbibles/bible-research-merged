@@ -1,0 +1,362 @@
+{
+  "packageId": "FP-MVP-02A-PASSAGE-B-METHOD-B-IMPORT-PREPARATION-001",
+  "representation": "PREPARATION_MANIFEST",
+  "startingHead": "94e40b90fae81818ec9067cf48abbe6c1605a5e0",
+  "preparedAt": "2026-11-09T04:47:53.626Z",
+  "status": "PASSAGE_B_PREPARATION_REMEDIATED",
+  "independentPreparationReview": "REJECT_PENDING_PREPARATION_REMEDIATION",
+  "remediation": {
+    "findingId": "FP02A-B-PREP-AUD-001",
+    "startingHead": "0f111c72092978747e63bea6d00e1149de3348b7",
+    "status": "REMEDIATED / PENDING INDEPENDENT RE-REVIEW",
+    "candidateWitnessProvenanceTarget": "/draft/steps/0/extension/witnessProvenance",
+    "futureWitnessAssertionIds": [
+      "WITNESS-PROV-01",
+      "WITNESS-PROV-02",
+      "WITNESS-PROV-03",
+      "WITNESS-PROV-04",
+      "WITNESS-PROV-05",
+      "WITNESS-PROV-06",
+      "WITNESS-PROV-07",
+      "WITNESS-PROV-08"
+    ],
+    "independentReReview": "PENDING",
+    "scope": "Candidate-level witness provenance, future field/round-trip/analyst assertions, mapping and directly affected preservation/hash bindings only."
+  },
+  "persistenceExecutionAuthorized": false,
+  "productionImportAuthorized": false,
+  "witnessProvenance": {
+    "historicalAnalystSource": {
+      "workCode": null,
+      "languageCode": null,
+      "sourceVersion": null,
+      "contentHash": null
+    },
+    "coordinatorAttestation": {
+      "authorityClassification": "COORDINATOR_ATTESTED",
+      "reference": "README.md#witness-attestation-and-mapping",
+      "exactStatement": "The Chinese Scripture witness supplied for the historical FP-MVP-02A Passage B GROK and MY calibration was CUVS, simplified Chinese Union Version.",
+      "historicalAnalystMetadata": false
+    },
+    "workCode": {
+      "value": "CUVS",
+      "authorityClassification": "COORDINATOR_ATTESTED",
+      "recoveredFromAnalystSource": false
+    },
+    "languageCode": {
+      "value": "zh-Hans",
+      "authorityClassification": "PREPARATION_MAPPING_DECISION",
+      "basis": "coordinator-attested simplified-Chinese CUVS witness",
+      "historicalAnalystMetadata": false
+    },
+    "sourceVersion": null,
+    "contentHash": null,
+    "originalWitnessByteIdentity": "NOT ESTABLISHED",
+    "historicalWitnessByteAuthentication": "NOT ESTABLISHED",
+    "sourceAuthenticationClaim": false
+  },
+  "preparationAuthority": "../../../architecture/HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md",
+  "d2Authority": "../../../architecture/FP-SQLITE-HISTORICAL-SINGLE-ALTERNATIVE-AMBIGUITY-COMPATIBILITY-D2.md",
+  "vocabulary": {
+    "snapshotIdentity": "FP02A-B-1SAM24-SEED-V0.1",
+    "snapshotCode": "FP02A-B-1SAM24-SEED",
+    "snapshotVersion": "V0.1",
+    "identityAndActiveMembership": "RECOVERED",
+    "definitionProvenance": "BOUNDED RECOVERY / PRESERVATION NORMALIZATION",
+    "standaloneOriginalSnapshot": "NOT ESTABLISHED",
+    "proposalAdoption": false,
+    "dependency": {
+      "representation": "RECOVERED_VOCABULARY_DEPENDENCY",
+      "path": "../FP02A-B-1SAM24-SEED-V0.1-RECOVERED-SNAPSHOT.md",
+      "byteSize": 14037,
+      "sha256": "b72a7895a5c24a5127536d9c088581e475a80434cf60636fa6dc8cbb3d194ada"
+    }
+  },
+  "protectedPreservationFiles": [
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../GROK-B-RAW-PASTE.txt",
+      "byteSize": 16496,
+      "sha256": "9ed6041f3a5f08d12263b3ca44f9ffecd59252ef036dadf77035f802fcfda235"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../MY-B-RAW-PASTE.txt",
+      "byteSize": 28859,
+      "sha256": "733859751caaf557e7bb4b3730c9506e18e05f850494b0e98176b256bcf11220"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+      "byteSize": 16641,
+      "sha256": "4239ffbf8190d3daad8bc98cda2b50dde9e704a010c2a1c53a5d42b4b938bb85"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md",
+      "byteSize": 26711,
+      "sha256": "d830beee7bef6ee198f0ebace59e6dc9f84ab0fc575ac3c9a9e85584366a9834"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../FP-MVP-02A-PASSAGE-B-CROSS-ANALYST-METHOD-B-ARBITRATION-RECOVERED.md",
+      "byteSize": 11429,
+      "sha256": "702b9264a844288f5de0ad76e5470fe9e319f494fcf782d1d4cc39db715f2409"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../FP02A-B-1SAM24-SEED-V0.1-RECOVERED-SNAPSHOT.md",
+      "byteSize": 14037,
+      "sha256": "b72a7895a5c24a5127536d9c088581e475a80434cf60636fa6dc8cbb3d194ada"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../PASSAGE-B-RECOVERY-INVENTORY.md",
+      "byteSize": 2079,
+      "sha256": "d3a29c882b775f61ff1708f3b8ef242f88a951726529b4c96681f1699e5fc078"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../README.md",
+      "byteSize": 2319,
+      "sha256": "fec0f94942a588b61aa490f76aa74f1997125cf7d62477c6ca33e8eb339d7c0d"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_EVIDENCE",
+      "path": "../SOURCE-ACQUISITION-NOTE.md",
+      "byteSize": 1030,
+      "sha256": "1fdd72f39746212872ac85cacb7b29bbcd1d02a648495f33c23bbb5991442c79"
+    },
+    {
+      "representation": "PROTECTED_PRESERVATION_MANIFEST",
+      "path": "../MANIFEST.json",
+      "byteSize": 2572,
+      "sha256": "5f128b284f869547639805ff45f7db48bd1df3acd2a5bd8a62c7c1a7fa043f34"
+    }
+  ],
+  "arbitration": {
+    "classification": "ASSESSMENT_ONLY_NO_SEPARATE_FINGERPRINT_ARTIFACT",
+    "thirdArtifact": false,
+    "grokRevision": false,
+    "myRevision": false,
+    "crossAnalystLineage": false,
+    "retainedAs": "SUPPORTING HISTORICAL ASSESSMENT EVIDENCE",
+    "record": "arbitration-disposition.md"
+  },
+  "entries": [
+    {
+      "manifestEntryId": "FP02A-B-METHOD-B-GROK-PREPARED-R1",
+      "sourceEvidenceReference": "../FP-MVP-02A-PASSAGE-B-METHOD-B-GROK-RECOVERED-SOURCE.md",
+      "rawInputReference": "../GROK-B-RAW-PASTE.txt",
+      "experimentId": "FP-MVP-02A",
+      "passage": {
+        "bookCode": "1Sam",
+        "startChapter": 24,
+        "startVerse": 1,
+        "endChapter": 24,
+        "endVerse": 22,
+        "canonicalLabel": "1 Samuel 24:1–22",
+        "createdAt": "2026-11-09T04:47:53.626Z"
+      },
+      "historicalMethod": "METHOD_B",
+      "historicalAnalystAttribution": "GROK",
+      "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:grok",
+      "artifactKeyFrozenWithinPreparationPackage": true,
+      "identityAuthority": "PREPARATION_ASSIGNED_IDENTITY",
+      "intendedRevisionNumber": 1,
+      "parentRevisionId": null,
+      "supersedesRevisionId": null,
+      "historicalStatus": "FROZEN_ANALYST_OUTPUT_CANDIDATE",
+      "vocabularySnapshotIdentity": "FP02A-B-1SAM24-SEED-V0.1",
+      "textualWitnessIdentity": {
+        "workCode": "CUVS",
+        "languageCode": "zh-Hans",
+        "sourceVersion": null,
+        "contentHash": null,
+        "createdAt": "2026-11-09T04:47:53.626Z"
+      },
+      "stepCount": 5,
+      "historicalResolutionCount": 25,
+      "typedResolutionCount": 25,
+      "extensionPreservedResolutionCount": 0,
+      "proposalCount": 0,
+      "sourceCompleteness": "COMPLETE",
+      "importEligibility": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
+      "preparedFixture": {
+        "representation": "PREPARED",
+        "path": "grok.prepared.json",
+        "byteSize": 100867,
+        "sha256": "ccc413c06417a9dc871d96e4b5ac9122f215efd1f9313a584557bd33a2202265"
+      },
+      "canonicalValidatedDraftSha256": "72fc02c40986aeefabadecc92eb2494aa5121f042dc66c4ed39f1144137ac6a8",
+      "sourcePreservationRecord": "grok.source-preservation.json",
+      "knownMissingOptionalFields": [
+        "witness.sourceVersion",
+        "witness.contentHash",
+        "original witness bytes",
+        "historical generation timestamps"
+      ],
+      "knownExcludedEvidence": [
+        "arbitration persistence",
+        "full Scripture text",
+        "later Concept adoption"
+      ],
+      "sourceProvenanceNote": "SOURCE is preserved analyst evidence; witness attestation and typed-slot/identity assignments are separate current preparation provenance."
+    },
+    {
+      "manifestEntryId": "FP02A-B-METHOD-B-MY-PREPARED-R1",
+      "sourceEvidenceReference": "../FP-MVP-02A-PASSAGE-B-METHOD-B-MY-RECOVERED-SOURCE.md",
+      "rawInputReference": "../MY-B-RAW-PASTE.txt",
+      "experimentId": "FP-MVP-02A",
+      "passage": {
+        "bookCode": "1Sam",
+        "startChapter": 24,
+        "startVerse": 1,
+        "endChapter": 24,
+        "endVerse": 22,
+        "canonicalLabel": "1 Samuel 24:1–22",
+        "createdAt": "2026-11-09T04:47:53.626Z"
+      },
+      "historicalMethod": "METHOD_B",
+      "historicalAnalystAttribution": "MY / M365 Copilot",
+      "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:my",
+      "artifactKeyFrozenWithinPreparationPackage": true,
+      "identityAuthority": "PREPARATION_ASSIGNED_IDENTITY",
+      "intendedRevisionNumber": 1,
+      "parentRevisionId": null,
+      "supersedesRevisionId": null,
+      "historicalStatus": "FROZEN_ANALYST_OUTPUT_CANDIDATE",
+      "vocabularySnapshotIdentity": "FP02A-B-1SAM24-SEED-V0.1",
+      "textualWitnessIdentity": {
+        "workCode": "CUVS",
+        "languageCode": "zh-Hans",
+        "sourceVersion": null,
+        "contentHash": null,
+        "createdAt": "2026-11-09T04:47:53.626Z"
+      },
+      "stepCount": 5,
+      "historicalResolutionCount": 28,
+      "typedResolutionCount": 25,
+      "extensionPreservedResolutionCount": 3,
+      "proposalCount": 2,
+      "sourceCompleteness": "COMPLETE",
+      "importEligibility": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
+      "preparedFixture": {
+        "representation": "PREPARED",
+        "path": "my.prepared.json",
+        "byteSize": 138744,
+        "sha256": "1041c4797ee4fd1f3929c30a10ad41fe1aed3a7ca231c4e7235e313a3016ad62"
+      },
+      "canonicalValidatedDraftSha256": "cf46b131e5262f551fbc311684988f7b0e03497c444c175aa8e0ae7c76292b85",
+      "sourcePreservationRecord": "my.source-preservation.json",
+      "knownMissingOptionalFields": [
+        "witness.sourceVersion",
+        "witness.contentHash",
+        "original witness bytes",
+        "historical generation timestamps"
+      ],
+      "knownExcludedEvidence": [
+        "arbitration persistence",
+        "full Scripture text",
+        "later Concept adoption"
+      ],
+      "sourceProvenanceNote": "SOURCE is preserved analyst evidence; witness attestation and typed-slot/identity assignments are separate current preparation provenance."
+    }
+  ],
+  "preparedAndReviewFiles": [
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "README.md",
+      "byteSize": 10740,
+      "sha256": "2f8895cc4e65b6fbc1a08191c414a12a2622ae75343e076f741a969ecc8fd5df"
+    },
+    {
+      "representation": "PREPARED",
+      "path": "grok.prepared.json",
+      "byteSize": 100867,
+      "sha256": "ccc413c06417a9dc871d96e4b5ac9122f215efd1f9313a584557bd33a2202265"
+    },
+    {
+      "representation": "PREPARED",
+      "path": "my.prepared.json",
+      "byteSize": 138744,
+      "sha256": "1041c4797ee4fd1f3929c30a10ad41fe1aed3a7ca231c4e7235e313a3016ad62"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "grok.source-preservation.json",
+      "byteSize": 3610,
+      "sha256": "d1c2f2e536e64c5a6e925c9783adeffb1f563ef646c5c26a4b99d28521c170c4"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "my.source-preservation.json",
+      "byteSize": 3590,
+      "sha256": "efb715c9e10ad007be6f7a9f9aa72411c3041cb207159cfbf394c5b08f9621f6"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "source-to-persistence-mapping.json",
+      "byteSize": 2591926,
+      "sha256": "0592e8c7219b4c555f70dcc5230e961d21fa364f7595a8890d9a1d8de31670a0"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "source-to-persistence-mapping.md",
+      "byteSize": 7121,
+      "sha256": "54bee63705284450bfa36f265b82b3da045cc327dfb0769f03a81a9e83811c4b"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "arbitration-disposition.md",
+      "byteSize": 855,
+      "sha256": "d78566aa9d179d56229e5a781c04dcfc5dfb08c870ed3c708f309cb6d197fa01"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "excluded-evidence.md",
+      "byteSize": 1679,
+      "sha256": "1a327d1f8a9bf7c47c1f32201ea77bf512e2d9a0aff9d2f97c045c1a254286a6"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "unresolved-preparation.md",
+      "byteSize": 2291,
+      "sha256": "edaad91f79f557beec7b3ac85be4f642b8fcbab981db4466c74efcab4a924d51"
+    },
+    {
+      "representation": "PREPARATION_EVIDENCE",
+      "path": "expected-acceptance-assertions.json",
+      "byteSize": 40696,
+      "sha256": "31d0813ab1499ac1ad2d31041800a32d2884e2d9b7330e9ecb2d195a6abce1f6"
+    }
+  ],
+  "manifestSelfHashing": false,
+  "mappingCoverage": {
+    "allPreparedSemanticFieldsMapped": true,
+    "allHistoricalSourceNamedFields": true,
+    "sourceSectionProsePreserved": true,
+    "historicalInformationLoss": "NONE",
+    "historicalStepCount": 10,
+    "historicalResolutionCount": 53,
+    "typedResolutionCount": 50,
+    "extensionPreservedResolutionCount": 3,
+    "proposalCount": 2,
+    "rows": 1718,
+    "blockingRows": 0,
+    "analystRowCounts": {
+      "GROK": 791,
+      "MY": 927
+    },
+    "classificationCounts": {
+      "EXACT_COPY": 1157,
+      "MECHANICAL_FORMAT_CONVERSION": 489,
+      "EXPLICITLY_ABSENT_IN_SOURCE": 20,
+      "OPTIONAL_NOT_APPLICABLE": 52,
+      "UNMAPPABLE": 0
+    }
+  },
+  "expectedAcceptanceAssertionCount": 46,
+  "SQLiteExecuted": false,
+  "historicalImportExecuted": false
+}

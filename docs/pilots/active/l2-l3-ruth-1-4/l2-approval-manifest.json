@@ -1,0 +1,94 @@
+{
+  "manifest_type": "BRM_L2_OWNER_APPROVAL_MANIFEST",
+  "status": "APPROVED",
+  "pilot_id": "BRM-L2-L3-RUTH-1-4-PILOT-01",
+  "scope": {
+    "work_code": "CUVS",
+    "book": "Ruth",
+    "chapters": [1, 2, 3, 4]
+  },
+  "contract": {
+    "schema_version": "brm.l2.observation.v0.2.1",
+    "contract_path": "docs/contracts/BRM_L2_Observation_Contract_v0.2.1_Complete.md",
+    "contract_sha256": "f600d3b375709908ba8306ec744f4e06234cc95494f6ea0147c7968d4a993b48",
+    "schema_path": "src/core/fingerprint/l2/l2ObservationSchemaV021.json",
+    "schema_sha256": "2b8159b7830d2e012ff325eaaea34f18caea728a67644ab9091d077afe0019aa"
+  },
+  "source": {
+    "path": "local-input/fingerprint-provisioning/fp-provisioning-03/artifacts/FP-PROVISIONING-03-GROK-GENERATION-JOS001-EST010-V05.txt",
+    "sha256": "79139283bbe86fbc17324d7cb1968ce493158b0134b40d12f1eebd3b79409b66",
+    "byte_length": 950586
+  },
+  "extraction": {
+    "commit": "7ce65c784d6b426fde64fb5c693eae7c5b95bfb8",
+    "report_path": "docs/pilots/active/l2-l3-ruth-1-4/l2-execution-report.md",
+    "report_sha256": "c52432bf4424110bb80c51d6d04fbf7286863ea0afd46b6e3bed1c8a6798872e"
+  },
+  "independent_review": {
+    "commit": "3da83f232c6206f14328c45c9e473096a3abd20d",
+    "path": "docs/pilots/active/l2-l3-ruth-1-4/l2-independent-review.md",
+    "sha256": "f0978afa4046590296afd2196cfdb3a212e1fde2c0e5d324c9efb75bab26f196",
+    "verdict": "PASS_FOR_OWNER_GATE",
+    "findings": {
+      "blocker": 0,
+      "major": 0,
+      "minor": 0,
+      "observation": 0
+    }
+  },
+  "artifacts": [
+    {
+      "chapter": 1,
+      "path": "docs/pilots/active/l2-l3-ruth-1-4/l2-output/ruth-1.l2.json",
+      "sha256": "d03d95fd1753f91c0c7dcf3e42927476a6aff34605e50013e97d6f2a1ef5c306",
+      "record_count": 4,
+      "chapter_record_id": "sha256:7b6adf1c79bb0058bf78395bd000f98c8dd780447017be9b3bdbacb1400ff8cf"
+    },
+    {
+      "chapter": 2,
+      "path": "docs/pilots/active/l2-l3-ruth-1-4/l2-output/ruth-2.l2.json",
+      "sha256": "89c760e233f7473cf3c97ba5f27bb3a8c54c229a11e6f4d66ef2c62869833c4b",
+      "record_count": 4,
+      "chapter_record_id": "sha256:5ceefb1eb7b5e78b656eef80d96063424ef611fc10151cdc6cfab5c13ee8011e"
+    },
+    {
+      "chapter": 3,
+      "path": "docs/pilots/active/l2-l3-ruth-1-4/l2-output/ruth-3.l2.json",
+      "sha256": "c0893026b576cc0b37dd5380f66cc787f6def4875281315b9bbb86a1c1fd86fd",
+      "record_count": 4,
+      "chapter_record_id": "sha256:6fd83e1abc6ed4424d1c3bc2e11d730a9dab40122331444d35f9df460c999818"
+    },
+    {
+      "chapter": 4,
+      "path": "docs/pilots/active/l2-l3-ruth-1-4/l2-output/ruth-4.l2.json",
+      "sha256": "90cf3eea9ed620e9d433644742dad748a988cb62c83e85d933d2f6f8c8d807e1",
+      "record_count": 4,
+      "chapter_record_id": "sha256:8f100244602a538916f3e93835016b2fdaedccda5a46edddbeacd3e3d66af5e7"
+    }
+  ],
+  "summary": {
+    "artifact_count": 4,
+    "total_record_count": 16,
+    "chapter_record_ids_unique": true,
+    "step_record_ids_unique": true,
+    "schema_validation": "PASS",
+    "record_id_validation": "PASS",
+    "canonical_serialization": "PASS",
+    "deterministic_rerun": "PASS",
+    "source_range_validation": "PASS",
+    "semantic_review": "PASS"
+  },
+  "owner_gate": {
+    "decision": "APPROVE_RUTH_1_4_L2",
+    "l2_stage_status": "APPROVED_COMPLETE",
+    "approved_for_l3_input": true,
+    "approved_at": "2026-11-28T07:48:33.436Z"
+  },
+  "authorization": {
+    "l3_execution_authorized_in_this_task": false,
+    "l3_execution_started_in_this_task": false,
+    "l3_artifact_created_in_this_task": false,
+    "aei_authorized": false,
+    "direction_authorized": false
+  }
+}

@@ -1,0 +1,1000 @@
+{
+  "packageId": "FP-MVP-02A-PASSAGE-B-METHOD-B-IMPORT-PREPARATION-001",
+  "representation": "FUTURE_ISOLATED_PERSISTENCE_ACCEPTANCE_ASSERTIONS",
+  "executed": false,
+  "executionAuthorizedByThisPackage": false,
+  "requiredSeparateGate": "INDEPENDENT PASSAGE B HISTORICAL IMPORT PREPARATION REVIEW, followed by separately authorized isolated Persistence Acceptance.",
+  "assertionCount": 46,
+  "comparisonProcedure": {
+    "suppliedArtifact": "Parse rawArtifactJson and compare suppliedArtifact to canonical Core-validated draft; then apply complete source mapping.",
+    "resolved": "Map artifactKey to artifact.artifactKey; compare semantic payload and all extensions. Resolve shared Passage/witness/vocabulary by identity, not later caller metadata.",
+    "reopened": "Compare the complete loaded resolved representation with the same representation captured before export/dispose; preserve all IDs/content hashes.",
+    "historicalMultiplicity": "Follow each Step's extension.historicalResolutionOrder in ascending sourceOrder. Resolve CORE_TYPED entries from step.resolutions and EXTENSION_PRESERVED entries from extension.additionalHistoricalResolutions by resolutionId. Compare each complete payload to the prepared sequence."
+  },
+  "witnessProvenanceComparisonProcedure": {
+    "candidateBindings": [
+      {
+        "analyst": "GROK",
+        "fixtureFile": "grok.prepared.json",
+        "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:grok"
+      },
+      {
+        "analyst": "MY",
+        "fixtureFile": "my.prepared.json",
+        "artifactKey": "historical:fp-mvp-02a:passage-b:method-b:my"
+      }
+    ],
+    "preparedDraftPointer": "/draft",
+    "suppliedDraftPointerInParsedRawArtifactJson": "/suppliedArtifact",
+    "resolvedDraftPointerInLoadedStoredRevision": "/revision",
+    "provenancePointerWithinDraft": "/steps/0/extension/witnessProvenance",
+    "fieldAssertionProcedure": "For WITNESS-PROV-01 through 06, apply selectorProcedure independently to EACH candidate binding. BEFORE_PERSISTENCE checks its prepared draft. AFTER_SAVE_AND_LOAD checks BOTH the parsed suppliedArtifact and loaded revision selected by that Artifact key. AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN checks BOTH of those representations from a NEW repository instance opened from the exported SQLite bytes. EVERY selected value must DEEP_EQUAL the assertion's literal expected value; missing values, candidates, fields or representations FAIL. Do not resolve authority from shared witness metadata or the other analyst.",
+    "roundTripProcedure": "Capture complete witnessProvenance from EACH prepared candidate and EACH immediate-load suppliedArtifact and resolved revision before export. After export, dispose the original instance, open a NEW repository instance from the exported bytes and reload EACH Artifact's Revision 1 by its separately bound key. Compare EACH reopened suppliedArtifact and resolved revision provenance with its prepared and both immediate-load provenance payloads AND WITNESS-PROV-07.expected. All five payloads per analyst must be deeply equal, including key sets, nulls and false values. Missing or extra provenance fields FAIL. Export itself supplies bytes, not a substitute JSON provenance value."
+  },
+  "expectedHistoricalActionSequences": [
+    {
+      "stepLabel": "B2",
+      "sourceOrder": [
+        {
+          "sourceOrder": 2,
+          "historicalField": "Action, primary",
+          "fieldCode": "ACTION",
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b2-source2",
+          "storage": "CORE_TYPED",
+          "preparedPointer": "/draft/steps/1/resolutions/1",
+          "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+          "historicalInformationLoss": "NONE"
+        },
+        {
+          "sourceOrder": 3,
+          "historicalField": "Action, secondary",
+          "fieldCode": "ACTION",
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b2-source3",
+          "storage": "EXTENSION_PRESERVED",
+          "preparedPointer": "/draft/steps/1/extension/additionalHistoricalResolutions/0/resolution",
+          "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+          "historicalInformationLoss": "NONE"
+        }
+      ],
+      "resolutions": [
+        {
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b2-source2",
+          "fieldCode": "ACTION",
+          "resolutionOutcome": "EXISTING_CONCEPT",
+          "selectedConceptCode": "ACT_WITHHOLD",
+          "alternatives": [],
+          "reason": "大卫在具有现实伤害机会时明确拒绝伸手害扫罗。",
+          "textualAnchor": "v.6“万不敢伸手害他”；v.7“不容他们起来害扫罗”",
+          "informationLost": "不表达大卫拒绝伤害扫罗的明确理由。",
+          "addedPremise": "NO",
+          "forcedFitWarning": "NO",
+          "extension": {
+            "historicalField": "Action, primary",
+            "historicalFields": {
+              "resolutionOutcome": "EXISTING_CONCEPT",
+              "selectedConceptId": "ACT_WITHHOLD",
+              "alternativeConceptIds": "none",
+              "reason": "大卫在具有现实伤害机会时明确拒绝伸手害扫罗。",
+              "textualAnchor": "v.6“万不敢伸手害他”；v.7“不容他们起来害扫罗”",
+              "informationLostByAbstraction": "不表达大卫拒绝伤害扫罗的明确理由。",
+              "addedPremise": "NO",
+              "forcedFitWarning": "NO"
+            }
+          },
+          "proposal": null
+        },
+        {
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b2-source3",
+          "fieldCode": "ACTION",
+          "resolutionOutcome": "EXISTING_CONCEPT",
+          "selectedConceptCode": "ACT_PROTECT",
+          "alternatives": [
+            "ACT_RESIST"
+          ],
+          "reason": "大卫阻止跟随者起来伤害扫罗，实际使扫罗免受此时群体行动的伤害。",
+          "textualAnchor": "v.7",
+          "informationLost": "“保护”不是文本直接采用的动词，并且不能表达大卫是通过约束自己阵营来实现这一结果。",
+          "addedPremise": "LOW",
+          "forcedFitWarning": "NO",
+          "extension": {
+            "historicalField": "Action, secondary",
+            "historicalFields": {
+              "resolutionOutcome": "EXISTING_CONCEPT",
+              "selectedConceptId": "ACT_PROTECT",
+              "alternativeConceptIds": "ACT_RESIST",
+              "reason": "大卫阻止跟随者起来伤害扫罗，实际使扫罗免受此时群体行动的伤害。",
+              "textualAnchor": "v.7",
+              "informationLostByAbstraction": "“保护”不是文本直接采用的动词，并且不能表达大卫是通过约束自己阵营来实现这一结果。",
+              "addedPremise": "LOW",
+              "forcedFitWarning": "NO"
+            }
+          },
+          "proposal": null
+        }
+      ]
+    },
+    {
+      "stepLabel": "B3",
+      "sourceOrder": [
+        {
+          "sourceOrder": 2,
+          "historicalField": "Action, primary",
+          "fieldCode": "ACTION",
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b3-source2",
+          "storage": "CORE_TYPED",
+          "preparedPointer": "/draft/steps/2/resolutions/1",
+          "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+          "historicalInformationLoss": "NONE"
+        },
+        {
+          "sourceOrder": 3,
+          "historicalField": "Action, secondary",
+          "fieldCode": "ACTION",
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b3-source3",
+          "storage": "EXTENSION_PRESERVED",
+          "preparedPointer": "/draft/steps/2/extension/additionalHistoricalResolutions/0/resolution",
+          "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+          "historicalInformationLoss": "NONE"
+        }
+      ],
+      "resolutions": [
+        {
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b3-source2",
+          "fieldCode": "ACTION",
+          "resolutionOutcome": "EXISTING_CONCEPT",
+          "selectedConceptCode": "ACT_SPEAK",
+          "alternatives": [],
+          "reason": "该 Step 大部分结构通过直接讲话完成。",
+          "textualAnchor": "vv.8–15",
+          "informationLost": "严重。ACT_SPEAK 不表达申辩、举证、诉诸判断以及承诺不亲手报复等具体功能。",
+          "addedPremise": "NO",
+          "forcedFitWarning": "NO, provided raw observation is retained",
+          "extension": {
+            "historicalField": "Action, primary",
+            "historicalFields": {
+              "resolutionOutcome": "EXISTING_CONCEPT",
+              "selectedConceptId": "ACT_SPEAK",
+              "alternativeConceptIds": "none",
+              "reason": "该 Step 大部分结构通过直接讲话完成。",
+              "textualAnchor": "vv.8–15",
+              "informationLostByAbstraction": "严重。ACT_SPEAK 不表达申辩、举证、诉诸判断以及承诺不亲手报复等具体功能。",
+              "addedPremise": "NO",
+              "forcedFitWarning": "NO, provided raw observation is retained"
+            }
+          },
+          "proposal": null
+        },
+        {
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b3-source3",
+          "fieldCode": "ACTION",
+          "resolutionOutcome": "EXISTING_CONCEPT",
+          "selectedConceptCode": "ACT_WITHHOLD",
+          "alternatives": [],
+          "reason": "大卫反复明确表示不亲手加害扫罗。",
+          "textualAnchor": "vv.10–13",
+          "informationLost": "不表达该 restraint 与诉诸第三方审判之间的联系。",
+          "addedPremise": "NO",
+          "forcedFitWarning": "NO",
+          "extension": {
+            "historicalField": "Action, secondary",
+            "historicalFields": {
+              "resolutionOutcome": "EXISTING_CONCEPT",
+              "selectedConceptId": "ACT_WITHHOLD",
+              "alternativeConceptIds": "none",
+              "reason": "大卫反复明确表示不亲手加害扫罗。",
+              "textualAnchor": "vv.10–13",
+              "informationLostByAbstraction": "不表达该 restraint 与诉诸第三方审判之间的联系。",
+              "addedPremise": "NO",
+              "forcedFitWarning": "NO"
+            }
+          },
+          "proposal": null
+        }
+      ]
+    },
+    {
+      "stepLabel": "B4",
+      "sourceOrder": [
+        {
+          "sourceOrder": 2,
+          "historicalField": "Action, acknowledgment component",
+          "fieldCode": "ACTION",
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b4-source2",
+          "storage": "EXTENSION_PRESERVED",
+          "preparedPointer": "/draft/steps/3/extension/additionalHistoricalResolutions/0/resolution",
+          "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+          "historicalInformationLoss": "NONE"
+        },
+        {
+          "sourceOrder": 3,
+          "historicalField": "Action, request component",
+          "fieldCode": "ACTION",
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b4-source3",
+          "storage": "CORE_TYPED",
+          "preparedPointer": "/draft/steps/3/resolutions/1",
+          "preservationClassification": "MECHANICAL_FORMAT_CONVERSION",
+          "historicalInformationLoss": "NONE"
+        }
+      ],
+      "resolutions": [
+        {
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b4-source2",
+          "fieldCode": "ACTION",
+          "resolutionOutcome": "EXISTING_CONCEPT",
+          "selectedConceptCode": "ACT_SPEAK",
+          "alternatives": [],
+          "reason": "承认和评价由明确 verbal response 表达。",
+          "textualAnchor": "vv.16–20",
+          "informationLost": "高。不能表达 acknowledgment / recognition / confession-like content。",
+          "addedPremise": "NO",
+          "forcedFitWarning": "NO because observation is retained separately",
+          "extension": {
+            "historicalField": "Action, acknowledgment component",
+            "historicalFields": {
+              "resolutionOutcome": "EXISTING_CONCEPT",
+              "selectedConceptId": "ACT_SPEAK",
+              "alternativeConceptIds": "none",
+              "reason": "承认和评价由明确 verbal response 表达。",
+              "textualAnchor": "vv.16–20",
+              "informationLostByAbstraction": "高。不能表达 acknowledgment / recognition / confession-like content。",
+              "addedPremise": "NO",
+              "forcedFitWarning": "NO because observation is retained separately"
+            }
+          },
+          "proposal": null
+        },
+        {
+          "resolutionId": "resolution:fp02a-b-method-b-my-r1-b4-source3",
+          "fieldCode": "ACTION",
+          "resolutionOutcome": "NEW_CONCEPT_PROPOSAL",
+          "selectedConceptCode": null,
+          "alternatives": [
+            "ACT_SPEAK"
+          ],
+          "reason": "v.21 的请求是 materially consequential movement；只归为 ACT_SPEAK 会丢失“请求对方作出未来承诺”这一重要区别。",
+          "textualAnchor": "v.21",
+          "informationLost": "request/directive function would disappear under ACT_SPEAK.",
+          "addedPremise": "NO",
+          "forcedFitWarning": "YES if forced exclusively to ACT_SPEAK",
+          "extension": {
+            "historicalField": "Action, request component",
+            "historicalFields": {
+              "resolutionOutcome": "NEW_CONCEPT_PROPOSAL",
+              "selectedConceptId": "none",
+              "alternativeConceptIds": "ACT_SPEAK",
+              "reason": "v.21 的请求是 materially consequential movement；只归为 ACT_SPEAK 会丢失“请求对方作出未来承诺”这一重要区别。",
+              "textualAnchor": "v.21",
+              "informationLostByAbstraction": "request/directive function would disappear under ACT_SPEAK.",
+              "addedPremise": "NO",
+              "forcedFitWarning": "YES if forced exclusively to ACT_SPEAK"
+            },
+            "historicalProposalFields": {
+              "proposalId": "FP02A-B-P1",
+              "passageId": "PASSAGE_B_1SAM24",
+              "stepId": "B4",
+              "field/domain": "ACTION",
+              "proposedCanonicalCode": "ACT_REQUEST",
+              "proposedDefinition": "An actor communicates a desired action, commitment, answer, or provision to another participant without itself asserting that the requested act has been performed.",
+              "textualAnchor": "1 Samuel 24:21",
+              "observedExample": "Saul asks David to swear not to cut off his descendants or destroy his family name.",
+              "nearestExistingConcepts": "ACT_SPEAK",
+              "whyExistingConceptsAreInsufficient": "ACT_SPEAK preserves the verbal surface but loses the structurally important request that directly generates the following oath response.",
+              "informationLostIfForcedIntoNearest": "request-response structure and the future-oriented commitment sought.",
+              "possibleBoundaryExample": "Ordinary statement or acknowledgment that asks nothing of the audience would remain ACT_SPEAK rather than ACT_REQUEST.",
+              "proposer": "MY / M365 Copilot",
+              "generationMethod": "METHOD_B",
+              "secondIndependentPassageEvidence": "NOT_CHECKED"
+            }
+          },
+          "proposal": {
+            "proposalId": "proposal:fp02a-b-method-b-my-r1-p1",
+            "fieldDomain": "ACTION",
+            "proposedCanonicalCode": "ACT_REQUEST",
+            "proposedDefinition": "An actor communicates a desired action, commitment, answer, or provision to another participant without itself asserting that the requested act has been performed.",
+            "textualAnchor": "1 Samuel 24:21",
+            "observedExample": "Saul asks David to swear not to cut off his descendants or destroy his family name.",
+            "nearestExistingConcepts": [
+              "ACT_SPEAK"
+            ],
+            "whyExistingInsufficient": "ACT_SPEAK preserves the verbal surface but loses the structurally important request that directly generates the following oath response.",
+            "informationLostIfForced": "request-response structure and the future-oriented commitment sought.",
+            "possibleBoundaryExample": "Ordinary statement or acknowledgment that asks nothing of the audience would remain ACT_SPEAK rather than ACT_REQUEST.",
+            "proposerIdentity": "MY / M365 Copilot",
+            "generationMethod": "METHOD_B",
+            "secondPassageEvidenceStatus": "NOT_CHECKED",
+            "proposalStatus": "PROPOSED",
+            "createdAt": "2026-11-09T04:47:53.626Z"
+          }
+        }
+      ]
+    }
+  ],
+  "assertions": [
+    {
+      "id": "B-A01",
+      "name": "DISTINCT_ARTIFACTS",
+      "description": "Exactly two PASSAGE_FINGERPRINT Artifacts resolved by the manifest's two distinct keys.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "artifactCount",
+      "expected": 2
+    },
+    {
+      "id": "B-A02",
+      "name": "INITIAL_REVISIONS",
+      "description": "Each Artifact has exactly one Revision numbered 1.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "revisionNumbersByArtifact",
+      "expected": [
+        [
+          1
+        ],
+        [
+          1
+        ]
+      ]
+    },
+    {
+      "id": "B-A03",
+      "name": "NULL_LINEAGE",
+      "description": "Both loaded Revisions retain null parent and supersedes.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "lineage",
+      "expected": [
+        [
+          null,
+          null
+        ],
+        [
+          null,
+          null
+        ]
+      ]
+    },
+    {
+      "id": "B-A04",
+      "name": "SHARED_PASSAGE",
+      "description": "Both Artifacts reference one canonical 1Sam 24:1-22 Passage.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "passageIdentityAndCount",
+      "expected": {
+        "bookCode": "1Sam",
+        "startChapter": 24,
+        "startVerse": 1,
+        "endChapter": 24,
+        "endVerse": 22,
+        "count": 1
+      }
+    },
+    {
+      "id": "B-A05",
+      "name": "FIVE_STEPS",
+      "description": "Each loaded Revision has five Steps.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "stepCounts",
+      "expected": [
+        5,
+        5
+      ]
+    },
+    {
+      "id": "B-A06",
+      "name": "GROK_LABEL_ORDER",
+      "description": "GROK labels remain independently authored.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "grokStepLabels",
+      "expected": [
+        "B-1",
+        "B-2",
+        "B-3",
+        "B-4",
+        "B-5"
+      ]
+    },
+    {
+      "id": "B-A07",
+      "name": "MY_LABEL_ORDER",
+      "description": "MY labels remain independently authored.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myStepLabels",
+      "expected": [
+        "B1",
+        "B2",
+        "B3",
+        "B4",
+        "B5"
+      ]
+    },
+    {
+      "id": "B-A08",
+      "name": "STEP_ORDERS",
+      "description": "Both loaded Step orders remain contiguous in SOURCE order.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "stepOrders",
+      "expected": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "id": "B-A09",
+      "name": "SOURCE_SUPPLIED_FIDELITY",
+      "description": "Apply every source-backed mapping row to suppliedArtifact; compare complete validated prepared draft.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "suppliedArtifact",
+      "expected": "CANONICAL_VALIDATED_PREPARED_DRAFT"
+    },
+    {
+      "id": "B-A10",
+      "name": "SUPPORTED_RESOLVED_FIDELITY",
+      "description": "Compare all supported resolved payloads/extensions and canonical shared identities; account only for repository-owned IDs/hashes and first-resolver metadata.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "resolvedRevision",
+      "expected": "COMPLETE_SUPPORTED_PREPARED_PROJECTION"
+    },
+    {
+      "id": "B-A11",
+      "name": "RAW_SOURCE_FIDELITY",
+      "description": "Both exact recovered SOURCE Markdown strings survive in first-Step artifactEvidence.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "recoveredSourceMarkdown",
+      "expected": "BYTE_DECODED_SOURCE_TEXT"
+    },
+    {
+      "id": "B-A12",
+      "name": "ALL_HISTORICAL_RESOLUTIONS",
+      "description": "Reconstruct all historical Resolutions using explicit historicalResolutionOrder and typed/extension pointers.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "historicalResolutionCounts",
+      "expected": [
+        25,
+        28
+      ]
+    },
+    {
+      "id": "B-A13",
+      "name": "TYPED_RESOLUTIONS",
+      "description": "Each Revision retains 25 Core typed Resolutions; MY includes exactly one D2 field.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "typedResolutionCounts",
+      "expected": [
+        25,
+        25
+      ]
+    },
+    {
+      "id": "B-A14",
+      "name": "ADDITIONAL_RESOLUTIONS",
+      "description": "MY retains exactly three complete additional ordinary Resolutions in extension.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "additionalHistoricalResolutionCount",
+      "expected": 3
+    },
+    {
+      "id": "B-A15",
+      "name": "GROK_B1_ORDINARY",
+      "description": "GROK B1 remains ordinary EXISTING_CONCEPT / ACT_ATTACK.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "grokB1Action",
+      "expected": {
+        "resolutionOutcome": "EXISTING_CONCEPT",
+        "selectedConceptCode": "ACT_ATTACK"
+      }
+    },
+    {
+      "id": "B-A16",
+      "name": "GROK_B1_WARNING",
+      "description": "GROK B1 warning, loss and reason match its SOURCE, not arbitration.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "grokB1Diagnostics",
+      "expected": "PREPARED_GROK_B1_ACTION_DIAGNOSTICS"
+    },
+    {
+      "id": "B-A17",
+      "name": "MY_B1_VARIANT",
+      "description": "MY B1 remains the explicit D2 historical variant, never an ordinary modern resolution.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB1Kind",
+      "expected": "HISTORICAL_AMBIGUITY_COMPATIBILITY_RESOLUTION"
+    },
+    {
+      "id": "B-A18",
+      "name": "MY_B1_OUTCOME",
+      "description": "MY B1 retains AMBIGUOUS in historical and relational representations.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB1HistoricalOutcomeAndSqlOutcome",
+      "expected": [
+        "AMBIGUOUS",
+        "AMBIGUOUS"
+      ]
+    },
+    {
+      "id": "B-A19",
+      "name": "MY_B1_SELECTION",
+      "description": "MY B1 historical NONE projects to SQL NULL without selecting ACT_ATTACK.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB1HistoricalSelectionAndSqlSelection",
+      "expected": [
+        "NONE",
+        null
+      ]
+    },
+    {
+      "id": "B-A20",
+      "name": "MY_B1_ALTERNATIVE",
+      "description": "MY B1 retains exactly one ACT_ATTACK alternative in original order.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB1Alternatives",
+      "expected": [
+        "ACT_ATTACK"
+      ]
+    },
+    {
+      "id": "B-A21",
+      "name": "MY_B1_DIAGNOSTICS",
+      "description": "Every exact B1 SOURCE-bound observation/summary/range/diagnostic/pressure value survives.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB1CompleteEvidence",
+      "expected": "PREPARED_MY_B1_COMPLETE_EVIDENCE"
+    },
+    {
+      "id": "B-A22",
+      "name": "REQUEST_PROPOSAL",
+      "description": "B4 typed ACTION owns the complete ACT_REQUEST proposal.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "b4Proposal",
+      "expected": "PREPARED_MY_B4_REQUEST_PROPOSAL"
+    },
+    {
+      "id": "B-A23",
+      "name": "PROMISE_PROPOSAL",
+      "description": "B5 typed ACTION owns the complete ACT_PROMISE proposal.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "b5Proposal",
+      "expected": "PREPARED_MY_B5_PROMISE_PROPOSAL"
+    },
+    {
+      "id": "B-A24",
+      "name": "PROPOSAL_STATUS",
+      "description": "Both proposals remain PROPOSED / unadopted, second-passage evidence NOT_CHECKED.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "proposalStatuses",
+      "expected": [
+        [
+          "PROPOSED",
+          "NOT_CHECKED"
+        ],
+        [
+          "PROPOSED",
+          "NOT_CHECKED"
+        ]
+      ]
+    },
+    {
+      "id": "B-A25",
+      "name": "PROPOSAL_COUNT",
+      "description": "Exactly two relational proposals persist, none for GROK.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "proposalCounts",
+      "expected": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "B-A26",
+      "name": "VOCABULARY_BOUNDARY",
+      "description": "Complete recovered definition and membership survive; ACT_REQUEST/ACT_PROMISE are not Active Seed members.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "vocabularyDefinition",
+      "expected": "EXACT_PREPARED_RECOVERED_DEFINITION"
+    },
+    {
+      "id": "B-A27",
+      "name": "SHARED_VOCABULARY",
+      "description": "Both drafts share the same code/version/definition identity, without Artifact merging.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "vocabularyCount",
+      "expected": 1
+    },
+    {
+      "id": "B-A28",
+      "name": "SHARED_WITNESS",
+      "description": "Both drafts share CUVS/zh-Hans/null-version/null-hash identity, without Artifact merging.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessCountAndIdentity",
+      "expected": {
+        "count": 1,
+        "workCode": "CUVS",
+        "languageCode": "zh-Hans",
+        "sourceVersion": null,
+        "contentHash": null
+      }
+    },
+    {
+      "id": "B-A29",
+      "name": "ARBITRATION_EXCLUSION",
+      "description": "Arbitration creates no third Artifact, Revision or duplicated review row.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "artifactRevisionReviewCounts",
+      "expected": [
+        2,
+        2,
+        0
+      ]
+    },
+    {
+      "id": "B-A30",
+      "name": "INDEPENDENT_HISTORIES",
+      "description": "listRevisions for either Artifact contains only its own Revision 1.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "crossArtifactLineageOrMixing",
+      "expected": false
+    },
+    {
+      "id": "B-A31",
+      "name": "REOPEN_EQUALITY",
+      "description": "Export, dispose, reopen with a new repository, load and deep-compare complete pre/post-reopen resolved representations.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "reopenedResolvedRepresentation",
+      "expected": "EXACT_PRE_EXPORT_RESOLVED_REPRESENTATION"
+    },
+    {
+      "id": "B-A32",
+      "name": "NORMAL_SINGLETON_REJECTION",
+      "description": "After compatibility execution, ordinary append rejects a synthetic single-alternative AMBIGUOUS and writes nothing.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "ordinarySingletonControl",
+      "expected": "REJECTED_WITH_NO_DATABASE_CHANGE"
+    },
+    {
+      "id": "B-A33",
+      "name": "NORMAL_MULTI_ALTERNATIVE",
+      "description": "Ordinary Core validation still accepts a synthetic two-alternative AMBIGUOUS.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "ordinaryTwoAlternativeControl",
+      "expected": "ACCEPTED"
+    },
+    {
+      "id": "B-A34",
+      "name": "NO_RECEIPT_SERIALIZATION",
+      "description": "Recreate the D2 runtime receipt from the frozen command/draft; copied JSON never authorizes an append.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "serializedReceiptControl",
+      "expected": "REJECTED"
+    },
+    {
+      "id": "B-A35",
+      "name": "B2_MULTIPLICITY",
+      "description": "Both exact B2 ACTION payloads survive save/load/export/reopen in SOURCE order: WITHHOLD, PROTECT.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB2HistoricalActionSequence",
+      "expected": "PREPARED_MY_B2_ACTION_SEQUENCE"
+    },
+    {
+      "id": "B-A36",
+      "name": "B3_MULTIPLICITY",
+      "description": "Both exact B3 ACTION payloads survive save/load/export/reopen in SOURCE order: SPEAK, WITHHOLD.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB3HistoricalActionSequence",
+      "expected": "PREPARED_MY_B3_ACTION_SEQUENCE"
+    },
+    {
+      "id": "B-A37",
+      "name": "B4_MULTIPLICITY",
+      "description": "Both exact B4 ACTION payloads survive save/load/export/reopen in SOURCE order: SPEAK acknowledgment, REQUEST proposal.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myB4HistoricalActionSequence",
+      "expected": "PREPARED_MY_B4_ACTION_SEQUENCE"
+    },
+    {
+      "id": "B-A38",
+      "name": "MULTIPLICITY_METADATA",
+      "description": "SOURCE ordinals, storage pointers, no-priority/no-superiority flags and information-loss NONE survive exactly.",
+      "phases": [
+        "AFTER_SAVE_AND_LOAD",
+        "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"
+      ],
+      "operator": "DEEP_EQUAL",
+      "selector": "myMultiplicityMetadata",
+      "expected": "EXACT_PREPARED_MULTIPLICITY_METADATA"
+    },
+    {
+      "id": "WITNESS-PROV-01",
+      "name": "WORK_CODE_AUTHORITY",
+      "description": "Both independent candidates retain CUVS with coordinator authority, never analyst-supplied Work metadata.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessWorkCodeProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.workCode, provenance: steps[0].extension.witnessProvenance.workCode}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": "CUVS",
+        "provenance": {
+          "value": "CUVS",
+          "authorityClassification": "COORDINATOR_ATTESTED",
+          "historicalAnalystMetadata": false
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-02",
+      "name": "LANGUAGE_CODE_AUTHORITY",
+      "description": "Both candidates retain the explicit preparation language mapping and its basis, never analyst-supplied language metadata.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessLanguageCodeProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.languageCode, provenance: steps[0].extension.witnessProvenance.languageCode}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": "zh-Hans",
+        "provenance": {
+          "value": "zh-Hans",
+          "authorityClassification": "PREPARATION_MAPPING_DECISION",
+          "basis": "coordinator-attested simplified-Chinese CUVS witness",
+          "historicalAnalystMetadata": false
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-03",
+      "name": "SOURCE_VERSION_NOT_ESTABLISHED",
+      "description": "Both candidates retain a null sourceVersion with explicitly unestablished historical status.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessSourceVersionProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.sourceVersion, provenance: steps[0].extension.witnessProvenance.sourceVersion}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": null,
+        "provenance": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-04",
+      "name": "CONTENT_HASH_NOT_ESTABLISHED",
+      "description": "Both candidates retain a null contentHash with explicitly unestablished historical status.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "witnessContentHashProvenance",
+      "selectorProcedure": "From each draft representation select {typedValue: witness.contentHash, provenance: steps[0].extension.witnessProvenance.contentHash}. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": {
+        "typedValue": null,
+        "provenance": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        }
+      }
+    },
+    {
+      "id": "WITNESS-PROV-05",
+      "name": "ORIGINAL_WITNESS_BYTES_NOT_ESTABLISHED",
+      "description": "Neither analyst candidate claims established original witness-byte identity.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "originalWitnessByteIdentity",
+      "selectorProcedure": "From each draft representation select steps[0].extension.witnessProvenance.originalWitnessByteIdentity. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "WITNESS-PROV-06",
+      "name": "HISTORICAL_WITNESS_AUTHENTICATION_NOT_ESTABLISHED",
+      "description": "Neither analyst candidate claims historical witness-byte authentication.",
+      "phases": ["BEFORE_PERSISTENCE", "AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "historicalWitnessByteAuthentication",
+      "selectorProcedure": "From each draft representation select steps[0].extension.witnessProvenance.historicalWitnessByteAuthentication. Apply witnessProvenanceComparisonProcedure.fieldAssertionProcedure.",
+      "expected": "NOT_ESTABLISHED"
+    },
+    {
+      "id": "WITNESS-PROV-07",
+      "name": "COMPLETE_WITNESS_PROVENANCE_ROUND_TRIP",
+      "description": "Each candidate's complete literal provenance survives supplied/resolved immediate load and supplied/resolved fresh-instance reopen without change.",
+      "phases": ["AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "completeWitnessProvenanceAtEveryStage",
+      "selectorProcedure": "Apply witnessProvenanceComparisonProcedure.roundTripProcedure independently to GROK and MY. Each of the five actual provenance payloads per analyst must DEEP_EQUAL this complete expected payload.",
+      "expected": {
+        "workCode": {
+          "value": "CUVS",
+          "authorityClassification": "COORDINATOR_ATTESTED",
+          "historicalAnalystMetadata": false
+        },
+        "languageCode": {
+          "value": "zh-Hans",
+          "authorityClassification": "PREPARATION_MAPPING_DECISION",
+          "basis": "coordinator-attested simplified-Chinese CUVS witness",
+          "historicalAnalystMetadata": false
+        },
+        "sourceVersion": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        },
+        "contentHash": {
+          "value": null,
+          "historicalStatus": "NOT_ESTABLISHED"
+        },
+        "originalWitnessByteIdentity": "NOT_ESTABLISHED",
+        "historicalWitnessByteAuthentication": "NOT_ESTABLISHED"
+      }
+    },
+    {
+      "id": "WITNESS-PROV-08",
+      "name": "INDEPENDENT_ANALYST_PROVENANCE_BINDINGS",
+      "description": "Shared coordinator/preparation mapping is carried independently by two distinct analyst Artifact and Revision identities.",
+      "phases": ["AFTER_SAVE_AND_LOAD", "AFTER_EXPORT_DISPOSE_NEW_INSTANCE_REOPEN"],
+      "operator": "DEEP_EQUAL",
+      "selector": "independentWitnessProvenanceBindings",
+      "selectorProcedure": "Load GROK then MY Revision 1 by the two literal candidateBindings artifactKeys, never by shared witness identity. Select artifactKeys from their revision.artifact.artifactKey; require nonempty artifactId and revisionId on both, and select distinctArtifactIds and distinctRevisionIds by actual inequality. Select provenancePresentByArtifact by own-property presence at each revision.steps[0].extension.witnessProvenance. Select historicalAnalystMetadata in GROK work/language then MY work/language order. Missing IDs, candidates or fields FAIL. WITNESS-PROV-01 through 07 separately check each complete payload, so presence cannot substitute for authority equality.",
+      "expected": {
+        "artifactKeys": [
+          "historical:fp-mvp-02a:passage-b:method-b:grok",
+          "historical:fp-mvp-02a:passage-b:method-b:my"
+        ],
+        "distinctArtifactIds": true,
+        "distinctRevisionIds": true,
+        "provenancePresentByArtifact": [true, true],
+        "historicalAnalystMetadata": [false, false, false, false]
+      }
+    }
+  ]
+}

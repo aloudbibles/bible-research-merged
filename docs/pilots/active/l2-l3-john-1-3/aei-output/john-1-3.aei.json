@@ -1,0 +1,1215 @@
+{
+  "bundle_id": "aei:pilot:f5fcbc706af7c751fa163ca2d9b9b7922b6d66deec9eb3527fffcbc8c3c6d936",
+  "interface_version": "brm.alignment.evidence.v0.1",
+  "alignment_address": {
+    "alignment_address_id": "aei-address:john-1-3",
+    "address_type": "CHAPTER_RANGE",
+    "canonical_address": "John 1-3",
+    "source_rule_id": null,
+    "source_rule_version": null,
+    "fixed_before_evidence_scan": true,
+    "notes": []
+  },
+  "fixed_question": {
+    "question_id": "aei-question:john-1-3:source-and-response:v1",
+    "question_text": "这些章节中的证据如何表明生命、话语、权柄或行动的来源，以及人物如何回应这一来源？",
+    "question_domain": "CUSTOM",
+    "question_scope": "CUVS John 1-3; approved L2 and L3 evidence only",
+    "fixed_before_evidence_scan": true,
+    "allowed_observation_dimensions": [
+      "life_source",
+      "word_source",
+      "authority_source",
+      "action_source",
+      "actor_response"
+    ],
+    "prohibited_expansions": [
+      "direction",
+      "source_chain",
+      "six_chain",
+      "four_mirror",
+      "higher_correspondence"
+    ],
+    "notes": []
+  },
+  "included_evidence_units": [
+    {
+      "evidence_unit_id": "sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d"
+      ],
+      "source_range_raw": "John 1:1-5",
+      "chapter_order": 1,
+      "step_orders": [
+        1
+      ],
+      "evidence_order": 1,
+      "actor_refs": [
+        "actor:word"
+      ],
+      "action_observation": "陈述",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:word"
+        }
+      ],
+      "target_observation": "太初就有的道",
+      "state_change_observation": "道与神同在、生命是光的陈述已确立，属论述状态",
+      "relation_change_observation": "START",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j1s1-word-god-connected"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j1s1-word-god-connected"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j1s1-word-god-connected"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7"
+      ],
+      "source_range_raw": "John 1:6-13",
+      "chapter_order": 1,
+      "step_orders": [
+        2
+      ],
+      "evidence_order": 2,
+      "actor_refs": [
+        "actor:john_baptist",
+        "actor:receivers",
+        "actor:world"
+      ],
+      "action_observation": "作见证；赐权柄作神儿女",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:john_baptist"
+        },
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:receivers"
+        },
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:world"
+        }
+      ],
+      "target_observation": "不接待他的世人与信他名的人",
+      "state_change_observation": "拒绝与接待两种反应及“作神的儿女”的权柄已陈明",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j1s2-john-representing-source",
+          "trait:j1s2-receivers-connected",
+          "trait:j1s2-world-separated"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j1s2-john-representing-source",
+        "trait:j1s2-receivers-connected",
+        "trait:j1s2-world-separated"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j1s2-john-representing-source",
+        "trait:j1s2-receivers-connected",
+        "trait:j1s2-world-separated"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c"
+      ],
+      "source_range_raw": "John 1:19-28",
+      "chapter_order": 1,
+      "step_orders": [
+        4
+      ],
+      "evidence_order": 4,
+      "actor_refs": [
+        "actor:john_baptist"
+      ],
+      "action_observation": "盘问；否认并自述身份",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:john_baptist"
+        }
+      ],
+      "target_observation": "耶路撒冷差来盘问的祭司与利未人",
+      "state_change_observation": "约翰的三重否认与“旷野人声”的自述已说出",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j1s4-john-self-lowering"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j1s4-john-self-lowering"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j1s4-john-self-lowering"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780"
+      ],
+      "source_range_raw": "John 1:29-34",
+      "chapter_order": 1,
+      "step_orders": [
+        5
+      ],
+      "evidence_order": 5,
+      "actor_refs": [
+        "actor:john_baptist"
+      ],
+      "action_observation": "指认并作见证",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:john_baptist"
+        }
+      ],
+      "target_observation": "来到他那里的耶稣",
+      "state_change_observation": "约翰已证明“这是神的儿子”",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j1s5-john-acknowledging"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j1s5-john-acknowledging"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j1s5-john-acknowledging"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b"
+      ],
+      "source_range_raw": "John 1:43-51",
+      "chapter_order": 1,
+      "step_orders": [
+        7
+      ],
+      "evidence_order": 7,
+      "actor_refs": [
+        "actor:nathanael"
+      ],
+      "action_observation": "呼召、引荐、认信并应许",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:nathanael"
+        }
+      ],
+      "target_observation": "无花果树下的拿但业",
+      "state_change_observation": "拿但业已认信，看见天开为将来应许",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j1s7-nathanael-connected"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j1s7-nathanael-connected"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j1s7-nathanael-connected"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "source_l2_record_ids": [
+        "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d"
+      ],
+      "source_range_raw": "John 2:1-11",
+      "chapter_order": 2,
+      "step_orders": [
+        1
+      ],
+      "evidence_order": 8,
+      "actor_refs": [
+        "actor:servants"
+      ],
+      "action_observation": "告知、吩咐并照办；变水为酒",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:servants"
+        }
+      ],
+      "target_observation": "迦拿婚筵上的六口石缸",
+      "state_change_observation": "水已变酒，管筵席的称赞，门徒信了他",
+      "relation_change_observation": "START",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j2s1-servants-obeying"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j2s1-servants-obeying"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j2s1-servants-obeying"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "source_l2_record_ids": [
+        "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17"
+      ],
+      "source_range_raw": "John 2:23-25",
+      "chapter_order": 2,
+      "step_orders": [
+        4
+      ],
+      "evidence_order": 11,
+      "actor_refs": [
+        "actor:jesus",
+        "actor:many_believers"
+      ],
+      "action_observation": "不交托自己",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:jesus"
+        },
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:many_believers"
+        }
+      ],
+      "target_observation": "因神迹而信他名的许多人",
+      "state_change_observation": "信他名的人多了，他仍不交托自己",
+      "relation_change_observation": "CONTRAST",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j2s4-jesus-distancing",
+          "trait:j2s4-many-connected"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j2s4-jesus-distancing",
+        "trait:j2s4-many-connected"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j2s4-jesus-distancing",
+        "trait:j2s4-many-connected"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "source_l2_record_ids": [
+        "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac"
+      ],
+      "source_range_raw": "John 3:1-8",
+      "chapter_order": 3,
+      "step_orders": [
+        1
+      ],
+      "evidence_order": 12,
+      "actor_refs": [
+        "actor:nicodemus"
+      ],
+      "action_observation": "夜访并发问；宣告重生之必要",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:nicodemus"
+        },
+        {
+          "kind": "UNRESOLVED",
+          "reference_resolution_id": null,
+          "hotspot_id": "hotspot:j3s1-nicodemus-reference"
+        }
+      ],
+      "target_observation": "作犹太人官的尼哥底母",
+      "state_change_observation": "“必须重生”的宣告已发出，尼哥底母尚不明白",
+      "relation_change_observation": "START",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j3s1-nicodemus-not-understanding"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j3s1-nicodemus-not-understanding"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [
+        "hotspot:j3s1-nicodemus-reference"
+      ],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "hotspot:j3s1-nicodemus-reference",
+        "trait:j3s1-nicodemus-not-understanding"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "source_l2_record_ids": [
+        "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b"
+      ],
+      "source_range_raw": "John 3:22-30",
+      "chapter_order": 3,
+      "step_orders": [
+        4
+      ],
+      "evidence_order": 15,
+      "actor_refs": [
+        "actor:john_baptist"
+      ],
+      "action_observation": "报告；回答并表明喜乐",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:john_baptist"
+        }
+      ],
+      "target_observation": "在犹太施洗、众人归向的耶稣",
+      "state_change_observation": "约翰以“他必兴旺，我必衰微”回应门徒的忧虑",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j3s4-john-self-lowering"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j3s4-john-self-lowering"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j3s4-john-self-lowering"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "source_l2_record_ids": [
+        "sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9"
+      ],
+      "source_range_raw": "John 3:31-36",
+      "chapter_order": 3,
+      "step_orders": [
+        5
+      ],
+      "evidence_order": 16,
+      "actor_refs": [
+        "actor:believers",
+        "actor:unbelievers"
+      ],
+      "action_observation": "陈述见证与交付",
+      "target_refs": [
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:believers"
+        },
+        {
+          "kind": "ACTOR",
+          "actor_id": "actor:unbelievers"
+        }
+      ],
+      "target_observation": "信子与不信子的人",
+      "state_change_observation": "信子有永生、不信者在震怒之下的论述已确立",
+      "relation_change_observation": "CONTINUATION",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "L3_TRAIT",
+        "source_ids": [
+          "trait:j3s5-believers-connected",
+          "trait:j3s5-unbelievers-separated"
+        ],
+        "projection_status": "AVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [
+        "trait:j3s5-believers-connected",
+        "trait:j3s5-unbelievers-separated"
+      ],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "MIXED",
+      "relevance_status": "INCLUDED",
+      "relevance_reason_codes": [
+        "INCLUDED"
+      ],
+      "evidence_refs": [
+        "trait:j3s5-believers-connected",
+        "trait:j3s5-unbelievers-separated"
+      ],
+      "notes": [
+        "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step."
+      ]
+    }
+  ],
+  "excluded_evidence_units": [
+    {
+      "evidence_unit_id": "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739"
+      ],
+      "source_range_raw": "John 1:14-18",
+      "chapter_order": 1,
+      "step_orders": [
+        3
+      ],
+      "evidence_order": 3,
+      "actor_refs": [],
+      "action_observation": "成为肉身并表明神",
+      "target_refs": [
+        {
+          "kind": "RAW_TARGET",
+          "l2_record_id": "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739",
+          "raw_value": "“我们”这些见过荣光的人"
+        }
+      ],
+      "target_observation": "“我们”这些见过荣光的人",
+      "state_change_observation": "道成肉身与恩典真理由耶稣基督而来的宣告已作出",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "NONE",
+        "source_ids": [],
+        "projection_status": "UNAVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "DIRECT",
+      "relevance_status": "EXCLUDED_CURRENT_QUESTION",
+      "relevance_reason_codes": [
+        "EXCLUDED_CURRENT_QUESTION"
+      ],
+      "evidence_refs": [],
+      "notes": [
+        "No admitted L3 semantic object resolves to this source position for the fixed question."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "source_l2_record_ids": [
+        "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8"
+      ],
+      "source_range_raw": "John 1:35-42",
+      "chapter_order": 1,
+      "step_orders": [
+        6
+      ],
+      "evidence_order": 6,
+      "actor_refs": [],
+      "action_observation": "跟从、同住、引荐并改名",
+      "target_refs": [
+        {
+          "kind": "RAW_TARGET",
+          "l2_record_id": "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8",
+          "raw_value": "西门彼得"
+        }
+      ],
+      "target_observation": "西门彼得",
+      "state_change_observation": "两个门徒已跟从，西门被称为矶法",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "NONE",
+        "source_ids": [],
+        "projection_status": "UNAVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "DIRECT",
+      "relevance_status": "EXCLUDED_CURRENT_QUESTION",
+      "relevance_reason_codes": [
+        "EXCLUDED_CURRENT_QUESTION"
+      ],
+      "evidence_refs": [],
+      "notes": [
+        "No admitted L3 semantic object resolves to this source position for the fixed question."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "source_l2_record_ids": [
+        "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9"
+      ],
+      "source_range_raw": "John 2:12",
+      "chapter_order": 2,
+      "step_orders": [
+        2
+      ],
+      "evidence_order": 9,
+      "actor_refs": [],
+      "action_observation": "迁往并小住",
+      "target_refs": [
+        {
+          "kind": "RAW_TARGET",
+          "l2_record_id": "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+          "raw_value": "迦百农"
+        }
+      ],
+      "target_observation": "迦百农",
+      "state_change_observation": "在迦百农住了不多几日",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "NONE",
+        "source_ids": [],
+        "projection_status": "UNAVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "DIRECT",
+      "relevance_status": "EXCLUDED_CURRENT_QUESTION",
+      "relevance_reason_codes": [
+        "EXCLUDED_CURRENT_QUESTION"
+      ],
+      "evidence_refs": [],
+      "notes": [
+        "No admitted L3 semantic object resolves to this source position for the fixed question."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "source_l2_record_ids": [
+        "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4"
+      ],
+      "source_range_raw": "John 2:13-22",
+      "chapter_order": 2,
+      "step_orders": [
+        3
+      ],
+      "evidence_order": 10,
+      "actor_refs": [],
+      "action_observation": "赶出商贩并回答神迹要求",
+      "target_refs": [
+        {
+          "kind": "RAW_TARGET",
+          "l2_record_id": "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4",
+          "raw_value": "殿里卖牛羊鸽子与兑换银钱的人"
+        }
+      ],
+      "target_observation": "殿里卖牛羊鸽子与兑换银钱的人",
+      "state_change_observation": "商贩被赶出，“三日再建”的话已说出，门徒的明白在他复活以后",
+      "relation_change_observation": "THEN",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "NONE",
+        "source_ids": [],
+        "projection_status": "UNAVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "DIRECT",
+      "relevance_status": "EXCLUDED_CURRENT_QUESTION",
+      "relevance_reason_codes": [
+        "EXCLUDED_CURRENT_QUESTION"
+      ],
+      "evidence_refs": [],
+      "notes": [
+        "No admitted L3 semantic object resolves to this source position for the fixed question."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "source_l2_record_ids": [
+        "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845"
+      ],
+      "source_range_raw": "John 3:9-15",
+      "chapter_order": 3,
+      "step_orders": [
+        2
+      ],
+      "evidence_order": 13,
+      "actor_refs": [],
+      "action_observation": "责问并宣告",
+      "target_refs": [
+        {
+          "kind": "RAW_TARGET",
+          "l2_record_id": "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845",
+          "raw_value": "问“怎能有这事”的尼哥底母"
+        }
+      ],
+      "target_observation": "问“怎能有这事”的尼哥底母",
+      "state_change_observation": "人子必被举起的宣告已说出，尼哥底母的回应未记",
+      "relation_change_observation": "RESPONSE",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "NONE",
+        "source_ids": [],
+        "projection_status": "UNAVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "DIRECT",
+      "relevance_status": "EXCLUDED_CURRENT_QUESTION",
+      "relevance_reason_codes": [
+        "EXCLUDED_CURRENT_QUESTION"
+      ],
+      "evidence_refs": [],
+      "notes": [
+        "No admitted L3 semantic object resolves to this source position for the fixed question."
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5",
+      "alignment_address_id": "aei-address:john-1-3",
+      "question_id": "aei-question:john-1-3:source-and-response:v1",
+      "source_chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "source_l2_record_ids": [
+        "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5"
+      ],
+      "source_range_raw": "John 3:16-21",
+      "chapter_order": 3,
+      "step_orders": [
+        3
+      ],
+      "evidence_order": 14,
+      "actor_refs": [],
+      "action_observation": "陈述神爱与定罪之理",
+      "target_refs": [
+        {
+          "kind": "RAW_TARGET",
+          "l2_record_id": "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5",
+          "raw_value": "信与不信独生子之名的世人"
+        }
+      ],
+      "target_observation": "信与不信独生子之名的世人",
+      "state_change_observation": "信者不被定罪、不信者罪已定的论述已确立",
+      "relation_change_observation": "CONTINUATION",
+      "state_relation_projection": {
+        "state_before_ref": null,
+        "state_after_ref": null,
+        "relation_before_ref": null,
+        "relation_after_ref": null,
+        "source_type": "NONE",
+        "source_ids": [],
+        "projection_status": "UNAVAILABLE",
+        "trajectory_transition_locator": null
+      },
+      "l3_trait_ids": [],
+      "reference_resolution_ids": [],
+      "hotspot_ids": [],
+      "contradiction_ids": [],
+      "unknown_assessment_ids": [],
+      "evidence_status": "DIRECT",
+      "relevance_status": "EXCLUDED_CURRENT_QUESTION",
+      "relevance_reason_codes": [
+        "EXCLUDED_CURRENT_QUESTION"
+      ],
+      "evidence_refs": [],
+      "notes": [
+        "No admitted L3 semantic object resolves to this source position for the fixed question."
+      ]
+    }
+  ],
+  "counterevidence_units": [],
+  "blocked_evidence_units": [],
+  "relevance_assessments": [
+    {
+      "evidence_unit_id": "sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j1s1-word-god-connected"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j1s2-john-representing-source",
+        "trait:j1s2-receivers-connected",
+        "trait:j1s2-world-separated"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739",
+      "status": "EXCLUDED_CURRENT_QUESTION",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "No admitted L3 semantic object resolves to this source position for the fixed question.",
+      "evidence_refs": []
+    },
+    {
+      "evidence_unit_id": "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j1s4-john-self-lowering"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j1s5-john-acknowledging"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8",
+      "status": "EXCLUDED_CURRENT_QUESTION",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "No admitted L3 semantic object resolves to this source position for the fixed question.",
+      "evidence_refs": []
+    },
+    {
+      "evidence_unit_id": "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j1s7-nathanael-connected"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j2s1-servants-obeying"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+      "status": "EXCLUDED_CURRENT_QUESTION",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "No admitted L3 semantic object resolves to this source position for the fixed question.",
+      "evidence_refs": []
+    },
+    {
+      "evidence_unit_id": "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4",
+      "status": "EXCLUDED_CURRENT_QUESTION",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "No admitted L3 semantic object resolves to this source position for the fixed question.",
+      "evidence_refs": []
+    },
+    {
+      "evidence_unit_id": "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j2s4-jesus-distancing",
+        "trait:j2s4-many-connected"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "hotspot:j3s1-nicodemus-reference",
+        "trait:j3s1-nicodemus-not-understanding"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845",
+      "status": "EXCLUDED_CURRENT_QUESTION",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "No admitted L3 semantic object resolves to this source position for the fixed question.",
+      "evidence_refs": []
+    },
+    {
+      "evidence_unit_id": "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5",
+      "status": "EXCLUDED_CURRENT_QUESTION",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "No admitted L3 semantic object resolves to this source position for the fixed question.",
+      "evidence_refs": []
+    },
+    {
+      "evidence_unit_id": "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j3s4-john-self-lowering"
+      ]
+    },
+    {
+      "evidence_unit_id": "sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9",
+      "status": "INCLUDED",
+      "decision_lane": "MECHANICAL",
+      "review": "NONE",
+      "reasoning_note": "Relevance follows existing resolved L3 objects linked to the fixed question's admitted source Step.",
+      "evidence_refs": [
+        "trait:j3s5-believers-connected",
+        "trait:j3s5-unbelievers-separated"
+      ]
+    }
+  ],
+  "continuity_assessments": [
+    {
+      "from_evidence_unit_id": "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7",
+      "to_evidence_unit_id": "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c",
+      "omitted_evidence_unit_ids": [
+        "sha256:2bca25a8fe2445010700a5e7d5f5503869f3a014ebf32c432d283f009f847739"
+      ],
+      "action_continuity": "PRESERVED",
+      "target_continuity": "PRESERVED",
+      "state_continuity": "PRESERVED",
+      "relation_continuity": "PRESERVED",
+      "result": "OMISSION_SAFE",
+      "evidence_refs": []
+    },
+    {
+      "from_evidence_unit_id": "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780",
+      "to_evidence_unit_id": "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b",
+      "omitted_evidence_unit_ids": [
+        "sha256:665453b79946e9500b6c6d4b91f1a3ac917334e87ca0cffc0dc261e7a4656ff8"
+      ],
+      "action_continuity": "PRESERVED",
+      "target_continuity": "PRESERVED",
+      "state_continuity": "PRESERVED",
+      "relation_continuity": "PRESERVED",
+      "result": "OMISSION_SAFE",
+      "evidence_refs": []
+    },
+    {
+      "from_evidence_unit_id": "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d",
+      "to_evidence_unit_id": "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17",
+      "omitted_evidence_unit_ids": [
+        "sha256:00468aff553b6c272863fdbcdf189945b4971180953dcb5a2578772ccde83ed9",
+        "sha256:100491b92124cb2b8e9615af576d34b48cf37bf214674a874a6a58cc7feda9f4"
+      ],
+      "action_continuity": "PRESERVED",
+      "target_continuity": "PRESERVED",
+      "state_continuity": "PRESERVED",
+      "relation_continuity": "PRESERVED",
+      "result": "OMISSION_SAFE",
+      "evidence_refs": []
+    },
+    {
+      "from_evidence_unit_id": "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac",
+      "to_evidence_unit_id": "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b",
+      "omitted_evidence_unit_ids": [
+        "sha256:c9eaf436ff582e1bc8300c0fdbc2a96ef2ed5d30fb640219970ee4d8f0860845",
+        "sha256:2985cf85356e9b7cb577939e62a1f1204f5d1e6cd90f8fe910d6cecc5b3915a5"
+      ],
+      "action_continuity": "PRESERVED",
+      "target_continuity": "PRESERVED",
+      "state_continuity": "PRESERVED",
+      "relation_continuity": "PRESERVED",
+      "result": "OMISSION_SAFE",
+      "evidence_refs": []
+    }
+  ],
+  "counterevidence_records": [],
+  "unresolved_dependencies": [],
+  "ordered_comparison_sequence": [
+    "sha256:e9ec2edfdf1182abce9208612157e92ab24e55e9a28a4ce6fbe47ebb56005c5d",
+    "sha256:facc0ac4b90fb69b981043223c986528a23ba8bf85f7e9fb0a083a5f4bc3b6d7",
+    "sha256:fb93ea0ad115acea49c0ffea42c1824237d247640d671e7c5b59db43e48d703c",
+    "sha256:2e5c1d5cae72e5ce242f033797c7de41d7709196bc3fe59f25af7e2a64fbd780",
+    "sha256:2d0955cde676d434d1ed6da1423653affd4210712f4fcba3d60632981a5b683b",
+    "sha256:4b7a01ac2925b7293074d9d8b89cbc7fa61e0911cb2e9e92cb14d570b0a5872d",
+    "sha256:1bf938d820298c4a9e3d8a6269791a8b882dedd7548235f496215499608f3e17",
+    "sha256:035eb63f0a226ea0a7fb1dd73bacabba2c4e1c4a3d47d7e53098407442514cac",
+    "sha256:a8a6613d8cd44f3adfb51963a0e8f80f5e00dafbce6d4da590df78bd91472d2b",
+    "sha256:4a86aa1eeb6d98fb2e4e30d1da19b7bb9250850469113c3ace29776f8d8569c9"
+  ],
+  "evidence_coverage": {
+    "selected_count": 10,
+    "counterevidence_count": 0,
+    "blocked_count": 0,
+    "excluded_current_question_count": 6,
+    "has_material_counterevidence": false,
+    "has_structure_changing_ambiguity": false,
+    "coverage_status": "SUFFICIENT_FOR_COMPARISON"
+  },
+  "validation_log": [],
+  "execution_summary": {
+    "address": "John 1-3",
+    "question_id": "aei-question:john-1-3:source-and-response:v1",
+    "total_evidence_units_seen": 16,
+    "included": 10,
+    "excluded_current_question": 6,
+    "counterevidence": 0,
+    "blocked": 0,
+    "continuity_failures": 0,
+    "material_counterevidence": 0,
+    "structure_changing_ambiguities": 0,
+    "final_status": "READY_FOR_COMPARISON"
+  }
+}

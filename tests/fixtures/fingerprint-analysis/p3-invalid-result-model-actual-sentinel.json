@@ -1,0 +1,6 @@
+{
+  "expectedCode": "RESULT_INVALID",
+  "operation": "set",
+  "path": ["runIdentity", "modelActual"],
+  "value": "MUST_BE_RECORDED_BY_RUNNER"
+}

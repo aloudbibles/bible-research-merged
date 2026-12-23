@@ -1,0 +1,6 @@
+{
+  "expectedCode": "UNKNOWN_STEP_ID",
+  "operation": "set",
+  "path": ["directionalCandidates", 0, "substituteUnrelatedSourceStepId"],
+  "value": "an unrelated step"
+}

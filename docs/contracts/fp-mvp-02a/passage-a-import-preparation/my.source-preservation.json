@@ -1,0 +1,65 @@
+{
+  "representation": "SOURCE_PRESERVATION_RECORD",
+  "packageId": "FP-MVP-02A-PASSAGE-A-METHOD-B-IMPORT-PREPARATION-001",
+  "analyst": "MY",
+  "sourceEvidenceReference": "../FP-MVP-02A-PASSAGE-A-METHOD-B-MY-RECOVERED-SOURCE.md",
+  "protectedSourceSha256Before": "cba2ac2de8f75465a79ff577148f3d61ea914a5ca72a3405add3f3ca3e802e26",
+  "protectedSourceSha256After": "cba2ac2de8f75465a79ff577148f3d61ea914a5ca72a3405add3f3ca3e802e26",
+  "sourceByteLength": 36827,
+  "sourceCompleteness": "COMPLETE",
+  "recoveredRepresentation": "MECHANICALLY_REPAIRED_HISTORICAL_SOURCE",
+  "reportedRawPasteSha256": "53e1d4713ce7398a63b056c56c8ad6a89489b19d3a45dc1b9fbbb92ad30efebd",
+  "originalRawPasteBytesVerifiedByThisPreparation": false,
+  "sourceModified": false,
+  "preparationDoesNotAuthenticateHistoricalChatsOrAnalystIdentity": true,
+  "historicalStatusAuthority": "../../../architecture/HISTORICAL-CALIBRATION-ARTIFACT-IMPORT-PREPARATION-ACCEPTANCE-001.md#6-passage-a-import-preparation",
+  "importEligibility": "IMPORT_READY_WITH_EXPLICIT_OPTIONAL_GAPS",
+  "optionalGaps": [
+    "Historical witness sourceVersion and contentHash are unknown: null.",
+    "Resolution-level textualAnchor absent: null; Step sourceRange remains independent.",
+    "Modern usabilityJudgment absent: null.",
+    "Historical generation timestamps absent; createdAt is actual preparation timestamp, not historical attribution."
+  ],
+  "witnessProvenance": {
+    "historicalEvidence": {
+      "value": "Chinese Scripture text supplied by the user",
+      "reference": "../FP-MVP-THREAD-HANDOFF-FREEZE-V1.0.md",
+      "historicalWorkCode": null,
+      "historicalLanguageCode": null
+    },
+    "workCode": {
+      "value": "CUVS",
+      "authorityClassification": "COORDINATOR_ATTESTED",
+      "recoveredFromAnalystSource": false
+    },
+    "languageCode": {
+      "value": "zh-Hans",
+      "authorityClassification": "PREPARATION_MAPPING_DECISION",
+      "historicalAnalystMetadata": false
+    },
+    "sourceVersion": null,
+    "contentHash": null,
+    "disposition": "PARTIALLY_CLOSED_NONBLOCKING",
+    "originalSourceBytesEstablished": false,
+    "historicalTranslationFileIdentityEstablished": false,
+    "sourceAuthenticationClaim": false
+  },
+  "assignedArtifactKey": "historical:fp-mvp-02a:passage-a:method-b:my",
+  "intendedRevisionNumber": 1,
+  "parentRevisionId": null,
+  "supersedesRevisionId": null,
+  "rowIdentityAuthority": "PREPARATION_ASSIGNED_IDENTITY",
+  "preparedFixture": "my.prepared.json",
+  "sourceToPreparedRows": 664,
+  "gate": {
+    "source": "COMPLETE",
+    "mapping": "COMPLETE",
+    "status": "PREPARATION_COMPLETE",
+    "stepCount": 8,
+    "unresolvedFields": [],
+    "inventedSemanticValues": [],
+    "sourceModified": false,
+    "compatibilityUsed": true,
+    "sequence": 2
+  }
+}

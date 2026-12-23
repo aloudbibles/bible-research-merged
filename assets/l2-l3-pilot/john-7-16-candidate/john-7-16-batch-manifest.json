@@ -1,0 +1,168 @@
+{
+  "manifestType": "BRM_JOHN_7_16_PRODUCTION_EXTRACTION_MANIFEST",
+  "status": "READY_FOR_BATCH_REVIEW",
+  "candidateStatus": "NOT_APPROVED",
+  "ownerReviewStatus": "PENDING",
+  "packagePublicationAuthorized": false,
+  "productionRegistrationAuthorized": false,
+  "userFacingProductExposureAuthorized": false,
+  "package": {
+    "packageId": "brm.analysis.cuvs.john.7-16",
+    "contractVersion": "V1",
+    "l3Contract": "brm.l3.relational.v0.6.2",
+    "nativeScope": "CUVS / John / Chapters 7-16"
+  },
+  "passageAddress": {
+    "workCode": "CUVS",
+    "bookCode": "John",
+    "chapters": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ]
+  },
+  "source": {
+    "path": "local-input/bible/sources/CUVS/CUVS.txt",
+    "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+    "byteLength": 3159350
+  },
+  "fingerprint": {
+    "path": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+    "sha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+    "byteLength": 289927168,
+    "workCode": "CUVS",
+    "chapterCount": 10,
+    "fingerprintCount": 10,
+    "artifactKeys": [
+      "brm.fp.work.v1.a427744538476a251f28fa61a725bfb7eac9ac07ac57ab8ea5a8c2bf7334edbe",
+      "brm.fp.work.v1.8262469d853017190695ad429a2db7c8f5644483d63b8668a1750a03ca0406c8",
+      "brm.fp.work.v1.6689b5cfe91540366dcc1851c708ccddeecd8aebbb1a89d83c8146c8cfa4d586",
+      "brm.fp.work.v1.43298923c5e4d90bbdf5bcf99675736dc61550559c8845d5166c5497b488bc23",
+      "brm.fp.work.v1.ab5ca21cc4551a9e91d5ea325db0ab019be705ea321339b96011bc7a3a455a06",
+      "brm.fp.work.v1.fd41216c4dbf199b114c1a67257277eb174184b9618022fc04b136f5002abd1e",
+      "brm.fp.work.v1.356da873f2918fdaf84dab4601fe267ebaa5710015989e22765ac680415a5104",
+      "brm.fp.work.v1.f453b8f2d92e308e36204489105e8829139405f1a102d78ee2505c3e0ddd5d8d",
+      "brm.fp.work.v1.eea0e4f9add4d07b08f2d82d10df37c94720e029ec615ab57ba4777ae6104bae",
+      "brm.fp.work.v1.81170b9ce3ae896b6ab58264e95eb36b1ce63af8605021dc97fdd08a988d2a05"
+    ],
+    "revisionIds": [
+      "revision:9ebf4caa-4e65-4e05-b54d-eebc22c9a359",
+      "revision:48604d9c-c9bc-4b2e-a6c0-9180a7281a84",
+      "revision:9ec44307-392e-422d-82be-4b942440b18a",
+      "revision:019fbadb-546c-4ff7-8acd-9ea34cfd1ac2",
+      "revision:51c0cd04-a9d1-41f4-ad81-63c8b6b13ef6",
+      "revision:52ac4892-8948-4e19-ab0b-713720431f31",
+      "revision:5073a961-d9d0-4fc4-8174-8a9fffb91166",
+      "revision:f16ea9a4-e5b6-4b04-a38e-3f4643a84a82",
+      "revision:eef604e7-a631-4eab-ad4a-a1903ae3ae31",
+      "revision:82252a34-a093-4b98-9f56-f54e22558fab"
+    ]
+  },
+  "contracts": {
+    "l2": {
+      "document": "docs/contracts/BRM_L2_Observation_Contract_v0.2.1_Complete.md",
+      "contractVersion": "brm.l2.observation.v0.2.1",
+      "schema": "src/core/fingerprint/l2/l2ObservationSchemaV021.json",
+      "schemaSha256": "2b8159b7830d2e012ff325eaaea34f18caea728a67644ab9091d077afe0019aa"
+    },
+    "l3": {
+      "document": "docs/contracts/BRM_L3_v0.6.2_Complete.md",
+      "contractVersion": "brm.l3.relational.v0.6.2",
+      "candidateEnvelope": "brm.l3.candidate-review.v1"
+    }
+  },
+  "john1To6Precedents": {
+    "john1To3": "assets/l2-l3-pilot/john-1-3",
+    "john4To6": "assets/l2-l3-pilot/john-4-6",
+    "acceptedOnly": true
+  },
+  "chapterStepCounts": {
+    "7": 7,
+    "8": 7,
+    "9": 7,
+    "10": 6,
+    "11": 7,
+    "12": 7,
+    "13": 5,
+    "14": 6,
+    "15": 4,
+    "16": 6
+  },
+  "expectedStepCount": 62,
+  "processedStepCount": 62,
+  "l2RecordCount": 62,
+  "l3RelationshipCount": 61,
+  "l3HotspotCount": 0,
+  "interpretiveCount": 0,
+  "uncertainCount": 0,
+  "unknownCount": 0,
+  "contractEscalationCandidateCount": 0,
+  "samplingSeed": 716,
+  "l2Artifacts": [
+    {
+      "filename": "john-7.l2.json",
+      "sha256": "2b8e3677b27d0c1facf37c2752ed8d75ecdc4917715bab63d39886891e8be012",
+      "byteLength": 26855
+    },
+    {
+      "filename": "john-8.l2.json",
+      "sha256": "d385007d7c62f953222cf716ad57d574ca487916bbacaf679714dcdf1fb224e6",
+      "byteLength": 27124
+    },
+    {
+      "filename": "john-9.l2.json",
+      "sha256": "8f62c5db0261bf3751c71533a95d420f72e17a078a7567c7816982af28b4ccfa",
+      "byteLength": 26458
+    },
+    {
+      "filename": "john-10.l2.json",
+      "sha256": "9d3e85264c5b055a6de893be7b71bb4994769da3330b0c1487d80f7a8ac429a8",
+      "byteLength": 22848
+    },
+    {
+      "filename": "john-11.l2.json",
+      "sha256": "d12922cb3fab2bc07efaaf1f8c449e1a7532fe3bb6beb59b4ff8c8f08d8382fe",
+      "byteLength": 27133
+    },
+    {
+      "filename": "john-12.l2.json",
+      "sha256": "f586398f2b18c21a7c85379ec89108e90a81dd923730bf8cdcaf89afe1acd61c",
+      "byteLength": 27401
+    },
+    {
+      "filename": "john-13.l2.json",
+      "sha256": "cf9dfae9105c887fe5995299a43e8e355c4c653209973b45f55c3c78cf950910",
+      "byteLength": 20028
+    },
+    {
+      "filename": "john-14.l2.json",
+      "sha256": "a7bb766d45dedb4359961215f674c0c0d87e9bae151bc0b42b062ad408d36055",
+      "byteLength": 23220
+    },
+    {
+      "filename": "john-15.l2.json",
+      "sha256": "9a3402fa8081589f8ce72ecc99e2189d427bee45b62208eab84adc13f810cefe",
+      "byteLength": 16336
+    },
+    {
+      "filename": "john-16.l2.json",
+      "sha256": "951447ca9c9f57ca9ef68e1978be117672ca49a411c478d4e3bd3669f43856f8",
+      "byteLength": 22987
+    }
+  ],
+  "l3CandidateArtifact": {
+    "filename": "john-7-16.l3.candidate.json",
+    "sha256": "77baaaa206f9ca7f8633614d6fd950db63ea1c44bf7e95561c53880e60d84562",
+    "byteLength": 91095
+  },
+  "deterministicRepeatRunStatus": "PASS",
+  "checker": "scripts/l2l3/checkJohn716Batch.ts",
+  "checkerCommand": "npm run l2l3:john-7-16:batch:check"
+}

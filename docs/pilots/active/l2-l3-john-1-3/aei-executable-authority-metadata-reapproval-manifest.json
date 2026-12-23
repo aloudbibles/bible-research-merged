@@ -1,0 +1,134 @@
+{
+  "manifest_type": "BRM_AEI_EXECUTABLE_METADATA_OWNER_REAPPROVAL",
+  "status": "APPROVED_AFTER_EXECUTABLE_METADATA_CORRECTION",
+  "owner_metadata_reapproval_ready": true,
+  "pilot_id": "BRM-AEI-REAL-EVIDENCE-JOHN-1-3-01",
+  "baseline": {
+    "head": "a9e5cf3ac5b65075bbaa72d50410cec41d574a8d",
+    "branch": "master",
+    "worktree_status": "CLEAN",
+    "independent_verification_commit": "a9e5cf3ac5b65075bbaa72d50410cec41d574a8d",
+    "independent_verification_status": "PASS_INDEPENDENT_METADATA_VERIFICATION"
+  },
+  "independent_verification": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/aei-executable-authority-metadata-verification.md",
+    "sha256": "455e351aea5c1ffd1340ce683078c9d6d852dfea3b3eff691ab21cfe02f8bacf",
+    "owner_metadata_reapproval_ready": "YES",
+    "reviewed_correction_commit": "f3bb04c03fd1d196d5c8fe4abff29106a0b7ea39",
+    "correction_changed_file_count": 4,
+    "executable_source_changed": false,
+    "aei_tests_changed": false,
+    "aei_contract_changed": false,
+    "l2_l3_artifacts_changed": false,
+    "blocking_findings": 0,
+    "major_findings": 0,
+    "minor_findings": 0,
+    "observations": 0
+  },
+  "metadata_correction": {
+    "path": "docs/pilots/active/l2-l3-john-1-3/aei-executable-authority-metadata-correction-report.md",
+    "commit": "f3bb04c03fd1d196d5c8fe4abff29106a0b7ea39",
+    "sha256": "20e112d4dd041c32ed24832bb0ea6170d95fcb47c1fba00f025f10cb5ccd4145",
+    "status": "METADATA_CORRECTION_COMPLETE"
+  },
+  "identity_chain": {
+    "identity_method": "SHA256_OF_RAW_GIT_BLOB_BYTES",
+    "target_executable_commit": "e25c0bd00c6aaf35bf8c57f4789a45ff50b46b59",
+    "reviewed_by_commit": "82c357c90cb1720039fde26e13476e27b60e40dd",
+    "approved_by_commit": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3",
+    "identity_review": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/aei-executable-authority-identity-review.md",
+      "commit": "8f8d1c3df3b8218291d9bbd2043c719905320a77",
+      "sha256": "4929577430dd9a70b6782dc8b619a6895f8b13652083c5d4d3e0a62cb2b9e730",
+      "primary_mismatch_classification": "STALE_APPROVAL_METADATA",
+      "impact_classification": "METADATA_ONLY"
+    },
+    "executables": {
+      "aeiTypes": {
+        "path": "src/core/fingerprint/aei/aeiTypes.ts",
+        "git_blob_oid": "35ad50e70904f96e8ccfd3e1e1b1278d7532381d",
+        "sha256": "b79fe41091b03ca3e456a4347cba665823de9ebecc7081c60999fe3a495da71e",
+        "working_tree_equals_target": true
+      },
+      "aeiPilot": {
+        "path": "src/core/fingerprint/aei/aeiPilot.ts",
+        "git_blob_oid": "cd447c50e122fdf864c52d470d0e120cf129274b",
+        "sha256": "107393325a1784a9cbf466c690ef1db625ecefb39b0349bc3ebe81ecdb70b1cb",
+        "working_tree_equals_target": true
+      },
+      "index": {
+        "path": "src/core/fingerprint/aei/index.ts",
+        "git_blob_oid": "51a5705ba1571231dd766427226c20ffbf119f76",
+        "sha256": "e2ae33fb42b2451291b00022ce0a0631ac42618585b872ec4cd3aa534896e2f8",
+        "working_tree_equals_target": true
+      }
+    }
+  },
+  "approved_input_chain": {
+    "input_manifest": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/aei-input-manifest.json",
+      "sha256": "26e3fc8aad0be9503480f44ab294d370f6ca8cd0d3d312f7f6174edc3d955fc4"
+    },
+    "preparation_report": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/aei-input-preparation-report.md",
+      "sha256": "e64ca20c456e6506701f845c40bba23176f0546c8dcb42e2a4164a417cdd485f"
+    },
+    "input_approval_manifest": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/aei-input-approval-manifest.json",
+      "sha256": "bb2b00af61a9adff29b3f5c7d68278669b841a3e99b77f83489386f5f165dd40",
+      "status": "APPROVED_FOR_AEI_INPUT"
+    },
+    "address_compatibility": {
+      "path": "docs/pilots/active/l2-l3-john-1-3/aei-address-projection-compatibility-approval.json",
+      "sha256": "119a14dc2b2174d36a82a4bf7e88da647aa4782e2056380a357f1f219cd38fb0",
+      "approval_commit": "011550dd5ab7335efc6dae099bcb8df28d0fb4b3"
+    },
+    "normative_decision": {
+      "path": "docs/architecture/BRM-AEI-V0.1-ADDRESS-INTEROPERABILITY-DECISION.md",
+      "sha256": "c08fda909d17be0ab13d1d498cb1cc8ba627086094d2749e4807a50679b4d2e8"
+    },
+    "aei_contract": {
+      "path": "docs/contracts/BRM_Alignment_Evidence_Interface_v0.1_Complete.md",
+      "sha256": "4d78715e166513a1cd79767ec9b5e55fc39b83135fbbdc6ad3a00a8ddda63b78"
+    },
+    "fixed_address": {
+      "work_code": "CUVS",
+      "book": "John",
+      "chapters": [1, 2, 3]
+    },
+    "binding_admission": {
+      "admission_status": "AEI_ADMITTED",
+      "resolved_l2_record_count": 16,
+      "resolved_l3_package_count": 1,
+      "duplicate_l2_reference_count": 0,
+      "duplicate_l3_package_key_count": 0,
+      "unresolved_reference_count": 0,
+      "cross_package_conflict_count": 0,
+      "issue_count": 0
+    }
+  },
+  "owner_gate": {
+    "decision": "APPROVE_AEI_INPUT_AFTER_EXECUTABLE_METADATA_CORRECTION",
+    "approved_for_later_aei_execution_input": true,
+    "approved_at": "2026-11-28T13:16:15.977+10:00"
+  },
+  "authorization": {
+    "aei_execution_authorized": false,
+    "later_task_may_resume_already_authorized_aei_execution": true,
+    "alignment_evidence_bundle_authorized": false,
+    "relevance_assessment_authorized": false,
+    "evidence_inclusion_exclusion_authorized": false,
+    "counterevidence_classification_authorized": false,
+    "continuity_assessment_authorized": false,
+    "coverage_calculation_authorized": false,
+    "direction_authorized": false,
+    "source_chain_authorized": false,
+    "six_chain_authorized": false,
+    "four_mirror_authorized": false,
+    "executable_modification_authorized": false,
+    "test_modification_authorized": false,
+    "aei_contract_modification_authorized": false,
+    "corrected_metadata_modification_authorized": false,
+    "l2_l3_artifact_modification_authorized": false
+  }
+}

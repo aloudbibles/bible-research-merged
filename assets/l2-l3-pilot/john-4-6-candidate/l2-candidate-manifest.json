@@ -1,0 +1,86 @@
+{
+  "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+  "contractVersion": "V1",
+  "candidateStatus": "NOT_APPROVED",
+  "nativeScope": "CUVS / John / Chapters 4-6",
+  "sourceWorkCode": "CUVS",
+  "osisBookCode": "John",
+  "chapters": [
+    4,
+    5,
+    6
+  ],
+  "source": {
+    "sourceId": "local-input/bible/sources/CUVS/CUVS.txt",
+    "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+    "byteLength": 3159350
+  },
+  "generator": {
+    "identity": "scripts/l2l3/generateJohn46Candidates.ts",
+    "version": "BRM-JOHN-4-6-CANDIDATE-V1",
+    "methodDocument": "docs/methods/约翰福音对齐方法.md"
+  },
+  "artifacts": [
+    {
+      "filename": "john-4.l2.candidate.json",
+      "byteLength": 21948,
+      "sha256": "c41b8ff42c86cb4e2cf48decd541c448a44f40f07743ab534d78eb78f039ebb4",
+      "chapter": 4,
+      "stepCount": 6,
+      "recordIdCount": 6
+    },
+    {
+      "filename": "john-5.l2.candidate.json",
+      "byteLength": 18895,
+      "sha256": "40a1b90370ba674b8044a521a7fe4a37aa9ec70bf4df4e22f405d4be5f40b930",
+      "chapter": 5,
+      "stepCount": 5,
+      "recordIdCount": 5
+    },
+    {
+      "filename": "john-6.l2.candidate.json",
+      "byteLength": 28521,
+      "sha256": "1680417ff211031c79b1462eb2769dca5eaf24f108a68cdb47a626ea8843c6d4",
+      "chapter": 6,
+      "stepCount": 8,
+      "recordIdCount": 8
+    }
+  ],
+  "chapterStepCounts": {
+    "4": 6,
+    "5": 5,
+    "6": 8
+  },
+  "totalStepCount": 19,
+  "orderedCandidateRecordIds": [
+    "sha256:0c3aa8db032c436cf512a9c92b8b29f47ae26c9d47c89587c219fd452ddfe62b",
+    "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+    "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+    "sha256:20c4a17aad2e476e34b854c0ab479526ede5118dbb0ba304bd071ead5fc9c2a1",
+    "sha256:43b20e16c8eb0dd3c1bf32653f05696d381e67abd8b08920ecfe2f8af6a20fba",
+    "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+    "sha256:65687c987f39ae9be4f16f9b921789696fe8987e1c95c548c66563c6f3b12cce",
+    "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+    "sha256:68676ea381865e78ac0348df3100459965e59c6eacc9af7b470bdcee5dfe073f",
+    "sha256:6c3b138135f35881fefa4c310791b63dc91c8a6c2c7be5686fb4a010346630f5",
+    "sha256:71fbef08fc194b99cb7e21dc7a265cce2d66716c5591fbe04662fb2d22c29984",
+    "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+    "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+    "sha256:98c5a1d9fa37e1a676c94dd0eb908c67f828bda0601a6075a7c3e9728188659e",
+    "sha256:b509c3bd72b78e08105530852ef2ec33bb0ebe55454fc9588d8d8fc918eb5010",
+    "sha256:d24a1d2c2becaad461b7e1fec5b3d808c3020548ecf0a4235235aceffbee2e2f",
+    "sha256:e4c95a23179a265a7922f30afed136cdddd6d5f55f2afc70cc16cfe4a99d5ed3",
+    "sha256:ed0cb90a4224862e5c232f2785e57274502e7b4bc326445941c48fd3b080d7a6",
+    "sha256:ef8edba80dd7563ca7e250f333d60cb7a2bf4801323217850414158d4e95565f"
+  ],
+  "schemaValidationStatus": "PASS",
+  "repeatRunIdentityStatus": "PASS",
+  "candidateStatusFields": {
+    "candidateStatus": "NOT_APPROVED",
+    "productionRegistrationAuthorized": false,
+    "l3GenerationAuthorized": false,
+    "userFacingProductExposureAuthorized": false
+  },
+  "generationCommitBaseline": "1e4611645bd7b5743b53398e2669b0c8df141405",
+  "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+}

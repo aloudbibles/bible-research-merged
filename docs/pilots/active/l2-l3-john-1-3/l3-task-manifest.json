@@ -1,0 +1,60 @@
+{
+  "manifest_type": "BRM_L3_EXTRACTION_TASK",
+  "status": "AUTHORIZED",
+  "pilot_id": "BRM-L2-L3-JOHN-1-3-PILOT-01",
+  "work_code": "CUVS",
+  "book": "John",
+  "chapters": [
+    1,
+    2,
+    3
+  ],
+  "approved_l2_manifest": "docs/pilots/active/l2-l3-john-1-3/l2-approval-manifest.json",
+  "approved_l2_manifest_sha256": "224593e195a19e8123f5cf258b09f71639e342711a87990ac4f10db53fc817d6",
+  "approved_l2_artifact_count": 3,
+  "approved_l2_record_count": 16,
+  "l3_contract": "docs/contracts/BRM_L3_v0.6.2_Complete.md",
+  "l3_contract_sha256": "62d828045d459f02e18c4f15e8bf29d90f0b1c661538b2611fe65cb162ef4e4b",
+  "l3_contract_resolution": "PASS",
+  "revision_1_patch": {
+    "path": null,
+    "sha256": null,
+    "separate_applicability": "NOT_APPLICABLE",
+    "resolution": "SUPERSEDED_BY_CURRENT_COMPLETE_AUTHORITY"
+  },
+  "baseline_head": "10b3a238afb1472959b6824e1f2de0d6851a9e30",
+  "approved_l2_artifacts": [
+    {
+      "label": "John 1",
+      "chapter": 1,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-1.l2.json",
+      "sha256": "8e1bf6b66b1a77e8a539699eafd960f8e64ea1d02e5f03c013e366bd91fbc1ae",
+      "chapter_record_id": "sha256:62415ca67225afaa49d4816bf2c7c2fb26c402f65ad410ac5559e38ed6db543f",
+      "approved_record_count": 7
+    },
+    {
+      "label": "John 2",
+      "chapter": 2,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-2.l2.json",
+      "sha256": "f503fc93ce4080acf4088565b13ae8f81dc803d76f725d12429cbcbdaf78a9ae",
+      "chapter_record_id": "sha256:2716f3472ebf5d7420a9e0d7f1e8e46cb3fd377d2088da23dd98c183b99bd782",
+      "approved_record_count": 4
+    },
+    {
+      "label": "John 3",
+      "chapter": 3,
+      "path": "docs/pilots/active/l2-l3-john-1-3/l2-output/john-3.l2.json",
+      "sha256": "9d823e02a931ba8442a31e3bf0489ced591fbd75cd4cae83988786fd9f0b55c3",
+      "chapter_record_id": "sha256:94fc6704073f6f611cbbd14cd63c5c2c1d3a2c1487281d34e6dfa378291d8a70",
+      "approved_record_count": 5
+    }
+  ],
+  "authorized_stage": "L3_EXTRACTION_ONLY",
+  "independent_review_required": true,
+  "external_evidence_acquisition": "PROHIBITED",
+  "aei_execution": "NOT_AUTHORIZED",
+  "direction_output": "NOT_AUTHORIZED",
+  "source_chain_output": "NOT_AUTHORIZED",
+  "six_chain_output": "NOT_AUTHORIZED",
+  "four_mirror_output": "NOT_AUTHORIZED"
+}

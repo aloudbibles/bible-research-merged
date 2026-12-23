@@ -1,0 +1,380 @@
+{
+  "format": "BRMP3ModelResult",
+  "version": 1,
+  "runIdentity": {
+    "runId": "p3-gca-db-v1",
+    "protocolVersion": "V3.1+P2-C01-C06-PATCH-01",
+    "modelRequested": "GPT 6 Luna",
+    "modelActual": "SYNTHETIC_FIXTURE_NOT_A_REAL_RUN",
+    "inputHashes": {
+      "chapter-a-fingerprint.json": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "chapter-b-fingerprint.json": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "chapter-a-kjv.json": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "chapter-b-kjv.json": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "run-manifest.normalized.json": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "model-prompt.md": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  },
+  "identityCheck": {
+    "status": "PASS",
+    "chapterA": {
+      "workCode": "KJV",
+      "bookCode": "Ezek",
+      "chapter": 12,
+      "absoluteChapter": 814
+    },
+    "chapterB": {
+      "workCode": "KJV",
+      "bookCode": "2Thess",
+      "chapter": 2,
+      "absoluteChapter": 1118
+    },
+    "mapping": {
+      "formula": "(1932-n)%1189",
+      "inputAbsoluteChapter": 814,
+      "expectedMappedChapter": 1118,
+      "resultZeroPolicy": "MAP_ZERO_TO_1189"
+    }
+  },
+  "extraction": {
+    "selectedRevisionIds": {
+      "chapterA": "synthetic-revision-a",
+      "chapterB": "synthetic-revision-b"
+    },
+    "chapterAStepIds": ["A1", "A2"],
+    "chapterBStepIds": ["B1", "B2"]
+  },
+  "directedMatrix": [
+    {
+      "matrixId": "m-a1-b1",
+      "direction": "A_TO_B",
+      "sourceStepId": "A1",
+      "targetStepId": "B1",
+      "sourceRange": "Ezek 12:1",
+      "targetRange": "2Thess 2:1",
+      "sourceActor": "messenger",
+      "targetActor": "speaker",
+      "sourceAction": "announces",
+      "targetAction": "responds",
+      "sourceObject": "message",
+      "targetObject": "claim",
+      "sourceCondition": "warning is given",
+      "targetCondition": "deception is present",
+      "sourceResult": "audience is warned",
+      "targetResult": "audience is urged to discern",
+      "normalizedActorRelation": "communicator-to-audience",
+      "normalizedActionRelation": "communication-and-response",
+      "normalizedConditionResultRelation": "warning-under-risk",
+      "concreteInterfaces": ["A1 messenger communicates a warning to the audience", "B1 speaker addresses deception"],
+      "interfaceRetention": "RETAIN"
+    },
+    {
+      "matrixId": "m-a1-b2",
+      "direction": "A_TO_B",
+      "sourceStepId": "A1",
+      "targetStepId": "B2",
+      "sourceRange": "Ezek 12:1",
+      "targetRange": "2Thess 2:2",
+      "sourceActor": "messenger",
+      "targetActor": "community",
+      "sourceAction": "announces",
+      "targetAction": "is troubled",
+      "sourceObject": "message",
+      "targetObject": "report",
+      "sourceCondition": "warning is given",
+      "targetCondition": "report is heard",
+      "sourceResult": "audience is warned",
+      "targetResult": "community is unsettled",
+      "normalizedActorRelation": "different",
+      "normalizedActionRelation": "different",
+      "normalizedConditionResultRelation": "different",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    },
+    {
+      "matrixId": "m-a2-b1",
+      "direction": "A_TO_B",
+      "sourceStepId": "A2",
+      "targetStepId": "B1",
+      "sourceRange": "Ezek 12:2",
+      "targetRange": "2Thess 2:1",
+      "sourceActor": "people",
+      "targetActor": "speaker",
+      "sourceAction": "observe",
+      "targetAction": "responds",
+      "sourceObject": "sign",
+      "targetObject": "claim",
+      "sourceCondition": "sign is visible",
+      "targetCondition": "deception is present",
+      "sourceResult": "observation occurs",
+      "targetResult": "audience is urged to discern",
+      "normalizedActorRelation": "different",
+      "normalizedActionRelation": "different",
+      "normalizedConditionResultRelation": "different",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    },
+    {
+      "matrixId": "m-a2-b2",
+      "direction": "A_TO_B",
+      "sourceStepId": "A2",
+      "targetStepId": "B2",
+      "sourceRange": "Ezek 12:2",
+      "targetRange": "2Thess 2:2",
+      "sourceActor": "people",
+      "targetActor": "community",
+      "sourceAction": "observe",
+      "targetAction": "is troubled",
+      "sourceObject": "sign",
+      "targetObject": "report",
+      "sourceCondition": "sign is visible",
+      "targetCondition": "report is heard",
+      "sourceResult": "observation occurs",
+      "targetResult": "community is unsettled",
+      "normalizedActorRelation": "different",
+      "normalizedActionRelation": "different",
+      "normalizedConditionResultRelation": "different",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    },
+    {
+      "matrixId": "m-b1-a1",
+      "direction": "B_TO_A",
+      "sourceStepId": "B1",
+      "targetStepId": "A1",
+      "sourceRange": "2Thess 2:1",
+      "targetRange": "Ezek 12:1",
+      "sourceActor": "speaker",
+      "targetActor": "messenger",
+      "sourceAction": "responds",
+      "targetAction": "announces",
+      "sourceObject": "claim",
+      "targetObject": "message",
+      "sourceCondition": "deception is present",
+      "targetCondition": "warning is given",
+      "sourceResult": "audience is urged to discern",
+      "targetResult": "audience is warned",
+      "normalizedActorRelation": "communicator-to-audience",
+      "normalizedActionRelation": "communication-and-response",
+      "normalizedConditionResultRelation": "warning-under-risk",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    },
+    {
+      "matrixId": "m-b1-a2",
+      "direction": "B_TO_A",
+      "sourceStepId": "B1",
+      "targetStepId": "A2",
+      "sourceRange": "2Thess 2:1",
+      "targetRange": "Ezek 12:2",
+      "sourceActor": "speaker",
+      "targetActor": "people",
+      "sourceAction": "responds",
+      "targetAction": "observe",
+      "sourceObject": "claim",
+      "targetObject": "sign",
+      "sourceCondition": "deception is present",
+      "targetCondition": "sign is visible",
+      "sourceResult": "audience is urged to discern",
+      "targetResult": "observation occurs",
+      "normalizedActorRelation": "different",
+      "normalizedActionRelation": "different",
+      "normalizedConditionResultRelation": "different",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    },
+    {
+      "matrixId": "m-b2-a1",
+      "direction": "B_TO_A",
+      "sourceStepId": "B2",
+      "targetStepId": "A1",
+      "sourceRange": "2Thess 2:2",
+      "targetRange": "Ezek 12:1",
+      "sourceActor": "community",
+      "targetActor": "messenger",
+      "sourceAction": "is troubled",
+      "targetAction": "announces",
+      "sourceObject": "report",
+      "targetObject": "message",
+      "sourceCondition": "report is heard",
+      "targetCondition": "warning is given",
+      "sourceResult": "community is unsettled",
+      "targetResult": "audience is warned",
+      "normalizedActorRelation": "different",
+      "normalizedActionRelation": "different",
+      "normalizedConditionResultRelation": "different",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    },
+    {
+      "matrixId": "m-b2-a2",
+      "direction": "B_TO_A",
+      "sourceStepId": "B2",
+      "targetStepId": "A2",
+      "sourceRange": "2Thess 2:2",
+      "targetRange": "Ezek 12:2",
+      "sourceActor": "community",
+      "targetActor": "people",
+      "sourceAction": "is troubled",
+      "targetAction": "observe",
+      "sourceObject": "report",
+      "targetObject": "sign",
+      "sourceCondition": "report is heard",
+      "targetCondition": "sign is visible",
+      "sourceResult": "community is unsettled",
+      "targetResult": "observation occurs",
+      "normalizedActorRelation": "different",
+      "normalizedActionRelation": "different",
+      "normalizedConditionResultRelation": "different",
+      "concreteInterfaces": [],
+      "interfaceRetention": "REJECT"
+    }
+  ],
+  "directionalCandidates": [
+    {
+      "directionalCandidateId": "d-a1-b1",
+      "matrixId": "m-a1-b1",
+      "sourceSpecificElement": "A1 messenger",
+      "targetSpecificElement": "B1 speaker",
+      "question": "How does the A1 messenger communicate a warning compared with the B1 speaker addressing deception?",
+      "questionContainsSourceSpecificElement": true,
+      "questionContainsTargetSpecificElement": true,
+      "questionWouldStillFitUnrelatedPair": false,
+      "substituteUnrelatedSourceStepId": "A2",
+      "substituteUnrelatedTargetStepId": "B2",
+      "substitutedQuestion": "How does the A2 observer relate to the B2 community report?",
+      "questionStillWorks": false,
+      "counterfactualReason": "The specified messenger and speaker actions are absent from the substituted pair.",
+      "interfaceRetention": "RETAIN"
+    }
+  ],
+  "canonicalCandidatesFrozen": {
+    "status": "FINGERPRINT_EXTRACTION_FROZEN",
+    "candidates": [
+      {
+        "canonicalCandidateId": "c-warning-response",
+        "title": "Warning and discernment",
+        "memberDirectionalCandidateIds": ["d-a1-b1"],
+        "canonicalQuestion": "How does the A1 messenger warning relate to the B1 speaker addressing deception?",
+        "canonicalAnswerFunction": "Compare the specific communication actions and their stated audience outcomes.",
+        "distinctEvidenceUnits": ["A1 messenger warning", "B1 speaker address"],
+        "directionalDifference": "SUBSTANTIVE",
+        "normalizationDecision": "KEEP_SEPARATE",
+        "interfaceRetention": "RETAIN",
+        "preTextConclusionStrength": "STRUCTURAL_OBSERVATION",
+        "whatItShows": "The two specified Steps permit a bounded structural comparison.",
+        "whatItDoesNotShow": "It does not establish historical dependence or a universal rule."
+      }
+    ]
+  },
+  "textReviewDecisions": {
+    "decisions": [
+      {
+        "canonicalCandidateId": "c-warning-response",
+        "preTextClaim": "Both passages place a warning beside a call to discern.",
+        "supportingText": [
+          {
+            "chapter": "A",
+            "verse": 1,
+            "quote": "synthetic KJV sample testimony"
+          }
+        ],
+        "limitingText": [],
+        "contradictingText": [],
+        "missingExpectedText": [],
+        "textualFinding": "The synthetic excerpt supports only the stated local comparison.",
+        "postTextClaim": "Both passages place a warning beside a call to discern.",
+        "changedFields": [],
+        "changeReason": "The claim remains bounded to the supplied synthetic excerpts.",
+        "doesTextSupportInterface": true,
+        "doesTextSupportQuestion": true,
+        "doesTextSupportAnswerFunction": true,
+        "doesTextSupportConclusionStrength": true,
+        "doesTextRequireDowngrade": false,
+        "textualDecision": "CONFIRMED_UNCHANGED"
+      }
+    ],
+    "allPassReviewWarningTriggered": true,
+    "allPassReviewExplanation": "Synthetic fixture includes a cited limitation check; unchanged is not automatic acceptance."
+  },
+  "responsibilityAudit": {
+    "rows": [
+      {
+        "canonicalCandidateId": "c-warning-response",
+        "dutyBearer": "UNCERTAIN_FROM_TEXT",
+        "dutyBeneficiary": "NOT_APPLICABLE",
+        "resourceSource": "NOT_APPLICABLE",
+        "resourceRecipient": "NOT_APPLICABLE",
+        "burdenBearer": "UNCERTAIN_FROM_TEXT",
+        "finalController": "UNCERTAIN_FROM_TEXT"
+      }
+    ]
+  },
+  "lossAudit": {
+    "entries": [
+      {
+        "directionalCandidateId": "d-a1-b1",
+        "disposition": "CANONICALIZED",
+        "canonicalCandidateId": "c-warning-response",
+        "reason": "The direction-specific candidate is represented by the single frozen canonical candidate."
+      }
+    ],
+    "candidateLossesReconciled": true
+  },
+  "semanticClusters": [
+    {
+      "clusterId": "cluster-warning-response",
+      "title": "Warning and discernment",
+      "primaryCanonicalCandidateIds": ["c-warning-response"],
+      "secondaryCanonicalCandidateIds": [],
+      "coreQuestion": "How do the two specified Steps relate warning and discernment?",
+      "answerFunction": "Describe their local structural relationship without extrapolation.",
+      "conclusionStrength": "STRUCTURAL_OBSERVATION",
+      "tier": "TIER_2_STRUCTURALLY_USEFUL",
+      "overlapsWithClusters": [],
+      "overlapType": "NONE",
+      "independentFinding": true,
+      "whatItShows": "A bounded local structural observation is available.",
+      "whatItDoesNotShow": "No universal, historical, or theological conclusion is established."
+    }
+  ],
+  "strongestFindings": [
+    {
+      "findingId": "finding-synthetic-1",
+      "semanticClusterId": "cluster-warning-response",
+      "title": "Bounded structural observation",
+      "finding": "The synthetic fixture demonstrates contract shape only."
+    }
+  ],
+  "counts": {
+    "chapterAStepCount": 2,
+    "chapterBStepCount": 2,
+    "matrixRowCount": 8,
+    "retainedDirectionalRecordCount": 1,
+    "weakRetainedDirectionalRecordCount": 0,
+    "rejectedMatrixRowCount": 7,
+    "preTextCanonicalCandidateCount": 1,
+    "confirmedUnchangedCount": 1,
+    "confirmedNarrowedCount": 0,
+    "confirmedReframedCount": 0,
+    "downgradedByTextCount": 0,
+    "mergedAfterTextCount": 0,
+    "rejectedAfterTextCount": 0,
+    "semanticClusterCount": 1,
+    "independentProductFindingCount": 1,
+    "finalVerdictCount": 0,
+    "divinePrincipleCount": 0,
+    "textualReminderCount": 0,
+    "structuralObservationCount": 1,
+    "openQuestionCount": 0,
+    "unresolvedCount": 0,
+    "tier1FindingCount": 0,
+    "tier2FindingCount": 1,
+    "tier3FindingCount": 0
+  },
+  "completion": {
+    "status": "P3_DB_PILOT_COMPLETE",
+    "databaseModified": false,
+    "stopStatuses": []
+  }
+}

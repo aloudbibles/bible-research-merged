@@ -1,0 +1,2 @@
+src/core/fingerprint/normalization_map_v0.1.json -text
+tests/core/fingerprint/fixtures/*.json -text

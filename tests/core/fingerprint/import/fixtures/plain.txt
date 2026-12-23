@@ -1,0 +1,13 @@
+PASSAGE: Genesis 1
+STATUS: COMPLETED
+SUMMARY: Plain-text synthetic summary.
+S01
+sourceRange: Genesis 1:1
+sourceSummary: First line<br>continued line
+actorRole: God
+action: Creates
+target: Light
+stateChange: Light appears
+relationToPrevious: START
+BOUNDED_FIDELITY_CHECK: PASS | Synthetic check
+CHAPTER_FIDELITY_RESULT: PASS

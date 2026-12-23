@@ -1,0 +1,6 @@
+{
+  "expectedCode": "MATRIX_COUNT_MISMATCH",
+  "operation": "remove-index",
+  "path": ["directedMatrix"],
+  "index": 7
+}

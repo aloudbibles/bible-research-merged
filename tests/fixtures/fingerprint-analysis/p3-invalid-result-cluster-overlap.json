@@ -1,0 +1,6 @@
+{
+  "expectedCode": "RESULT_INVALID",
+  "operation": "set",
+  "path": ["semanticClusters", 0, "overlapType"],
+  "value": "SHARED_EVIDENCE"
+}

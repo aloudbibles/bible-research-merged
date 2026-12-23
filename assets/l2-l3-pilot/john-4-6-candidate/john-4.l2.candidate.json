@@ -1,0 +1,584 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:2c57c50dd465deeded685c03f35e784e29d77ddcf4160ef7b3ff170e0e519bb1",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 4,
+      "chapter_line_start": 1,
+      "chapter_line_end": 54
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 54
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 54
+    },
+    "raw_provenance": {
+      "candidateStatus": "NOT_APPROVED",
+      "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+      "contractVersion": "V1",
+      "sourceAuthority": "OWNER_AUTHORIZED_FOR_CANDIDATE_GENERATION",
+      "l2Approved": false,
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false,
+      "userFacingProductExposureAuthorized": false,
+      "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 4
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:0f36e2b4cd4135186a86762250f6e34ed8fd7c8abaf87ab6edc75f5a77e82d25",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 1,
+          "step_line_end": 3,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:1-3",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 1,
+          "end_chapter": 4,
+          "end_verse": 3,
+          "canonical_label": "John.4:1-3"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 3
+        },
+        "raw_path": "$.chapters[4].verses[1-3]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣知道法利赛人听见门徒施洗比约翰的门徒还多，便离开犹太往加利利去；经文特别说明施洗的是门徒，不是耶稣亲自。",
+        "actor_observation_raw": "耶稣；他的门徒",
+        "action_observation_raw": "离开犹太往加利利去；门徒施洗",
+        "target_observation_raw": "犹太与加利利之间的行程",
+        "resulting_state_observation_raw": "耶稣离开犹太，施洗者身份被经文限定为门徒而非耶稣亲自",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:73aef9b8a39b017eb808117da811fe41fc85810bb68fe248a57dc3ec236fedb5",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 4,
+          "step_line_end": 15,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:4-15",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 4,
+          "end_chapter": 4,
+          "end_verse": 15,
+          "canonical_label": "John.4:4-15"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 4,
+          "line_end": 15
+        },
+        "raw_path": "$.chapters[4].verses[4-15]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "耶稣必经过撒玛利亚，在雅各井旁遇见一个打水的妇人，向她要水并谈到活水；妇人先以身份和井水提出问题。",
+        "actor_observation_raw": "耶稣；撒玛利亚妇人",
+        "action_observation_raw": "向妇人要水并谈论活水与永不渴的水",
+        "target_observation_raw": "打水的撒玛利亚妇人",
+        "resulting_state_observation_raw": "对话从身份与井水转到耶稣所赐的活水",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:68618de972788942cdb8e9293880ea7ccb0f278e712f7a8c7630c49fc683284b",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 16,
+          "step_line_end": 26,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:16-26",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 16,
+          "end_chapter": 4,
+          "end_verse": 26,
+          "canonical_label": "John.4:16-26"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 16,
+          "line_end": 26
+        },
+        "raw_path": "$.chapters[4].verses[16-26]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "耶稣要求妇人叫丈夫来，妇人承认没有丈夫；耶稣指出她曾有五个丈夫，现在的也不是丈夫，并揭示真正敬拜的地点与方式，妇人承认自己知道弥赛亚要来。",
+        "actor_observation_raw": "耶稣；撒玛利亚妇人",
+        "action_observation_raw": "指出婚姻事实，谈论敬拜，并自称弥赛亚",
+        "target_observation_raw": "撒玛利亚妇人",
+        "resulting_state_observation_raw": "妇人承认弥赛亚将来，耶稣明确说自己就是那位",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:771b77126dfea4805fcaec02dc4c5885aecdb29d9d74b4eafe457e8d2469083d",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 27,
+          "step_line_end": 38,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:27-38",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 27,
+          "end_chapter": 4,
+          "end_verse": 38,
+          "canonical_label": "John.4:27-38"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 27,
+          "line_end": 38
+        },
+        "raw_path": "$.chapters[4].verses[27-38]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "门徒回来惊讶耶稣与妇人说话，妇人留下水罐去城里作见证；耶稣说我的食物是遵行差他的旨意，收割庄稼已经熟了，他也以撒种与收割为两个参与者。",
+        "actor_observation_raw": "耶稣；门徒；撒玛利亚妇人",
+        "action_observation_raw": "教导门徒、接受收割并呼召参与",
+        "target_observation_raw": "门徒与城里的撒玛利亚人",
+        "resulting_state_observation_raw": "妇人作见证，门徒被告知收割的工作正在来到",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:140f8fc6ffd7808746343454bb72166c2474f0d963752c2171c628d454da18a2",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 39,
+          "step_line_end": 42,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:39-42",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 39,
+          "end_chapter": 4,
+          "end_verse": 42,
+          "canonical_label": "John.4:39-42"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 39,
+          "line_end": 42
+        },
+        "raw_path": "$.chapters[4].verses[39-42]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "撒玛利亚人因妇人的见证相信耶稣，又因耶稣亲自住在他们那里而更多相信，并承认他是真正的救世主。",
+        "actor_observation_raw": "撒玛利亚妇人；撒玛利亚人；耶稣",
+        "action_observation_raw": "作见证、留住耶稣并亲自听他的话",
+        "target_observation_raw": "撒玛利亚城里的信从者",
+        "resulting_state_observation_raw": "撒玛利亚人的相信从妇人的见证推进到亲自听见耶稣的话，并确认耶稣是救世主",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:56c82a70efc0225c321c27f314c753233994a52221810b6d108c7c9f129d99a8",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-4-6-CANDIDATE-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4,
+          "chapter_line_start": 1,
+          "chapter_line_end": 54,
+          "step_line_start": 43,
+          "step_line_end": 54,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 4
+        },
+        "source_range_raw": "John 4:43-54",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 4,
+          "start_verse": 43,
+          "end_chapter": 4,
+          "end_verse": 54,
+          "canonical_label": "John.4:43-54"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 43,
+          "line_end": 54
+        },
+        "raw_path": "$.chapters[4].verses[43-54]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "耶稣离开撒玛利亚往加利利，一位官员求他医治儿子；耶稣应许儿子活了，官员照他的话相信，仆人证实儿子康复，官员全家信耶稣。",
+        "actor_observation_raw": "耶稣；加利利官员；官员的仆人及全家",
+        "action_observation_raw": "返回加利利；应许医治；官员等候并全家相信",
+        "target_observation_raw": "官员的儿子和官员之家",
+        "resulting_state_observation_raw": "儿子恢复健康，官员因耶稣的话和康复事实信他，全家随之相信",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS source Verse range covered; candidate content requires owner review."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "candidateStatus": "NOT_APPROVED",
+          "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+          "ownerAttention": null,
+          "l2Approved": false,
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false,
+          "userFacingProductExposureAuthorized": false
+        },
+        "raw_extensions": {
+          "candidateStatus": "NOT_APPROVED",
+          "reviewStatus": "PENDING_FINAL_OWNER_REVIEW"
+        },
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "约翰福音第4章候选观察按耶稣离开犹太、井边对话、门徒与收割教导、撒玛利亚人与官员全家的信而覆盖。",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "candidateStatus": "NOT_APPROVED",
+      "candidatePackageId": "brm.analysis.cuvs.john.4-6",
+      "ownerReviewStatus": "PENDING_FINAL_OWNER_REVIEW",
+      "l2Approved": false,
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false,
+      "userFacingProductExposureAuthorized": false
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-4-6-CANDIDATE-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "CANDIDATE_V1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

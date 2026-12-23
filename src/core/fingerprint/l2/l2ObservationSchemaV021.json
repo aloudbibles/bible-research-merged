@@ -1,0 +1,759 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://brm.local/schema/l2-observation-v0.2.1.schema.json",
+  "title": "BRM L2 Observation Contract v0.2.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "identity",
+    "provenance",
+    "address",
+    "steps",
+    "extensions",
+    "transform"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "brm.l2.observation.v0.2.1"
+    },
+    "identity": {
+      "$ref": "#/$defs/chapterIdentity"
+    },
+    "provenance": {
+      "$ref": "#/$defs/chapterProvenance"
+    },
+    "address": {
+      "$ref": "#/$defs/chapterAddress"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stepObservation"
+      }
+    },
+    "extensions": {
+      "$ref": "#/$defs/chapterExtensions"
+    },
+    "transform": {
+      "$ref": "#/$defs/chapterTransform"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "recordId": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "positive": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "line_start",
+        "line_end"
+      ],
+      "properties": {
+        "line_start": {
+          "$ref": "#/$defs/positive"
+        },
+        "line_end": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "chapterAddress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_code",
+        "book_code",
+        "chapter"
+      ],
+      "properties": {
+        "work_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "book_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "chapter": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "rawSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "sha256",
+        "byte_length"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "byte_length": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "parserProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "version",
+        "ordinal_mode",
+        "book_aliases"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "FP01_LEGACY",
+            "V05",
+            "KJV_GATE_B"
+          ]
+        },
+        "version": {
+          "const": 1
+        },
+        "ordinal_mode": {
+          "enum": [
+            "CANONICAL",
+            "PROJECT_LOCAL"
+          ]
+        },
+        "book_aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "parsedRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "book_code",
+        "start_chapter",
+        "start_verse",
+        "end_chapter",
+        "end_verse",
+        "canonical_label"
+      ],
+      "properties": {
+        "book_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "start_chapter": {
+          "$ref": "#/$defs/positive"
+        },
+        "start_verse": {
+          "$ref": "#/$defs/positive"
+        },
+        "end_chapter": {
+          "$ref": "#/$defs/positive"
+        },
+        "end_verse": {
+          "$ref": "#/$defs/positive"
+        },
+        "canonical_label": {
+          "$ref": "#/$defs/nonEmpty"
+        }
+      }
+    },
+    "stepRawIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_recipe",
+        "schema_version",
+        "source_id",
+        "source_sha256",
+        "source_byte_length",
+        "project_id",
+        "work_code",
+        "book_code",
+        "chapter",
+        "chapter_line_start",
+        "chapter_line_end",
+        "step_line_start",
+        "step_line_end",
+        "step_order"
+      ],
+      "properties": {
+        "identity_recipe": {
+          "const": "brm.l2.observation.step-record-id.v1"
+        },
+        "schema_version": {
+          "const": "brm.l2.observation.v0.2.1"
+        },
+        "source_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "source_byte_length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "project_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "work_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "book_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "chapter": {
+          "$ref": "#/$defs/positive"
+        },
+        "chapter_line_start": {
+          "$ref": "#/$defs/positive"
+        },
+        "chapter_line_end": {
+          "$ref": "#/$defs/positive"
+        },
+        "step_line_start": {
+          "$ref": "#/$defs/positive"
+        },
+        "step_line_end": {
+          "$ref": "#/$defs/positive"
+        },
+        "step_order": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "chapterRawIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_recipe",
+        "schema_version",
+        "source_id",
+        "source_sha256",
+        "source_byte_length",
+        "project_id",
+        "work_code",
+        "book_code",
+        "chapter",
+        "chapter_line_start",
+        "chapter_line_end"
+      ],
+      "properties": {
+        "identity_recipe": {
+          "const": "brm.l2.observation.chapter-record-id.v1"
+        },
+        "schema_version": {
+          "const": "brm.l2.observation.v0.2.1"
+        },
+        "source_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "source_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "source_byte_length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "project_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "work_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "book_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "chapter": {
+          "$ref": "#/$defs/positive"
+        },
+        "chapter_line_start": {
+          "$ref": "#/$defs/positive"
+        },
+        "chapter_line_end": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "chapterIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chapter_record_id",
+        "raw_instance_identity",
+        "semantic_identity"
+      ],
+      "properties": {
+        "chapter_record_id": {
+          "$ref": "#/$defs/recordId"
+        },
+        "raw_instance_identity": {
+          "$ref": "#/$defs/chapterRawIdentity"
+        },
+        "semantic_identity": {
+          "type": "null"
+        }
+      }
+    },
+    "stepIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "raw_instance_identity",
+        "semantic_identity"
+      ],
+      "properties": {
+        "record_id": {
+          "$ref": "#/$defs/recordId"
+        },
+        "raw_instance_identity": {
+          "$ref": "#/$defs/stepRawIdentity"
+        },
+        "semantic_identity": {
+          "type": "null"
+        }
+      }
+    },
+    "unrecognized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value",
+        "source_span",
+        "original_order"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "source_span": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "original_order": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "chapterProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_id",
+        "work_code",
+        "source",
+        "parser_profile",
+        "inventory_selected_span",
+        "parsed_chapter_span",
+        "raw_provenance",
+        "unrecognized_fields"
+      ],
+      "properties": {
+        "project_id": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "work_code": {
+          "$ref": "#/$defs/nonEmpty"
+        },
+        "source": {
+          "$ref": "#/$defs/rawSource"
+        },
+        "parser_profile": {
+          "$ref": "#/$defs/parserProfile"
+        },
+        "inventory_selected_span": {
+          "$ref": "#/$defs/span"
+        },
+        "parsed_chapter_span": {
+          "$ref": "#/$defs/span"
+        },
+        "raw_provenance": {},
+        "unrecognized_fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unrecognized"
+          }
+        }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "severity",
+        "scope",
+        "disposition",
+        "raw_path",
+        "source_locator",
+        "raw_value",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^L2_[A-Z0-9_]+$"
+        },
+        "severity": {
+          "enum": [
+            "information",
+            "warning",
+            "error"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "chapter",
+            "step",
+            "field",
+            "reference",
+            "normalization",
+            "identity"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "preserved",
+            "field_omitted",
+            "record_partial",
+            "record_unresolved",
+            "record_invalid"
+          ]
+        },
+        "raw_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_locator": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raw_value": {},
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "stepObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "address",
+        "source_locator",
+        "observation",
+        "quality",
+        "extensions",
+        "transform"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/stepIdentity"
+        },
+        "address": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "chapter",
+            "source_range_raw",
+            "source_range_parsed"
+          ],
+          "properties": {
+            "chapter": {
+              "$ref": "#/$defs/chapterAddress"
+            },
+            "source_range_raw": {
+              "type": "string"
+            },
+            "source_range_parsed": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/parsedRange"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "source_locator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source_id",
+            "source_sha256",
+            "parsed_step_span",
+            "raw_path"
+          ],
+          "properties": {
+            "source_id": {
+              "$ref": "#/$defs/nonEmpty"
+            },
+            "source_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "parsed_step_span": {
+              "$ref": "#/$defs/span"
+            },
+            "raw_path": {
+              "$ref": "#/$defs/nonEmpty"
+            }
+          }
+        },
+        "observation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "step_label",
+            "step_order",
+            "source_summary_raw",
+            "actor_observation_raw",
+            "action_observation_raw",
+            "target_observation_raw",
+            "resulting_state_observation_raw",
+            "relation_order_observation_raw"
+          ],
+          "properties": {
+            "step_label": {
+              "type": "string"
+            },
+            "step_order": {
+              "$ref": "#/$defs/positive"
+            },
+            "source_summary_raw": {
+              "type": "string"
+            },
+            "actor_observation_raw": {
+              "type": "string"
+            },
+            "action_observation_raw": {
+              "type": "string"
+            },
+            "target_observation_raw": {
+              "type": "string"
+            },
+            "resulting_state_observation_raw": {
+              "type": "string"
+            },
+            "relation_order_observation_raw": {
+              "type": "string"
+            }
+          }
+        },
+        "quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generator_self_check_raw"
+          ],
+          "properties": {
+            "generator_self_check_raw": {
+              "type": "string"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "raw_provenance",
+            "raw_extensions",
+            "unrecognized_fields"
+          ],
+          "properties": {
+            "raw_provenance": {},
+            "raw_extensions": {},
+            "unrecognized_fields": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unrecognized"
+              }
+            }
+          }
+        },
+        "transform": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "issues"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "partial",
+                "unresolved",
+                "invalid_raw"
+              ]
+            },
+            "issues": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/issue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "chapterExtensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "normalized_chapter_status",
+        "chapter_summary_raw",
+        "pressure_assessment_raw",
+        "raw_provenance"
+      ],
+      "properties": {
+        "normalized_chapter_status": {
+          "const": "COMPLETED"
+        },
+        "chapter_summary_raw": {
+          "type": "string"
+        },
+        "pressure_assessment_raw": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "multi_action_pressure",
+            "multi_participant_pressure",
+            "granularity_pressure"
+          ],
+          "properties": {
+            "multi_action_pressure": {
+              "const": "NOT_ASSESSED"
+            },
+            "multi_participant_pressure": {
+              "const": "NOT_ASSESSED"
+            },
+            "granularity_pressure": {
+              "const": "NOT_ASSESSED"
+            }
+          }
+        },
+        "raw_provenance": {}
+      }
+    },
+    "chapterTransform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "issues",
+        "transformer",
+        "ruleset",
+        "input_contract"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "unresolved",
+            "invalid_raw"
+          ]
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "transformer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "const": "BRM_RAW_FINGERPRINT_TO_L2"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "ruleset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "const": "BRM_L2_OBSERVATION_NORMALIZATION"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "input_contract": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "const": "NormalizedFingerprintChapter"
+            },
+            "version": {
+              "const": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

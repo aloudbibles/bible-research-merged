@@ -1,0 +1,556 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:96ada053c78a0ab977f352f8e2ba6824d91ca1f71007bbdca1c5cdffec7971c4",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 10,
+      "chapter_line_start": 1,
+      "chapter_line_end": 42
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 42
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 42
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 10
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:a9fb21a31cb6afe709ca206c09369327f37ff905f2add1591cd34071579f6cfb",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10,
+          "chapter_line_start": 1,
+          "chapter_line_end": 42,
+          "step_line_start": 1,
+          "step_line_end": 6,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10
+        },
+        "source_range_raw": "John 10:1-6",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 10,
+          "start_verse": 1,
+          "end_chapter": 10,
+          "end_verse": 6,
+          "canonical_label": "John.10:1-6"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 6
+        },
+        "raw_path": "$.chapters[10].verses[1-6]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "耶稣说人进羊圈不从门进去倒从别处爬进去的就是贼就是强盗，从门进去的才是羊的牧人，看门的给他开门，羊听他声音，他按名叫自己的羊领出来在前头走，羊认得他的声音就跟着，羊不跟生人必要逃跑；耶稣将这比喻告诉他们，他们却不明白。",
+        "actor_observation_raw": "耶稣，讲羊圈比喻者",
+        "action_observation_raw": "设喻",
+        "target_observation_raw": "听比喻却不明白的人",
+        "resulting_state_observation_raw": "比喻已讲出，听者不明白所说的意思",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:f03893064920639323d5445db0e72477fd07eea854e855987ad29a15941928a4",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:267f2c364993365d2f77c6f4a042b4b19b1a54eed483ae9333528eaa50749d99",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10,
+          "chapter_line_start": 1,
+          "chapter_line_end": 42,
+          "step_line_start": 7,
+          "step_line_end": 10,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10
+        },
+        "source_range_raw": "John 10:7-10",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 10,
+          "start_verse": 7,
+          "end_chapter": 10,
+          "end_verse": 10,
+          "canonical_label": "John.10:7-10"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 7,
+          "line_end": 10
+        },
+        "raw_path": "$.chapters[10].verses[7-10]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "耶稣又说我就是羊的门，凡在他以先来的都是贼是强盗，羊不听他们；我就是门，凡从我进来的必然得救并且出入得草吃，盗贼来无非要偷窃杀害毁坏，我来了是要叫羊得生命并且得的更丰盛。",
+        "actor_observation_raw": "耶稣，自称羊的门者",
+        "action_observation_raw": "解释比喻并宣告",
+        "target_observation_raw": "不明白比喻的听众",
+        "resulting_state_observation_raw": "“我就是门”的自称与丰盛生命的应许已宣告",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:32dfa497638c6af7e3e6e3b1eacff87a86773f2ea78edc1e8b87dffb1f7e8c82",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:29bd59702e7a1b282e035aac75f5612de6d7cdfb484525f493e3c1f9f11c795f",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10,
+          "chapter_line_start": 1,
+          "chapter_line_end": 42,
+          "step_line_start": 11,
+          "step_line_end": 18,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10
+        },
+        "source_range_raw": "John 10:11-18",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 10,
+          "start_verse": 11,
+          "end_chapter": 10,
+          "end_verse": 18,
+          "canonical_label": "John.10:11-18"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 11,
+          "line_end": 18
+        },
+        "raw_path": "$.chapters[10].verses[11-18]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "耶稣说我是好牧人，好牧人为羊舍命，雇工见狼来就撇下羊逃走，因他不顾念羊；他认识他的羊羊也认识他，正如父认识他，他为羊舍命，另外有不是这圈里的羊他必须领来，要合成一群归一个牧人；父爱他因他将命舍去好再取回来，没有人夺他的命去是他自己舍的，他有权柄舍了也有权柄取回，这是从父所受的命令。",
+        "actor_observation_raw": "耶稣，自称为羊舍命的好牧人者",
+        "action_observation_raw": "宣告并对比雇工",
+        "target_observation_raw": "他圈里与圈外的羊",
+        "resulting_state_observation_raw": "“我是好牧人”与舍命取回之权的宣告已作出",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:7bc5eb4139423409cdc8f4aa14b11e2f8217a607dedced7c9cc8b26ba2371239",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:151b87d34377d07ad09622b433a9f65ae5cc9edc0688df07d9c345db12386090",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10,
+          "chapter_line_start": 1,
+          "chapter_line_end": 42,
+          "step_line_start": 19,
+          "step_line_end": 21,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10
+        },
+        "source_range_raw": "John 10:19-21",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 10,
+          "start_verse": 19,
+          "end_chapter": 10,
+          "end_verse": 21,
+          "canonical_label": "John.10:19-21"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 19,
+          "line_end": 21
+        },
+        "raw_path": "$.chapters[10].verses[19-21]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "犹太人为这些话又起了纷争，好些人说他被鬼附着而且疯了为什么听他，又有人说这不是鬼附之人所说的话，鬼岂能叫瞎子的眼睛开了呢。",
+        "actor_observation_raw": "犹太人，为好牧人之言纷争者",
+        "action_observation_raw": "纷争",
+        "target_observation_raw": "说出好牧人之言的耶稣",
+        "resulting_state_observation_raw": "犹太人分为指他鬼附与为他辩护两派",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:23ced96c1a0931782bf5e5b994efb10d8fa98ec4a253bc6b639ebb72db808b51",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:d8c7497965af3f5bf7e3a94147dc70b8ac87e77d1a9503ef08db5baf750c9430",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10,
+          "chapter_line_start": 1,
+          "chapter_line_end": 42,
+          "step_line_start": 22,
+          "step_line_end": 39,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10
+        },
+        "source_range_raw": "John 10:22-39",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 10,
+          "start_verse": 22,
+          "end_chapter": 10,
+          "end_verse": 39,
+          "canonical_label": "John.10:22-39"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 22,
+          "line_end": 39
+        },
+        "raw_path": "$.chapters[10].verses[22-39]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "耶路撒冷修殿节冬天，耶稣在殿里所罗门廊下行走，犹太人围着他说你若是基督就明明告诉我们，他说已经告诉你们你们不信，奉父名所行的事为他作见证，你们不是我的羊，我的羊听我声音，我赐他们永生，谁也不能从我和父手里夺去，我与父原为一；犹太人又拿起石头要打他，他问为哪一件善事，他们说是为你说僭妄的话将自己当作神，他引律法上写着我曾说你们是神，父所分别为圣差来的自称神的儿子你们还说僭妄吗，若行了父的事纵然不信我也当信这些事；他们又要拿他，他逃出他们的手走了。",
+        "actor_observation_raw": "围着他的犹太人，逼问并拿石头者；耶稣，以作为和经文辩明者",
+        "action_observation_raw": "逼问、拿石头；回答并引经",
+        "target_observation_raw": "所罗门廊下围住他的犹太人",
+        "resulting_state_observation_raw": "石打与捉拿都未成，他逃出他们的手",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:cdfb0443d1da2d853203182ad6ebb29aca687942539980c79cb41dd6442b73cb",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:69b64cb980b3eb8a9cf5df9056429b80bdd6db44709d4b4bdba52b7107a4b158",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10,
+          "chapter_line_start": 1,
+          "chapter_line_end": 42,
+          "step_line_start": 40,
+          "step_line_end": 42,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 10
+        },
+        "source_range_raw": "John 10:40-42",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 10,
+          "start_verse": 40,
+          "end_chapter": 10,
+          "end_verse": 42,
+          "canonical_label": "John.10:40-42"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 40,
+          "line_end": 42
+        },
+        "raw_path": "$.chapters[10].verses[40-42]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "耶稣又往约但河外约翰起初施洗的地方住下，有许多人来到他那里说约翰一件神迹没有行过，但约翰指着这人所说的一切话都是真的，在那里信耶稣的人就多了。",
+        "actor_observation_raw": "耶稣，退往约但河外者；来到的许多人，因约翰之言而信者",
+        "action_observation_raw": "退居；作证并相信",
+        "target_observation_raw": "约翰起初施洗之处",
+        "resulting_state_observation_raw": "约但河外信他的人增多",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:e16c565e05a3a0943dbb503b8ff6780a2dd892f6890fe2449fd1b3f0bbf9393d",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 10 contains 6 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

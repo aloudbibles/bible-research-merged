@@ -1,0 +1,83 @@
+{
+  "experiment": "FP-01",
+  "schemaVersion": "Fingerprint V0.1",
+  "analyst": "JK",
+  "submissionType": "RAW",
+  "normalizationApplied": false,
+  "representations": [
+    {
+      "representationId": "JK_Luke15_11_32_R1",
+      "passage": "Luke 15:11-32",
+      "isPrimary": true,
+      "summary": "小儿子取得产业后离开并陷入困境，随后决定返回并受到父亲欢迎和庆祝；大儿子得知此事后拒绝参与，并向父亲提出异议，父亲作出回应。",
+      "steps": [
+        {
+          "stepId": "S01",
+          "sourceRange": "Luke 15:11-13",
+          "sourceSummary": "小儿子请求家业，父亲分给产业，小儿子随后带着所有往远方去。",
+          "actorRole": "YOUNGER_CHILD",
+          "action": "LEAVE_WITH_INHERITANCE",
+          "target": "FATHER_HOME",
+          "stateChange": "SEPARATION",
+          "relationToPrevious": "START",
+          "normalizationRationale": "将请求、取得产业和远行合并为小儿子离开父家这一初始结构运动。"
+        },
+        {
+          "stepId": "S02",
+          "sourceRange": "Luke 15:13-16",
+          "sourceSummary": "小儿子浪费资财、耗尽所有，又遭遇饥荒，最后放猪并缺乏食物。",
+          "actorRole": "YOUNGER_CHILD",
+          "action": "LOSE_RESOURCES",
+          "target": "OWN_RESOURCES",
+          "stateChange": "SEVERE_DEPRIVATION",
+          "relationToPrevious": "THEN",
+          "normalizationRationale": "将浪费、耗尽、饥荒、放猪和无食物可得压缩为从拥有资源进入严重缺乏的下降过程。"
+        },
+        {
+          "stepId": "S03",
+          "sourceRange": "Luke 15:17-20",
+          "sourceSummary": "小儿子醒悟，决定回到父亲那里，并实际起来返回。",
+          "actorRole": "YOUNGER_CHILD",
+          "action": "RETURN_TO_FATHER",
+          "target": "FATHER",
+          "stateChange": "RETURN_INITIATED",
+          "relationToPrevious": "RESPONSE",
+          "normalizationRationale": "将醒悟、形成计划和执行返家计划合并为对缺乏处境的返回运动。"
+        },
+        {
+          "stepId": "S04",
+          "sourceRange": "Luke 15:20-24",
+          "sourceSummary": "父亲迎接回来的儿子，吩咐为他穿戴并宰肥牛犊庆祝，众人快乐起来。",
+          "actorRole": "FATHER",
+          "action": "WELCOME_AND_RESTORE",
+          "target": "YOUNGER_CHILD",
+          "stateChange": "FAMILY_RESTORATION",
+          "relationToPrevious": "RESPONSE",
+          "normalizationRationale": "将父亲的迎接、穿戴命令、宴席命令和实际庆祝压缩为对归来儿子的恢复性回应。"
+        },
+        {
+          "stepId": "S05",
+          "sourceRange": "Luke 15:25-30",
+          "sourceSummary": "大儿子得知弟弟归来和庆祝后生气、不肯进去，并向父亲申诉。",
+          "actorRole": "OLDER_CHILD",
+          "action": "REFUSE_CELEBRATION",
+          "target": "FAMILY_CELEBRATION",
+          "stateChange": "FAMILY_CONFLICT",
+          "relationToPrevious": "CONTRAST",
+          "normalizationRationale": "将获知庆祝、生气、拒绝进入和申诉合并为大儿子对前一恢复庆祝的抵触运动。"
+        },
+        {
+          "stepId": "S06",
+          "sourceRange": "Luke 15:31-32",
+          "sourceSummary": "父亲回应大儿子，说明他与父亲的关系，并说明弟弟回来后理当欢喜快乐。",
+          "actorRole": "FATHER",
+          "action": "ANSWER_OBJECTION",
+          "target": "OLDER_CHILD",
+          "stateChange": "DISPUTE_ADDRESSED",
+          "relationToPrevious": "RESPONSE",
+          "normalizationRationale": "将父亲最后两节的直接回答压缩为对大儿子申诉的统一回应，而不推断其后的结果。"
+        }
+      ]
+    }
+  ]
+}

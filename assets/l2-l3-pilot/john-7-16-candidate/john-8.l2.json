@@ -1,0 +1,634 @@
+{
+  "schema_version": "brm.l2.observation.v0.2.1",
+  "identity": {
+    "chapter_record_id": "sha256:2f153725992a61a097e66f178e3848439d3ebbfd5816f91314cbce9f57e39f2e",
+    "raw_instance_identity": {
+      "identity_recipe": "brm.l2.observation.chapter-record-id.v1",
+      "schema_version": "brm.l2.observation.v0.2.1",
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "source_byte_length": 3159350,
+      "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+      "work_code": "CUVS",
+      "book_code": "John",
+      "chapter": 8,
+      "chapter_line_start": 1,
+      "chapter_line_end": 59
+    },
+    "semantic_identity": null
+  },
+  "provenance": {
+    "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+    "work_code": "CUVS",
+    "source": {
+      "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "byte_length": 3159350
+    },
+    "parser_profile": {
+      "family": "FP01_LEGACY",
+      "version": 1,
+      "ordinal_mode": "CANONICAL",
+      "book_aliases": {
+        "约翰福音": "John"
+      }
+    },
+    "inventory_selected_span": {
+      "line_start": 1,
+      "line_end": 59
+    },
+    "parsed_chapter_span": {
+      "line_start": 1,
+      "line_end": 59
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+      "l2Contract": "brm.l2.observation.v0.2.1",
+      "l3Contract": "brm.l3.relational.v0.6.2",
+      "l3GenerationAuthorized": false,
+      "productionRegistrationAuthorized": false
+    },
+    "unrecognized_fields": []
+  },
+  "address": {
+    "work_code": "CUVS",
+    "book_code": "John",
+    "chapter": 8
+  },
+  "steps": [
+    {
+      "identity": {
+        "record_id": "sha256:b448ba0f4e7952312a907e919bb18aedeeb3c6187d0e0bf8b85212494d063463",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 1,
+          "step_line_end": 11,
+          "step_order": 1
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:1-11",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 1,
+          "end_chapter": 8,
+          "end_verse": 11,
+          "canonical_label": "John.8:1-11"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 1,
+          "line_end": 11
+        },
+        "raw_path": "$.chapters[8].verses[1-11]"
+      },
+      "observation": {
+        "step_label": "S01",
+        "step_order": 1,
+        "source_summary_raw": "各人回家，耶稣往橄榄山，清早回殿坐下教训百姓；文士和法利赛人带来一个行淫时被拿的妇人，说摩西吩咐用石头打死这样的妇人，你说怎样，要得告他的把柄，耶稣弯腰用指头在地上画字，他们不住地问，他直起腰说你们中间谁是没有罪的谁就可以先拿石头打她，又弯腰画字；他们从老到少一个一个出去了，只剩耶稣和妇人，他问没有人定你的罪吗，她说主阿没有，他说我也不定你的罪，去吧从此不要再犯罪了。",
+        "actor_observation_raw": "文士和法利赛人，带妇人来试探者；耶稣，画字并回应者",
+        "action_observation_raw": "控告设套；画字、回应并打发",
+        "target_observation_raw": "行淫时被拿的妇人",
+        "resulting_state_observation_raw": "控告者全都离去，妇人未被定罪并被命不再犯罪",
+        "relation_order_observation_raw": "START"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:5dd15982cd012283d3a519c8ffdefcde89bfb46fcea7ad5e51d8d130b2ea7a42",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:abca8a8e8009d4257c41b80696913eee2410eea42b505b3a6f74b12b101a707e",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 12,
+          "step_line_end": 20,
+          "step_order": 2
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:12-20",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 12,
+          "end_chapter": 8,
+          "end_verse": 20,
+          "canonical_label": "John.8:12-20"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 12,
+          "line_end": 20
+        },
+        "raw_path": "$.chapters[8].verses[12-20]"
+      },
+      "observation": {
+        "step_label": "S02",
+        "step_order": 2,
+        "source_summary_raw": "耶稣对众人说我是世界的光，跟从我的必得着生命的光；法利赛人说你为自己作见证不真，他说他知道自己从哪里来往哪里去，他们以外貌判断人，律法上记着两个人的见证是真的，他为自己作见证，差他来的父也为他作见证；他们问你的父在哪里，他说你们不认识我也不认识我的父；这是他在殿里库房说的，没有人拿他因他的时候还没有到。",
+        "actor_observation_raw": "耶稣，自称世界的光者；法利赛人，质疑其自证者",
+        "action_observation_raw": "宣告并以父为证",
+        "target_observation_raw": "质疑他见证的法利赛人",
+        "resulting_state_observation_raw": "“世界的光”的宣告已作出，无人拿他",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:4ce07ac065fa278097f8723ba1d5e4f0a099286b48ecf205965e63ad186741b0",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:43c23be68711a4d9144228ec493d27eca8ad393e8072e1cc2f1f23f392d18f54",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 21,
+          "step_line_end": 30,
+          "step_order": 3
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:21-30",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 21,
+          "end_chapter": 8,
+          "end_verse": 30,
+          "canonical_label": "John.8:21-30"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 21,
+          "line_end": 30
+        },
+        "raw_path": "$.chapters[8].verses[21-30]"
+      },
+      "observation": {
+        "step_label": "S03",
+        "step_order": 3,
+        "source_summary_raw": "耶稣说我要去了，你们要找我并要死在罪中，我所去的地方你们不能到，犹太人说难道他要自尽吗；他说你们是从下头来的我是从上头来的，若不信我是基督必要死在罪中；他们问你是谁，他说就是我从起初所告诉你们的，他们不明白他是指着父说的；他说你们举起人子以后必知道我是基督，那差我来的与我同在，说这话时就有许多人信他。",
+        "actor_observation_raw": "耶稣，警告死在罪中并预言人子被举起者；犹太人，误解为自尽者",
+        "action_observation_raw": "警告并预言；误解",
+        "target_observation_raw": "追问“你是谁”的犹太人",
+        "resulting_state_observation_raw": "“举起人子以后必知道”的预言已说出，许多人信他",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:cfdec9ed744292b76e66f88abedd7a0a2abc3259c6a1720e72e2e60a443bd338",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:8e16ca814c9194570c60b900cd58b8ca16c11c116e2011b8edc73c445192b152",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 31,
+          "step_line_end": 36,
+          "step_order": 4
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:31-36",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 31,
+          "end_chapter": 8,
+          "end_verse": 36,
+          "canonical_label": "John.8:31-36"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 31,
+          "line_end": 36
+        },
+        "raw_path": "$.chapters[8].verses[31-36]"
+      },
+      "observation": {
+        "step_label": "S04",
+        "step_order": 4,
+        "source_summary_raw": "耶稣对信他的犹太人说你们若常常遵守我的道就真是我的门徒，必晓得真理，真理必叫你们得以自由；他们说我们是亚伯拉罕的后裔从来没作过谁的奴仆，他说所有犯罪的就是罪的奴仆，奴仆不能永远住在家里，儿子永远住在家里，天父的儿子若叫你们自由你们就真自由了。",
+        "actor_observation_raw": "耶稣，向信他的犹太人论真理释放者",
+        "action_observation_raw": "教导真理与自由",
+        "target_observation_raw": "自称从未作奴仆的信他的犹太人",
+        "resulting_state_observation_raw": "“真理叫你们自由”与罪的奴仆之论已陈明",
+        "relation_order_observation_raw": "THEN"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:8236dc4a8c9674e587320e90f6fe14c522d2a34365bfa67df66c83b182b5c426",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:b0c2ab8f3859d3cc8c7395a5ac02b09b9fbaa136ccc435c2818e97412c33663c",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 37,
+          "step_line_end": 47,
+          "step_order": 5
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:37-47",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 37,
+          "end_chapter": 8,
+          "end_verse": 47,
+          "canonical_label": "John.8:37-47"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 37,
+          "line_end": 47
+        },
+        "raw_path": "$.chapters[8].verses[37-47]"
+      },
+      "observation": {
+        "step_label": "S05",
+        "step_order": 5,
+        "source_summary_raw": "耶稣说你们是亚伯拉罕的子孙却想杀我，因心里容不下我的道；他们说我们的父就是亚伯拉罕，他说若是亚伯拉罕的儿子必行亚伯拉罕的事，你们行你们父所行的；他们说我们只有一位父就是神，他说若神是你们的父必爱我，你们是出于你们的父魔鬼，他从起初是杀人的，说谎是出于自己，谁能指证我有罪，出于神的必听神的话，你们不听因你们不是出于神。",
+        "actor_observation_raw": "耶稣，揭露其父为魔鬼者；犹太人，自称以亚伯拉罕和神为父者",
+        "action_observation_raw": "辩论父源并指控",
+        "target_observation_raw": "自称亚伯拉罕后裔却想杀他的犹太人",
+        "resulting_state_observation_raw": "“你们是出于你们的父魔鬼”的指控已发出",
+        "relation_order_observation_raw": "CONTINUATION"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:10811263572d55274ab5a77e8155ef7fd3092afe393da5d1f2e8fe684a282979",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:1d8ad50276688373099b45289504a360eccc5573b95d7ca2acae0743aed38864",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 48,
+          "step_line_end": 55,
+          "step_order": 6
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:48-55",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 48,
+          "end_chapter": 8,
+          "end_verse": 55,
+          "canonical_label": "John.8:48-55"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 48,
+          "line_end": 55
+        },
+        "raw_path": "$.chapters[8].verses[48-55]"
+      },
+      "observation": {
+        "step_label": "S06",
+        "step_order": 6,
+        "source_summary_raw": "犹太人说你是撒玛利亚人并且是鬼附着的，他说我不是鬼附着的，我尊敬我的父你们倒轻慢我，有一位为我求荣耀定是非的，人若遵守我的道就永远不见死；他们说亚伯拉罕和众先知都死了，你比亚伯拉罕还大吗，你将自己当作什么人，他说荣耀我的乃是我的父，就是你们说是你们的神的，你们未曾认识他，我却认识他也遵守他的道。",
+        "actor_observation_raw": "犹太人，指他被鬼附者；耶稣，否认被鬼附并论永不见死者",
+        "action_observation_raw": "指控；否认并宣告",
+        "target_observation_raw": "说他是撒玛利亚人且被鬼附着的犹太人",
+        "resulting_state_observation_raw": "“遵守我的道永远不见死”的宣告引发更大反驳",
+        "relation_order_observation_raw": "RESPONSE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:fdc67d6854e47fc2ff26c390db202f01529ced1113ed09c85b2ecbe1d2812dc7",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    },
+    {
+      "identity": {
+        "record_id": "sha256:6732bf5f6266ffd08664c6b4b218540de567431a1de47420939b0952609c988e",
+        "raw_instance_identity": {
+          "identity_recipe": "brm.l2.observation.step-record-id.v1",
+          "schema_version": "brm.l2.observation.v0.2.1",
+          "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+          "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+          "source_byte_length": 3159350,
+          "project_id": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1",
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8,
+          "chapter_line_start": 1,
+          "chapter_line_end": 59,
+          "step_line_start": 56,
+          "step_line_end": 59,
+          "step_order": 7
+        },
+        "semantic_identity": null
+      },
+      "address": {
+        "chapter": {
+          "work_code": "CUVS",
+          "book_code": "John",
+          "chapter": 8
+        },
+        "source_range_raw": "John 8:56-59",
+        "source_range_parsed": {
+          "book_code": "John",
+          "start_chapter": 8,
+          "start_verse": 56,
+          "end_chapter": 8,
+          "end_verse": 59,
+          "canonical_label": "John.8:56-59"
+        }
+      },
+      "source_locator": {
+        "source_id": "local-input/bible/sources/CUVS/CUVS.txt",
+        "source_sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+        "parsed_step_span": {
+          "line_start": 56,
+          "line_end": 59
+        },
+        "raw_path": "$.chapters[8].verses[56-59]"
+      },
+      "observation": {
+        "step_label": "S07",
+        "step_order": 7,
+        "source_summary_raw": "耶稣说你们的祖宗亚伯拉罕欢欢喜喜地仰望我的日子，看见了就快乐；犹太人说你还没有五十岁岂见过亚伯拉罕，他说我实实在在地告诉你们，还没有亚伯拉罕就有了我；他们就拿石头要打他，耶稣却躲藏从殿里出去了。",
+        "actor_observation_raw": "耶稣，宣称在亚伯拉罕之前者；犹太人，拿石头要打他者",
+        "action_observation_raw": "宣告；拿石头",
+        "target_observation_raw": "问“你还没有五十岁”的犹太人",
+        "resulting_state_observation_raw": "石击未成，耶稣已躲藏出殿",
+        "relation_order_observation_raw": "CONSEQUENCE"
+      },
+      "quality": {
+        "generator_self_check_raw": "PASS | CUVS native Fingerprint range and CUVS source coverage mechanically verified."
+      },
+      "extensions": {
+        "raw_provenance": {
+          "nativeFingerprintStepId": "step:d4d0cf67adeadef20d1fb8cde675ff7ef6cb5d67cb7dbdc8a25733b8f56b7dee",
+          "fingerprintSource": "assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite",
+          "fingerprintSha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f",
+          "fingerprintByteLength": 289927168,
+          "productionExtractionStatus": "CANDIDATE_NOT_APPROVED",
+          "l2Contract": "brm.l2.observation.v0.2.1",
+          "l3GenerationAuthorized": false,
+          "productionRegistrationAuthorized": false
+        },
+        "raw_extensions": {},
+        "unrecognized_fields": []
+      },
+      "transform": {
+        "status": "complete",
+        "issues": []
+      }
+    }
+  ],
+  "extensions": {
+    "normalized_chapter_status": "COMPLETED",
+    "chapter_summary_raw": "Native Fingerprint Chapter 8 contains 7 ordered Steps; no separate native chapter-summary field was supplied.",
+    "pressure_assessment_raw": {
+      "multi_action_pressure": "NOT_ASSESSED",
+      "multi_participant_pressure": "NOT_ASSESSED",
+      "granularity_pressure": "NOT_ASSESSED"
+    },
+    "raw_provenance": {
+      "productionExtractionStatus": "CANDIDATE_NOT_APPROVED"
+    }
+  },
+  "transform": {
+    "status": "complete",
+    "issues": [],
+    "transformer": {
+      "name": "BRM_RAW_FINGERPRINT_TO_L2",
+      "version": "BRM-JOHN-7-16-PRODUCTION-EXTRACTION-V1"
+    },
+    "ruleset": {
+      "name": "BRM_L2_OBSERVATION_NORMALIZATION",
+      "version": "V0.2.1"
+    },
+    "input_contract": {
+      "name": "NormalizedFingerprintChapter",
+      "version": 1
+    }
+  }
+}

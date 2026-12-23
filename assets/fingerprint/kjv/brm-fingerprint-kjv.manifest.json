@@ -1,0 +1,25 @@
+{
+  "format": "BRMNativeFingerprintAsset",
+  "version": 1,
+  "workCode": "KJV",
+  "locale": "en-UK",
+  "assetFileName": "brm-fingerprint-kjv.sqlite",
+  "byteLength": 84320256,
+  "sha256": "e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67",
+  "corpus": {
+    "fileName": "BRM-V061-RAW-FINGERPRINT-CORPUS-GATE-B.txt",
+    "byteLength": 7127413,
+    "sha256": "32f240b8ce6cc7ee4742d9d0da6fad50fab04f136054e4f75533fbcd032063bf"
+  },
+  "sourceManifest": {
+    "fileName": "BRM-V061-RAW-FINGERPRINT-CORPUS-GATE-B-MANIFEST.txt",
+    "sha256": "7814ca3376e0ee8bf90568d3a2dbe683c2fbe8ed690bffa0cf61e13a7c29004b"
+  },
+  "preparedPackageIdentity": "90f7b916c37b529befeb9d74506def626a6d3217d2af3d881bc06a198389c336",
+  "preparedSha256": "648e41940e4d8583b0b625e0c3a354ee037c8b33de8d4bdf42620da9f6a044ba",
+  "bookCount": 66,
+  "chapterCount": 1189,
+  "stepCount": 5361,
+  "schemaVersion": 2,
+  "validation": "PASS"
+}
