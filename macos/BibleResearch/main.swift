@@ -181,7 +181,7 @@ extension BibleResearchApp: WKNavigationDelegate {
         if isM1CProbeMode {
             print("M1C_NAVIGATION_DID_FINISH")
             let script = """
-            new Promise((resolve, reject) => {
+            (() => new Promise((resolve, reject) => {
               const deadline = Date.now() + 10000;
               const check = () => {
                 const root = document.getElementById('root');
@@ -192,7 +192,7 @@ extension BibleResearchApp: WKNavigationDelegate {
                     window.__M1C_JS_READY === true &&
                     window.__M1C_REACT_READY === true) {
                   const jsStyle = getComputedStyle(mounted);
-                  resolve({
+                  resolve(JSON.stringify({
                     jsReady: window.__M1C_JS_READY,
                     reactReady: window.__M1C_REACT_READY,
                     reactText: mounted.textContent,
@@ -200,15 +200,15 @@ extension BibleResearchApp: WKNavigationDelegate {
                     cssText: cssStatus.textContent,
                     cssDisplay: jsStyle.display,
                     cssBackground: jsStyle.backgroundColor
-                  });
+                  }));
                 } else if (Date.now() >= deadline) {
-                  reject('M1C_ASYNC_MOUNT_TIMEOUT');
+                  reject(new Error('M1C_ASYNC_MOUNT_TIMEOUT'));
                 } else {
                   setTimeout(check, 25);
                 }
               };
               check();
-            });
+            }))()
             """
 
             webView.evaluateJavaScript(script) { [weak self] result, error in
@@ -219,8 +219,13 @@ extension BibleResearchApp: WKNavigationDelegate {
                     return
                 }
 
-                guard let values = result as? [String: Any] else {
-                    self.failM1C("M1C_DOM_RESULT_NOT_DICTIONARY")
+                guard let json = result as? String,
+                      let data = json.data(using: .utf8),
+                      let values = try? JSONSerialization.jsonObject(
+                        with: data,
+                        options: []
+                      ) as? [String: Any] else {
+                    self.failM1C("M1C_DOM_RESULT_NOT_JSON_STRING")
                     return
                 }
 
