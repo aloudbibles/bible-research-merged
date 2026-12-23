@@ -12,11 +12,21 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private var schemeHandler: LocalSchemeHandler?
     private var m1CPollingActive = false
     private var m1CEPollingActive = false
+    private var m1DPollingActive = false
+    private var screenshotTimer: Timer?
+    private var screenshotProcess: Process?
     private var m1CDiagnosticStartTime: Date?
     private var m1CDiagnosticSnapshotPhases = Set<String>()
     private let isProbeMode = CommandLine.arguments.contains("--m1b-probe")
     private let isM1CProbeMode = CommandLine.arguments.contains("--m1c-probe")
     private let isM1CEProbeMode = CommandLine.arguments.contains("--m1ce-probe")
+    private let isM1DScreenshotProbeMode = CommandLine.arguments.contains("--m1d-screenshot-probe")
+    private let m1DScreenshotPath: String? = CommandLine.arguments
+        .first(where: { $0.hasPrefix("--m1d-screenshot-path=") })?
+        .split(separator: "=", maxSplits: 1)
+        .dropFirst()
+        .first
+        .map(String.init)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(
@@ -30,11 +40,16 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         window.center()
 
         let configuration = WKWebViewConfiguration()
-        if isM1CEProbeMode {
+        if isM1CEProbeMode || isM1DScreenshotProbeMode {
             guard let webRoot = Bundle.main.resourceURL?
                 .appendingPathComponent("web", isDirectory: true) else {
-                print("M1CE_WKWEBVIEW_FAIL")
-                print("M1CE_FAILURE_PHASE=BUNDLED_M1CE_RESOURCE_MISSING")
+                if isM1DScreenshotProbeMode {
+                    print("M1D_WKWEBVIEW_FAIL")
+                    print("M1D_FAILURE_PHASE=BUNDLED_M1D_RESOURCE_MISSING")
+                } else {
+                    print("M1CE_WKWEBVIEW_FAIL")
+                    print("M1CE_FAILURE_PHASE=BUNDLED_M1CE_RESOURCE_MISSING")
+                }
                 DispatchQueue.main.async {
                     exit(1)
                 }
@@ -77,10 +92,53 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
             startM1CETimeout()
         }
 
+        if isM1DScreenshotProbeMode {
+            print("M1D_GUI_SESSION_APPKIT_STARTED")
+            print("M1D_NSWindow_CREATED")
+            print("M1D_WKWebView_CREATED")
+            startM1DTimeout()
+        }
+
         loadBundledProbe(in: webView)
     }
 
     private func loadBundledProbe(in webView: WKWebView) {
+        if isM1DScreenshotProbeMode {
+            guard let webRoot = Bundle.main.resourceURL?
+                .appendingPathComponent("web", isDirectory: true),
+                  let entryURL = URL(string: "brm-local://app/index-m1c.html") else {
+                failM1D("BUNDLED_M1D_RESOURCE_MISSING")
+                return
+            }
+
+            var isDirectory = ObjCBool(false)
+            guard FileManager.default.fileExists(
+                atPath: webRoot.path,
+                isDirectory: &isDirectory
+            ), isDirectory.boolValue else {
+                failM1D("M1D_RESOURCE_DIRECTORY_MISSING")
+                return
+            }
+
+            guard FileManager.default.fileExists(
+                atPath: webRoot.appendingPathComponent("index-m1c.html").path
+            ) else {
+                failM1D("M1D_ENTRY_FILE_MISSING")
+                return
+            }
+
+            guard let screenshotPath = m1DScreenshotPath, !screenshotPath.isEmpty else {
+                failM1D("SCREENSHOT_PATH_MISSING")
+                return
+            }
+
+            print("M1D_SCREENSHOT_PATH=\(screenshotPath)")
+            print("M1D_HTML_RESOURCE_PATH=\(webRoot.appendingPathComponent("index-m1c.html").path)")
+            print("M1D_READ_ACCESS_URL=\(webRoot.path)")
+            webView.load(URLRequest(url: entryURL))
+            return
+        }
+
         if isM1CEProbeMode {
             guard let webRoot = Bundle.main.resourceURL?
                 .appendingPathComponent("web", isDirectory: true),
@@ -177,6 +235,14 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func startM1DTimeout() {
+        timeoutTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: false) {
+            [weak self] _ in
+            guard let self = self, !self.probeComplete else { return }
+            self.failM1D("TIMEOUT_AFTER_30_SECONDS")
+        }
+    }
+
     private func pass() {
         guard isProbeMode, !probeComplete else { return }
         probeComplete = true
@@ -262,10 +328,303 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func passM1D() {
+        guard isM1DScreenshotProbeMode, !probeComplete else { return }
+        guard let screenshotPath = m1DScreenshotPath, !screenshotPath.isEmpty else {
+            failM1D("SCREENSHOT_PATH_MISSING")
+            return
+        }
+        guard let window = window, window.isVisible, window.occlusionState.contains(.visible) else {
+            failM1D("WINDOW_NOT_VISIBLE")
+            return
+        }
+
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        print("M1D_WINDOW_VISIBLE")
+        print("M1D_WINDOW_ON_SCREEN windowNumber=\(window.windowNumber)")
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            guard let self = self, !self.probeComplete else { return }
+            self.captureM1DScreenshot(to: screenshotPath)
+        }
+    }
+
+    private func failM1D(_ reason: String) {
+        guard isM1DScreenshotProbeMode, !probeComplete else { return }
+        probeComplete = true
+        m1DPollingActive = false
+        screenshotTimer?.invalidate()
+        screenshotTimer = nil
+        timeoutTimer?.invalidate()
+        timeoutTimer = nil
+        screenshotProcess?.terminate()
+        screenshotProcess = nil
+        print("M1D_WKWEBVIEW_FAIL")
+        print("M1D_SCREENSHOT_FAIL")
+        print("M1D_FAILURE_PHASE=\(reason)")
+        DispatchQueue.main.async {
+            self.window?.close()
+            exit(1)
+        }
+    }
+
+    private func pngUInt32(from data: Data, at offset: Int) -> UInt32? {
+        guard offset >= 0, offset + 4 <= data.count else { return nil }
+        return (UInt32(data[offset]) << 24)
+            | (UInt32(data[offset + 1]) << 16)
+            | (UInt32(data[offset + 2]) << 8)
+            | UInt32(data[offset + 3])
+    }
+
+    private func captureM1DScreenshot(to screenshotPath: String) {
+        guard let window = window, window.isVisible, window.occlusionState.contains(.visible) else {
+            failM1D("WINDOW_NOT_VISIBLE_BEFORE_CAPTURE")
+            return
+        }
+
+        let screenshotURL = URL(fileURLWithPath: screenshotPath)
+        let directory = screenshotURL.deletingLastPathComponent()
+        do {
+            try FileManager.default.createDirectory(
+                at: directory,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            failM1D("SCREENSHOT_DIRECTORY_CREATE_FAILED")
+            return
+        }
+
+        try? FileManager.default.removeItem(at: screenshotURL)
+
+        let capture = Process()
+        capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        capture.arguments = [
+            "-x",
+            "-l",
+            String(window.windowNumber),
+            screenshotPath
+        ]
+
+        screenshotProcess = capture
+        screenshotTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: false) {
+            [weak self] in
+            guard let self = self, !self.probeComplete else { return }
+            self.failM1D("SCREENSHOT_CAPTURE_TIMEOUT_10_SECONDS")
+        }
+
+        capture.terminationHandler = { [weak self] process in
+            DispatchQueue.main.async {
+                guard let self = self, !self.probeComplete else { return }
+                self.screenshotTimer?.invalidate()
+                self.screenshotTimer = nil
+                self.screenshotProcess = nil
+
+                guard process.terminationStatus == 0 else {
+                    self.failM1D("SCREENCAPTURE_EXIT_CODE_\(process.terminationStatus)")
+                    return
+                }
+
+                guard let attributes = try? FileManager.default.attributesOfItem(
+                    atPath: screenshotPath
+                ), let size = attributes[.size] as? NSNumber, size.int64Value > 8 else {
+                    self.failM1D("SCREENSHOT_FILE_EMPTY")
+                    return
+                }
+
+                guard let data = try? Data(contentsOf: screenshotURL, options: .mappedIfSafe),
+                      data.count >= 24,
+                      Array(data.prefix(8)) == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A],
+                      data[12] == 0x49,
+                      data[13] == 0x48,
+                      data[14] == 0x44,
+                      data[15] == 0x52 else {
+                    self.failM1D("SCREENSHOT_NOT_VALID_PNG")
+                    return
+                }
+
+                guard let width = self.pngUInt32(from: data, at: 16),
+                      let height = self.pngUInt32(from: data, at: 20) else {
+                    self.failM1D("SCREENSHOT_INVALID_PNG_HEADER")
+                    return
+                }
+                guard width > 0, height > 0 else {
+                    self.failM1D("SCREENSHOT_INVALID_PNG_DIMENSIONS")
+                    return
+                }
+
+                print("M1D_SCREENSHOT_CREATED")
+                print("M1D_SCREENSHOT_SIZE_BYTES=\(data.count)")
+                print("M1D_SCREENSHOT_PNG_VALID width=\(width) height=\(height)")
+
+                self.probeComplete = true
+                self.timeoutTimer?.invalidate()
+                self.timeoutTimer = nil
+                print("M1D_JS_BUNDLE_LOADED")
+                print("M1D_REACT_MOUNTED")
+                print("M1D_CSS_LOADED")
+                print("M1D_WKWEBVIEW_PASS")
+                print("M1D_PROBE_SUCCESS")
+                print("M1D_APP_NORMAL_EXIT")
+
+                DispatchQueue.main.async {
+                    self.window?.close()
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+
+        do {
+            try capture.run()
+        } catch {
+            screenshotTimer?.invalidate()
+            screenshotTimer = nil
+            screenshotProcess = nil
+            failM1D("SCREENCAPTURE_NOT_AVAILABLE")
+        }
+    }
+
     private func startM1CEPolling(in webView: WKWebView) {
         guard isM1CEProbeMode, !probeComplete, !m1CEPollingActive else { return }
         m1CEPollingActive = true
         scheduleM1CEPoll(in: webView)
+    }
+
+    private func startM1DPolling(in webView: WKWebView) {
+        guard isM1DScreenshotProbeMode, !probeComplete, !m1DPollingActive else { return }
+        m1DPollingActive = true
+        scheduleM1DPoll(in: webView)
+    }
+
+    private func scheduleM1DPoll(in webView: WKWebView) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self, weak webView] in
+            guard let self = self,
+                  let webView = webView,
+                  self.isM1DScreenshotProbeMode,
+                  !self.probeComplete,
+                  self.m1DPollingActive else { return }
+
+            let script = """
+            (() => {
+              try {
+                const root = document.getElementById('root');
+                const mounted = document.getElementById('m1c-react-mounted');
+                const jsStatus = document.getElementById('m1c-js-status');
+                const cssStatus = document.getElementById('m1c-css-status');
+                if (!root || !mounted || !jsStatus || !cssStatus ||
+                    window.__M1C_JS_READY !== true ||
+                    window.__M1C_REACT_READY !== true) {
+                  return JSON.stringify({
+                    status: 'pending',
+                    documentReadyState: document.readyState,
+                    documentURL: document.URL
+                  });
+                }
+                const jsStyle = getComputedStyle(mounted);
+                return JSON.stringify({
+                  status: 'ready',
+                  documentReadyState: document.readyState,
+                  documentURL: document.URL,
+                  reactText: mounted.textContent,
+                  jsText: jsStatus.textContent,
+                  cssText: cssStatus.textContent,
+                  cssDisplay: jsStyle.display,
+                  cssBackground: jsStyle.backgroundColor,
+                  runtimeErrors: Array.isArray(window.__M1C_DIAGNOSTIC_ERRORS)
+                    ? window.__M1C_DIAGNOSTIC_ERRORS
+                    : []
+                });
+              } catch (error) {
+                return JSON.stringify({
+                  status: 'error',
+                  error: error && error.message ? error.message : String(error)
+                });
+              }
+            })()
+            """
+
+            webView.evaluateJavaScript(script) { [weak self, weak webView] result, error in
+                guard let self = self,
+                      let webView = webView,
+                      self.isM1DScreenshotProbeMode,
+                      !self.probeComplete,
+                      self.m1DPollingActive else { return }
+
+                if let error = error {
+                    print("M1D_DIAG_JS_EVALUATION_ERROR=\(error.localizedDescription)")
+                    self.failM1D("JS_EVALUATION_ERROR")
+                    return
+                }
+
+                guard let json = result as? String,
+                      let data = json.data(using: .utf8),
+                      let values = try? JSONSerialization.jsonObject(
+                        with: data,
+                        options: []
+                      ) as? [String: Any],
+                      let status = values["status"] as? String else {
+                    self.failM1D("M1D_POLL_RESULT_NOT_JSON_OBJECT")
+                    return
+                }
+
+                switch status {
+                case "pending":
+                    if let documentURL = values["documentURL"] as? String {
+                        print("M1D_DIAG_PENDING documentURL=\(documentURL)")
+                    }
+                    self.scheduleM1DPoll(in: webView)
+
+                case "error":
+                    let reason = values["error"] as? String ?? "JS_POLL_ERROR"
+                    print("M1D_DIAG_JS_POLL_ERROR=\(reason)")
+                    self.failM1D("JS_POLL_ERROR")
+
+                case "ready":
+                    guard let reactText = values["reactText"] as? String,
+                          let jsText = values["jsText"] as? String,
+                          let cssText = values["cssText"] as? String,
+                          let cssDisplay = values["cssDisplay"] as? String,
+                          let cssBackground = values["cssBackground"] as? String,
+                          let documentURL = values["documentURL"] as? String,
+                          let documentReadyState = values["documentReadyState"] as? String else {
+                        self.failM1D("M1D_READY_FIELDS_MISSING")
+                        return
+                    }
+
+                    guard documentReadyState == "complete" else {
+                        self.failM1D("DOCUMENT_NOT_COMPLETE")
+                        return
+                    }
+                    guard documentURL.hasPrefix("brm-local://app/") else {
+                        self.failM1D("M1D_UNEXPECTED_DOCUMENT_URL")
+                        return
+                    }
+                    guard reactText == "BRM-M1C-REACT-READY" else {
+                        self.failM1D("REACT_MOUNT_NOT_READY")
+                        return
+                    }
+                    guard jsText == "BRM-M1C-JS-READY" else {
+                        self.failM1D("JS_BUNDLE_NOT_READY")
+                        return
+                    }
+                    guard cssText == "BRM-M1C-CSS-READY",
+                          cssDisplay == "block",
+                          cssBackground == "rgb(19, 78, 74)" else {
+                        self.failM1D("CSS_NOT_APPLIED")
+                        return
+                    }
+                    print("M1D_DOCUMENT_READY_STATE=\(documentReadyState)")
+                    print("M1D_DOCUMENT_URL=\(documentURL)")
+                    print("M1D_JS_BUNDLE_LOADED")
+                    print("M1D_REACT_MOUNTED")
+                    print("M1D_CSS_LOADED")
+                    self.passM1D()
+
+                default:
+                    self.failM1D("M1D_POLL_STATUS_INVALID")
+                }
+            }
+        }
     }
 
     private func scheduleM1CEPoll(in webView: WKWebView) {
@@ -647,6 +1006,12 @@ extension BibleResearchApp: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         navigationFinished = true
 
+        if isM1DScreenshotProbeMode {
+            print("M1D_NAVIGATION_DID_FINISH")
+            startM1DPolling(in: webView)
+            return
+        }
+
         if isM1CEProbeMode {
             print("M1CE_NAVIGATION_DID_FINISH")
             startM1CEPolling(in: webView)
@@ -710,6 +1075,11 @@ extension BibleResearchApp: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if isM1DScreenshotProbeMode {
+            print("M1D_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
+            failM1D("NAVIGATION_DID_FAIL")
+            return
+        }
         if isM1CEProbeMode {
             print("M1CE_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
             failM1CE("NAVIGATION_DID_FAIL")
@@ -729,6 +1099,11 @@ extension BibleResearchApp: WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
+        if isM1DScreenshotProbeMode {
+            print("M1D_PROVISIONAL_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
+            failM1D("DID_FAIL_PROVISIONAL_NAVIGATION")
+            return
+        }
         if isM1CEProbeMode {
             print("M1CE_PROVISIONAL_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
             failM1CE("DID_FAIL_PROVISIONAL_NAVIGATION")
@@ -744,6 +1119,11 @@ extension BibleResearchApp: WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if isM1DScreenshotProbeMode {
+            print("M1D_WEB_CONTENT_PROCESS_TERMINATED")
+            failM1D("WEB_CONTENT_PROCESS_TERMINATED")
+            return
+        }
         if isM1CEProbeMode {
             print("M1CE_WEB_CONTENT_PROCESS_TERMINATED")
             failM1CE("WEB_CONTENT_PROCESS_TERMINATED")

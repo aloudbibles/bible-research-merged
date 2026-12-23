@@ -181,14 +181,27 @@ jobs:
             echo "M1B_GUI_SESSION_AVAILABLE"
             echo "M1C_GUI_SESSION_AVAILABLE"
             echo "M1CE_GUI_SESSION_AVAILABLE"
+            echo "M1D_GUI_SESSION_AVAILABLE"
           else
             echo "GUI_RUNTIME_BLOCKED"
             echo "M1B_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
             echo "M1C_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
             echo "M1CE_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
+            echo "M1D_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
+          fi
+
+          SCREENCAPTURE_AVAILABLE=false
+          if command -v /usr/sbin/screencapture >/dev/null 2>&1; then
+            SCREENCAPTURE_AVAILABLE=true
+            echo "M1D_SCREENCAPTURE_AVAILABLE"
+            /usr/sbin/screencapture -v 2>&1 | head -n 5 || true
+          else
+            echo "M1D_SCREENSHOT_FAIL"
+            echo "M1D_FAILURE_PHASE=SCREENCAPTURE_TOOL_UNAVAILABLE"
           fi
 
           echo "available=$GUI_AVAILABLE" >> "$GITHUB_OUTPUT"
+          echo "screencapture=$SCREENCAPTURE_AVAILABLE" >> "$GITHUB_OUTPUT"
 
       - name: Run real WKWebView M1-B regression probe
         if: steps.gui.outputs.available == 'true'
@@ -353,6 +366,84 @@ jobs:
           grep -F "M1CE_WKWEBVIEW_PASS" "$LOG" >/dev/null
           grep -F "M1CE_APP_NORMAL_EXIT" "$LOG" >/dev/null
 
+      - name: Run real GUI M1-D screenshot probe
+        if: steps.gui.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APP="$PWD/build/BibleResearch.app"
+          LOG="$PWD/m1d-screenshot.log"
+          PNG="$RUNNER_TEMP/m1d-bible-research.png"
+          mkdir -p "$RUNNER_TEMP"
+          rm -f "$PNG"
+
+          if [ "${{ steps.gui.outputs.screencapture }}" != "true" ]; then
+            echo "M1D_SCREENSHOT_FAIL"
+            echo "M1D_FAILURE_PHASE=SCREENCAPTURE_TOOL_UNAVAILABLE"
+            exit 1
+          fi
+
+          set +e
+          "$APP/Contents/MacOS/BibleResearch" \
+            --m1d-screenshot-probe \
+            "--m1d-screenshot-path=$PNG" >"$LOG" 2>&1 &
+          PID=$!
+          STATUS=0
+
+          for ((i=0; i<450; i++)); do
+            if ! kill -0 "$PID" 2>/dev/null; then
+              wait "$PID"
+              STATUS=$?
+              break
+            fi
+            sleep 0.1
+          done
+
+          if kill -0 "$PID" 2>/dev/null; then
+            kill -TERM "$PID" 2>/dev/null || true
+            sleep 1
+            if kill -0 "$PID" 2>/dev/null; then
+              kill -KILL "$PID" 2>/dev/null || true
+            fi
+            wait "$PID" 2>/dev/null
+            STATUS=124
+          fi
+          set -e
+
+          cat "$LOG"
+          echo "M1D_PROCESS_EXIT_CODE=$STATUS"
+          echo "M1D_SCREENSHOT_PATH=$PNG"
+
+          if [ "$STATUS" -ne 0 ]; then
+            if [ "$STATUS" -eq 124 ]; then
+              echo "M1D_WKWEBVIEW_FAIL"
+              echo "M1D_FAILURE_PHASE=PROCESS_TIMEOUT_45_SECONDS"
+            fi
+            exit "$STATUS"
+          fi
+
+          grep -F "M1D_NAVIGATION_DID_FINISH" "$LOG" >/dev/null
+          grep -F "M1D_WINDOW_VISIBLE" "$LOG" >/dev/null
+          grep -F "M1D_JS_BUNDLE_LOADED" "$LOG" >/dev/null
+          grep -F "M1D_REACT_MOUNTED" "$LOG" >/dev/null
+          grep -F "M1D_CSS_LOADED" "$LOG" >/dev/null
+          grep -F "M1D_SCREENSHOT_CREATED" "$LOG" >/dev/null
+          grep -F "M1D_SCREENSHOT_PNG_VALID" "$LOG" >/dev/null
+          grep -F "M1D_WKWEBVIEW_PASS" "$LOG" >/dev/null
+          grep -F "M1D_PROBE_SUCCESS" "$LOG" >/dev/null
+          grep -F "M1D_APP_NORMAL_EXIT" "$LOG" >/dev/null
+
+          test -f "$PNG"
+          test -s "$PNG"
+          file "$PNG"
+          PNG_BYTES=$(wc -c <"$PNG" | tr -d ' ')
+          PNG_MAGIC=$(od -An -tx1 -N8 "$PNG" | tr -d ' \n')
+          test "$PNG_BYTES" -gt 8
+          test "$PNG_MAGIC" = "89504e470d0a1a0a"
+          echo "M1D_SCREENSHOT_SIZE_BYTES=$PNG_BYTES"
+          echo "M1D_SCREENSHOT_PNG_MAGIC_VALID"
+
       - name: Record GUI runtime blocked
         if: steps.gui.outputs.available != 'true'
         run: |
@@ -364,6 +455,21 @@ jobs:
           echo "M1CE_GUI_RUNTIME_BLOCKED"
           echo "M1CE_WKWEBVIEW_RUNTIME_NOT_EXECUTED"
           echo "M1CE_RUNTIME_UNVERIFIED"
+          echo "M1D_GUI_RUNTIME_BLOCKED"
+          echo "M1D_WKWEBVIEW_RUNTIME_NOT_EXECUTED"
+          echo "M1D_SCREENSHOT_NOT_CREATED"
+          echo "M1D_RUNTIME_UNVERIFIED"
+
+      - name: Upload M1-D screenshot and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BibleResearch-macOS-M1-D-screenshot
+          path: |
+            m1d-screenshot.log
+            ${{ runner.temp }}/m1d-bible-research.png
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Upload unsigned prototype
         uses: actions/upload-artifact@v4
