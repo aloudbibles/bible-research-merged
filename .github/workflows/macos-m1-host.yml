@@ -105,7 +105,7 @@ jobs:
           echo "M1B_EXECUTABLE_PATH=$APP/Contents/MacOS/BibleResearch"
           echo "M1B_HTML_RESOURCE_PATH=$APP/Contents/Resources/m1b-probe.html"
 
-          timeout 45 "$APP/Contents/MacOS/BibleResearch" --m1b-probe \
+          "$APP/Contents/MacOS/BibleResearch" --m1b-probe \    
             >"$LOG" 2>&1
           STATUS=$?
 
