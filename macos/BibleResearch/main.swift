@@ -90,8 +90,12 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
             if isM2B1ProductProbeMode {
                 let source = """
                 window.__M2B1_JS_ERRORS = [];
+                window.__M2B1_RESOURCE_FAILURES = [];
                 window.addEventListener('error', function(event) {
                   window.__M2B1_JS_ERRORS.push(String(event && event.message ? event.message : event));
+                  if (event && event.target && event.target !== window) {
+                    window.__M2B1_RESOURCE_FAILURES.push(String(event.target.src || event.target.href || event.target.id || event.message || 'resource'));
+                  }
                 });
                 window.addEventListener('unhandledrejection', function(event) {
                   window.__M2B1_JS_ERRORS.push(String(event && event.reason ? event.reason : 'unhandledrejection'));
@@ -669,9 +673,6 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 print("M2B1_SCREENSHOT_CREATED")
                 print("M2B1_SCREENSHOT_SIZE_BYTES=\(data.count)")
                 print("M2B1_SCREENSHOT_PNG_VALID width=\(width) height=\(height)")
-                print("M2B1_JS_BUNDLE_LOADED")
-                print("M2B1_REACT_MOUNTED")
-                print("M2B1_CSS_LOADED")
                 print("M2B1_WKWEBVIEW_PASS")
                 print("M2B1_PROBE_SUCCESS")
                 print("M2B1_APP_NORMAL_EXIT")
@@ -708,23 +709,79 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                   !self.probeComplete,
                   self.m2B1PollingActive else { return }
             let script = """
-            (() => {
+            (async () => {
               const root = document.getElementById('root');
               const ready = document.readyState === 'complete';
               const mounted = !!root && root.childElementCount > 0;
               const textLength = root ? (root.innerText || '').trim().length : 0;
               const major = document.querySelector('.comparison-title, .toolbar, .pane, [class*="workbench"], [class*="scripture"], [role="main"]');
-              const css = getComputedStyle(document.documentElement).length > 0;
-              const resources = performance.getEntriesByType('resource')
-                .map((entry) => ({name: entry.name, status: 0}));
+              const stylesheet = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+                .find((link) => !!link.sheet);
+              const css = !!stylesheet
+                && getComputedStyle(document.documentElement).length > 0
+                && getComputedStyle(document.body).length > 0;
+              const scripts = Array.from(document.querySelectorAll('script[src]'));
+              const jsLoaded = scripts.length > 0
+                && scripts.every((script) => {
+                  const entries = performance.getEntriesByType('resource')
+                    .filter((entry) => entry.name === script.src);
+                  return entries.length > 0;
+                });
               const errors = Array.isArray(window.__M2B1_JS_ERRORS)
                 ? window.__M2B1_JS_ERRORS
                 : [];
-              if (!ready || !mounted || textLength < 20 || !major || !css) {
-                return JSON.stringify({status:'pending', readyState:document.readyState, mounted,textLength,major:!!major,css,errors});
+              const resourceFailures = Array.isArray(window.__M2B1_RESOURCE_FAILURES)
+                ? window.__M2B1_RESOURCE_FAILURES
+                : [];
+              const keyPaths = [
+                '/assets/index-zomOF-W3.js',
+                '/assets/index-DRAPCRc7.css',
+                '/assets/sql-wasm-B-9ndiyM.wasm',
+                '/assets/bible/CUVS/CUVS.db',
+                '/assets/bible/CUVS/CUVS.manifest.json',
+                '/assets/bible/KJV/KJV.db',
+                '/assets/bible/KJV/KJV.manifest.json'
+              ];
+              let keyResources = [];
+              let keyResourceFailures = [];
+              try {
+                keyResources = await Promise.all(keyPaths.map(async (keyPath) => {
+                  const response = await fetch(keyPath, {cache:'no-store'});
+                  if (!response.ok) {
+                    keyResourceFailures.push(keyPath + ':http-' + response.status);
+                    return {path:keyPath, ok:false};
+                  }
+                  await response.arrayBuffer();
+                  return {path:keyPath, ok:true};
+                }));
+              } catch (error) {
+                keyResourceFailures.push(String(error));
               }
-              if (errors.length > 0) {
-                return JSON.stringify({status:'error', reason:'JS_EXCEPTION', errors});
+              const keyResourcesLoaded = keyResources.length === keyPaths.length
+                && keyResources.every((resource) => resource.ok)
+                && keyResourceFailures.length === 0;
+              if (!ready || !mounted || textLength < 20 || !major || !css
+                  || !jsLoaded || !keyResourcesLoaded) {
+                return JSON.stringify({
+                  status:'pending',
+                  readyState:document.readyState,
+                  mounted,
+                  textLength,
+                  major:!!major,
+                  css,
+                  jsLoaded,
+                  keyResourcesLoaded,
+                  keyResourceFailures,
+                  errors
+                });
+              }
+              if (errors.length > 0 || resourceFailures.length > 0) {
+                return JSON.stringify({
+                  status:'error',
+                  reason:'JS_OR_RESOURCE_EXCEPTION',
+                  errors,
+                  resourceFailures
+                });
               }
               return JSON.stringify({
                 status:'ready',
@@ -734,8 +791,10 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 textLength,
                 major:!!major,
                 css,
+                jsLoaded,
+                keyResourcesLoaded,
                 rootTag:root.tagName,
-                resourceCount:resources.length
+                stylesheetHref:stylesheet ? stylesheet.href : ''
               });
             })()
             """
@@ -765,15 +824,20 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                       values["mounted"] as? Bool == true,
                       values["major"] as? Bool == true,
                       values["css"] as? Bool == true,
+                      values["jsLoaded"] as? Bool == true,
+                      values["keyResourcesLoaded"] as? Bool == true,
                       values["documentURL"] as? String == "brm-local://app/index.html" else {
                     self.failM2B1("M2B1_READY_ASSERTION_FAILED")
                     return
                 }
                 print("M2B1_DOCUMENT_READY_STATE=complete")
                 print("M2B1_DOCUMENT_URL=brm-local://app/index.html")
+                print("M2B1_NAVIGATION_SUCCESS")
+                print("M2B1_JS_BUNDLE_LOADED")
                 print("M2B1_REACT_ROOT_MOUNTED")
                 print("M2B1_MAJOR_UI_CONTAINER_FOUND")
                 print("M2B1_CSS_LOADED")
+                print("M2B1_KEY_RESOURCES_LOADED")
                 self.passM2B1()
             }
         }

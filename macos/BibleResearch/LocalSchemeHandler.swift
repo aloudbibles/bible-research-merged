@@ -2,6 +2,34 @@ import Foundation
 import CryptoKit
 import WebKit
 
+private final class MockURLSchemeTask: NSObject, WKURLSchemeTask {
+    let request: URLRequest
+    private(set) var receivedData = 0
+    private(set) var receivedResponse = 0
+    private(set) var failed = 0
+    private(set) var finished = 0
+
+    init(request: URLRequest) {
+        self.request = request
+    }
+
+    func didReceive(_ response: URLResponse) {
+        receivedResponse += 1
+    }
+
+    func didReceive(_ data: Data) {
+        receivedData += data.count
+    }
+
+    func didFailWithError(_ error: any Error) {
+        failed += 1
+    }
+
+    func didFinish() {
+        finished += 1
+    }
+}
+
 final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     private enum RequestStatus: String {
         case started
@@ -47,7 +75,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         let data: Data
     }
 
-    enum ResolveError: Error {
+    enum ResolveError: Error, Equatable {
         case invalidURL
         case rejectedHost
         case rejectedAuthority
@@ -73,6 +101,8 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     private var loggedRequestCount = 0
     private var didLogDiagnosticLimit = false
     private let maxLoggedRequests = 128
+    private static let trustedProductManifestSHA256 =
+        "9be8ac0a1615881ad887ab4b6ca9f3f75d20ea7a04ce0e836d326b066fb1122a"
 
     init(webRoot: URL) {
         let root = webRoot.standardizedFileURL
@@ -398,48 +428,100 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         manifestURL: URL
     ) throws -> ResolvedResource {
         if productEntries == nil {
-            let data = try Data(contentsOf: manifestURL, options: .mappedIfSafe)
-            guard let manifest = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+            var manifestIsDirectory = ObjCBool(false)
+            guard !manifestURL.path.contains("/Library/Application Support/")
+                && manifestURL.standardizedFileURL.path.hasPrefix(webRoot.deletingLastPathComponent().path + "/"),
+                  FileManager.default.fileExists(
+                    atPath: manifestURL.path,
+                    isDirectory: &manifestIsDirectory
+                  ),
+                  !manifestIsDirectory.boolValue,
+                  (try? manifestURL.resourceValues(forKeys: [.isSymbolicLinkKey])
+                    .isSymbolicLink) != true else {
+                throw ResolveError.staleManifest
+            }
+
+            let manifestData: Data
+            do {
+                manifestData = try Data(contentsOf: manifestURL, options: .mappedIfSafe)
+            } catch {
+                throw ResolveError.staleManifest
+            }
+            let manifestDigest = SHA256.hash(data: manifestData)
+            let manifestHash = manifestDigest.map {
+                String(format: "%02x", $0)
+            }.joined()
+            guard manifestHash == Self.trustedProductManifestSHA256 else {
+                throw ResolveError.staleManifest
+            }
+
+            guard let manifest = try? JSONSerialization.jsonObject(with: manifestData) as? [String: Any],
+                  manifest["schemaVersion"] as? Int == 1,
+                  manifest["candidateId"] as? String ==
+                    "BRM-MACOS-M2B0-WEB-ASSET-CANDIDATE-V1",
                   manifest["sourceConfidence"] as? String == "SOURCE_PARTIAL",
                   manifest["sourceGitHead"] is NSNull,
                   manifest["totalFiles"] as? Int == 29,
                   manifest["totalBytes"] as? Int == 200788894,
-                  let entries = manifest["entries"] as? [[String: Any]] else {
+                  let entries = manifest["entries"] as? [[String: Any]],
+                  let exclusions = manifest["exclusions"] as? [Any],
+                  let unresolved = manifest["unresolvedProvenance"] as? [Any],
+                  !exclusions.isEmpty,
+                  !unresolved.isEmpty else {
                 throw ResolveError.staleManifest
             }
 
             var parsed = [String: (bytes: Int, sha256: String, mimeType: String)]()
+            var manifestBytes = 0
             for entry in entries {
                 guard let relativePath = entry["relativePath"] as? String,
                       let bytes = entry["bytes"] as? Int,
                       let sha256 = entry["sha256"] as? String,
                       sha256.count == 64,
+                      sha256.range(of: #"^[0-9a-f]{64}$"#,
+                                   options: .regularExpression) != nil,
                       let mimeType = productMimeType(for: relativePath),
+                      !isExcludedProductPath(relativePath),
                       isSafeManifestRelativePath(relativePath) else {
                     throw ResolveError.staleManifest
                 }
+                guard parsed[relativePath] == nil else {
+                    throw ResolveError.staleManifest
+                }
                 parsed[relativePath] = (bytes, sha256, mimeType)
+                manifestBytes += bytes
             }
-            guard parsed.count == 29 else {
+            guard entries.count == 29,
+                  parsed.count == 29,
+                  manifestBytes == 200788894 else {
                 throw ResolveError.staleManifest
             }
             productEntries = parsed
         }
 
-        guard let encodedPath = components.percentEncodedPath.removingPercentEncoding,
+        guard hasValidPercentEncoding(url.absoluteString),
+              !url.absoluteString.lowercased().contains("%25"),
+              let encodedPath = components.percentEncodedPath.removingPercentEncoding,
               !encodedPath.isEmpty,
+              !encodedPath.contains("%"),
               !encodedPath.contains("\\"),
               !encodedPath.contains("\u{0000}") else {
             throw ResolveError.rejectedPath
         }
-        let relativePath = String(encodedPath.dropFirst(encodedPath.hasPrefix("/") ? 1 : 0))
+        let relativePath = String(
+            encodedPath.dropFirst(encodedPath.hasPrefix("/") ? 1 : 0)
+        )
         guard isSafeManifestRelativePath(relativePath),
-              !relativePath.contains("%"),
+              !isExcludedProductPath(relativePath),
               let entry = productEntries?[relativePath] else {
             throw ResolveError.rejectedPath
         }
 
         let resolvedRoot = webRoot.resolvingSymlinksInPath().standardizedFileURL
+        guard resolvedRoot.path != "/",
+              !resolvedRoot.path.contains("/Library/Application Support/") else {
+            throw ResolveError.outsideResourceRoot
+        }
         var target = resolvedRoot
         for component in relativePath.split(separator: "/").map(String.init) {
             target = target.appendingPathComponent(component, isDirectory: false)
@@ -452,7 +534,9 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         }
         var isDirectory = ObjCBool(false)
         guard FileManager.default.fileExists(atPath: resolvedTarget.path, isDirectory: &isDirectory),
-              !isDirectory.boolValue else {
+              !isDirectory.boolValue,
+              (try? resolvedTarget.resourceValues(forKeys: [.isSymbolicLinkKey])
+                .isSymbolicLink) != true else {
             throw ResolveError.missingFile
         }
         guard !resolvedTarget.pathExtension.lowercased().isEmpty else {
@@ -500,6 +584,16 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         if lower.hasSuffix(".sqlite") || lower.hasSuffix(".db") { return "application/octet-stream" }
         if lower.hasSuffix(".txt") { return "text/plain" }
         return nil
+    }
+
+    private func isExcludedProductPath(_ relativePath: String) -> Bool {
+        let lower = relativePath.lowercased()
+        return lower.hasPrefix("jnd/")
+            || lower.contains("/jnd/")
+            || lower.hasSuffix("brm-fingerprint-cuvs.sqlite")
+            || lower.hasSuffix(".sqlite-wal")
+            || lower.hasSuffix(".sqlite-shm")
+            || lower.hasSuffix(".bak")
     }
 
     private func hasValidPercentEncoding(_ value: String) -> Bool {
@@ -780,11 +874,26 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         let symlinkFile = tempWeb.appendingPathComponent("escape.js")
         do {
             try fileManager.createDirectory(at: tempWeb, withIntermediateDirectories: true)
+            let fixtureEntries = try fileManager.contentsOfDirectory(
+                at: bundleWebRoot,
+                includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
+                options: [.skipsHiddenFiles]
+            )
+            for eachEntry in fixtureEntries {
+                let destination = tempWeb.appendingPathComponent(eachEntry.lastPathComponent)
+                var directory = ObjCBool(false)
+                if fileManager.fileExists(atPath: eachEntry.path, isDirectory: &directory),
+                   directory.boolValue {
+                    try fileManager.copyItem(at: eachEntry, to: destination)
+                } else {
+                    try fileManager.copyItem(at: eachEntry, to: destination)
+                }
+            }
             try Data(contentsOf: bundleManifestURL).write(to: tempManifest)
             try Data([0x89]).write(to: outsideFile)
             try fileManager.createSymbolicLink(at: symlinkFile, withDestinationURL: outsideFile)
         } catch {
-            print("M2B1_HANDLER_TEST_SETUP_FAIL")
+            print("M2B1_HANDLER_TEST_SETUP_FAIL=controlled-fixture")
             exit(1)
         }
 
@@ -792,62 +901,254 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             webRoot: tempWeb,
             productManifestURL: tempManifest
         )
-        func expectReject(_ name: String, _ url: String) {
-            guard let parsed = URL(string: url) else {
-                print("M2B1_HANDLER_TEST_REJECT_PASS=\(name)")
-                return
+        func expectReject(
+            _ name: String,
+            _ urlString: String,
+            _ expected: ResolveError
+        ) {
+            guard let parsed = URL(string: urlString) else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=invalidURLNotAssertable")
+                exit(1)
             }
             do {
                 _ = try manifestHandler.resolveResource(for: parsed)
-                print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)")
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=unexpectedSuccess")
                 exit(1)
-            } catch {
+            } catch let error as ResolveError {
+                if String(describing: error) != String(describing: expected) {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=expected:\(expected) actual:\(error)")
+                    exit(1)
+                }
                 print("M2B1_HANDLER_TEST_REJECT_PASS=\(name)")
+            } catch {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=unexpectedErrorType:\(error)")
+                exit(1)
             }
         }
 
-        expectReject("non-app-host", "brm-local://other/index.html")
-        expectReject("userinfo", "brm-local://user@app/index.html")
-        expectReject("port", "brm-local://app:1234/index.html")
-        expectReject("query", "brm-local://app/index.html?x=1")
-        expectReject("fragment", "brm-local://app/index.html#x")
-        expectReject("dotdot", "brm-local://app/../index.html")
-        expectReject("encoded-dotdot", "brm-local://app/%2e%2e/index.html")
-        expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js")
-        expectReject("backslash", "brm-local://app/assets%5c..%5coutside.js")
-        expectReject("missing-file", "brm-local://app/assets/missing.js")
-        expectReject("unlisted-file", "brm-local://app/assets/unlisted.js")
-        expectReject("symlink-escape", "brm-local://app/escape.js")
-        expectReject("wal", "brm-local://app/assets/test.sqlite-wal")
-        expectReject("shm", "brm-local://app/assets/test.sqlite-shm")
-        expectReject("bak", "brm-local://app/assets/test.bak")
-        expectReject("mime-mismatch", "brm-local://app/assets/index-zomOF-W3.css")
+        expectReject("non-app-host", "brm-local://other/index.html", .rejectedHost)
+        expectReject("userinfo", "brm-local://user@app/index.html", .rejectedAuthority)
+        expectReject("port", "brm-local://app:1234/index.html", .rejectedAuthority)
+        expectReject("query", "brm-local://app/index.html?x=1", .rejectedAuthority)
+        expectReject("fragment", "brm-local://app/index.html#x", .rejectedAuthority)
+        expectReject("dotdot", "brm-local://app/../index.html", .rejectedPath)
+        expectReject("encoded-dotdot", "brm-local://app/%2e%2e/index.html", .rejectedPercentEncoding)
+        expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js", .rejectedPercentEncoding)
+        expectReject("double-encoding", "brm-local://app/assets/%252e%252e/index.js", .rejectedPercentEncoding)
+        expectReject("backslash", "brm-local://app/assets%5c..%5coutside.js", .rejectedPath)
+        do {
+            let savedIndex = tempRoot.appendingPathComponent("index.saved.html")
+            try fileManager.moveItem(
+                at: tempWeb.appendingPathComponent("index.html"),
+                to: savedIndex
+            )
+            expectReject("missing-file", "brm-local://app/index.html", .missingFile)
+            try fileManager.moveItem(at: savedIndex, to: tempWeb.appendingPathComponent("index.html"))
+        } catch {
+            print("M2B1_HANDLER_TEST_SETUP_FAIL=missing-file")
+            exit(1)
+        }
+        expectReject("unlisted-file", "brm-local://app/assets/unlisted.js", .rejectedPath)
+        expectReject("directory", "brm-local://app/assets/", .rejectedPath)
+        do {
+            let savedIndex = tempRoot.appendingPathComponent("index.saved.html")
+            try fileManager.moveItem(
+                at: tempWeb.appendingPathComponent("index.html"),
+                to: savedIndex
+            )
+            try fileManager.createSymbolicLink(
+                at: tempWeb.appendingPathComponent("index.html"),
+                withDestinationURL: outsideFile
+            )
+            expectReject("symlink-escape", "brm-local://app/index.html", .outsideResourceRoot)
+            try fileManager.removeItem(at: tempWeb.appendingPathComponent("index.html"))
+            try fileManager.moveItem(at: savedIndex, to: tempWeb.appendingPathComponent("index.html"))
+        } catch {
+            print("M2B1_HANDLER_TEST_SETUP_FAIL=symlink-escape")
+            exit(1)
+        }
+        expectReject("wal", "brm-local://app/assets/test.sqlite-wal", .rejectedPath)
+        expectReject("shm", "brm-local://app/assets/test.sqlite-shm", .rejectedPath)
+        expectReject("bak", "brm-local://app/assets/test.bak", .rejectedPath)
+        expectReject("mime-mismatch", "brm-local://app/assets/index-zomOF-W3.css", .rejectedPath)
+        expectReject("application-support-escape",
+                     "brm-local://app/../../Library/Application%20Support/escape.js",
+                     .rejectedPath)
 
         do {
             let actualIndex = bundleWebRoot.appendingPathComponent("index.html")
-            try Data(contentsOf: actualIndex).write(
-                to: tempWeb.appendingPathComponent("index.html")
-            )
+            guard let sourceData = try? Data(contentsOf: actualIndex),
+                  sourceData.count > 0 else {
+                print("M2B1_HANDLER_TEST_SETUP_FAIL=valid-index")
+                exit(1)
+            }
             let valid = try manifestHandler.resolveResource(
                 for: URL(string: "brm-local://app/index.html")!
             )
             guard valid.relativePath == "index.html",
                   valid.mimeType == "text/html",
-                  valid.data.count == 371 else {
-                print("M2B1_HANDLER_TEST_VALID_FAIL=index")
+                  valid.data == sourceData else {
+                print("M2B1_HANDLER_TEST_VALID_FAIL=index=identity")
                 exit(1)
             }
             print("M2B1_HANDLER_TEST_VALID_PASS=index")
-            try Data("stale".utf8).write(
+            try Data(repeating: 0x41, count: valid.data.count).write(
                 to: tempWeb.appendingPathComponent("index.html")
             )
-            expectReject("stale-sha", "brm-local://app/index.html")
-            try Data("stale".utf8).write(
-                to: tempWeb.appendingPathComponent("stale.js")
+            expectReject("stale-sha", "brm-local://app/index.html", .staleShaIdentity)
+            try Data(contentsOf: actualIndex).write(
+                to: tempWeb.appendingPathComponent("index.html")
             )
-            expectReject("stale-or-unlisted", "brm-local://app/stale.js")
+            try Data([0x00, 0x01]).write(
+                to: tempWeb.appendingPathComponent("index.html")
+            )
+            expectReject("stale-byte", "brm-local://app/index.html", .staleByteIdentity)
         } catch {
-            print("M2B1_HANDLER_TEST_VALID_FAIL=index")
+            print("M2B1_HANDLER_TEST_VALID_FAIL=index=unexpected")
+            exit(1)
+        }
+
+        do {
+            let duplicateManifest = tempRoot.appendingPathComponent("duplicate.json")
+            var object = try JSONSerialization.jsonObject(
+                with: Data(contentsOf: bundleManifestURL)
+            ) as! [String: Any]
+            var entries = object["entries"] as! [[String: Any]]
+            entries.append(entries[0])
+            object["entries"] = entries
+            object["totalFiles"] = 30
+            try JSONSerialization.data(withJSONObject: object).write(to: duplicateManifest)
+            let handler = LocalSchemeHandler(
+                webRoot: tempWeb,
+                productManifestURL: duplicateManifest
+            )
+            guard let url = URL(string: "brm-local://app/index.html") else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-duplicate=invalidFixture")
+                exit(1)
+            }
+            do {
+                _ = try handler.resolveResource(for: url)
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-duplicate=unexpectedSuccess")
+                exit(1)
+            } catch let error as ResolveError {
+                guard error == ResolveError.staleManifest else {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-duplicate=wrongError")
+                    exit(1)
+                }
+                print("M2B1_HANDLER_TEST_REJECT_PASS=manifest-duplicate")
+            } catch {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-duplicate=unexpectedError")
+                exit(1)
+            }
+        } catch {
+            print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-duplicate=setup")
+            exit(1)
+        }
+
+        do {
+            let badManifest = tempRoot.appendingPathComponent("bad-sha.json")
+            var object = try JSONSerialization.jsonObject(
+                with: Data(contentsOf: bundleManifestURL)
+            ) as! [String: Any]
+            var entries = object["entries"] as! [[String: Any]]
+            entries[0]["sha256"] = "x"
+            object["entries"] = entries
+            try JSONSerialization.data(withJSONObject: object).write(to: badManifest)
+            let handler = LocalSchemeHandler(webRoot: tempWeb, productManifestURL: badManifest)
+            guard let url = URL(string: "brm-local://app/index.html") else {
+                print("M2B1_HANDLER_TEST_SETUP_FAIL=bad-sha-url")
+                exit(1)
+            }
+            do {
+                _ = try handler.resolveResource(for: url)
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-invalid-sha=unexpectedSuccess")
+                exit(1)
+            } catch let error as ResolveError {
+                guard error == .staleManifest else {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-invalid-sha=wrongError")
+                    exit(1)
+                }
+                print("M2B1_HANDLER_TEST_REJECT_PASS=manifest-invalid-sha")
+            } catch {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-invalid-sha=unexpectedError")
+                exit(1)
+            }
+        } catch {
+            print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-invalid-sha=setup")
+            exit(1)
+        }
+
+        do {
+            let badTotal = tempRoot.appendingPathComponent("bad-total.json")
+            var object = try JSONSerialization.jsonObject(
+                with: Data(contentsOf: bundleManifestURL)
+            ) as! [String: Any]
+            object["totalBytes"] = 1
+            try JSONSerialization.data(withJSONObject: object).write(to: badTotal)
+            let handler = LocalSchemeHandler(webRoot: tempWeb, productManifestURL: badTotal)
+            guard let url = URL(string: "brm-local://app/index.html") else {
+                print("M2B1_HANDLER_TEST_SETUP_FAIL=bad-total-url")
+                exit(1)
+            }
+            do {
+                _ = try handler.resolveResource(for: url)
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-total-mismatch=unexpectedSuccess")
+                exit(1)
+            } catch let error as ResolveError {
+                guard error == .staleManifest else {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-total-mismatch=wrongError")
+                    exit(1)
+                }
+                print("M2B1_HANDLER_TEST_REJECT_PASS=manifest-total-mismatch")
+            } catch {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-total-mismatch=unexpectedError")
+                exit(1)
+            }
+        } catch {
+            print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-total-mismatch=setup")
+            exit(1)
+        }
+
+        let missingManifestHandler = LocalSchemeHandler(
+            webRoot: tempWeb,
+            productManifestURL: tempRoot.appendingPathComponent("missing.json")
+        )
+        if let url = URL(string: "brm-local://app/index.html") {
+            do {
+                _ = try missingManifestHandler.resolveResource(for: url)
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-missing=unexpectedSuccess")
+                exit(1)
+            } catch let error as ResolveError {
+                guard error == .staleManifest else {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-missing=wrongError")
+                    exit(1)
+                }
+                print("M2B1_HANDLER_TEST_REJECT_PASS=manifest-missing")
+            } catch {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=manifest-missing=unexpectedError")
+                exit(1)
+            }
+        } else {
+            print("M2B1_HANDLER_TEST_SETUP_FAIL=manifest-missing-url")
+            exit(1)
+        }
+
+        if let url = URL(string: "brm-local://app/index.html") {
+            let task = MockURLSchemeTask(request: URLRequest(url: url))
+            let webView = WKWebView(frame: .zero)
+            manifestHandler.webView(webView, start: task)
+            manifestHandler.webView(webView, stop: task)
+            Thread.sleep(forTimeInterval: 0.05)
+            if task.receivedData == 0,
+               task.receivedResponse == 0,
+               task.finished == 0 {
+                print("M2B1_HANDLER_TEST_REJECT_PASS=cancellation")
+            } else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=cancellation=deliveryOccurred")
+                exit(1)
+            }
+        } else {
+            print("M2B1_HANDLER_TEST_SETUP_FAIL=cancellation-url")
             exit(1)
         }
 
