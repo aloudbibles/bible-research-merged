@@ -33,7 +33,8 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         super.init()
     }
 
-    func start(_ urlSchemeTask: WKURLSchemeTask) {
+    func webView(_ webView: WKWebView,
+                 start urlSchemeTask: any WKURLSchemeTask) {
         let requestURL = urlSchemeTask.request.url
         print("M1CE_SCHEME_REQUEST url=\(requestURL?.absoluteString ?? "<nil>")")
 
@@ -41,7 +42,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             finishFailure(
                 urlSchemeTask,
                 phase: "INVALID_REQUEST_URL",
-                error: nsError(.invalidURL)
+                error: nsError(URLError(.badURL))
             )
             return
         }
@@ -108,7 +109,8 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         }
     }
 
-    func stop(_ urlSchemeTask: WKURLSchemeTask) {
+    func webView(_ webView: WKWebView,
+                 stop urlSchemeTask: any WKURLSchemeTask) {
         let id = ObjectIdentifier(urlSchemeTask)
         stateLock.lock()
         if !finishedTasks.contains(id) {
@@ -286,6 +288,9 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 userInfo: [NSLocalizedDescriptionKey: resolveError.description]
             )
         }
+        if let urlError = error as? URLError {
+            return urlError as NSError
+        }
         return NSError(
             domain: "BibleResearch.LocalScheme",
             code: 100,
@@ -293,7 +298,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         )
     }
 
-    private func beginDelivery(for task: WKURLSchemeTask) -> Bool {
+    private func beginDelivery(for task: any WKURLSchemeTask) -> Bool {
         let id = ObjectIdentifier(task)
         stateLock.lock()
         defer { stateLock.unlock() }
@@ -303,11 +308,11 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         return true
     }
 
-    private func beginCallback(for task: WKURLSchemeTask) -> Bool {
+    private func beginCallback(for task: any WKURLSchemeTask) -> Bool {
         beginDelivery(for: task)
     }
 
-    private func markFinished(for task: WKURLSchemeTask) {
+    private func markFinished(for task: any WKURLSchemeTask) {
         let id = ObjectIdentifier(task)
         stateLock.lock()
         finishedTasks.insert(id)
@@ -315,7 +320,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     private func finishFailure(
-        _ task: WKURLSchemeTask,
+        _ task: any WKURLSchemeTask,
         phase: String,
         error: NSError
     ) {
