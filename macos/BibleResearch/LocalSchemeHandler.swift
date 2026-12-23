@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import WebKit
 
 final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
@@ -53,6 +54,10 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         case rejectedPercentEncoding
         case rejectedPath
         case rejectedType
+        case staleManifest
+        case staleByteIdentity
+        case staleShaIdentity
+        case mimeMismatch
         case outsideResourceRoot
         case missingFile
         case unreadableFile
@@ -60,6 +65,8 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     }
 
     private let webRoot: URL
+    private let productManifestURL: URL?
+    private var productEntries: [String: (bytes: Int, sha256: String, mimeType: String)]?
     private let stateLock = NSLock()
     private var requestStates = [ObjectIdentifier: RequestState]()
     private var nextRequestID: UInt64 = 0
@@ -70,6 +77,14 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     init(webRoot: URL) {
         let root = webRoot.standardizedFileURL
         self.webRoot = root.resolvingSymlinksInPath().standardizedFileURL
+        self.productManifestURL = nil
+        super.init()
+    }
+
+    init(webRoot: URL, productManifestURL: URL) {
+        let root = webRoot.standardizedFileURL
+        self.webRoot = root.resolvingSymlinksInPath().standardizedFileURL
+        self.productManifestURL = productManifestURL.standardizedFileURL
         super.init()
     }
 
@@ -272,6 +287,15 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             throw ResolveError.rejectedPercentEncoding
         }
 
+        if let productManifestURL {
+            let resolved = try resolveProductResource(
+                for: url,
+                components: components,
+                manifestURL: productManifestURL
+            )
+            return resolved
+        }
+
         let encodedPath = components.percentEncodedPath
         guard !encodedPath.isEmpty,
               encodedPath != "/" else {
@@ -366,6 +390,116 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             mimeType: mimeType,
             data: data
         )
+    }
+
+    private func resolveProductResource(
+        for url: URL,
+        components: URLComponents,
+        manifestURL: URL
+    ) throws -> ResolvedResource {
+        if productEntries == nil {
+            let data = try Data(contentsOf: manifestURL, options: .mappedIfSafe)
+            guard let manifest = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  manifest["sourceConfidence"] as? String == "SOURCE_PARTIAL",
+                  manifest["sourceGitHead"] is NSNull,
+                  manifest["totalFiles"] as? Int == 29,
+                  manifest["totalBytes"] as? Int == 200788894,
+                  let entries = manifest["entries"] as? [[String: Any]] else {
+                throw ResolveError.staleManifest
+            }
+
+            var parsed = [String: (bytes: Int, sha256: String, mimeType: String)]()
+            for entry in entries {
+                guard let relativePath = entry["relativePath"] as? String,
+                      let bytes = entry["bytes"] as? Int,
+                      let sha256 = entry["sha256"] as? String,
+                      sha256.count == 64,
+                      let mimeType = productMimeType(for: relativePath),
+                      isSafeManifestRelativePath(relativePath) else {
+                    throw ResolveError.staleManifest
+                }
+                parsed[relativePath] = (bytes, sha256, mimeType)
+            }
+            guard parsed.count == 29 else {
+                throw ResolveError.staleManifest
+            }
+            productEntries = parsed
+        }
+
+        guard let encodedPath = components.percentEncodedPath.removingPercentEncoding,
+              !encodedPath.isEmpty,
+              !encodedPath.contains("\\"),
+              !encodedPath.contains("\u{0000}") else {
+            throw ResolveError.rejectedPath
+        }
+        let relativePath = String(encodedPath.dropFirst(encodedPath.hasPrefix("/") ? 1 : 0))
+        guard isSafeManifestRelativePath(relativePath),
+              !relativePath.contains("%"),
+              let entry = productEntries?[relativePath] else {
+            throw ResolveError.rejectedPath
+        }
+
+        let resolvedRoot = webRoot.resolvingSymlinksInPath().standardizedFileURL
+        var target = resolvedRoot
+        for component in relativePath.split(separator: "/").map(String.init) {
+            target = target.appendingPathComponent(component, isDirectory: false)
+        }
+        target = target.standardizedFileURL
+        let resolvedTarget = target.resolvingSymlinksInPath().standardizedFileURL
+        guard resolvedTarget.path.hasPrefix(resolvedRoot.path + "/"),
+              resolvedTarget.path != resolvedRoot.path else {
+            throw ResolveError.outsideResourceRoot
+        }
+        var isDirectory = ObjCBool(false)
+        guard FileManager.default.fileExists(atPath: resolvedTarget.path, isDirectory: &isDirectory),
+              !isDirectory.boolValue else {
+            throw ResolveError.missingFile
+        }
+        guard !resolvedTarget.pathExtension.lowercased().isEmpty else {
+            throw ResolveError.rejectedType
+        }
+        let data = try Data(contentsOf: resolvedTarget, options: .mappedIfSafe)
+        guard data.count == entry.bytes else {
+            throw ResolveError.staleByteIdentity
+        }
+        let digest = SHA256.hash(data: data)
+        let hash = digest.map { String(format: "%02x", $0) }.joined()
+        guard hash == entry.sha256 else {
+            throw ResolveError.staleShaIdentity
+        }
+        guard productMimeType(for: relativePath) == entry.mimeType else {
+            throw ResolveError.mimeMismatch
+        }
+
+        return ResolvedResource(
+            url: url,
+            relativePath: relativePath,
+            mimeType: entry.mimeType,
+            data: data
+        )
+    }
+
+    private func isSafeManifestRelativePath(_ relativePath: String) -> Bool {
+        guard !relativePath.isEmpty,
+              !relativePath.hasPrefix("/"),
+              !relativePath.contains("\\"),
+              !relativePath.contains("..") else {
+            return false
+        }
+        return !relativePath.split(separator: "/", omittingEmptySubsequences: false)
+            .contains(where: { $0.isEmpty || $0 == "." || $0 == ".." })
+    }
+
+    private func productMimeType(for relativePath: String) -> String? {
+        let lower = relativePath.lowercased()
+        if lower.hasSuffix(".html") { return "text/html" }
+        if lower.hasSuffix(".js") { return "text/javascript" }
+        if lower.hasSuffix(".css") { return "text/css" }
+        if lower.hasSuffix(".json") { return "application/json" }
+        if lower.hasSuffix(".wasm") { return "application/wasm" }
+        if lower.hasSuffix(".sqlite") || lower.hasSuffix(".db") { return "application/octet-stream" }
+        if lower.hasSuffix(".txt") { return "text/plain" }
+        return nil
     }
 
     private func hasValidPercentEncoding(_ value: String) -> Bool {
@@ -633,6 +767,94 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         return "fileReadError"
     }
 
+    static func runProductHandlerTests(
+        bundleWebRoot: URL,
+        bundleManifestURL: URL
+    ) {
+        let fileManager = FileManager.default
+        let tempRoot = fileManager.temporaryDirectory
+            .appendingPathComponent("brm-m2b1-handler-tests-\(UUID().uuidString)")
+        let tempWeb = tempRoot.appendingPathComponent("web", isDirectory: true)
+        let tempManifest = tempRoot.appendingPathComponent("manifest.json")
+        let outsideFile = tempRoot.appendingPathComponent("outside.js")
+        let symlinkFile = tempWeb.appendingPathComponent("escape.js")
+        do {
+            try fileManager.createDirectory(at: tempWeb, withIntermediateDirectories: true)
+            try Data(contentsOf: bundleManifestURL).write(to: tempManifest)
+            try Data([0x89]).write(to: outsideFile)
+            try fileManager.createSymbolicLink(at: symlinkFile, withDestinationURL: outsideFile)
+        } catch {
+            print("M2B1_HANDLER_TEST_SETUP_FAIL")
+            exit(1)
+        }
+
+        let manifestHandler = LocalSchemeHandler(
+            webRoot: tempWeb,
+            productManifestURL: tempManifest
+        )
+        func expectReject(_ name: String, _ url: String) {
+            guard let parsed = URL(string: url) else {
+                print("M2B1_HANDLER_TEST_REJECT_PASS=\(name)")
+                return
+            }
+            do {
+                _ = try manifestHandler.resolveResource(for: parsed)
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)")
+                exit(1)
+            } catch {
+                print("M2B1_HANDLER_TEST_REJECT_PASS=\(name)")
+            }
+        }
+
+        expectReject("non-app-host", "brm-local://other/index.html")
+        expectReject("userinfo", "brm-local://user@app/index.html")
+        expectReject("port", "brm-local://app:1234/index.html")
+        expectReject("query", "brm-local://app/index.html?x=1")
+        expectReject("fragment", "brm-local://app/index.html#x")
+        expectReject("dotdot", "brm-local://app/../index.html")
+        expectReject("encoded-dotdot", "brm-local://app/%2e%2e/index.html")
+        expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js")
+        expectReject("backslash", "brm-local://app/assets%5c..%5coutside.js")
+        expectReject("missing-file", "brm-local://app/assets/missing.js")
+        expectReject("unlisted-file", "brm-local://app/assets/unlisted.js")
+        expectReject("symlink-escape", "brm-local://app/escape.js")
+        expectReject("wal", "brm-local://app/assets/test.sqlite-wal")
+        expectReject("shm", "brm-local://app/assets/test.sqlite-shm")
+        expectReject("bak", "brm-local://app/assets/test.bak")
+        expectReject("mime-mismatch", "brm-local://app/assets/index-zomOF-W3.css")
+
+        do {
+            let actualIndex = bundleWebRoot.appendingPathComponent("index.html")
+            try Data(contentsOf: actualIndex).write(
+                to: tempWeb.appendingPathComponent("index.html")
+            )
+            let valid = try manifestHandler.resolveResource(
+                for: URL(string: "brm-local://app/index.html")!
+            )
+            guard valid.relativePath == "index.html",
+                  valid.mimeType == "text/html",
+                  valid.data.count == 371 else {
+                print("M2B1_HANDLER_TEST_VALID_FAIL=index")
+                exit(1)
+            }
+            print("M2B1_HANDLER_TEST_VALID_PASS=index")
+            try Data("stale".utf8).write(
+                to: tempWeb.appendingPathComponent("index.html")
+            )
+            expectReject("stale-sha", "brm-local://app/index.html")
+            try Data("stale".utf8).write(
+                to: tempWeb.appendingPathComponent("stale.js")
+            )
+            expectReject("stale-or-unlisted", "brm-local://app/stale.js")
+        } catch {
+            print("M2B1_HANDLER_TEST_VALID_FAIL=index")
+            exit(1)
+        }
+
+        try? fileManager.removeItem(at: tempRoot)
+        print("M2B1_HANDLER_TEST_PASS")
+    }
+
     static func runHandlerTests(bundleWebRoot: URL) {
         let fileManager = FileManager.default
         let tempRoot = fileManager.temporaryDirectory
@@ -774,6 +996,10 @@ private extension LocalSchemeHandler.ResolveError {
         case .rejectedPercentEncoding: return 13
         case .rejectedPath: return 14
         case .rejectedType: return 15
+        case .staleManifest: return 20
+        case .staleByteIdentity: return 21
+        case .staleShaIdentity: return 22
+        case .mimeMismatch: return 23
         case .outsideResourceRoot: return 16
         case .missingFile: return 17
         case .unreadableFile: return 18
