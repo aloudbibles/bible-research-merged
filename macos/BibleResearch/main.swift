@@ -10,6 +10,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private var probeComplete = false
     private var navigationFinished = false
     private let isProbeMode = CommandLine.arguments.contains("--m1b-probe")
+    private let isM1CProbeMode = CommandLine.arguments.contains("--m1c-probe")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let window = NSWindow(
@@ -44,10 +45,44 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
             startProbeTimeout()
         }
 
+        if isM1CProbeMode {
+            print("M1C_GUI_SESSION_APPKIT_STARTED")
+            print("M1C_WKWEBVIEW_CREATED")
+            startM1CTimeout()
+        }
+
         loadBundledProbe(in: webView)
     }
 
     private func loadBundledProbe(in webView: WKWebView) {
+        if isM1CProbeMode {
+            guard let webRoot = Bundle.main.resourceURL?.appendingPathComponent("web", isDirectory: true),
+                  let htmlURL = URL(
+                    fileURLWithPath: webRoot.path,
+                    isDirectory: true
+                  ).appendingPathComponent("index-m1c.html") else {
+                failM1C("BUNDLED_M1C_RESOURCE_MISSING")
+                return
+            }
+
+            guard FileManager.default.fileExists(atPath: htmlURL.path) else {
+                failM1C("M1C_ENTRY_FILE_MISSING")
+                return
+            }
+
+            var isDirectory: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: webRoot.path, isDirectory: &isDirectory),
+                  isDirectory.boolValue else {
+                failM1C("M1C_RESOURCE_DIRECTORY_MISSING")
+                return
+            }
+
+            print("M1C_HTML_RESOURCE_PATH=\(htmlURL.path)")
+            print("M1C_READ_ACCESS_URL=\(webRoot.path)")
+            webView.loadFileURL(htmlURL, allowingReadAccessTo: webRoot)
+            return
+        }
+
         guard let htmlURL = Bundle.main.url(
             forResource: "m1b-probe",
             withExtension: "html"
@@ -71,6 +106,14 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func startM1CTimeout() {
+        timeoutTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: false) {
+            [weak self] _ in
+            guard let self = self, !self.probeComplete else { return }
+            self.failM1C("TIMEOUT_AFTER_30_SECONDS")
+        }
+    }
+
     private func pass() {
         guard isProbeMode, !probeComplete else { return }
         probeComplete = true
@@ -78,6 +121,20 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         timeoutTimer = nil
         print("M1B_WKWEBVIEW_PASS")
         print("M1B_APP_NORMAL_EXIT")
+
+        DispatchQueue.main.async {
+            self.window?.close()
+            NSApp.terminate(nil)
+        }
+    }
+
+    private func passM1C() {
+        guard isM1CProbeMode, !probeComplete else { return }
+        probeComplete = true
+        timeoutTimer?.invalidate()
+        timeoutTimer = nil
+        print("M1C_WKWEBVIEW_PASS")
+        print("M1C_APP_NORMAL_EXIT")
 
         DispatchQueue.main.async {
             self.window?.close()
@@ -98,6 +155,19 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func failM1C(_ reason: String) {
+        guard isM1CProbeMode, !probeComplete else { return }
+        probeComplete = true
+        timeoutTimer?.invalidate()
+        timeoutTimer = nil
+        print("M1C_WKWEBVIEW_FAIL")
+        print("M1C_FAILURE_PHASE=\(reason)")
+        DispatchQueue.main.async {
+            self.window?.close()
+            exit(1)
+        }
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(
         _ sender: NSApplication
     ) -> Bool {
@@ -108,6 +178,87 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
 extension BibleResearchApp: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         navigationFinished = true
+
+        if isM1CProbeMode {
+            print("M1C_NAVIGATION_DID_FINISH")
+            let script = """
+            new Promise((resolve, reject) => {
+              const deadline = Date.now() + 10000;
+              const check = () => {
+                const root = document.getElementById('root');
+                const mounted = document.getElementById('m1c-react-mounted');
+                const jsStatus = document.getElementById('m1c-js-status');
+                const cssStatus = document.getElementById('m1c-css-status');
+                if (root && mounted && jsStatus && cssStatus &&
+                    window.__M1C_JS_READY === true &&
+                    window.__M1C_REACT_READY === true) {
+                  const jsStyle = getComputedStyle(mounted);
+                  resolve({
+                    jsReady: window.__M1C_JS_READY,
+                    reactReady: window.__M1C_REACT_READY,
+                    reactText: mounted.textContent,
+                    jsText: jsStatus.textContent,
+                    cssText: cssStatus.textContent,
+                    cssDisplay: jsStyle.display,
+                    cssBackground: jsStyle.backgroundColor
+                  });
+                } else if (Date.now() >= deadline) {
+                  reject('M1C_ASYNC_MOUNT_TIMEOUT');
+                } else {
+                  setTimeout(check, 25);
+                }
+              };
+              check();
+            });
+            """
+
+            webView.evaluateJavaScript(script) { [weak self] result, error in
+                guard let self = self else { return }
+
+                if let error = error {
+                    self.failM1C("JS_EVALUATION_ERROR=\(error.localizedDescription)")
+                    return
+                }
+
+                guard let values = result as? [String: Any] else {
+                    self.failM1C("M1C_DOM_RESULT_NOT_DICTIONARY")
+                    return
+                }
+
+                let jsReady = values["jsReady"] as? Bool
+                let reactReady = values["reactReady"] as? Bool
+                let reactText = values["reactText"] as? String
+                let jsText = values["jsText"] as? String
+                let cssText = values["cssText"] as? String
+                let cssDisplay = values["cssDisplay"] as? String
+                let cssBackground = values["cssBackground"] as? String
+
+                guard jsReady == true else {
+                    self.failM1C("JS_BUNDLE_NOT_READY")
+                    return
+                }
+                print("M1C_JS_BUNDLE_LOADED")
+
+                guard reactReady == true,
+                      reactText == "BRM-M1C-REACT-READY" else {
+                    self.failM1C("REACT_MOUNT_NOT_READY")
+                    return
+                }
+                print("M1C_REACT_MOUNTED")
+
+                guard jsText == "BRM-M1C-JS-READY",
+                      cssText == "BRM-M1C-CSS-READY",
+                      cssDisplay == "block",
+                      cssBackground == "rgb(19, 78, 74)" else {
+                    self.failM1C("CSS_NOT_APPLIED")
+                    return
+                }
+                print("M1C_CSS_LOADED")
+                self.passM1C()
+            }
+            return
+        }
+
         print("M1B_NAVIGATION_DID_FINISH")
 
         guard isProbeMode else { return }
@@ -159,6 +310,11 @@ extension BibleResearchApp: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if isM1CProbeMode {
+            print("M1C_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
+            failM1C("NAVIGATION_DID_FAIL")
+            return
+        }
         print("M1B_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
         fail("NAVIGATION_DID_FAIL")
     }
@@ -168,11 +324,21 @@ extension BibleResearchApp: WKNavigationDelegate {
         didFailProvisionalNavigation navigation: WKNavigation!,
         withError error: Error
     ) {
+        if isM1CProbeMode {
+            print("M1C_PROVISIONAL_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
+            failM1C("DID_FAIL_PROVISIONAL_NAVIGATION")
+            return
+        }
         print("M1B_PROVISIONAL_NAVIGATION_DID_FAIL=\(error.localizedDescription)")
         fail("DID_FAIL_PROVISIONAL_NAVIGATION")
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if isM1CProbeMode {
+            print("M1C_WEB_CONTENT_PROCESS_TERMINATED")
+            failM1C("WEB_CONTENT_PROCESS_TERMINATED")
+            return
+        }
         print("M1B_WEB_CONTENT_PROCESS_TERMINATED")
         fail("WEB_CONTENT_PROCESS_TERMINATED")
     }

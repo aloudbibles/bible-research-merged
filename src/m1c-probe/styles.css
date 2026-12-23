@@ -1,0 +1,29 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #18322f;
+  background: #eef6f3;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.m1c-shell {
+  display: block;
+  max-width: 720px;
+  margin: 48px auto;
+  padding: 24px;
+  border: 2px solid #134e4a;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+#m1c-react-mounted {
+  display: block;
+  padding: 16px;
+  color: #ffffff;
+  background: rgb(19, 78, 74);
+  font-weight: 700;
+}

@@ -20,6 +20,54 @@ jobs:
           sw_vers
           xcodebuild -version
           swift --version
+          node --version
+          npm --version
+
+      - name: Install locked Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build isolated M1-C React probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --no-install vite build --config vite.config.m1c.ts
+          test -s dist-m1c-temp/index-m1c.html
+          find dist-m1c-temp -type f -print | sort
+
+      - name: Audit M1-C production resources
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          JS_FILES=$(find dist-m1c-temp/assets -type f -name '*.js' 2>/dev/null)
+          CSS_FILES=$(find dist-m1c-temp/assets -type f -name '*.css' 2>/dev/null)
+
+          test -n "$JS_FILES"
+          test -n "$CSS_FILES"
+
+          grep -nE 'https?://|//cdn|<script[^>]+src="/|<link[^>]+href="/|url\(/|url\("/' \
+            dist-m1c-temp/index-m1c.html dist-m1c-temp/assets/*.css \
+            2>/dev/null | tee m1c-resource-audit.txt && exit 1 || true
+
+          grep -R -nE 'src=["'\'']?/assets/|href=["'\'']?/assets/' \
+            dist-m1c-temp/index-m1c.html dist-m1c-temp/assets/*.css \
+            dist-m1c-temp/assets/*.js 2>/dev/null | tee m1c-absolute-audit.txt && exit 1 || true
+
+          grep -R -nE 'XMLHttpRequest|WebSocket|indexedDB|localStorage|navigator\.serviceWorker|fetch\([[:space:]]*["'\'']https?://|import\([[:space:]]*["'\'']https?://' \
+            dist-m1c-temp/assets/*.js 2>/dev/null | tee m1c-network-api-audit.txt && exit 1 || true
+
+          if grep -R -nE '<link[^>]+href=["'\''](https?:)?//' \
+            dist-m1c-temp/index-m1c.html >/dev/null 2>&1; then
+            echo "M1C_EXTERNAL_RESOURCE_AUDIT_FAIL"
+            exit 1
+          fi
+
+          echo "M1C_RESOURCE_AUDIT_PASS"
+          echo "M1C_JS_ASSETS=$JS_FILES"
+          echo "M1C_CSS_ASSETS=$CSS_FILES"
 
       - name: Build macOS application
         shell: bash
@@ -29,6 +77,7 @@ jobs:
           APP="build/BibleResearch.app"
           mkdir -p "$APP/Contents/MacOS"
           mkdir -p "$APP/Contents/Resources"
+          mkdir -p "$APP/Contents/Resources/web"
 
           swiftc \
             macos/BibleResearch/main.swift \
@@ -38,6 +87,9 @@ jobs:
 
           cp macos/BibleResearch/Resources/m1b-probe.html \
             "$APP/Contents/Resources/m1b-probe.html"
+
+          cp -R dist-m1c-temp/. \
+            "$APP/Contents/Resources/web/"
 
           cat > "$APP/Contents/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -65,13 +117,17 @@ jobs:
           plutil -lint "$APP/Contents/Info.plist"
           test -s "$APP/Contents/MacOS/BibleResearch"
           test -s "$APP/Contents/Resources/m1b-probe.html"
+          test -s "$APP/Contents/Resources/web/index-m1c.html"
+          test -n "$(find "$APP/Contents/Resources/web/assets" -type f -name '*.js')"
+          test -n "$(find "$APP/Contents/Resources/web/assets" -type f -name '*.css')"
           cmp \
             macos/BibleResearch/Resources/m1b-probe.html \
             "$APP/Contents/Resources/m1b-probe.html"
           file "$APP/Contents/MacOS/BibleResearch"
           plutil -p "$APP/Contents/Info.plist"
           echo "M1B_HTML_RESOURCE_PATH=$PWD/$APP/Contents/Resources/m1b-probe.html"
-
+          echo "M1C_HTML_RESOURCE_PATH=$PWD/$APP/Contents/Resources/web/index-m1c.html"
+          echo "M1C_READ_ACCESS_URL=$PWD/$APP/Contents/Resources/web"
           echo "M1 macOS host build passed."
 
       - name: Detect macOS GUI session
@@ -85,14 +141,16 @@ jobs:
              launchctl print "gui/$(id -u)" >/dev/null 2>&1; then
             GUI_AVAILABLE=true
             echo "M1B_GUI_SESSION_AVAILABLE"
+            echo "M1C_GUI_SESSION_AVAILABLE"
           else
             echo "GUI_RUNTIME_BLOCKED"
             echo "M1B_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
+            echo "M1C_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
           fi
 
           echo "available=$GUI_AVAILABLE" >> "$GITHUB_OUTPUT"
 
-      - name: Run real WKWebView local probe
+      - name: Run real WKWebView M1-B regression probe
         if: steps.gui.outputs.available == 'true'
         shell: bash
         run: |
@@ -105,8 +163,28 @@ jobs:
           echo "M1B_EXECUTABLE_PATH=$APP/Contents/MacOS/BibleResearch"
           echo "M1B_HTML_RESOURCE_PATH=$APP/Contents/Resources/m1b-probe.html"
 
-          "$APP/Contents/MacOS/BibleResearch" --m1b-probe   >"$LOG" 2>&1
-          STATUS=$?
+          "$APP/Contents/MacOS/BibleResearch" --m1b-probe >"$LOG" 2>&1 &
+          PID=$!
+          STATUS=0
+
+          for ((i=0; i<450; i++)); do
+            if ! kill -0 "$PID" 2>/dev/null; then
+              wait "$PID"
+              STATUS=$?
+              break
+            fi
+            sleep 0.1
+          done
+
+          if kill -0 "$PID" 2>/dev/null; then
+            kill -TERM "$PID" 2>/dev/null || true
+            sleep 1
+            if kill -0 "$PID" 2>/dev/null; then
+              kill -KILL "$PID" 2>/dev/null || true
+            fi
+            wait "$PID" 2>/dev/null
+            STATUS=124
+          fi
 
           cat "$LOG"
           echo "M1B_PROCESS_EXIT_CODE=$STATUS"
@@ -124,11 +202,69 @@ jobs:
           grep -F "M1B_JS_PROBE_VALUE=BRM-M1B-LOCAL-READY" "$LOG" >/dev/null
           grep -F "M1B_DOCUMENT_READY_STATE=complete" "$LOG" >/dev/null
 
+      - name: Run real WKWebView M1-C probe
+        if: steps.gui.outputs.available == 'true'
+        shell: bash
+        run: |
+          set +e
+
+          APP="$PWD/build/BibleResearch.app"
+          LOG="$PWD/m1c-wkwebview.log"
+
+          echo "M1C_BUNDLE_PATH=$APP"
+          echo "M1C_EXECUTABLE_PATH=$APP/Contents/MacOS/BibleResearch"
+          echo "M1C_HTML_RESOURCE_PATH=$APP/Contents/Resources/web/index-m1c.html"
+          echo "M1C_READ_ACCESS_URL=$APP/Contents/Resources/web"
+
+          "$APP/Contents/MacOS/BibleResearch" --m1c-probe >"$LOG" 2>&1 &
+          PID=$!
+          STATUS=0
+
+          for ((i=0; i<450; i++)); do
+            if ! kill -0 "$PID" 2>/dev/null; then
+              wait "$PID"
+              STATUS=$?
+              break
+            fi
+            sleep 0.1
+          done
+
+          if kill -0 "$PID" 2>/dev/null; then
+            kill -TERM "$PID" 2>/dev/null || true
+            sleep 1
+            if kill -0 "$PID" 2>/dev/null; then
+              kill -KILL "$PID" 2>/dev/null || true
+            fi
+            wait "$PID" 2>/dev/null
+            STATUS=124
+          fi
+
+          cat "$LOG"
+          echo "M1C_PROCESS_EXIT_CODE=$STATUS"
+
+          if [ "$STATUS" -ne 0 ]; then
+            if [ "$STATUS" -eq 124 ]; then
+              echo "M1C_WKWEBVIEW_FAIL"
+              echo "M1C_FAILURE_PHASE=PROCESS_TIMEOUT_45_SECONDS"
+            fi
+            exit "$STATUS"
+          fi
+
+          grep -F "M1C_NAVIGATION_DID_FINISH" "$LOG" >/dev/null
+          grep -F "M1C_JS_BUNDLE_LOADED" "$LOG" >/dev/null
+          grep -F "M1C_REACT_MOUNTED" "$LOG" >/dev/null
+          grep -F "M1C_CSS_LOADED" "$LOG" >/dev/null
+          grep -F "M1C_WKWEBVIEW_PASS" "$LOG" >/dev/null
+          grep -F "M1C_APP_NORMAL_EXIT" "$LOG" >/dev/null
+
       - name: Record GUI runtime blocked
         if: steps.gui.outputs.available != 'true'
         run: |
           echo "M1B_GUI_RUNTIME_BLOCKED"
           echo "M1B_WKWEBVIEW_RUNTIME_NOT_EXECUTED"
+          echo "M1C_GUI_RUNTIME_BLOCKED"
+          echo "M1C_WKWEBVIEW_RUNTIME_CONDITIONAL"
+          echo "M1C_RUNTIME_UNVERIFIED"
 
       - name: Upload unsigned prototype
         uses: actions/upload-artifact@v4
@@ -137,5 +273,9 @@ jobs:
           path: |
             build/BibleResearch.app/
             m1b-wkwebview.log
+            m1c-wkwebview.log
+            m1c-resource-audit.txt
+            m1c-absolute-audit.txt
+            m1c-network-api-audit.txt
           retention-days: 7
           if-no-files-found: warn
