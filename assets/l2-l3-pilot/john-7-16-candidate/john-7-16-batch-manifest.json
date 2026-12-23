@@ -163,6 +163,8 @@
     "byteLength": 91095
   },
   "deterministicRepeatRunStatus": "PASS",
+  "checkerStatus": "RETIRED",
+  "checkerExecutable": false,
   "checker": "scripts/l2l3/checkJohn716Batch.ts",
   "checkerCommand": "npm run l2l3:john-7-16:batch:check"
 }
