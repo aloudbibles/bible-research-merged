@@ -1,0 +1,59 @@
+name: macOS M2-B1 Swift Compile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  swift-compile:
+    runs-on: macos-latest-xlarge
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Print Swift and macOS architecture versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          arch
+          xcodebuild -version
+          xcrun --show-sdk-path
+          xcrun --find swiftc
+          swiftc --version
+          swift --version
+          if [[ "$(uname -m)" != "arm64" ]]; then
+            echo "M2B1_S5A_ARCH_REQUIREMENT_FAIL"
+            exit 1
+          fi
+
+      - name: Compile current Swift AppKit and WebKit host
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          swiftc \
+            macos/BibleResearch/main.swift \
+            macos/BibleResearch/LocalSchemeHandler.swift \
+            -framework AppKit \
+            -framework WebKit \
+            -o "$RUNNER_TEMP/brm-m2b1-swift-compile" \
+            2>&1 | tee "$RUNNER_TEMP/brm-m2b1-swift-compile.log"
+          SWIFTC_STATUS=${PIPESTATUS[0]}
+          set -e
+
+          echo "M2B1_S5A_SWIFTC_EXIT_CODE=$SWIFTC_STATUS"
+          if [[ "$SWIFTC_STATUS" -ne 0 ]]; then
+            echo "M2B1_S5A_SWIFT_COMPILE_FAIL"
+            exit "$SWIFTC_STATUS"
+          fi
+
+          test -s "$RUNNER_TEMP/brm-m2b1-swift-compile"
+          file "$RUNNER_TEMP/brm-m2b1-swift-compile"
+          lipo -archs "$RUNNER_TEMP/brm-m2b1-swift-compile"
+          echo "M2B1_S5A_SWIFT_COMPILE_PASS"
