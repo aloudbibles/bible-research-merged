@@ -28,12 +28,16 @@ jobs:
 
           APP="build/BibleResearch.app"
           mkdir -p "$APP/Contents/MacOS"
+          mkdir -p "$APP/Contents/Resources"
 
           swiftc \
             macos/BibleResearch/main.swift \
             -framework AppKit \
             -framework WebKit \
             -o "$APP/Contents/MacOS/BibleResearch"
+
+          cp macos/BibleResearch/Resources/m1b-probe.html \
+            "$APP/Contents/Resources/m1b-probe.html"
 
           cat > "$APP/Contents/Info.plist" <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -60,13 +64,79 @@ jobs:
 
           plutil -lint "$APP/Contents/Info.plist"
           test -s "$APP/Contents/MacOS/BibleResearch"
+          test -s "$APP/Contents/Resources/m1b-probe.html"
+          cmp \
+            macos/BibleResearch/Resources/m1b-probe.html \
+            "$APP/Contents/Resources/m1b-probe.html"
           file "$APP/Contents/MacOS/BibleResearch"
+          plutil -p "$APP/Contents/Info.plist"
+          echo "M1B_HTML_RESOURCE_PATH=$PWD/$APP/Contents/Resources/m1b-probe.html"
 
           echo "M1 macOS host build passed."
+
+      - name: Detect macOS GUI session
+        id: gui
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          GUI_AVAILABLE=false
+          if pgrep -x WindowServer >/dev/null 2>&1 && \
+             launchctl print "gui/$(id -u)" >/dev/null 2>&1; then
+            GUI_AVAILABLE=true
+            echo "M1B_GUI_SESSION_AVAILABLE"
+          else
+            echo "GUI_RUNTIME_BLOCKED"
+            echo "M1B_GUI_RUNTIME_BLOCKED_REASON=WindowServer_or_gui_launchd_unavailable"
+          fi
+
+          echo "available=$GUI_AVAILABLE" >> "$GITHUB_OUTPUT"
+
+      - name: Run real WKWebView local probe
+        if: steps.gui.outputs.available == 'true'
+        shell: bash
+        run: |
+          set +e
+
+          APP="$PWD/build/BibleResearch.app"
+          LOG="$PWD/m1b-wkwebview.log"
+
+          echo "M1B_BUNDLE_PATH=$APP"
+          echo "M1B_EXECUTABLE_PATH=$APP/Contents/MacOS/BibleResearch"
+          echo "M1B_HTML_RESOURCE_PATH=$APP/Contents/Resources/m1b-probe.html"
+
+          timeout 45 "$APP/Contents/MacOS/BibleResearch" --m1b-probe \
+            >"$LOG" 2>&1
+          STATUS=$?
+
+          cat "$LOG"
+          echo "M1B_PROCESS_EXIT_CODE=$STATUS"
+
+          if [ "$STATUS" -ne 0 ]; then
+            if [ "$STATUS" -eq 124 ]; then
+              echo "M1B_WKWEBVIEW_FAIL"
+              echo "M1B_FAILURE_PHASE=PROCESS_TIMEOUT_45_SECONDS"
+            fi
+            exit "$STATUS"
+          fi
+
+          grep -F "M1B_WKWEBVIEW_PASS" "$LOG" >/dev/null
+          grep -F "M1B_NAVIGATION_DID_FINISH" "$LOG" >/dev/null
+          grep -F "M1B_JS_PROBE_VALUE=BRM-M1B-LOCAL-READY" "$LOG" >/dev/null
+          grep -F "M1B_DOCUMENT_READY_STATE=complete" "$LOG" >/dev/null
+
+      - name: Record GUI runtime blocked
+        if: steps.gui.outputs.available != 'true'
+        run: |
+          echo "M1B_GUI_RUNTIME_BLOCKED"
+          echo "M1B_WKWEBVIEW_RUNTIME_NOT_EXECUTED"
 
       - name: Upload unsigned prototype
         uses: actions/upload-artifact@v4
         with:
           name: BibleResearch-macOS-M1-unsigned
-          path: build/BibleResearch.app/
+          path: |
+            build/BibleResearch.app/
+            m1b-wkwebview.log
           retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bible Research - M1B Local Probe</title>
+</head>
+<body>
+  <h1>Bible Research</h1>
+  <p id="m1b-probe">M1B local probe</p>
+  <script>
+    "use strict";
+    document.documentElement.dataset.probe = "BRM-M1B-LOCAL-READY";
+    document.getElementById("m1b-probe").textContent =
+      document.documentElement.dataset.probe;
+  </script>
+</body>
+</html>
