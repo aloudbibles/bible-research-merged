@@ -70,8 +70,10 @@ describe("light Passage Fingerprint runtime", () => {
     ]);
     expect(first).toEqual({ ...kjvQuery, fingerprints: [] });
     expect(second).toEqual(first);
+    expect(nativeFingerprintAsset("KJV")?.url).toBe(kjvUrl);
     expect(fetchAsset).toHaveBeenCalledExactlyOnceWith(kjvUrl);
     expect(mocks.open).toHaveBeenCalledTimes(1);
+    expect(mocks.listRevisionsForPassage).toHaveBeenCalledWith(kjvQuery);
     await runtime.dispose();
   });
 
@@ -80,6 +82,7 @@ describe("light Passage Fingerprint runtime", () => {
     expect(nativeFingerprintAsset("CUVS")).toBeUndefined();
     expect(await runtime.capability.getForPassage(cuvsQuery)).toEqual({ ...cuvsQuery, fingerprints: [] });
     expect(fetchAsset).not.toHaveBeenCalled();
+    expect(mocks.open).not.toHaveBeenCalled();
     await runtime.dispose();
   });
 

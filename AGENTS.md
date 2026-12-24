@@ -2,22 +2,26 @@
 
 ## KJV native Fingerprint asset
 
-The independently supplied KJV Gate B corpus is imported deterministically as a
-separate native schema-v2 Fingerprint asset at
-`assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite` (66 Books, 1,189 Chapters,
-5,361 Steps). Browser Fingerprint reads select exact WorkCode: KJV uses native
-KJV, CUVS retains native CUVS, and unknown Works have no native asset. The
-CUVS-to-KJV projection guide remains experimental rather than default or
-automatic failure fallback. The read-only asset and English KJV observations
-do not alter Scripture, History or Research. Source identities and acceptance
-are recorded in `docs/architecture/BRM-KJV-NATIVE-FINGERPRINT-ASSET-V1.md`.
+The KJV native Fingerprint SQLite asset is a local-only, hash-verified build
+input at `assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite` (84,320,256 bytes,
+SHA-256 `e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67`).
+It is excluded from Git, but production builds require it and emit it for the
+exact KJV WorkCode. CUVS uses the B5.2 light CUVS UI Fingerprint resource; the
+formal native CUVS SQLite remains retired and excluded. Its unchanged candidate
+is LFS-staged at
+`macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1/` with
+SHA-256 `29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15`.
+The KJV-to-JND guide remains display-only and does not provide a fallback for
+other Works. Earlier publication and acceptance details are recorded in
+`docs/architecture/BRM-KJV-NATIVE-FINGERPRINT-ASSET-V1.md`.
 
 ## Development-only KJV-to-JND Fingerprint projection
 
 The reviewed development-only guide at
 `assets/fingerprint-projection/kjv-to-jnd/KJV-TO-JND-FINGERPRINT-PROJECTION-GUIDE-V1.json`
-projects native KJV Fingerprint observations onto quarantined JND Scripture for
-display only. Only reviewed identity or explicit mapping decisions are eligible;
+describes display-only projection of KJV Fingerprint observations onto
+quarantined JND Scripture. It is available when the verified native KJV asset
+and actual target Verse coordinates are present. Only reviewed identity or explicit mapping decisions are eligible;
 cross-Chapter, empty-target, semantic-alignment-required, unresolved and unknown
 Step decisions are suppressed per Step without hiding JND Scripture. The runtime
 requires KJV-native source and JND target identities, preserves the KJV source
@@ -30,14 +34,13 @@ the source-empty JND verse 10 remains visible.
 
 ## CUVS-to-KJV Fingerprint structure projection UI-01
 
-KJV Scripture uses the reviewed CUVS Fingerprint guide for display-only
-structure coloring: same canonical Chapter and Verse by default, with three
-reviewed explicit Verse mappings (Deuteronomy 13, Psalm 116 and 3 John 1).
-Cross-Chapter projection is disabled; unmatched KJV Verses remain visible and
-uncolored. The read model and Analysis identify CUVS as the Fingerprint source,
-not a native KJV Fingerprint. CUVS native reads remain unchanged, and no native
-KJV Fingerprint asset was published. The guide is the versioned product asset
-under `assets/fingerprint-projection/cuvs-to-kjv/`.
+The historical UI-01 behavior used the reviewed CUVS Fingerprint guide for
+display-only KJV structure coloring, with same-Chapter defaults and three
+explicit Verse mappings. Windows B5.2 now uses the restored native KJV asset
+for KJV reads and the separate B5.2 light CUVS UI resource for CUVS reads.
+Neither path loads the retired formal CUVS SQLite. The projection guide remains
+versioned under `assets/fingerprint-projection/cuvs-to-kjv/`; it is not a
+native-data fallback.
 
 ## MULTI-WORK-SCRIPTURE-UI-01 development default
 
@@ -447,13 +450,14 @@ This section and the exact historical identity are retained only as acceptance
 and provenance history; the formal asset is not read, registered, emitted or
 required by current light/production builds.
 
-The separately authorized production asset is
+The separately authorized production asset was
 `assets/fingerprint/cuvs/brm-fingerprint-cuvs.sqlite`: FP01 through FP06 (whole Bible,
 66 books / 1,189 chapters), 1,189 Artifacts with unique keys, 1,189 initial revisions
 (all Revision 1), 5,588 Steps and 27,940 UNRESOLVED_OBSERVATION Resolutions; zero
 proposals/reviews. Byte length: 289927168. SHA-256:
 `cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f`.
-FP03-FP06 were published from Grok Prepared packages by the separately authorized
+This publication record is historical; the asset is not present or consumed by
+current builds. FP03-FP06 were published from Grok Prepared packages by the separately authorized
 batch import (previous FP01 + FP02 asset: 42876928 bytes, SHA-256
 `e33492a4678ad7d58d31573684818db88f121cdee16659735fbb10e28aba08b5`). Whole-Bible
 coverage verification (`scripts/fingerprint/verifyWholeBibleCoverage.ts`): PASS.

@@ -58,7 +58,7 @@ function cuvsUiFingerprintCandidateDevPlugin() {
         try {
           const bytes = await readFile(resolve(
             dirname(fileURLToPath(import.meta.url)),
-            'assets/fingerprint/cuvs-ui-v1',
+            'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1',
             name,
           ))
           response.statusCode = 200
@@ -80,8 +80,9 @@ function cuvsUiFingerprintCandidateProductionPlugin(enabled: boolean) {
     async generateBundle() {
       if (!enabled) return
       const root = dirname(fileURLToPath(import.meta.url))
-      const candidatePath = resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite')
-      const manifestPath = resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json')
+      const candidateRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1')
+      const candidatePath = resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite')
+      const manifestPath = resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.manifest.json')
       const [candidateBytes, manifestBytes] = await Promise.all([
         readFile(candidatePath),
         readFile(manifestPath),
@@ -143,8 +144,9 @@ function combinedIdentityAndInventoryPlugin(enabled: boolean) {
     async generateBundle() {
       if (!enabled) return
       const root = dirname(fileURLToPath(import.meta.url))
-      const candidateDb = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
-      const candidateManifestBytes = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
+      const candidateRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1')
+      const candidateDb = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
+      const candidateManifestBytes = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
       const candidateManifest = JSON.parse(candidateManifestBytes.toString('utf8')) as {
         candidate: { size: number; sha256: string }
       }
@@ -239,8 +241,9 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
       if (!enabled) return
       const root = dirname(fileURLToPath(import.meta.url))
 
-      const candidateDb = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
-      const candidateManifestBytes = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
+      const candidateRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1')
+      const candidateDb = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
+      const candidateManifestBytes = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
       const candidateManifest = JSON.parse(candidateManifestBytes.toString('utf8')) as {
         candidate: { size: number; sha256: string }
       }

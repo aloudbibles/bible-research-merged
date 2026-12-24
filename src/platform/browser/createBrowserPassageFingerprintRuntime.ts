@@ -78,10 +78,10 @@ export function createBrowserPassageFingerprintRuntime(): BrowserPassageFingerpr
               "validation", "KJV-to-JND projection requires actual target Verse coordinates.",
             );
           }
-          const guide = await jndGuide();
-          assertOpen();
           const asset = nativeFingerprintAsset("KJV");
           if (!asset) throw new Error("Native KJV Fingerprint capability is unavailable.");
+          const guide = await jndGuide();
+          assertOpen();
           let opened = initialization.get("KJV");
           if (!opened) {
             opened = initialize(asset).catch((error: unknown) => {
