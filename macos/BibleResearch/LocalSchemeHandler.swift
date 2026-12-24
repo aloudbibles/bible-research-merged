@@ -910,6 +910,22 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=invalidURLNotAssertable")
                 exit(1)
             }
+            if let components = URLComponents(url: parsed, resolvingAgainstBaseURL: false) {
+                print(
+                    "M2B1_HANDLER_TEST_URL_OBSERVATION=\(name)" +
+                    "|original=\(urlString)" +
+                    "|absolute=\(parsed.absoluteString)" +
+                    "|path=\(parsed.path)" +
+                    "|percentEncodedPath=\(components.percentEncodedPath)"
+                )
+            } else {
+                print(
+                    "M2B1_HANDLER_TEST_URL_OBSERVATION=\(name)" +
+                    "|original=\(urlString)" +
+                    "|absolute=\(parsed.absoluteString)" +
+                    "|components=nil"
+                )
+            }
             do {
                 _ = try manifestHandler.resolveResource(for: parsed)
                 print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=unexpectedSuccess")
@@ -932,9 +948,12 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         expectReject("query", "brm-local://app/index.html?x=1", .rejectedAuthority)
         expectReject("fragment", "brm-local://app/index.html#x", .rejectedAuthority)
         expectReject("dotdot", "brm-local://app/../index.html", .rejectedPath)
-        expectReject("encoded-dotdot", "brm-local://app/%2e%2e/index.html", .rejectedPercentEncoding)
+        expectReject("encoded-dotdot", "brm-local://app/%2e%2e/index.html", .rejectedPath)
+        expectReject("encoded-dotdot-upper", "brm-local://app/%2E%2E/index.html", .rejectedPath)
+        expectReject("encoded-dotdot-leading-dot", "brm-local://app/.%2e/index.html", .rejectedPath)
+        expectReject("encoded-dotdot-trailing-dot", "brm-local://app/%2e./index.html", .rejectedPath)
         expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js", .rejectedPercentEncoding)
-        expectReject("double-encoding", "brm-local://app/assets/%252e%252e/index.js", .rejectedPercentEncoding)
+        expectReject("double-encoding", "brm-local://app/assets/%252e%252e/index.js", .rejectedPath)
         expectReject("backslash", "brm-local://app/assets%5c..%5coutside.js", .rejectedPath)
         expectReject("nul", "brm-local://app/assets/%00.js", .rejectedPath)
         do {
