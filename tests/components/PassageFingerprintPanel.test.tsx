@@ -203,6 +203,55 @@ describe("Passage Fingerprint disclosure", () => {
     expect(getForPassage).toHaveBeenCalledTimes(2);
   });
 
+  it("silently ignores a superseded request and exposes no Retry", async () => {
+    const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+      .mockRejectedValueOnce(new FingerprintPersistenceError(
+        "superseded", "Fingerprint request was superseded.",
+      ))
+      .mockResolvedValueOnce(passageFingerprintModel());
+    setup({ getForPassage });
+    open();
+    await act(async () => {});
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry Fingerprint analysis" })).not.toBeInTheDocument();
+  });
+
+  it("ignores a superseded old request that rejects after a new request starts", async () => {
+    let rejectOld!: (error: unknown) => void;
+    const old = new Promise<PassageFingerprintReadModel>((_resolve, reject) => {
+      rejectOld = reject;
+    });
+    const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+      .mockReturnValueOnce(old)
+      .mockResolvedValueOnce(passageFingerprintModel());
+    const { rerender, props } = setup({ getForPassage });
+    open();
+    rerender(<PassageFingerprintPanel {...props} requestIdentity="2" />);
+    await screen.findByText("Gen.1.1-Gen.1.31");
+    await act(async () => {
+      rejectOld(new FingerprintPersistenceError("superseded", "Fingerprint request was superseded."));
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry Fingerprint analysis" })).not.toBeInTheDocument();
+    expect(screen.getByText("Gen.1.1-Gen.1.31")).toBeVisible();
+  });
+
+  it("does not let a late superseded old request replace a new successful result", async () => {
+    const old = pendingRead();
+    const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()
+      .mockReturnValueOnce(old.promise)
+      .mockResolvedValueOnce(passageFingerprintModel());
+    const { rerender, props } = setup({ getForPassage });
+    open();
+    rerender(<PassageFingerprintPanel {...props} requestIdentity="2" />);
+    await screen.findByText("Gen.1.1-Gen.1.31");
+    await act(async () => {
+      old.resolve(passageFingerprintModel());
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("Gen.1.1-Gen.1.31")).toBeVisible();
+  });
+
   it("closes with focus returned to the native opener while the shared pending read can settle for Structure", async () => {
     const pending = pendingRead();
     const getForPassage = vi.fn<PassageFingerprintCapability["getForPassage"]>()

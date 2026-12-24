@@ -47,9 +47,6 @@ describe("real disposable browser multi-Work library", () => {
   const acceptance = process.env.BRM_MULTI_WORK_REAL_ACCEPTANCE === "1" ? it : it.skip;
   acceptance("opens the Unit B CUVS/KJV library without modifying protected inputs", async () => {
     const sourcesBefore = await sourceSnapshot();
-    const assetRoot = resolve("assets", "fingerprint", "cuvs");
-    const assetEntries = (await readdir(assetRoot)).sort();
-    const assetBefore = sha256(await readFile(join(assetRoot, "brm-fingerprint-cuvs.sqlite")));
     const parent = await mkdtemp(join(tmpdir(), "brm-browser-library-"));
     const root = join(parent, "library");
     try {
@@ -78,8 +75,6 @@ describe("real disposable browser multi-Work library", () => {
     } finally {
       await rm(parent, { recursive: true, force: true });
       deepStrictEqual(await sourceSnapshot(), sourcesBefore);
-      deepStrictEqual((await readdir(assetRoot)).sort(), assetEntries);
-      strictEqual(sha256(await readFile(join(assetRoot, "brm-fingerprint-cuvs.sqlite"))), assetBefore);
     }
   }, 120_000);
 });

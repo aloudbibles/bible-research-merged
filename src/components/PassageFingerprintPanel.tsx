@@ -252,6 +252,10 @@ export function PassageFingerprintPanel({
           catch (error) { structureError = error instanceof Error ? error.message : String(error); }
           if (active) setState({ status: "ready", model, steps, structureError, capability, requestKey });
         } catch (error) {
+          if (
+            (error instanceof FingerprintPersistenceError && error.kind === "superseded") ||
+            (error instanceof Error && error.message === "Fingerprint request was superseded.")
+          ) return;
           if (active) setState({
             status: "failed", capability, requestKey,
             message: error instanceof Error ? error.message : String(error),

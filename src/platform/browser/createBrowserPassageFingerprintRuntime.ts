@@ -9,7 +9,7 @@ import { FingerprintPersistenceError } from "../../core/fingerprint/FingerprintP
 import { validateFingerprintPassageQuery } from "../../core/fingerprint/fingerprintPersistenceValidation.js";
 import { WebCryptoSha256Provider } from "../crypto/WebCryptoSha256Provider.js";
 import type { SqliteFingerprintRepository } from "../sqlite/SqliteFingerprintRepository.js";
-import { nativeFingerprintAsset } from "./nativeFingerprintAssets.js";
+import { nativeFingerprintAsset } from "./nativeFingerprintAssetsLight.js";
 import { KJV_TO_JND_PROJECTION_ASSET } from "./kjvToJndProjectionAsset.js";
 
 export interface BrowserPassageFingerprintRuntime {

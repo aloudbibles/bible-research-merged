@@ -76,7 +76,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("browser CUVS UI candidate Fingerprint runtime", () => {
-  it("shares one concurrent initialization and rejects superseded reads", async () => {
+  it("shares one concurrent initialization and allows independent concurrent reads", async () => {
     const bytes = new Uint8Array(17506304);
     vi.stubGlobal("fetch", vi.fn(async () => ({
       ok: true,
@@ -89,7 +89,7 @@ describe("browser CUVS UI candidate Fingerprint runtime", () => {
       passage: { ...cuvsQuery.passage, endVerse: 1 },
     });
     const second = runtime.capability.getForPassage(cuvsQuery);
-    await expect(first).rejects.toThrow("superseded");
+    await expect(first).resolves.toMatchObject({ workCode: "CUVS" });
     await expect(second).resolves.toMatchObject({ workCode: "CUVS" });
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(mocks.open).toHaveBeenCalledTimes(1);

@@ -21,7 +21,7 @@ export const SECOND_PASSAGE_STATUSES = ["AVAILABLE", "NOT_AVAILABLE", "NOT_CHECK
 
 export type FingerprintPersistenceErrorKind =
   | "schema-initialization" | "validation" | "conflict" | "missing-reference"
-  | "corrupt-data" | "transaction" | "disposed";
+  | "corrupt-data" | "transaction" | "disposed" | "superseded";
 
 export class FingerprintPersistenceError extends Error {
   constructor(
