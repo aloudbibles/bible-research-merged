@@ -31,6 +31,9 @@ private final class MockURLSchemeTask: NSObject, WKURLSchemeTask {
 }
 
 final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
+    private typealias ResourceResolver = (URL) throws -> ResolvedResource
+    private typealias CallbackDispatcher = (@escaping () -> Void) -> Void
+
     private enum RequestStatus: String {
         case started
         case resolving
@@ -94,6 +97,8 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
 
     private let webRoot: URL
     private let productManifestURL: URL?
+    private let resourceResolver: ResourceResolver?
+    private let callbackDispatcher: CallbackDispatcher
     private var productEntries: [String: (bytes: Int, sha256: String, mimeType: String)]?
     private let stateLock = NSLock()
     private var requestStates = [ObjectIdentifier: RequestState]()
@@ -104,18 +109,36 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
     private static let trustedProductManifestSHA256 =
         "9be8ac0a1615881ad887ab4b6ca9f3f75d20ea7a04ce0e836d326b066fb1122a"
 
-    init(webRoot: URL) {
+    private init(
+        webRoot: URL,
+        productManifestURL: URL?,
+        resourceResolver: ResourceResolver?,
+        callbackDispatcher: @escaping CallbackDispatcher
+    ) {
         let root = webRoot.standardizedFileURL
         self.webRoot = root.resolvingSymlinksInPath().standardizedFileURL
-        self.productManifestURL = nil
+        self.productManifestURL = productManifestURL?.standardizedFileURL
+        self.resourceResolver = resourceResolver
+        self.callbackDispatcher = callbackDispatcher
         super.init()
     }
 
-    init(webRoot: URL, productManifestURL: URL) {
-        let root = webRoot.standardizedFileURL
-        self.webRoot = root.resolvingSymlinksInPath().standardizedFileURL
-        self.productManifestURL = productManifestURL.standardizedFileURL
-        super.init()
+    convenience init(webRoot: URL) {
+        self.init(
+            webRoot: webRoot,
+            productManifestURL: nil,
+            resourceResolver: nil,
+            callbackDispatcher: Self.dispatchCallbackOnMain
+        )
+    }
+
+    convenience init(webRoot: URL, productManifestURL: URL) {
+        self.init(
+            webRoot: webRoot,
+            productManifestURL: productManifestURL,
+            resourceResolver: nil,
+            callbackDispatcher: Self.dispatchCallbackOnMain
+        )
     }
 
     func webView(_ webView: WKWebView,
@@ -147,7 +170,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 reason: "invalidURL",
                 error: error
             )
-            DispatchQueue.main.async { [self] in
+            callbackDispatcher { [self] in
                 finishFailure(urlSchemeTask, state: state, reason: "invalidURL", error: error)
             }
             return
@@ -165,7 +188,12 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         emit("M1CE_SCHEME_RESOLVE_STARTED", state: state, status: "resolving")
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             do {
-                let resource = try resolveResource(for: requestURL)
+                let resource: ResolvedResource
+                if let resourceResolver {
+                    resource = try resourceResolver(requestURL)
+                } else {
+                    resource = try resolveResource(for: requestURL)
+                }
                 let resolvedStatus = markResolved(state)
                 emit(
                     "M1CE_SCHEME_RESOLVE_OK",
@@ -177,7 +205,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                         "encoding": "utf-8"
                     ]
                 )
-                DispatchQueue.main.async { [self] in
+                callbackDispatcher { [self] in
                     guard beginDelivery(for: state) else {
                         emit(
                             "M1CE_SCHEME_DELIVERY_SUPPRESSED",
@@ -252,7 +280,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                     reason: reason,
                     error: nativeError
                 )
-                DispatchQueue.main.async { [self] in
+                callbackDispatcher { [self] in
                     finishFailure(
                         urlSchemeTask,
                         state: state,
@@ -822,6 +850,16 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         )
     }
 
+    private static func dispatchCallbackOnMain(_ callback: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: callback)
+    }
+
+    private func requestStatus(for task: any WKURLSchemeTask) -> RequestStatus? {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return requestStates[ObjectIdentifier(task)]?.status
+    }
+
     private func currentStatus(for state: RequestState) -> RequestStatus {
         stateLock.lock()
         let status = state.status
@@ -1225,47 +1263,155 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         }
 
         if let url = URL(string: "brm-local://app/index.html") {
-            let cancelledTask = MockURLSchemeTask(request: URLRequest(url: url))
             let webView = WKWebView(frame: .zero)
-            manifestHandler.webView(webView, start: cancelledTask)
-            manifestHandler.webView(webView, stop: cancelledTask)
-            manifestHandler.webView(webView, stop: cancelledTask)
-            let cancellationBarrier = DispatchSemaphore(value: 0)
-            DispatchQueue.global(qos: .userInitiated).async {
-                DispatchQueue.main.async {
-                    cancellationBarrier.signal()
+            func runCancellationCase(
+                _ name: String,
+                resolver: @escaping ResourceResolver
+            ) {
+                let resolverStarted = DispatchSemaphore(value: 0)
+                let releaseResolver = DispatchSemaphore(value: 0)
+                let callbackCompleted = DispatchSemaphore(value: 0)
+                let callbackQueue = DispatchQueue(label: "brm.m2b1.cancellation.\(name)")
+                let handler = LocalSchemeHandler(
+                    webRoot: tempWeb,
+                    productManifestURL: tempManifest,
+                    resourceResolver: { requestURL in
+                        resolverStarted.signal()
+                        guard releaseResolver.wait(timeout: .now() + 5) == .success else {
+                            throw ResolveError.staleByteIdentity
+                        }
+                        return try resolver(requestURL)
+                    },
+                    callbackDispatcher: { callback in
+                        callbackQueue.async {
+                            callback()
+                            callbackCompleted.signal()
+                        }
+                    }
+                )
+                let task = MockURLSchemeTask(request: URLRequest(url: url))
+                handler.webView(webView, start: task)
+                guard resolverStarted.wait(timeout: .now() + 5) == .success,
+                      handler.requestStatus(for: task) == .resolving,
+                      task.receivedResponse == 0,
+                      task.receivedData == 0,
+                      task.failed == 0,
+                      task.finished == 0 else {
+                    releaseResolver.signal()
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=resolverNotPending")
+                    exit(1)
                 }
-            }
-            let cancellationScheduled = cancellationBarrier.wait(timeout: .now() + 5)
-            if cancellationScheduled == .success,
-               cancelledTask.receivedData == 0,
-               cancelledTask.receivedResponse == 0,
-               cancelledTask.failed == 0,
-               cancelledTask.finished == 0 {
-                print("M2B1_HANDLER_TEST_REJECT_PASS=cancellation")
-            } else {
-                print("M2B1_HANDLER_TEST_REJECT_FAIL=cancellation=deliveryOccurred")
-                exit(1)
+
+                handler.webView(webView, stop: task)
+                handler.webView(webView, stop: task)
+                guard handler.requestStatus(for: task) == .cancelled else {
+                    releaseResolver.signal()
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=notCancelled")
+                    exit(1)
+                }
+
+                releaseResolver.signal()
+                guard callbackCompleted.wait(timeout: .now() + 5) == .success else {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=completionNotObserved")
+                    exit(1)
+                }
+                guard handler.requestStatus(for: task) == .cancelled,
+                      task.receivedResponse == 0,
+                      task.receivedData == 0,
+                      task.failed == 0,
+                      task.finished == 0 else {
+                    print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=taskCallbackOccurred")
+                    exit(1)
+                }
+                print("M2B1_HANDLER_TEST_REJECT_PASS=\(name)")
             }
 
-            let duplicateTask = MockURLSchemeTask(request: URLRequest(url: url))
-            manifestHandler.webView(webView, start: duplicateTask)
-            manifestHandler.webView(webView, start: duplicateTask)
-            let duplicateBarrier = DispatchSemaphore(value: 0)
-            DispatchQueue.global(qos: .userInitiated).async {
-                DispatchQueue.main.async {
-                    duplicateBarrier.signal()
-                }
+            runCancellationCase("cancellation-success") { requestURL in
+                ResolvedResource(
+                    url: requestURL,
+                    relativePath: "index.html",
+                    mimeType: "text/html",
+                    data: Data("cancelled fixture".utf8)
+                )
             }
-            _ = duplicateBarrier.wait(timeout: .now() + 5)
-            if duplicateTask.receivedResponse <= 1,
-               duplicateTask.failed <= 1,
-               duplicateTask.finished <= 1 {
-                print("M2B1_HANDLER_TEST_REJECT_PASS=duplicate-start-finish-failure")
-            } else {
-                print("M2B1_HANDLER_TEST_REJECT_FAIL=duplicate-callback=multipleTerminalCallbacks")
+            runCancellationCase("cancellation-resolve-failure") { _ in
+                throw ResolveError.staleByteIdentity
+            }
+
+            let resolverStarted = DispatchSemaphore(value: 0)
+            let releaseResolver = DispatchSemaphore(value: 0)
+            let callbackCompleted = DispatchSemaphore(value: 0)
+            let callbackQueue = DispatchQueue(label: "brm.m2b1.duplicate-start")
+            let resolverLock = NSLock()
+            var resolverCount = 0
+            let duplicateData = Data("duplicate start fixture".utf8)
+            let duplicateHandler = LocalSchemeHandler(
+                webRoot: tempWeb,
+                productManifestURL: tempManifest,
+                resourceResolver: { requestURL in
+                    resolverLock.lock()
+                    resolverCount += 1
+                    resolverLock.unlock()
+                    resolverStarted.signal()
+                    guard releaseResolver.wait(timeout: .now() + 5) == .success else {
+                        throw ResolveError.staleByteIdentity
+                    }
+                    return ResolvedResource(
+                        url: requestURL,
+                        relativePath: "index.html",
+                        mimeType: "text/html",
+                        data: duplicateData
+                    )
+                },
+                callbackDispatcher: { callback in
+                    callbackQueue.async {
+                        callback()
+                        callbackCompleted.signal()
+                    }
+                }
+            )
+            let duplicateTask = MockURLSchemeTask(request: URLRequest(url: url))
+            duplicateHandler.webView(webView, start: duplicateTask)
+            duplicateHandler.webView(webView, start: duplicateTask)
+            guard resolverStarted.wait(timeout: .now() + 5) == .success,
+                  duplicateHandler.requestStatus(for: duplicateTask) == .resolving,
+                  duplicateTask.receivedResponse == 0,
+                  duplicateTask.receivedData == 0,
+                  duplicateTask.failed == 0,
+                  duplicateTask.finished == 0 else {
+                releaseResolver.signal()
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=duplicate-start=resolverNotPending")
                 exit(1)
             }
+            releaseResolver.signal()
+            guard callbackCompleted.wait(timeout: .now() + 5) == .success else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=duplicate-start=completionNotObserved")
+                exit(1)
+            }
+            resolverLock.lock()
+            let completedResolverCount = resolverCount
+            resolverLock.unlock()
+            guard completedResolverCount == 1,
+                  duplicateHandler.requestStatus(for: duplicateTask) == .finished,
+                  duplicateTask.receivedResponse == 1,
+                  duplicateTask.receivedData == duplicateData.count,
+                  duplicateTask.failed == 0,
+                  duplicateTask.finished == 1 else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=duplicate-start=unexpectedTerminalCallbacks")
+                exit(1)
+            }
+            duplicateHandler.webView(webView, stop: duplicateTask)
+            duplicateHandler.webView(webView, stop: duplicateTask)
+            guard duplicateHandler.requestStatus(for: duplicateTask) == .finished,
+                  duplicateTask.receivedResponse == 1,
+                  duplicateTask.receivedData == duplicateData.count,
+                  duplicateTask.failed == 0,
+                  duplicateTask.finished == 1 else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=completed-stop=secondTerminalCallback")
+                exit(1)
+            }
+            print("M2B1_HANDLER_TEST_REJECT_PASS=duplicate-start-finish-failure")
+            print("M2B1_HANDLER_TEST_REJECT_PASS=completed-stop-idempotent")
         } else {
             print("M2B1_HANDLER_TEST_SETUP_FAIL=cancellation-url")
             exit(1)
