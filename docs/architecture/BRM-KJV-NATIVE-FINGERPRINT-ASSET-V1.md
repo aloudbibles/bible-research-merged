@@ -1,8 +1,10 @@
 # KJV native Fingerprint asset V1
 
-The 84,320,256-byte native KJV SQLite asset is restored as a local-only,
-hash-verified build input. Its manifest and source identities remain the
-provenance authority; the binary is intentionally excluded from Git.
+The 84,320,256-byte native KJV SQLite asset is supplied to Windows and macOS
+B5.2 builds from the existing Git LFS object at
+`macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite`.
+Its manifest and source identities remain the provenance authority. The
+SQLite payload is stored once in LFS, not duplicated as a regular Git blob.
 Public redistribution remains subject to separate data-rights review; this
 technical integration does not assert that permission has been granted.
 

@@ -2,11 +2,15 @@
 
 ## KJV native Fingerprint asset
 
-The KJV native Fingerprint SQLite asset is a local-only, hash-verified build
-input at `assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite` (84,320,256 bytes,
-SHA-256 `e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67`).
-It is excluded from Git, but production builds require it and emit it for the
-exact KJV WorkCode. CUVS uses the B5.2 light CUVS UI Fingerprint resource; the
+The KJV native Fingerprint SQLite build input is the hash-verified Git LFS
+resource at `macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite`
+(84,320,256 bytes, SHA-256
+`e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67`).
+Windows and macOS B5.2 builds consume this one existing LFS object and emit it
+for the exact KJV WorkCode; fresh clones must run `git lfs pull`. The SQLite
+payload is not duplicated as a regular Git blob. The manifest at
+`assets/fingerprint/kjv/brm-fingerprint-kjv.manifest.json` remains the
+provenance record. CUVS uses the B5.2 light CUVS UI Fingerprint resource; the
 formal native CUVS SQLite remains retired and excluded. Its unchanged candidate
 is LFS-staged at
 `macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1/` with

@@ -36,9 +36,11 @@ describe("B5.2-E1 combined build mode", () => {
 
   it("binds bundled startup to CUVS and KJV without JND product resources", () => {
     const index = JSON.parse(readFileSync(
-      "local-output/b5-2-bundled-bible/assets/bible/bundled-library-index.json",
+      "macos-build-assets/m2b1-b5-light/assets/bible/bundled-library-index.json",
       "utf8",
     )) as { works: Record<string, unknown> };
     expect(Object.keys(index.works).sort()).toEqual(["CUVS", "KJV"]);
+    expect(viteConfig).toContain("macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite");
+    expect(viteConfig).toContain("macos-build-assets/m2b1-b5-light/assets/bible");
   });
 });

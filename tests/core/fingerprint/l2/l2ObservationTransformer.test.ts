@@ -563,7 +563,9 @@ describe.skipIf(!root)("Gate B end-to-end L2", () => {
     expect(await sha256(prepared)).toBe("648e41940e4d8583b0b625e0c3a354ee037c8b33de8d4bdf42620da9f6a044ba");
     const preparedJson = JSON.parse(prepared.toString("utf8")) as { readonly packageIdentity: string };
     expect(preparedJson.packageIdentity).toBe("90f7b916c37b529befeb9d74506def626a6d3217d2af3d881bc06a198389c336");
-    const nativeAsset = await readFile(join(process.cwd(), "assets", "fingerprint", "kjv", "brm-fingerprint-kjv.sqlite"));
+    const nativeAsset = await readFile(join(
+      process.cwd(), "macos-build-assets", "m2b1-b5-light", "assets", "brm-fingerprint-kjv.sqlite",
+    ));
     expect(nativeAsset.byteLength).toBe(84320256);
     expect(await sha256(nativeAsset)).toBe("e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67");
     console.log(`BRIDGE_TIME_MS=${(bridgeEnd - bridgeStart).toFixed(3)}`);

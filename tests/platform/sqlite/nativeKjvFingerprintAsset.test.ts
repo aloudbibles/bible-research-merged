@@ -12,7 +12,9 @@ import { CANONICAL_BOOKS } from "../../../src/core/scripture/standardBookStructu
 import { SqliteFingerprintRepository } from "../../../src/platform/sqlite/SqliteFingerprintRepository.js";
 
 it("reads native KJV Fingerprints from the published hash-bound asset across canonical divisions", async () => {
-  const bytes = await readFile(join(process.cwd(), "assets", "fingerprint", "kjv", manifest.assetFileName));
+  const bytes = await readFile(join(
+    process.cwd(), "macos-build-assets", "m2b1-b5-light", "assets", manifest.assetFileName,
+  ));
   expect(bytes.byteLength).toBe(manifest.byteLength);
   expect(createHash("sha256").update(bytes).digest("hex")).toBe(manifest.sha256);
   expect(manifest).toMatchObject({
