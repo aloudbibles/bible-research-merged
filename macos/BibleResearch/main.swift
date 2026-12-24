@@ -1147,7 +1147,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 script,
                 arguments: [:],
                 in: nil,
-                contentWorld: .page
+                in: .page
             ) { [weak self] result in
                 guard let self = self, !self.probeComplete else { return }
                 let value: Any
