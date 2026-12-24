@@ -901,6 +901,51 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
             webRoot: tempWeb,
             productManifestURL: tempManifest
         )
+        func rawPercentInputIsRejected(_ rawURL: String) -> Bool {
+            guard !rawURL.lowercased().contains("%25") else {
+                return true
+            }
+            let bytes = rawURL.utf8
+            var index = bytes.startIndex
+            var decoded = [UInt8]()
+            while index != bytes.endIndex {
+                let byte = bytes[index]
+                if byte == 0x25 {
+                    guard bytes.distance(from: index, to: bytes.endIndex) >= 3 else {
+                        return true
+                    }
+                    let firstIndex = bytes.index(after: index)
+                    let secondIndex = bytes.index(after: firstIndex)
+                    let first = bytes[firstIndex]
+                    let second = bytes[secondIndex]
+                    func hexValue(_ value: UInt8) -> UInt8? {
+                        switch value {
+                        case 48...57: return value - 48
+                        case 65...70: return value - 55
+                        case 97...102: return value - 87
+                        default: return nil
+                        }
+                    }
+                    guard let high = hexValue(first),
+                          let low = hexValue(second) else {
+                        return true
+                    }
+                    decoded.append((high << 4) | low)
+                    index = bytes.index(after: secondIndex)
+                } else {
+                    decoded.append(byte)
+                    index = bytes.index(after: index)
+                }
+            }
+            return String(bytes: Data(decoded), encoding: .utf8) == nil
+        }
+        func expectRawPercentInputRejected(_ name: String, _ rawURL: String) {
+            guard rawPercentInputIsRejected(rawURL) else {
+                print("M2B1_HANDLER_TEST_REJECT_FAIL=\(name)=rawPercentInputAccepted")
+                exit(1)
+            }
+            print("M2B1_HANDLER_TEST_RAW_PERCENT_PASS=\(name)")
+        }
         func expectReject(
             _ name: String,
             _ urlString: String,
@@ -952,7 +997,14 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         expectReject("encoded-dotdot-upper", "brm-local://app/%2E%2E/index.html", .rejectedPath)
         expectReject("encoded-dotdot-leading-dot", "brm-local://app/.%2e/index.html", .rejectedPath)
         expectReject("encoded-dotdot-trailing-dot", "brm-local://app/%2e./index.html", .rejectedPath)
-        expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js", .rejectedPercentEncoding)
+        expectRawPercentInputRejected("raw-malformed-percent-zz", "brm-local://app/assets/%ZZ.js")
+        expectRawPercentInputRejected("raw-malformed-percent-trailing", "brm-local://app/assets/%")
+        expectRawPercentInputRejected("raw-malformed-percent-short", "brm-local://app/assets/%2")
+        expectRawPercentInputRejected("raw-malformed-percent-nonhex", "brm-local://app/assets/%G0.js")
+        expectRawPercentInputRejected("raw-malformed-percent-incomplete-utf8-overlong", "brm-local://app/assets/%C0%AF.js")
+        expectRawPercentInputRejected("raw-malformed-percent-incomplete-utf8-short", "brm-local://app/assets/%E2%28%A1.js")
+        expectRawPercentInputRejected("raw-double-encoding", "brm-local://app/assets/%252e%252e/index.js")
+        expectReject("malformed-percent", "brm-local://app/assets/%ZZ.js", .rejectedPath)
         expectReject("double-encoding", "brm-local://app/assets/%252e%252e/index.js", .rejectedPath)
         expectReject("backslash", "brm-local://app/assets%5c..%5coutside.js", .rejectedPath)
         expectReject("nul", "brm-local://app/assets/%00.js", .rejectedPath)
