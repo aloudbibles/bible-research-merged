@@ -48,7 +48,7 @@
     "bible:library:accept-disposable": "vite-node --script scripts/bible/runDisposableLibraryAcceptance.ts",
     "reviewed-theme-chain:import": "vite-node --script scripts/reviewed-theme-chain/importReviewedThemeChainWorkbook.ts --",
     "reviewed-theme-chain:validate-json": "vite-node --script scripts/reviewed-theme-chain/validateReviewedThemeChainResearchBatch.ts --",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=2",
     "check": "npm run build && npm test"
   },
   "dependencies": {

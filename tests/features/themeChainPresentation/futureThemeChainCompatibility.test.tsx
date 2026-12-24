@@ -12,6 +12,19 @@ import { SharedThemeChainResearchView } from "../../../src/features/themeChainPr
 
 afterEach(cleanup);
 
+const stepsRegionName = "研究步骤与来源记录";
+const chapterDetailsSummary = "章节研究说明与结构";
+const sourceMetadataSummary = "来源与元数据";
+
+function selectFirstStep() {
+  const stepsRegion = screen.getByRole("region", { name: stepsRegionName });
+  fireEvent.click(within(stepsRegion).getAllByRole("button", { name: /^Step/u })[0]!);
+}
+
+function openChapterDetails() {
+  fireEvent.click(screen.getByText(chapterDetailsSummary));
+}
+
 function syntheticInput(): FutureThemeChainInputV1 {
   const chapters = ["chapter:alpha", "chapter:beta"] as const;
   const steps = chapters.flatMap((chapterThemeId, chapterIndex) => [
@@ -216,7 +229,7 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
     expect(within(navigation).getAllByRole("button").map((button) => button.textContent))
       .toEqual(["1. Synthetic Chapter 1Synthetic 1", "2. Synthetic Chapter 2Synthetic 2"]);
 
-    const stepsRegion = screen.getByRole("region", { name: "Theme Chain steps" });
+    const stepsRegion = screen.getByRole("region", { name: stepsRegionName });
     expect(within(stepsRegion).getByRole("button", {
       name: "Step 2. Focus 1.2 — synthetic",
     })).toBeVisible();
@@ -233,10 +246,10 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
     expect(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }))
       .toHaveAttribute("aria-current", "true");
 
-    const stepsRegion = screen.getByRole("region", { name: "Theme Chain steps" });
+    const stepsRegion = screen.getByRole("region", { name: stepsRegionName });
     const stepButtons = within(stepsRegion).getAllByRole("button")
       .filter((button) => button.hasAttribute("data-step-id"));
-    expect(stepButtons.map((button) => button.textContent)).toEqual([
+    expect(stepButtons.map((button) => button.getAttribute("aria-label"))).toEqual([
       "Step 2. Focus 2.2 — synthetic",
       "Step 1. Focus 2.1 — synthetic",
     ]);
@@ -249,20 +262,28 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
 
   it("CASE-M16 renders Member labels through the shared view", () => {
     render(<FuturePresentationHarness />);
-    expect(screen.getByText("Synthetic Member Alpha")).toBeVisible();
-    expect(screen.getByText("Synthetic Member Beta")).toBeVisible();
+    selectFirstStep();
+    openChapterDetails();
+    expect(screen.getByRole("heading", { level: 4, name: "Synthetic Member Alpha" }))
+      .toBeVisible();
+    expect(screen.getByRole("heading", { level: 4, name: "Synthetic Member Beta" }))
+      .toBeVisible();
   });
 
   it("CASE-M17 updates visible Member content on Chapter selection", () => {
     render(<FuturePresentationHarness />);
+    selectFirstStep();
+    openChapterDetails();
     expect(screen.getByText("Member summary 1.1 — synthetic")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    selectFirstStep();
+    openChapterDetails();
     expect(screen.getByText("Member summary 2.1 — synthetic")).toBeVisible();
   });
 
   it("CASE-M18 retains the correct Step Member content after Step selection", () => {
     render(<FuturePresentationHarness />);
-    const stepsRegion = screen.getByRole("region", { name: "Theme Chain steps" });
+    const stepsRegion = screen.getByRole("region", { name: stepsRegionName });
     const stepButtons = within(stepsRegion).getAllByRole("button")
       .filter((button) => button.hasAttribute("data-step-id"));
     fireEvent.click(stepButtons[0]!);
@@ -271,7 +292,7 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
 
   it("CASE-R20 renders Reference text, kind and ordered Anchor information", () => {
     render(<FuturePresentationHarness />);
-    const stepsRegion = screen.getByRole("region", { name: "Theme Chain steps" });
+    const stepsRegion = screen.getByRole("region", { name: stepsRegionName });
     fireEvent.click(within(stepsRegion).getByRole("button", {
       name: "Step 1. Focus 1.1 — synthetic",
     }));
@@ -283,6 +304,8 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
 
   it("CASE-T26-T27 renders outgoing/incoming Transitions and updates on Chapter selection", () => {
     render(<FuturePresentationHarness />);
+    selectFirstStep();
+    openChapterDetails();
 
     expect(screen.getByText("Synthetic Chapter 1 → Synthetic Chapter 2: Alpha advances to Beta"))
       .toBeVisible();
@@ -290,18 +313,24 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
     expect(screen.getByText("Moderate")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    selectFirstStep();
+    openChapterDetails();
     expect(screen.getByText("Synthetic Chapter 2 → Synthetic Chapter 1: Beta returns to Alpha"))
       .toBeVisible();
   });
 
   it("CASE-N17 renders the Chapter Note and updates it on Chapter selection", () => {
     render(<FuturePresentationHarness />);
+    selectFirstStep();
+    openChapterDetails();
 
     expect(screen.getByText("Note: Alpha chapter method")).toBeVisible();
     expect(screen.getByText("Content: Chapter Note A — verbatim synthetic content.")).toBeVisible();
     expect(screen.getByText("Note type: METHOD")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /^2\. Synthetic Chapter 2/ }));
+    selectFirstStep();
+    openChapterDetails();
     expect(screen.queryByText("Chapter Note A — verbatim synthetic content.")).not.toBeInTheDocument();
     expect(screen.getByText("Note: Beta chapter display guidance")).toBeVisible();
     expect(screen.getByText("Content: Chapter Note B — verbatim synthetic content.")).toBeVisible();
@@ -309,6 +338,7 @@ describe("Future Chapter/Step compatibility with SharedThemeChainResearchView", 
 
   it("CASE-N18 renders the Dataset Note at Dataset scope and retains it on selection", () => {
     render(<FuturePresentationHarness />);
+    fireEvent.click(screen.getByText(sourceMetadataSummary));
 
     expect(screen.getByText("Note: Dataset synthetic limitation")).toBeVisible();
     expect(screen.getByText("Scope: DATASET")).toBeVisible();
