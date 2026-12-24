@@ -1,0 +1,188 @@
+name: macOS M2-B1 GUI Screenshot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gui-screenshot:
+    runs-on: macos-latest-xlarge
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout B5.2 light resources
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install locked Node dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify macOS ARM64 GUI toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sw_vers
+          uname -m
+          arch
+          xcodebuild -version
+          swiftc --version
+          test "$(uname -m)" = "arm64"
+          command -v /usr/sbin/screencapture
+          echo "M2B1_GUI1_DESKTOP_CAPTURE_TOOL_AVAILABLE"
+
+      - name: Verify frozen B5.2 light assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/macos/verify-prebuilt-web-assets.mjs \
+            --candidate macos-build-assets/m2b1-b5-light
+
+      - name: Assemble private BibleResearch app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/brm-m2b1-s5c"
+          chmod 700 "$RUNNER_TEMP/brm-m2b1-s5c"
+          APP="$RUNNER_TEMP/brm-m2b1-s5c/BibleResearch.app"
+          test ! -e "$APP"
+          node scripts/macos/assemble-m2b1-app-bundle.mjs \
+            --source macos-build-assets/m2b1-b5-light
+          test -s "$APP/Contents/Resources/web/index.html"
+          test -s "$APP/Contents/Resources/BRM-MACOS-M2B0-WEB-ASSET-IDENTITY-V1.json"
+
+      - name: Compile AppKit and WebKit host for ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/brm-m2b1-s5c/BibleResearch.app"
+          LOG="$RUNNER_TEMP/brm-m2b1-gui1-swift-compile.log"
+          set +e
+          swiftc \
+            macos/BibleResearch/main.swift \
+            macos/BibleResearch/LocalSchemeHandler.swift \
+            -framework AppKit \
+            -framework WebKit \
+            -o "$APP/Contents/MacOS/BibleResearch" \
+            2>&1 | tee "$LOG"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          echo "M2B1_GUI1_SWIFTC_EXIT_CODE=$STATUS"
+          test "$STATUS" -eq 0
+          test -s "$APP/Contents/MacOS/BibleResearch"
+          file "$APP/Contents/MacOS/BibleResearch"
+          lipo -archs "$APP/Contents/MacOS/BibleResearch" | grep -w arm64
+
+      - name: Detect GUI session
+        id: gui
+        shell: bash
+        run: |
+          set -euo pipefail
+          AVAILABLE=false
+          if pgrep -x WindowServer >/dev/null 2>&1 && \
+             launchctl print "gui/$(id -u)" >/dev/null 2>&1; then
+            AVAILABLE=true
+            echo "M2B1_GUI1_SESSION_AVAILABLE"
+          else
+            echo "M2B1_GUI1_SESSION_UNAVAILABLE_TRYING_WEBVIEW_SNAPSHOT"
+          fi
+          echo "available=$AVAILABLE" >> "$GITHUB_OUTPUT"
+          echo "BRM_GUI_SESSION_AVAILABLE=$AVAILABLE" >> "$GITHUB_ENV"
+
+      - name: Launch real app and capture WKWebView home
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/brm-m2b1-s5c/BibleResearch.app"
+          OUTPUT="$RUNNER_TEMP/brm-m2b1-gui1-output"
+          mkdir -p "$OUTPUT"
+          chmod 700 "$OUTPUT"
+          SCREENSHOT="$OUTPUT/home.png"
+          RESULT="$OUTPUT/result.json"
+          LOG="$OUTPUT/home-probe.log"
+
+          set +e
+          "$APP/Contents/MacOS/BibleResearch" \
+            --m2b1-product-probe \
+            "--m2b1-screenshot-path=$SCREENSHOT" \
+            "--m2b1-result-path=$RESULT" >"$LOG" 2>&1 &
+          PID=$!
+          STATUS=0
+          for ((i=0; i<600; i++)); do
+            if ! kill -0 "$PID" 2>/dev/null; then
+              wait "$PID"
+              STATUS=$?
+              break
+            fi
+            sleep 0.1
+          done
+          if kill -0 "$PID" 2>/dev/null; then
+            kill -TERM "$PID" 2>/dev/null || true
+            sleep 1
+            if kill -0 "$PID" 2>/dev/null; then
+              kill -KILL "$PID" 2>/dev/null || true
+            fi
+            wait "$PID" 2>/dev/null
+            STATUS=124
+          fi
+          set -e
+
+          cat "$LOG"
+          echo "M2B1_GUI1_APP_EXIT_CODE=$STATUS"
+          test "$STATUS" -eq 0
+          test -s "$SCREENSHOT"
+          test -s "$RESULT"
+          grep -F "M2B1_GUI_SESSION_APPKIT_STARTED" "$LOG" >/dev/null
+          grep -F "M2B1_NSWindow_CREATED" "$LOG" >/dev/null
+          grep -F "M2B1_WKWebView_CREATED" "$LOG" >/dev/null
+          grep -F "M2B1_EXTERNAL_HTTP_BLOCK_RULE_INSTALLED" "$LOG" >/dev/null
+          grep -F "M2B1_NAVIGATION_DID_FINISH" "$LOG" >/dev/null
+          grep -F "M2B1_DOCUMENT_READY_STATE=complete" "$LOG" >/dev/null
+          grep -F "M2B1_HOME_NAVIGATION_VISIBLE" "$LOG" >/dev/null
+          grep -F "M2B1_HOME_SCRIPTURE_READY" "$LOG" >/dev/null
+          grep -F "M2B1_JS_BUNDLE_LOADED" "$LOG" >/dev/null
+          grep -F "M2B1_CSS_LOADED" "$LOG" >/dev/null
+          grep -F "M2B1_KEY_RESOURCES_LOADED" "$LOG" >/dev/null
+          grep -F "M2B1_EXTERNAL_REQUEST_ATTEMPTS=0" "$LOG" >/dev/null
+          grep -F "M2B1_SNAPSHOT_METHOD=WKWebView.takeSnapshot" "$LOG" >/dev/null
+          grep -F "M2B1_SNAPSHOT_PNG_DECODED" "$LOG" >/dev/null
+          grep -F "M2B1_SNAPSHOT_CONTENT_VALID" "$LOG" >/dev/null
+          grep -F "M2B1_WEBVIEW_SNAPSHOT_CREATED" "$LOG" >/dev/null
+          grep -F "M2B1_HOME_SCREENSHOT_PASS" "$LOG" >/dev/null
+          file "$SCREENSHOT"
+          sips -g pixelWidth -g pixelHeight "$SCREENSHOT"
+          cat "$RESULT"
+          if [ "${{ steps.gui.outputs.available }}" = "true" ] && \
+             grep -F "M2B1_GUI_RENDER_PASS" "$LOG" >/dev/null; then
+            echo "M2B1_GUI1_HOME_GUI_RENDER_PASS"
+          else
+            echo "M2B1_GUI1_WEBVIEW_SNAPSHOT_PASS_DESKTOP_CAPTURE_NOT_VERIFIED"
+          fi
+
+      - name: Upload screenshot and sanitized diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m2b1-gui-screenshot-home
+          path: |
+            ${{ runner.temp }}/brm-m2b1-gui1-output/home.png
+            ${{ runner.temp }}/brm-m2b1-gui1-output/result.json
+            ${{ runner.temp }}/brm-m2b1-gui1-output/home-probe.log
+            ${{ runner.temp }}/brm-m2b1-gui1-swift-compile.log
+          retention-days: 7
+          if-no-files-found: warn

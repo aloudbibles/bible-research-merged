@@ -29,6 +29,28 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         .dropFirst()
         .first
         .map(String.init)
+    private let m2B1ResultPath: String? = CommandLine.arguments
+        .first(where: { $0.hasPrefix("--m2b1-result-path=") })?
+        .split(separator: "=", maxSplits: 1)
+        .dropFirst()
+        .first
+        .map(String.init)
+    private var m2B1ContentRuleInstalled = false
+    private var m2B1PageReady = false
+    private var m2B1JavaScriptReady = false
+    private var m2B1CssReady = false
+    private var m2B1KeyResourcesLoaded = false
+    private var m2B1DocumentReadyState: String?
+    private var m2B1DocumentURL: String?
+    private var m2B1VisibleTextLength = 0
+    private var m2B1WindowWasVisible = false
+    private var m2B1SnapshotWidth = 0
+    private var m2B1SnapshotHeight = 0
+    private var m2B1SnapshotNonWhiteSamples = 0
+    private var m2B1SnapshotDistinctColors = 0
+    private var m2B1ExternalNavigationAttempts: [String] = []
+    private var m2B1Readiness: [String: Any] = [:]
+    private var m2B1FailureReason: String?
     private let m1DScreenshotPath: String? = CommandLine.arguments
         .first(where: { $0.hasPrefix("--m1d-screenshot-path=") })?
         .split(separator: "=", maxSplits: 1)
@@ -48,6 +70,9 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         window.center()
 
         let configuration = WKWebViewConfiguration()
+        if isM2B1ProductProbeMode {
+            configuration.websiteDataStore = .nonPersistent()
+        }
         if isM1CEProbeMode || isM1DScreenshotProbeMode || isM2B1ProductProbeMode {
             guard let webRoot = Bundle.main.resourceURL?
                 .appendingPathComponent("web", isDirectory: true) else {
@@ -64,6 +89,10 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     exit(1)
                 }
+                return
+            }
+            guard m2B1ExternalNavigationAttempts.isEmpty else {
+                failM2B1("EXTERNAL_NAVIGATION_ATTEMPTED")
                 return
             }
             let handler: LocalSchemeHandler
@@ -90,7 +119,59 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
             if isM2B1ProductProbeMode {
                 let source = """
                 window.__M2B1_JS_ERRORS = [];
+                window.__M2B1_CONSOLE_ERRORS = [];
                 window.__M2B1_RESOURCE_FAILURES = [];
+                window.__M2B1_NETWORK_ATTEMPTS = [];
+                const __m2b1NetworkURL = value => {
+                  try {
+                    const raw = typeof value === 'string' ? value : value.url;
+                    return new URL(raw, location.href);
+                  } catch (_) {
+                    return new URL(String(value), location.href);
+                  }
+                };
+                const __m2b1LocalOnly = (value, kind) => {
+                  const url = __m2b1NetworkURL(value);
+                  if (url.protocol === 'brm-local:') return true;
+                  window.__M2B1_NETWORK_ATTEMPTS.push(kind + ':' + url.href);
+                  return false;
+                };
+                const __m2b1Fetch = window.fetch.bind(window);
+                window.fetch = function(input, init) {
+                  if (!__m2b1LocalOnly(input, 'fetch')) {
+                    return Promise.reject(new Error('External fetch blocked by M2B1 GUI probe.'));
+                  }
+                  return __m2b1Fetch(input, init);
+                };
+                const __m2b1XhrOpen = XMLHttpRequest.prototype.open;
+                XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+                  if (!__m2b1LocalOnly(url, 'xhr')) {
+                    throw new Error('External XHR blocked by M2B1 GUI probe.');
+                  }
+                  return __m2b1XhrOpen.call(this, method, url, ...rest);
+                };
+                const __m2b1WebSocket = window.WebSocket;
+                if (__m2b1WebSocket) {
+                  window.WebSocket = new Proxy(__m2b1WebSocket, {
+                    construct(target, args) {
+                      if (!__m2b1LocalOnly(args[0], 'websocket')) {
+                        throw new Error('External WebSocket blocked by M2B1 GUI probe.');
+                      }
+                      return Reflect.construct(target, args);
+                    }
+                  });
+                }
+                const __m2b1ConsoleError = console.error.bind(console);
+                console.error = function(...args) {
+                  window.__M2B1_CONSOLE_ERRORS.push(args.map(value => {
+                    try {
+                      return typeof value === 'string' ? value : JSON.stringify(value);
+                    } catch (_) {
+                      return String(value);
+                    }
+                  }).join(' '));
+                  __m2b1ConsoleError(...args);
+                };
                 window.addEventListener('error', function(event) {
                   window.__M2B1_JS_ERRORS.push(String(event && event.message ? event.message : event));
                   if (event && event.target && event.target !== window) {
@@ -153,7 +234,47 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
             startM2B1Timeout()
         }
 
-        loadBundledProbe(in: webView)
+        if isM2B1ProductProbeMode {
+            installM2B1ExternalRequestBlocker(in: configuration) { [weak self, weak webView] in
+                guard let self = self, let webView = webView else { return }
+                self.loadBundledProbe(in: webView)
+            }
+        } else {
+            loadBundledProbe(in: webView)
+        }
+    }
+
+    private func installM2B1ExternalRequestBlocker(
+        in configuration: WKWebViewConfiguration,
+        completion: @escaping () -> Void
+    ) {
+        guard let store = WKContentRuleListStore.default() else {
+            failM2B1("CONTENT_RULE_LIST_STORE_UNAVAILABLE")
+            return
+        }
+        let identifier = "brm-m2b1-gui1-no-network-\(UUID().uuidString)"
+        let rules = """
+        [
+          {"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}}
+        ]
+        """
+        store.compileContentRuleList(
+            forIdentifier: identifier,
+            encodedContentRuleList: rules
+        ) { [weak self] ruleList, error in
+            DispatchQueue.main.async {
+                guard let self = self, !self.probeComplete else { return }
+                guard let ruleList = ruleList, error == nil else {
+                    self.failM2B1("CONTENT_RULE_LIST_COMPILE_FAILED")
+                    return
+                }
+                configuration.userContentController.add(ruleList)
+                self.m2B1ContentRuleInstalled = true
+                print("M2B1_EXTERNAL_HTTP_BLOCK_RULE_INSTALLED")
+                print("M2B1_EPHEMERAL_WEBKIT_PROFILE=ACTIVE")
+                completion()
+            }
+        }
     }
 
     private func loadBundledProbe(in webView: WKWebView) {
@@ -467,26 +588,45 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
               !probeComplete,
               let screenshotPath = m2B1ScreenshotPath,
               !screenshotPath.isEmpty,
-              let window = window,
-              window.isVisible,
-              window.occlusionState.contains(.visible) else {
+              let webView = webView else {
             if isM2B1ProductProbeMode {
-                failM2B1("WINDOW_NOT_VISIBLE")
+                failM2B1("SNAPSHOT_TARGET_OR_PATH_MISSING")
             }
             return
         }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        print("M2B1_WINDOW_VISIBLE")
-        print("M2B1_WINDOW_ON_SCREEN windowNumber=\(window.windowNumber)")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-            guard let self = self, !self.probeComplete else { return }
-            self.captureM2B1Screenshot(to: screenshotPath)
+        let windowVisible = window?.isVisible == true
+            && window?.occlusionState.contains(.visible) == true
+        m2B1WindowWasVisible = windowVisible
+        print("M2B1_WINDOW_VISIBLE=\(windowVisible)")
+        if windowVisible, let window = window {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            print("M2B1_WINDOW_ON_SCREEN windowNumber=\(window.windowNumber)")
+        }
+        let snapshotConfiguration = WKSnapshotConfiguration()
+        snapshotConfiguration.rect = webView.bounds
+        print("M2B1_SNAPSHOT_METHOD=WKWebView.takeSnapshot")
+        webView.takeSnapshot(with: snapshotConfiguration) { [weak self] image, error in
+            DispatchQueue.main.async {
+                guard let self = self, !self.probeComplete else { return }
+                if let error = error {
+                    print("M2B1_TAKE_SNAPSHOT_ERROR=\(error.localizedDescription)")
+                    self.failM2B1("WKWEBVIEW_TAKE_SNAPSHOT_FAILED")
+                    return
+                }
+                guard let image = image else {
+                    self.failM2B1("WKWEBVIEW_TAKE_SNAPSHOT_EMPTY")
+                    return
+                }
+                self.saveM2B1WebViewSnapshot(image, to: screenshotPath)
+            }
         }
     }
 
     private func failM2B1(_ reason: String) {
         guard isM2B1ProductProbeMode, !probeComplete else { return }
+        m2B1FailureReason = reason
+        writeM2B1Result(status: "FAIL")
         probeComplete = true
         m2B1PollingActive = false
         screenshotTimer?.invalidate()
@@ -501,6 +641,151 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         DispatchQueue.main.async {
             self.window?.close()
             exit(1)
+        }
+    }
+
+    private func writeM2B1Result(status: String) {
+        guard let resultPath = m2B1ResultPath, !resultPath.isEmpty else { return }
+        var result: [String: Any] = [
+            "schemaVersion": 1,
+            "status": status,
+            "page": "brm-local://app/index.html",
+            "screenshotMethod": "WKWebView.takeSnapshot",
+            "guiSessionAvailable": ProcessInfo.processInfo.environment["BRM_GUI_SESSION_AVAILABLE"] == "true",
+            "appKitStarted": true,
+            "windowCreated": window != nil,
+            "windowVisible": m2B1WindowWasVisible,
+            "webViewCreated": webView != nil,
+            "navigationDidFinish": navigationFinished,
+            "documentReadyState": m2B1DocumentReadyState ?? "not-ready",
+            "documentURL": m2B1DocumentURL ?? "not-ready",
+            "javascriptReady": m2B1JavaScriptReady,
+            "cssLoaded": m2B1CssReady,
+            "keyResourcesLoaded": m2B1KeyResourcesLoaded,
+            "externalRequestsBlocked": m2B1ContentRuleInstalled,
+            "externalNavigationAttempts": m2B1ExternalNavigationAttempts.count,
+            "pageReady": m2B1PageReady,
+            "profile": "WKWebsiteDataStore.nonPersistent",
+            "nativeUIAutomation": "not-used",
+            "interactions": "not-tested-homepage-only",
+            "desktopScreenshot": "not-attempted",
+            "readiness": m2B1Readiness,
+            "snapshotWidth": m2B1SnapshotWidth,
+            "snapshotHeight": m2B1SnapshotHeight,
+            "snapshotNonWhiteSamples": m2B1SnapshotNonWhiteSamples,
+            "snapshotDistinctColors": m2B1SnapshotDistinctColors,
+        ]
+        if let failureReason = m2B1FailureReason {
+            result["failureReason"] = failureReason
+        }
+        if let screenshotPath = m2B1ScreenshotPath {
+            result["screenshotFileName"] = URL(fileURLWithPath: screenshotPath).lastPathComponent
+        }
+        do {
+            let data = try JSONSerialization.data(
+                withJSONObject: result,
+                options: [.prettyPrinted, .sortedKeys]
+            )
+            let resultURL = URL(fileURLWithPath: resultPath)
+            try FileManager.default.createDirectory(
+                at: resultURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try data.write(to: resultURL, options: .atomic)
+            print("M2B1_RESULT_JSON_CREATED=\(resultURL.lastPathComponent)")
+        } catch {
+            print("M2B1_RESULT_JSON_WRITE_FAILED=\(error.localizedDescription)")
+        }
+    }
+
+    private func saveM2B1WebViewSnapshot(_ image: NSImage, to screenshotPath: String) {
+        guard let tiff = image.tiffRepresentation,
+              let bitmap = NSBitmapImageRep(data: tiff),
+              let png = bitmap.representation(using: .png, properties: [:]),
+              let decodedPNG = NSBitmapImageRep(data: png) else {
+            failM2B1("SNAPSHOT_PNG_ENCODING_OR_DECODE_FAILED")
+            return
+        }
+        let width = decodedPNG.pixelsWide
+        let height = decodedPNG.pixelsHigh
+        guard width >= 800, height >= 600 else {
+            failM2B1("SNAPSHOT_DIMENSIONS_BELOW_EXPECTED")
+            return
+        }
+
+        let sampleStride = max(1, max(width, height) / 100)
+        var sampleCount = 0
+        var opaqueSamples = 0
+        var nonWhiteSamples = 0
+        var colors = Set<UInt32>()
+        for y in Swift.stride(from: 0, to: height, by: sampleStride) {
+            for x in Swift.stride(from: 0, to: width, by: sampleStride) {
+                guard let sample = decodedPNG.colorAt(x: x, y: y)?
+                    .usingColorSpace(.deviceRGB) else { continue }
+                sampleCount += 1
+                if sample.alphaComponent > 0.95 {
+                    opaqueSamples += 1
+                }
+                let red = sample.redComponent
+                let green = sample.greenComponent
+                let blue = sample.blueComponent
+                if red < 0.96 || green < 0.96 || blue < 0.96 {
+                    nonWhiteSamples += 1
+                }
+                let packed = (UInt32((red * 15).rounded()) << 8)
+                    | (UInt32((green * 15).rounded()) << 4)
+                    | UInt32((blue * 15).rounded())
+                colors.insert(packed)
+            }
+        }
+        guard sampleCount > 0,
+              opaqueSamples > sampleCount / 2,
+              nonWhiteSamples >= 20,
+              colors.count >= 4 else {
+            failM2B1("SNAPSHOT_BLANK_OR_TRANSPARENT")
+            return
+        }
+
+        do {
+            let screenshotURL = URL(fileURLWithPath: screenshotPath)
+            try FileManager.default.createDirectory(
+                at: screenshotURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try png.write(to: screenshotURL, options: .atomic)
+        } catch {
+            print("M2B1_SNAPSHOT_WRITE_ERROR=\(error.localizedDescription)")
+            failM2B1("SNAPSHOT_WRITE_FAILED")
+            return
+        }
+
+        m2B1SnapshotWidth = width
+        m2B1SnapshotHeight = height
+        m2B1SnapshotNonWhiteSamples = nonWhiteSamples
+        m2B1SnapshotDistinctColors = colors.count
+        let guiSessionAvailable =
+            ProcessInfo.processInfo.environment["BRM_GUI_SESSION_AVAILABLE"] == "true"
+        let guiRenderPassed = guiSessionAvailable && m2B1WindowWasVisible
+        print("M2B1_SNAPSHOT_PNG_DECODED width=\(width) height=\(height)")
+        print("M2B1_SNAPSHOT_CONTENT_VALID opaqueSamples=\(opaqueSamples) nonWhiteSamples=\(nonWhiteSamples) distinctColors=\(colors.count)")
+        print("M2B1_WEBVIEW_SNAPSHOT_CREATED")
+        if guiRenderPassed {
+            print("M2B1_GUI_RENDER_PASS")
+        } else {
+            print("M2B1_WEBVIEW_SNAPSHOT_PASS")
+            print("M2B1_DESKTOP_CAPTURE_NOT_VERIFIED")
+        }
+        print("M2B1_HOME_SCREENSHOT_PASS")
+        print("M2B1_WKWEBVIEW_PASS")
+        print("M2B1_PROBE_SUCCESS")
+        print("M2B1_APP_NORMAL_EXIT")
+        writeM2B1Result(status: guiRenderPassed ? "HOME_GUI_RENDER_PASS" : "WEBVIEW_SNAPSHOT_PASS")
+        probeComplete = true
+        timeoutTimer?.invalidate()
+        timeoutTimer = nil
+        DispatchQueue.main.async {
+            self.window?.close()
+            NSApp.terminate(nil)
         }
     }
 
@@ -714,7 +999,36 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
               const ready = document.readyState === 'complete';
               const mounted = !!root && root.childElementCount > 0;
               const textLength = root ? (root.innerText || '').trim().length : 0;
-              const major = document.querySelector('.comparison-title, .toolbar, .pane, [class*="workbench"], [class*="scripture"], [role="main"]');
+              const navigation = document.querySelector('.workspace-primary-nav');
+              const leftPane = document.querySelector('#left-scripture-pane');
+              const rightPane = document.querySelector('#right-scripture-pane');
+              const leftWork = document.querySelector('select[aria-label="Left Work"]');
+              const rightWork = document.querySelector('select[aria-label="Right Work"]');
+              const leftChapter = document.querySelector('select[aria-label="Left Chapter"]');
+              const rightChapter = document.querySelector('select[aria-label="Right Chapter"]');
+              const leftVerseCount = leftPane
+                ? leftPane.querySelectorAll('.verses [data-verse-number]').length
+                : 0;
+              const rightVerseCount = rightPane
+                ? rightPane.querySelectorAll('.verses [data-verse-number]').length
+                : 0;
+              const major = document.querySelector('.comparison-header');
+              const navigationRect = navigation ? navigation.getBoundingClientRect() : null;
+              const homeLayoutVisible = !!navigation && !!navigationRect
+                && navigationRect.width > 0 && navigationRect.height > 0
+                && navigation.querySelectorAll('button').length >= 2;
+              const scriptureReady = !!leftPane && !!rightPane
+                && !!leftWork && leftWork.value === 'CUVS'
+                && !!rightWork && rightWork.value === 'KJV'
+                && !!leftChapter && !!rightChapter
+                && leftVerseCount > 0 && rightVerseCount > 0;
+              const rootStyle = root ? getComputedStyle(root) : null;
+              const rootRect = root ? root.getBoundingClientRect() : null;
+              const contentVisible = !!root && !!rootStyle && !!rootRect
+                && rootRect.width > 0 && rootRect.height > 0
+                && rootStyle.display !== 'none'
+                && rootStyle.visibility !== 'hidden'
+                && Number(rootStyle.opacity) > 0;
               const stylesheet = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
                 .find((link) => !!link.sheet);
               const css = !!stylesheet
@@ -733,6 +1047,12 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
               const resourceFailures = Array.isArray(window.__M2B1_RESOURCE_FAILURES)
                 ? window.__M2B1_RESOURCE_FAILURES
                 : [];
+              const consoleErrors = Array.isArray(window.__M2B1_CONSOLE_ERRORS)
+                ? window.__M2B1_CONSOLE_ERRORS
+                : [];
+              const networkAttempts = Array.isArray(window.__M2B1_NETWORK_ATTEMPTS)
+                ? window.__M2B1_NETWORK_ATTEMPTS
+                : [];
               const keyPaths = [
                 '/assets/index-zomOF-W3.js',
                 '/assets/index-DRAPCRc7.css',
@@ -742,45 +1062,58 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 '/assets/bible/KJV/KJV.db',
                 '/assets/bible/KJV/KJV.manifest.json'
               ];
-              let keyResources = [];
-              let keyResourceFailures = [];
-              try {
-                keyResources = await Promise.all(keyPaths.map(async (keyPath) => {
-                  const response = await fetch(keyPath, {cache:'no-store'});
-                  if (!response.ok) {
-                    keyResourceFailures.push(keyPath + ':http-' + response.status);
-                    return {path:keyPath, ok:false};
+              if (!window.__M2B1_KEY_RESOURCE_CHECK) {
+                window.__M2B1_KEY_RESOURCE_CHECK = Promise.all(keyPaths.map(async (keyPath) => {
+                  try {
+                    const response = await fetch(keyPath, {cache:'no-store'});
+                    if (!response.ok) return {path:keyPath, ok:false, error:'http-' + response.status};
+                    await response.arrayBuffer();
+                    return {path:keyPath, ok:true};
+                  } catch (error) {
+                    return {path:keyPath, ok:false, error:String(error)};
                   }
-                  await response.arrayBuffer();
-                  return {path:keyPath, ok:true};
                 }));
-              } catch (error) {
-                keyResourceFailures.push(String(error));
               }
+              const keyResources = await window.__M2B1_KEY_RESOURCE_CHECK;
+              const keyResourceFailures = keyResources
+                .filter((resource) => !resource.ok)
+                .map((resource) => resource.path + ':' + resource.error);
               const keyResourcesLoaded = keyResources.length === keyPaths.length
-                && keyResources.every((resource) => resource.ok)
-                && keyResourceFailures.length === 0;
-              if (!ready || !mounted || textLength < 20 || !major || !css
-                  || !jsLoaded || !keyResourcesLoaded) {
+                && keyResources.every((resource) => resource.ok);
+              if (errors.length > 0 || resourceFailures.length > 0
+                  || consoleErrors.length > 0 || networkAttempts.length > 0
+                  || keyResourceFailures.length > 0) {
+                return JSON.stringify({
+                  status:'error',
+                  reason:'JS_RESOURCE_OR_EXTERNAL_REQUEST_FAILURE',
+                  errors,
+                  resourceFailures,
+                  consoleErrors,
+                  networkAttempts,
+                  keyResourceFailures
+                });
+              }
+              if (!ready || !mounted || textLength < 20 || !major || !homeLayoutVisible
+                  || !scriptureReady || !css
+                  || !contentVisible || !jsLoaded || !keyResourcesLoaded) {
                 return JSON.stringify({
                   status:'pending',
                   readyState:document.readyState,
                   mounted,
                   textLength,
                   major:!!major,
+                  homeLayoutVisible,
+                  scriptureReady,
+                  contentVisible,
+                  leftWork: leftWork ? leftWork.value : null,
+                  rightWork: rightWork ? rightWork.value : null,
+                  leftChapter: leftChapter ? leftChapter.value : null,
+                  rightChapter: rightChapter ? rightChapter.value : null,
+                  leftVerseCount,
+                  rightVerseCount,
                   css,
                   jsLoaded,
                   keyResourcesLoaded,
-                  keyResourceFailures,
-                  errors
-                });
-              }
-              if (errors.length > 0 || resourceFailures.length > 0) {
-                return JSON.stringify({
-                  status:'error',
-                  reason:'JS_OR_RESOURCE_EXCEPTION',
-                  errors,
-                  resourceFailures
                 });
               }
               return JSON.stringify({
@@ -790,9 +1123,19 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 mounted,
                 textLength,
                 major:!!major,
+                homeLayoutVisible,
+                scriptureReady,
+                contentVisible,
+                leftWork: leftWork.value,
+                rightWork: rightWork.value,
+                leftChapter: leftChapter ? leftChapter.value : null,
+                rightChapter: rightChapter ? rightChapter.value : null,
+                leftVerseCount,
+                rightVerseCount,
                 css,
                 jsLoaded,
                 keyResourcesLoaded,
+                externalRequests:networkAttempts.length,
                 rootTag:root.tagName,
                 stylesheetHref:stylesheet ? stylesheet.href : ''
               });
@@ -816,6 +1159,14 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                     return
                 }
                 if status == "error" {
+                    if let reason = values["reason"] as? String {
+                        print("M2B1_RUNTIME_FAILURE_REASON=\(reason)")
+                    }
+                    for field in ["errors", "resourceFailures", "consoleErrors", "networkAttempts", "keyResourceFailures"] {
+                        if let failures = values[field] as? [String], !failures.isEmpty {
+                            print("M2B1_\(field.uppercased())=\(failures.joined(separator: " | "))")
+                        }
+                    }
                     self.failM2B1("JS_EXCEPTION")
                     return
                 }
@@ -823,21 +1174,38 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                       values["readyState"] as? String == "complete",
                       values["mounted"] as? Bool == true,
                       values["major"] as? Bool == true,
+                      values["homeLayoutVisible"] as? Bool == true,
+                      values["scriptureReady"] as? Bool == true,
+                      values["contentVisible"] as? Bool == true,
                       values["css"] as? Bool == true,
                       values["jsLoaded"] as? Bool == true,
                       values["keyResourcesLoaded"] as? Bool == true,
+                      values["externalRequests"] as? Int == 0,
                       values["documentURL"] as? String == "brm-local://app/index.html" else {
                     self.failM2B1("M2B1_READY_ASSERTION_FAILED")
                     return
                 }
+                self.m2B1PageReady = true
+                self.m2B1JavaScriptReady = values["jsLoaded"] as? Bool == true
+                self.m2B1CssReady = values["css"] as? Bool == true
+                self.m2B1KeyResourcesLoaded = values["keyResourcesLoaded"] as? Bool == true
+                self.m2B1DocumentReadyState = values["readyState"] as? String
+                self.m2B1DocumentURL = values["documentURL"] as? String
+                self.m2B1VisibleTextLength = values["textLength"] as? Int ?? 0
+                self.m2B1Readiness = values
+                print("M2B1_HOME_NAVIGATION_VISIBLE")
+                print("M2B1_HOME_SCRIPTURE_READY left=\(values["leftWork"] as? String ?? "unknown"):\(values["leftChapter"] as? String ?? "unknown") verses=\(values["leftVerseCount"] as? Int ?? 0) right=\(values["rightWork"] as? String ?? "unknown"):\(values["rightChapter"] as? String ?? "unknown") verses=\(values["rightVerseCount"] as? Int ?? 0)")
                 print("M2B1_DOCUMENT_READY_STATE=complete")
-                print("M2B1_DOCUMENT_URL=brm-local://app/index.html")
+                print("M2B1_DOCUMENT_URL=\(self.m2B1DocumentURL ?? "unknown")")
                 print("M2B1_NAVIGATION_SUCCESS")
                 print("M2B1_JS_BUNDLE_LOADED")
                 print("M2B1_REACT_ROOT_MOUNTED")
                 print("M2B1_MAJOR_UI_CONTAINER_FOUND")
+                print("M2B1_PAGE_CONTENT_VISIBLE")
+                print("M2B1_VISIBLE_TEXT_LENGTH=\(self.m2B1VisibleTextLength)")
                 print("M2B1_CSS_LOADED")
                 print("M2B1_KEY_RESOURCES_LOADED")
+                print("M2B1_EXTERNAL_REQUEST_ATTEMPTS=0")
                 self.passM2B1()
             }
         }
@@ -1362,6 +1730,23 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
 }
 
 extension BibleResearchApp: WKNavigationDelegate {
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        if isM2B1ProductProbeMode,
+           let url = navigationAction.request.url,
+           url.scheme != "brm-local",
+           url.absoluteString != "about:blank" {
+            m2B1ExternalNavigationAttempts.append(url.scheme ?? "unknown")
+            print("M2B1_EXTERNAL_NAVIGATION_BLOCKED scheme=\(url.scheme ?? "unknown")")
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         navigationFinished = true
 
