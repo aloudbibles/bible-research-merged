@@ -51,6 +51,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
     private var m2B1ExternalNavigationAttempts: [String] = []
     private var m2B1Readiness: [String: Any] = [:]
     private var m2B1FailureReason: String?
+    private var m2B1JavaScriptEvaluationError: String?
     private let m1DScreenshotPath: String? = CommandLine.arguments
         .first(where: { $0.hasPrefix("--m1d-screenshot-path=") })?
         .split(separator: "=", maxSplits: 1)
@@ -678,6 +679,9 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
         if let failureReason = m2B1FailureReason {
             result["failureReason"] = failureReason
         }
+        if let javaScriptError = m2B1JavaScriptEvaluationError {
+            result["javaScriptEvaluationError"] = javaScriptError
+        }
         if let screenshotPath = m2B1ScreenshotPath {
             result["screenshotFileName"] = URL(fileURLWithPath: screenshotPath).lastPathComponent
         }
@@ -994,7 +998,6 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                   !self.probeComplete,
                   self.m2B1PollingActive else { return }
             let script = """
-            (async () => {
               const root = document.getElementById('root');
               const ready = document.readyState === 'complete';
               const mounted = !!root && root.childElementCount > 0;
@@ -1139,15 +1142,25 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                 rootTag:root.tagName,
                 stylesheetHref:stylesheet ? stylesheet.href : ''
               });
-            })()
             """
-            webView.evaluateJavaScript(script) { [weak self] result, error in
+            webView.callAsyncJavaScript(
+                script,
+                arguments: [:],
+                in: nil,
+                contentWorld: .page
+            ) { [weak self] result in
                 guard let self = self, !self.probeComplete else { return }
-                if let error = error {
+                let value: Any
+                switch result {
+                case .failure(let error):
+                    self.m2B1JavaScriptEvaluationError = error.localizedDescription
+                    print("M2B1_JS_EVALUATION_ERROR=\(error.localizedDescription)")
                     self.failM2B1("JS_EVALUATION_ERROR")
                     return
+                case .success(let result):
+                    value = result
                 }
-                guard let text = result as? String,
+                guard let text = value as? String,
                       let data = text.data(using: .utf8),
                       let values = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                       let status = values["status"] as? String else {
