@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "assetId": "brm-formula-discovery-register-v1",
+  "formulas": [
+    {
+      "id": "formula-mirror-1176-n",
+      "expression": "1176-n",
+      "title": "Psalm 110-centered mirror Formula",
+      "summary": "This Formula pairs absolute Chapters whose sum is 1176 and mirrors them around absolute Chapter 588, Psalm 110. Previous evaluation includes the area around Psalm 110 and selected Chapters in Matthew, Genesis, and Revelation. Content confidence: provisional.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    },
+    {
+      "id": "formula-mirror-1162-n",
+      "expression": "1162-n",
+      "title": "Psalm 103-centered mirror Formula",
+      "summary": "This Formula pairs absolute Chapters whose sum is 1162 and mirrors them around absolute Chapter 581, Psalm 103. Previous evaluation includes the area around Psalm 103 and selected Chapters in Mark. Content confidence: provisional.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    },
+    {
+      "id": "formula-mirror-1190-n",
+      "expression": "1190-n",
+      "title": "Psalm 117-centered mirror Formula",
+      "summary": "This Formula pairs absolute Chapters whose sum is 1190 and mirrors them around absolute Chapter 595, Psalm 117. Previous evaluation includes the area around Psalm 117 and selected Chapters in Luke. Content confidence: provisional.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    },
+    {
+      "id": "formula-mirror-1200-n",
+      "expression": "1200-n",
+      "title": "Psalm 122-centered mirror Formula",
+      "summary": "This Formula pairs absolute Chapters whose sum is 1200 and mirrors them around absolute Chapter 600, Psalm 122. Previous evaluation includes the area around Psalm 120 and selected Chapters in John. Content confidence: provisional. Unresolved content note: the mathematical center is absolute Chapter 600 / Psalm 122, while the remembered evaluated Psalm area is around Psalm 120.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    },
+    {
+      "id": "formula-translation-n-plus-447",
+      "expression": "n+447",
+      "title": "Ruth–Isaiah +447 translation Formula",
+      "summary": "This +447 forward-translation Formula anchors absolute Chapter 233 (Ruth 1) to absolute Chapter 680 (Isaiah 1), since 680 - 233 = 447. At minimum, Ruth 1–4 and Isaiah 1–4 have been observed to form a shared theme-chain relationship under this +447 absolute-Chapter translation. Content confidence: confirmed.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    },
+    {
+      "id": "formula-translation-n-plus-644",
+      "expression": "n+644",
+      "title": "2 Kings–Mark +644 translation Formula",
+      "summary": "This provisional +644 forward-translation Formula anchors absolute Chapter 314 (2 Kings 1) to absolute Chapter 958 (Mark 1), since 958 - 314 = 644. Shared theme-chain observations have been evaluated between 2 Kings and Mark. Historical discovery note: the origin may be related to the +447 investigation; a remembered exploration involved centers around absolute Chapters 966, 321, and 322, and 966 = 3 × 322. The exact discovery path is uncertain. The stable Formula identity remains n+644, anchored by 314 → 958.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    },
+    {
+      "id": "formula-translation-n-plus-737",
+      "expression": "n+737",
+      "title": "Samuel–Luke/John +737 translation Formula",
+      "summary": "This confirmed +737 forward-translation Formula anchors absolute Chapter 237 (1 Samuel 1) to absolute Chapter 974 (Luke 1), since 974 - 237 = 737. The continuous range 1 Samuel 1–31 plus 2 Samuel 1–14 has been observed to form a strong shared theme-chain relationship with Luke 1–24 plus John 1–21 under this +737 absolute-Chapter translation.",
+      "sourceScopes": [],
+      "targetScopes": [],
+      "status": "active",
+      "projectIds": []
+    }
+  ],
+  "projects": [],
+  "publishedRevisions": []
+}

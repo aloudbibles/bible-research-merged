@@ -1,0 +1,12 @@
+{
+  "format": "AloudBiblesContentIdentity",
+  "version": 1,
+  "works": {
+    "CUVS.txt": {
+      "fileName": "CUVS.txt",
+      "byteLength": 3159350,
+      "hashAlgorithm": "SHA-256",
+      "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format": "AloudBiblesContentIdentity",
+  "version": 1,
+  "works": {
+    "KJV.txt": {
+      "fileName": "KJV.txt",
+      "byteLength": 4106803,
+      "hashAlgorithm": "SHA-256",
+      "sha256": "8385c53308884812ef058629e5e0df0cd1e854faeecebe45676010d29cc66715"
+    }
+  }
+}

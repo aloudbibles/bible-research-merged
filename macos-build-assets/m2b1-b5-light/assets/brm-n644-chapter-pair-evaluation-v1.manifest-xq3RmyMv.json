@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "assetId": "brm-n644-first-effective-chapter-pair-v1",
+  "payloadPath": "brm-n644-chapter-pair-evaluation-v1.json",
+  "payloadSha256": "2ebafd495d562b064b98bd3cb3913bf9e98254ca9e2184928a985032c3d6155b",
+  "pairCount": 1,
+  "reviewDecision": "approved",
+  "reviewProvenance": {
+    "sourcePackageVersion": 1,
+    "sourcePackageId": "BRM-n644-First-Effective-Chapter-Pair-Authorized-Continuation",
+    "contentOwnerOrSubmittingAuthority": "project owner",
+    "reviewerOrReviewRole": "project owner and content reviewer"
+  }
+}

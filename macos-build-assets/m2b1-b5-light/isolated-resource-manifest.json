@@ -1,0 +1,17 @@
+{
+  "format": "BRM_B5_2_F_ISOLATED_RESOURCE_MANIFEST",
+  "version": 1,
+  "mode": "bible-bundled-cuvs-ui-v1-light",
+  "cuvsFingerprintNativeExcluded": {
+    "byteLength": 289927168,
+    "sha256": "cfa51a982789f14477f7f35ff69951d32a6aae55b414015f9875ebf6be36627f"
+  },
+  "cuvsFingerprintCandidate": {
+    "byteLength": 17506304,
+    "sha256": "29698e86d86fc23ea3da722c235d4b8ea92b0a9e1b8739db87420411f28b9d15"
+  },
+  "kjvFingerprintNative": {
+    "byteLength": 84320256,
+    "sha256": "e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67"
+  }
+}

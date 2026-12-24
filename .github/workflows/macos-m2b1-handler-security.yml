@@ -14,32 +14,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Require private resource delivery
-        shell: bash
-        env:
-          BRM_RESOURCE_URL: ${{ secrets.BRM_M2B1_RESOURCE_URL }}
-          BRM_RESOURCE_TOKEN: ${{ secrets.BRM_M2B1_RESOURCE_TOKEN }}
-          BRM_RESOURCE_SHA256: ${{ secrets.BRM_M2B1_RESOURCE_SHA256 }}
-        run: |
-          set -euo pipefail
-          if [[ -z "${BRM_RESOURCE_URL:-}" || -z "${BRM_RESOURCE_TOKEN:-}" || -z "${BRM_RESOURCE_SHA256:-}" ]]; then
-            echo "M2B1_S5B_DELIVERY_BLOCKED=private-resource-secrets-missing"
-            exit 1
-          fi
-          if [[ "$BRM_RESOURCE_URL" != https://* ]]; then
-            echo "M2B1_S5B_DELIVERY_BLOCKED=resource-url-must-use-https"
-            exit 1
-          fi
-          if [[ "$BRM_RESOURCE_URL" == *"github.com"* || "$BRM_RESOURCE_URL" == *"githubusercontent.com"* ]]; then
-            echo "M2B1_S5B_DELIVERY_BLOCKED=public-github-delivery-not-authorized"
-            exit 1
-          fi
-          if [[ ! "$BRM_RESOURCE_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "M2B1_S5B_DELIVERY_BLOCKED=invalid-package-sha256"
-            exit 1
-          fi
-          echo "M2B1_S5B_PRIVATE_DELIVERY_GATE=authorized-secrets-present"
+        with:
+          lfs: true
+          persist-credentials: false
 
       - name: Print Swift and macOS architecture versions
         shell: bash
@@ -54,42 +31,21 @@ jobs:
           swift --version
           test "$(uname -m)" = "arm64"
 
-      - name: Download private resource package
-        shell: bash
-        env:
-          BRM_RESOURCE_URL: ${{ secrets.BRM_M2B1_RESOURCE_URL }}
-          BRM_RESOURCE_TOKEN: ${{ secrets.BRM_M2B1_RESOURCE_TOKEN }}
-          BRM_RESOURCE_SHA256: ${{ secrets.BRM_M2B1_RESOURCE_SHA256 }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/brm-m2b1-s5b"
-          curl --fail --location --proto '=https' --tlsv1.2 \
-            --header "Authorization: Bearer ${BRM_RESOURCE_TOKEN}" \
-            --output "$RUNNER_TEMP/brm-m2b1-s5b/resource.zip" \
-            "$BRM_RESOURCE_URL"
-          test -s "$RUNNER_TEMP/brm-m2b1-s5b/resource.zip"
-          ACTUAL_SHA=$(shasum -a 256 "$RUNNER_TEMP/brm-m2b1-s5b/resource.zip" | awk '{print $1}')
-          test "$ACTUAL_SHA" = "$BRM_RESOURCE_SHA256"
-          echo "M2B1_S5B_PACKAGE_SHA256=$ACTUAL_SHA"
-
       - name: Verify frozen source candidate
         shell: bash
         run: |
           set -euo pipefail
           node scripts/macos/verify-prebuilt-web-assets.mjs \
-            --candidate "$RUNNER_TEMP/brm-m2b1-s5b/BibleResearch.app/Contents/Resources/web"
+            --candidate macos-build-assets/m2b1-b5-light
 
       - name: Assemble Runner private App Bundle
         shell: bash
-        env:
-          BRM_RESOURCE_SHA256: ${{ secrets.BRM_M2B1_RESOURCE_SHA256 }}
         run: |
           set -euo pipefail
           TARGET="$RUNNER_TEMP/brm-m2b1-s5b/BibleResearch.app"
           test ! -e "$TARGET"
           node scripts/macos/assemble-m2b1-app-bundle.mjs \
-            --package "$RUNNER_TEMP/brm-m2b1-s5b/resource.zip" \
-            --package-sha256 "$BRM_RESOURCE_SHA256" \
+            --source macos-build-assets/m2b1-b5-light \
             --target "$TARGET"
           mkdir -p "$TARGET/Contents/MacOS"
           test -d "$TARGET/Contents/Resources/web"

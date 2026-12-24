@@ -1,0 +1,42 @@
+{
+  "format": "BRMBundledBibleLibrary",
+  "version": 1,
+  "works": {
+    "CUVS": {
+      "databaseFileName": "CUVS.db",
+      "databaseUrl": "assets/bible/CUVS/CUVS.db",
+      "databaseByteLength": 844800,
+      "databaseSha256": "d7f2605809d06717035258e606cb4743f9952fb5327c80538624ffeece514dc3",
+      "contentFileName": "CUVS.txt",
+      "contentUrl": "assets/bible/CUVS/CUVS.txt",
+      "contentByteLength": 3159350,
+      "contentSha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3",
+      "manifestFileName": "CUVS.manifest.json",
+      "manifestUrl": "assets/bible/CUVS/CUVS.manifest.json",
+      "manifestByteLength": 278,
+      "manifestSha256": "148bc7eb64eca753984d93ca110d35b46ae34ad57f4059d08e72a3167b960d2e"
+    },
+    "KJV": {
+      "databaseFileName": "KJV.db",
+      "databaseUrl": "assets/bible/KJV/KJV.db",
+      "databaseByteLength": 866304,
+      "databaseSha256": "2b94be4ffe7a22b147c494da6eabbd7fbd05493d8d3e29d29b2a49aa2d44d873",
+      "contentFileName": "KJV.txt",
+      "contentUrl": "assets/bible/KJV/KJV.txt",
+      "contentByteLength": 4106803,
+      "contentSha256": "8385c53308884812ef058629e5e0df0cd1e854faeecebe45676010d29cc66715",
+      "manifestFileName": "KJV.manifest.json",
+      "manifestUrl": "assets/bible/KJV/KJV.manifest.json",
+      "manifestByteLength": 276,
+      "manifestSha256": "d4748c1b97d8e8825ce4538b46a79ad46459d6dab0c82ab560efe9066df8c244"
+    }
+  },
+  "library": {
+    "databaseUrl": "assets/bible/bundled/bibles.sqlite",
+    "databaseByteLength": 1716224,
+    "databaseSha256": "75414041703e350872bdf5762665a0575f3b57b69e6aad596dd684f1809369dc",
+    "manifestUrl": "assets/bible/bundled/bibles.manifest.json",
+    "manifestByteLength": 1529,
+    "manifestSha256": "151d81d23498302ca3f1f84b68a1337416e91f84a54a1c2f71234a53698eecb6"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "format": "BRMMultiWorkBibleLibrary",
+  "version": 1,
+  "works": {
+    "CUVS": {
+      "code": "CUVS",
+      "name": "圣经和合本",
+      "locale": "zh",
+      "charset": "utf-8",
+      "content": "CUVS.txt",
+      "scripturePath": "sources/CUVS/CUVS.txt",
+      "offsets": {
+        "books": 0,
+        "chapters": 0,
+        "sections": 0,
+        "verses": 0
+      },
+      "counts": {
+        "books": 66,
+        "chapters": 1189,
+        "sections": 0,
+        "verses": 31100
+      },
+      "source": {
+        "byteLength": 3159350,
+        "sha256": "55221216e20800eb22c2f12d4f4eb0ef581788bbf4c6e1afe2cf78f33c4e66c3"
+      },
+      "database": {
+        "byteLength": 844800,
+        "sha256": "d7f2605809d06717035258e606cb4743f9952fb5327c80538624ffeece514dc3"
+      }
+    },
+    "KJV": {
+      "code": "KJV",
+      "name": "King James Version",
+      "locale": "en-UK",
+      "charset": "utf-8",
+      "content": "KJV.txt",
+      "scripturePath": "sources/KJV/KJV.txt",
+      "offsets": {
+        "books": 66,
+        "chapters": 1189,
+        "sections": 0,
+        "verses": 31100
+      },
+      "counts": {
+        "books": 66,
+        "chapters": 1189,
+        "sections": 0,
+        "verses": 31102
+      },
+      "source": {
+        "byteLength": 4106803,
+        "sha256": "8385c53308884812ef058629e5e0df0cd1e854faeecebe45676010d29cc66715"
+      },
+      "database": {
+        "byteLength": 866304,
+        "sha256": "2b94be4ffe7a22b147c494da6eabbd7fbd05493d8d3e29d29b2a49aa2d44d873"
+      }
+    }
+  }
+}

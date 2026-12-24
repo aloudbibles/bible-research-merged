@@ -1,2 +1,7 @@
 src/core/fingerprint/normalization_map_v0.1.json -text
 tests/core/fingerprint/fixtures/*.json -text
+macos-build-assets/m2b1-b5-light/**/*.sqlite filter=lfs diff=lfs merge=lfs -text
+macos-build-assets/m2b1-b5-light/**/*.db filter=lfs diff=lfs merge=lfs -text
+macos-build-assets/m2b1-b5-light/**/*.wasm filter=lfs diff=lfs merge=lfs -text
+macos-build-assets/m2b1-b5-light/assets/bible/CUVS/CUVS.txt filter=lfs diff=lfs merge=lfs -text
+macos-build-assets/m2b1-b5-light/assets/bible/KJV/KJV.txt filter=lfs diff=lfs merge=lfs -text
