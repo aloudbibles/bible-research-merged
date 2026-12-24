@@ -742,10 +742,10 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                 ).inverted
             ) == nil
         }
-        let isEntry = path == "index-m1c.html"
-        let isAsset = segments.count == 2 &&
+        let isEntry = path == "index.html" || path == "index-m1c.html"
+        let isAsset = segments.count >= 2 &&
             segments[0] == "assets" &&
-            validAssetName(String(segments[1]))
+            segments.allSatisfy({ validAssetName(String($0)) })
         guard isEntry || isAsset else {
             return ("<unresolved>", "unknown")
         }
@@ -756,6 +756,9 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         case "html": type = "html"
         case "js": type = "javascript"
         case "css": type = "css"
+        case "wasm": type = "wasm"
+        case "sqlite", "db": type = "sqlite"
+        case "json": type = "json"
         default: type = "unknown"
         }
         return (path, type)
@@ -865,6 +868,22 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         let status = state.status
         stateLock.unlock()
         return status
+    }
+
+    func diagnosticSnapshot() -> [[String: String]] {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return requestStates.values
+            .sorted { $0.requestID < $1.requestID }
+            .prefix(maxLoggedRequests)
+            .map {
+                [
+                    "requestID": String($0.requestID),
+                    "relativePath": $0.relativePath,
+                    "resourceType": $0.resourceType,
+                    "status": $0.status.rawValue,
+                ]
+            }
     }
 
     private func emit(

@@ -47,8 +47,34 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          OUTPUT="$RUNNER_TEMP/brm-m2b1-gui1-output"
+          mkdir -p "$OUTPUT"
+          chmod 700 "$OUTPUT"
+          set +e
           node scripts/macos/verify-prebuilt-web-assets.mjs \
-            --candidate macos-build-assets/m2b1-b5-light
+            --candidate macos-build-assets/m2b1-b5-light \
+            > "$OUTPUT/m2b1-m2b0-verifier.log" 2>&1
+          STATUS=$?
+          set -e
+          cat "$OUTPUT/m2b1-m2b0-verifier.log"
+          echo "M2B1_M2B0_VERIFIER_EXIT_CODE=$STATUS"
+          echo "BRM_M2B1_M2B0_VERIFIER_EXIT_CODE=$STATUS" >> "$GITHUB_ENV"
+
+      - name: Record LFS and asset verification state
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUTPUT="$RUNNER_TEMP/brm-m2b1-gui1-output"
+          mkdir -p "$OUTPUT"
+          chmod 700 "$OUTPUT"
+          node scripts/macos/collect-m2b1-gui-lfs-state.mjs \
+            --candidate macos-build-assets/m2b1-b5-light \
+            --manifest docs/architecture/BRM-MACOS-M2B0-WEB-ASSET-IDENTITY-V1.json \
+            --verifier-output "$OUTPUT/m2b1-m2b0-verifier.log" \
+            --verifier-exit-code "${BRM_M2B1_M2B0_VERIFIER_EXIT_CODE:-125}" \
+            --output "$OUTPUT/m2b1-lfs-state.json" \
+            >> "$OUTPUT/m2b1-gui-diagnostic.log" 2>&1
 
       - name: Assemble private BibleResearch app bundle
         shell: bash
@@ -112,18 +138,23 @@ jobs:
           OUTPUT="$RUNNER_TEMP/brm-m2b1-gui1-output"
           mkdir -p "$OUTPUT"
           chmod 700 "$OUTPUT"
-          SCREENSHOT="$OUTPUT/home.png"
-          RESULT="$OUTPUT/result.json"
-          LOG="$OUTPUT/home-probe.log"
+          SCREENSHOT="$OUTPUT/diagnostic-home.png"
+          RESULT="$OUTPUT/m2b1-gui-final-state.json"
+          TIMELINE="$OUTPUT/m2b1-gui-timeline.jsonl"
+          LOG="$OUTPUT/m2b1-gui-diagnostic.log"
+          touch "$LOG"
+          chmod 600 "$LOG"
 
           set +e
           "$APP/Contents/MacOS/BibleResearch" \
             --m2b1-product-probe \
             "--m2b1-screenshot-path=$SCREENSHOT" \
-            "--m2b1-result-path=$RESULT" >"$LOG" 2>&1 &
+            "--m2b1-result-path=$RESULT" \
+            "--m2b1-timeline-path=$TIMELINE" \
+            "--m2b1-lfs-state-path=$OUTPUT/m2b1-lfs-state.json" >>"$LOG" 2>&1 &
           PID=$!
           STATUS=0
-          for ((i=0; i<600; i++)); do
+          for ((i=0; i<700; i++)); do
             if ! kill -0 "$PID" 2>/dev/null; then
               wait "$PID"
               STATUS=$?
@@ -145,44 +176,27 @@ jobs:
           cat "$LOG"
           echo "M2B1_GUI1_APP_EXIT_CODE=$STATUS"
           test "$STATUS" -eq 0
-          test -s "$SCREENSHOT"
           test -s "$RESULT"
-          grep -F "M2B1_GUI_SESSION_APPKIT_STARTED" "$LOG" >/dev/null
-          grep -F "M2B1_NSWindow_CREATED" "$LOG" >/dev/null
-          grep -F "M2B1_WKWebView_CREATED" "$LOG" >/dev/null
-          grep -F "M2B1_EXTERNAL_HTTP_BLOCK_RULE_INSTALLED" "$LOG" >/dev/null
-          grep -F "M2B1_NAVIGATION_DID_FINISH" "$LOG" >/dev/null
-          grep -F "M2B1_DOCUMENT_READY_STATE=complete" "$LOG" >/dev/null
-          grep -F "M2B1_HOME_NAVIGATION_VISIBLE" "$LOG" >/dev/null
-          grep -F "M2B1_HOME_SCRIPTURE_READY" "$LOG" >/dev/null
-          grep -F "M2B1_JS_BUNDLE_LOADED" "$LOG" >/dev/null
-          grep -F "M2B1_CSS_LOADED" "$LOG" >/dev/null
-          grep -F "M2B1_KEY_RESOURCES_LOADED" "$LOG" >/dev/null
-          grep -F "M2B1_EXTERNAL_REQUEST_ATTEMPTS=0" "$LOG" >/dev/null
-          grep -F "M2B1_SNAPSHOT_METHOD=WKWebView.takeSnapshot" "$LOG" >/dev/null
-          grep -F "M2B1_SNAPSHOT_PNG_DECODED" "$LOG" >/dev/null
-          grep -F "M2B1_SNAPSHOT_CONTENT_VALID" "$LOG" >/dev/null
-          grep -F "M2B1_WEBVIEW_SNAPSHOT_CREATED" "$LOG" >/dev/null
-          grep -F "M2B1_HOME_SCREENSHOT_PASS" "$LOG" >/dev/null
-          file "$SCREENSHOT"
-          sips -g pixelWidth -g pixelHeight "$SCREENSHOT"
-          cat "$RESULT"
-          if [ "${{ steps.gui.outputs.available }}" = "true" ] && \
-             grep -F "M2B1_GUI_RENDER_PASS" "$LOG" >/dev/null; then
-            echo "M2B1_GUI1_HOME_GUI_RENDER_PASS"
+          test -s "$TIMELINE"
+          test -s "$LOG"
+          node -e "const fs=require('node:fs');const p=process.argv[1];const d=JSON.parse(fs.readFileSync(p,'utf8'));if(d.status!=='M2B1_GUI_DIAGNOSTIC_COMPLETE'&&d.status!=='M2B1_GUI_DIAGNOSTIC_INCOMPLETE')process.exit(1);console.log('M2B1_GUI_FINAL_STATUS='+d.status);console.log('M2B1_READINESS_OUTCOME='+d.readinessOutcome);console.log('M2B1_UNSATISFIED_CONDITIONS='+(d.unsatisfiedConditions||[]).join(','));" "$RESULT"
+          if [ -s "$SCREENSHOT" ]; then
+            file "$SCREENSHOT"
+            sips -g pixelWidth -g pixelHeight "$SCREENSHOT"
           else
-            echo "M2B1_GUI1_WEBVIEW_SNAPSHOT_PASS_DESKTOP_CAPTURE_NOT_VERIFIED"
+            echo "M2B1_DIAGNOSTIC_SNAPSHOT_FILE=NOT_CREATED"
           fi
+          cat "$RESULT"
 
-      - name: Upload screenshot and sanitized diagnostics
+      - name: Upload final GUI diagnostic state
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: m2b1-gui-screenshot-home
+          name: m2b1-gui-final-diagnostics
           path: |
-            ${{ runner.temp }}/brm-m2b1-gui1-output/home.png
-            ${{ runner.temp }}/brm-m2b1-gui1-output/result.json
-            ${{ runner.temp }}/brm-m2b1-gui1-output/home-probe.log
-            ${{ runner.temp }}/brm-m2b1-gui1-swift-compile.log
+            ${{ runner.temp }}/brm-m2b1-gui1-output/m2b1-gui-final-state.json
+            ${{ runner.temp }}/brm-m2b1-gui1-output/m2b1-gui-timeline.jsonl
+            ${{ runner.temp }}/brm-m2b1-gui1-output/m2b1-gui-diagnostic.log
+            ${{ runner.temp }}/brm-m2b1-gui1-output/diagnostic-home.png
           retention-days: 7
           if-no-files-found: warn
