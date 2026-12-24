@@ -480,7 +480,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
                       sha256.count == 64,
                       sha256.range(of: #"^[0-9a-f]{64}$"#,
                                    options: .regularExpression) != nil,
-                      let mimeType = productMimeType(for: relativePath),
+                      let mimeType = Self.productMimeType(for: relativePath),
                       !isExcludedProductPath(relativePath),
                       isSafeManifestRelativePath(relativePath) else {
                     throw ResolveError.staleManifest
@@ -551,7 +551,7 @@ final class LocalSchemeHandler: NSObject, WKURLSchemeHandler {
         guard hash == entry.sha256 else {
             throw ResolveError.staleShaIdentity
         }
-        guard productMimeType(for: relativePath) == entry.mimeType else {
+        guard Self.productMimeType(for: relativePath) == entry.mimeType else {
             throw ResolveError.mimeMismatch
         }
 
