@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import kjvUrl from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite?url";
+import kjvUrl from "../../../macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite?url";
 import kjvManifest from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.manifest.json";
 import { createBrowserPassageFingerprintRuntime } from "../../../src/platform/browser/createBrowserPassageFingerprintRuntime.js";
 import { nativeFingerprintAsset } from "../../../src/platform/browser/nativeFingerprintAssetsLight.js";
@@ -70,8 +70,10 @@ describe("light Passage Fingerprint runtime", () => {
     ]);
     expect(first).toEqual({ ...kjvQuery, fingerprints: [] });
     expect(second).toEqual(first);
+    expect(nativeFingerprintAsset("KJV")?.url).toBe(kjvUrl);
     expect(fetchAsset).toHaveBeenCalledExactlyOnceWith(kjvUrl);
     expect(mocks.open).toHaveBeenCalledTimes(1);
+    expect(mocks.listRevisionsForPassage).toHaveBeenCalledWith(kjvQuery);
     await runtime.dispose();
   });
 
@@ -80,6 +82,7 @@ describe("light Passage Fingerprint runtime", () => {
     expect(nativeFingerprintAsset("CUVS")).toBeUndefined();
     expect(await runtime.capability.getForPassage(cuvsQuery)).toEqual({ ...cuvsQuery, fingerprints: [] });
     expect(fetchAsset).not.toHaveBeenCalled();
+    expect(mocks.open).not.toHaveBeenCalled();
     await runtime.dispose();
   });
 

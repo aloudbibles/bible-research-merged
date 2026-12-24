@@ -58,7 +58,7 @@ function cuvsUiFingerprintCandidateDevPlugin() {
         try {
           const bytes = await readFile(resolve(
             dirname(fileURLToPath(import.meta.url)),
-            'assets/fingerprint/cuvs-ui-v1',
+            'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1',
             name,
           ))
           response.statusCode = 200
@@ -80,8 +80,9 @@ function cuvsUiFingerprintCandidateProductionPlugin(enabled: boolean) {
     async generateBundle() {
       if (!enabled) return
       const root = dirname(fileURLToPath(import.meta.url))
-      const candidatePath = resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite')
-      const manifestPath = resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json')
+      const candidateRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1')
+      const candidatePath = resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite')
+      const manifestPath = resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.manifest.json')
       const [candidateBytes, manifestBytes] = await Promise.all([
         readFile(candidatePath),
         readFile(manifestPath),
@@ -113,7 +114,7 @@ function bundledBibleProductionPlugin(enabled: boolean) {
     name: 'brm-bundled-bible-library',
     async generateBundle() {
       if (!enabled) return
-      const root = resolve(dirname(fileURLToPath(import.meta.url)), 'local-output/b5-2-bundled-bible/assets/bible')
+      const root = resolve(dirname(fileURLToPath(import.meta.url)), 'macos-build-assets/m2b1-b5-light/assets/bible')
       const relativeFiles = [
         'bundled-library-index.json',
         'CUVS/CUVS.db',
@@ -143,8 +144,9 @@ function combinedIdentityAndInventoryPlugin(enabled: boolean) {
     async generateBundle() {
       if (!enabled) return
       const root = dirname(fileURLToPath(import.meta.url))
-      const candidateDb = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
-      const candidateManifestBytes = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
+      const candidateRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1')
+      const candidateDb = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
+      const candidateManifestBytes = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
       const candidateManifest = JSON.parse(candidateManifestBytes.toString('utf8')) as {
         candidate: { size: number; sha256: string }
       }
@@ -156,14 +158,14 @@ function combinedIdentityAndInventoryPlugin(enabled: boolean) {
         throw new Error('Combined CUVS UI candidate asset identity mismatch.')
       }
 
-      const kjvFingerprint = await readFile(resolve(root, 'assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite'))
+      const kjvFingerprint = await readFile(resolve(root, 'macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite'))
       const kjvFingerprintSha = createHash('sha256').update(kjvFingerprint).digest('hex')
       if (kjvFingerprint.byteLength !== 84320256 ||
           kjvFingerprintSha !== 'e8ea0bc24b634217d58e064cd4f5753b7f9114d810a2c014410dfb406e74bf67') {
         throw new Error('Combined native KJV Fingerprint asset identity mismatch.')
       }
 
-      const bundledRoot = resolve(root, 'local-output/b5-2-bundled-bible/assets/bible')
+      const bundledRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/assets/bible')
       const bundledFiles = [
         ['bundled-library-index.json', 'assets/bible/bundled-library-index.json', undefined],
         ['CUVS/CUVS.db', 'assets/bible/CUVS/CUVS.db', 844800],
@@ -239,8 +241,9 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
       if (!enabled) return
       const root = dirname(fileURLToPath(import.meta.url))
 
-      const candidateDb = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
-      const candidateManifestBytes = await readFile(resolve(root, 'assets/fingerprint/cuvs-ui-v1/BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
+      const candidateRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/fingerprint-candidates/cuvs-ui-v1')
+      const candidateDb = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.sqlite'))
+      const candidateManifestBytes = await readFile(resolve(candidateRoot, 'BRM_CUVS_FINGERPRINT_UI_V1.manifest.json'))
       const candidateManifest = JSON.parse(candidateManifestBytes.toString('utf8')) as {
         candidate: { size: number; sha256: string }
       }
@@ -252,7 +255,7 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
         throw new Error('Isolated CUVS UI candidate asset identity mismatch.')
       }
 
-      const kjvFingerprint = await readFile(resolve(root, 'assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite'))
+      const kjvFingerprint = await readFile(resolve(root, 'macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite'))
       const kjvManifestBytes = await readFile(resolve(root, 'assets/fingerprint/kjv/brm-fingerprint-kjv.manifest.json'))
       const kjvManifest = JSON.parse(kjvManifestBytes.toString('utf8')) as {
         byteLength: number
@@ -266,7 +269,7 @@ function isolatedLightIdentityAndInventoryPlugin(enabled: boolean) {
         throw new Error('Isolated native KJV Fingerprint asset identity mismatch.')
       }
 
-      const bundledRoot = resolve(root, 'local-output/b5-2-bundled-bible/assets/bible')
+      const bundledRoot = resolve(root, 'macos-build-assets/m2b1-b5-light/assets/bible')
       const bundledFiles = [
         ['bundled-library-index.json', 'assets/bible/bundled-library-index.json', undefined],
         ['CUVS/CUVS.db', 'assets/bible/CUVS/CUVS.db', 844800],

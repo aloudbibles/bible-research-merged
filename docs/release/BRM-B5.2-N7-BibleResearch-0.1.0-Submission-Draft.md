@@ -49,6 +49,14 @@ Cold-start disconnection, CUVS/KJV chapter switching, search, formula-index use,
 
 Bible Research reads locally packaged Bible and analysis resources. It does not declare an account, cloud synchronization, or remote API feature for this release. The final Partner Center privacy declaration must match the actual permissions and local/persistent behavior in the package and must be completed in Partner Center rather than inferred from this document.
 
+## Scripture and analysis resource rights
+
+The repository MIT license covers software, not bundled Scripture or Fingerprint data. Redistribution approval is **NOT CONFIRMED** for the exact packaged KJV and CUVS resources, the native KJV Fingerprint SQLite, or the CUVS UI Fingerprint candidate. Current manifests establish byte identity and technical provenance, but do not establish a rights holder's permission or a public/open license for these exact files.
+
+Cambridge University Press & Assessment's [Bibles rights and permissions statement](https://www.cambridge.org/jp/universitypress/bibles/about/rights-and-permissions) says Authorized Version rights in the UK are vested in the Crown and administered by Cambridge; that statement does not establish permission for this complete package or worldwide distribution. No source-to-license evidence currently ties the exact CUVS bytes to a rights grant. The KJV Fingerprint manifest identifies its source corpus and validation facts, not redistribution rights; the CUVS candidate manifest likewise is not a license.
+
+Do not describe these resources as approved for redistribution, public domain, or open-licensed until written rights evidence or a legal review is matched to the exact resource identities. This submission draft does not authorize publication or Store submission.
+
 ## Visual Assets
 
 Confirmed assets:

@@ -11,6 +11,9 @@ coverage/
 /windows/BibleResearch/bin/
 /windows/BibleResearch/obj/
 
+# Locally supplied, hash-verified native KJV Fingerprint build input
+/assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite
+
 # Local environment and secrets
 .env
 .env.*

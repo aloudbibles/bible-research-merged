@@ -1,4 +1,4 @@
-import kjvUrl from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.sqlite?url";
+import kjvUrl from "../../../macos-build-assets/m2b1-b5-light/assets/brm-fingerprint-kjv.sqlite?url";
 import kjvManifest from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.manifest.json";
 import kjvManifestUrl from "../../../assets/fingerprint/kjv/brm-fingerprint-kjv.manifest.json?url&no-inline";
 
