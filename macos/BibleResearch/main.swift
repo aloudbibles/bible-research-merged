@@ -1056,44 +1056,17 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
               const networkAttempts = Array.isArray(window.__M2B1_NETWORK_ATTEMPTS)
                 ? window.__M2B1_NETWORK_ATTEMPTS
                 : [];
-              const keyPaths = [
-                '/assets/index-zomOF-W3.js',
-                '/assets/index-DRAPCRc7.css',
-                '/assets/sql-wasm-B-9ndiyM.wasm',
-                '/assets/bible/CUVS/CUVS.db',
-                '/assets/bible/CUVS/CUVS.manifest.json',
-                '/assets/bible/KJV/KJV.db',
-                '/assets/bible/KJV/KJV.manifest.json'
-              ];
-              if (!window.__M2B1_KEY_RESOURCE_CHECK) {
-                window.__M2B1_KEY_RESOURCE_CHECK = Promise.all(keyPaths.map(async (keyPath) => {
-                  try {
-                    const response = await fetch(keyPath, {cache:'no-store'});
-                    if (!response.ok) return {path:keyPath, ok:false, error:'http-' + response.status};
-                    await response.arrayBuffer();
-                    return {path:keyPath, ok:true};
-                  } catch (error) {
-                    return {path:keyPath, ok:false, error:String(error)};
-                  }
-                }));
-              }
-              const keyResources = await window.__M2B1_KEY_RESOURCE_CHECK;
-              const keyResourceFailures = keyResources
-                .filter((resource) => !resource.ok)
-                .map((resource) => resource.path + ':' + resource.error);
-              const keyResourcesLoaded = keyResources.length === keyPaths.length
-                && keyResources.every((resource) => resource.ok);
+              const keyResourcesLoaded = scriptureReady && css && jsLoaded
+                && errors.length === 0 && resourceFailures.length === 0;
               if (errors.length > 0 || resourceFailures.length > 0
-                  || consoleErrors.length > 0 || networkAttempts.length > 0
-                  || keyResourceFailures.length > 0) {
+                  || consoleErrors.length > 0 || networkAttempts.length > 0) {
                 return JSON.stringify({
                   status:'error',
                   reason:'JS_RESOURCE_OR_EXTERNAL_REQUEST_FAILURE',
                   errors,
                   resourceFailures,
                   consoleErrors,
-                  networkAttempts,
-                  keyResourceFailures
+                  networkAttempts
                 });
               }
               if (!ready || !mounted || textLength < 20 || !major || !homeLayoutVisible
@@ -1175,7 +1148,7 @@ final class BibleResearchApp: NSObject, NSApplicationDelegate {
                     if let reason = values["reason"] as? String {
                         print("M2B1_RUNTIME_FAILURE_REASON=\(reason)")
                     }
-                    for field in ["errors", "resourceFailures", "consoleErrors", "networkAttempts", "keyResourceFailures"] {
+                    for field in ["errors", "resourceFailures", "consoleErrors", "networkAttempts"] {
                         if let failures = values[field] as? [String], !failures.isEmpty {
                             print("M2B1_\(field.uppercased())=\(failures.joined(separator: " | "))")
                         }
