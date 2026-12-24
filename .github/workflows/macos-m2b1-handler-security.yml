@@ -54,11 +54,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$RUNNER_TEMP"
+          test -d "$RUNNER_TEMP"
+          test ! -L "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/brm-m2b1-s5c"
+          chmod 700 "$RUNNER_TEMP/brm-m2b1-s5c"
+          test -d "$RUNNER_TEMP/brm-m2b1-s5c"
+          test ! -L "$RUNNER_TEMP/brm-m2b1-s5c"
           TARGET="$RUNNER_TEMP/brm-m2b1-s5c/BibleResearch.app"
           test ! -e "$TARGET"
           node scripts/macos/assemble-m2b1-app-bundle.mjs \
-            --source macos-build-assets/m2b1-b5-light \
-            --target "$TARGET"
+            --source macos-build-assets/m2b1-b5-light
           mkdir -p "$TARGET/Contents/MacOS"
           test -d "$TARGET/Contents/Resources/web"
           test -s "$TARGET/Contents/Resources/BRM-MACOS-M2B0-WEB-ASSET-IDENTITY-V1.json"
@@ -154,7 +160,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: brm-m2b1-s5b-diagnostics
+          name: brm-m2b1-s5c-diagnostics
           path: |
             ${{ runner.temp }}/brm-m2b1-swift-compile.log
             ${{ runner.temp }}/brm-m2b1-handler-tests.log

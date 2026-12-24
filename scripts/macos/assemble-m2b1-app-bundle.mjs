@@ -2,7 +2,6 @@
 
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
@@ -17,7 +16,7 @@ const parseArguments = (argv) => {
   const result = {};
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (argument === '--package' || argument === '--package-sha256' || argument === '--source' || argument === '--target') {
+    if (argument === '--package' || argument === '--package-sha256' || argument === '--source') {
       if (result[argument.slice(2)] !== undefined) return null;
       result[argument.slice(2)] = argv[index + 1];
       index += 1;
@@ -36,6 +35,11 @@ const isSafeRelativePath = (relativePath) =>
   && !relativePath.includes('%')
   && !relativePath.split('/').some((part) =>
     part === '' || part === '.' || part === '..');
+
+const normalizePathForComparison = (value) =>
+  process.platform === 'win32'
+    ? path.resolve(value).replace(/\\/g, '/').toLowerCase()
+    : path.resolve(value);
 
 const sha256Buffer = (buffer) =>
   crypto.createHash('sha256').update(buffer).digest('hex');
@@ -82,7 +86,7 @@ const manifestPath = path.join(
   'BRM-MACOS-M2B0-WEB-ASSET-IDENTITY-V1.json'
 );
 const args = parseArguments(process.argv.slice(2));
-if (args === null || args.target === undefined || (args.package === undefined && args.source === undefined) || (args.package !== undefined && args.source !== undefined)) {
+if (args === null || (args.package === undefined && args.source === undefined) || (args.package !== undefined && args.source !== undefined)) {
   exitFail('USAGE');
 }
 if (args.package !== undefined && (!args['package-sha256'] || !/^[0-9a-f]{64}$/.test(args['package-sha256']))) {
@@ -129,11 +133,54 @@ if (manifestBytes !== manifest.totalBytes || manifest.entries.length !== 29) {
   exitFail('TRUSTED_MANIFEST_TOTAL_MISMATCH');
 }
 
-const targetPath = path.resolve(args.target);
-if (path.basename(targetPath) !== 'BibleResearch.app') exitFail('TARGET_NAME_UNAUTHORIZED');
-const targetParent = path.dirname(targetPath);
-if (path.basename(targetParent) !== 'brm-m2b1-s5b') exitFail('TARGET_PARENT_UNAUTHORIZED');
-if (targetParent === os.homedir()) exitFail('TARGET_PROTECTED');
+const runnerTempValue = process.env.RUNNER_TEMP;
+if (typeof runnerTempValue !== 'string' || runnerTempValue.length === 0) {
+  exitFail('RUNNER_TEMP_INVALID');
+}
+if (!path.isAbsolute(runnerTempValue) || runnerTempValue.includes('..')) {
+  exitFail('RUNNER_TEMP_INVALID');
+}
+
+const runnerTempPath = path.resolve(runnerTempValue);
+let runnerTempLstat;
+try {
+  runnerTempLstat = await fs.lstat(runnerTempPath);
+} catch (error) {
+  if (error?.code === 'ENOENT') exitFail('RUNNER_TEMP_MISSING');
+  exitFail('RUNNER_TEMP_REALPATH_FAILED');
+}
+if (runnerTempLstat.isSymbolicLink() || !runnerTempLstat.isDirectory()) {
+  exitFail('RUNNER_TEMP_NOT_REAL_DIRECTORY');
+}
+
+let runnerTempReal;
+try {
+  runnerTempReal = await fs.realpath(runnerTempPath);
+} catch {
+  exitFail('RUNNER_TEMP_REALPATH_FAILED');
+}
+const targetParent = path.join(runnerTempReal, 'brm-m2b1-s5c');
+const targetPath = path.join(targetParent, 'BibleResearch.app');
+
+let targetParentLstat;
+try {
+  targetParentLstat = await fs.lstat(targetParent);
+} catch (error) {
+  if (error?.code === 'ENOENT') exitFail('TARGET_PARENT_MISSING');
+  exitFail('TARGET_PARENT_REALPATH_FAILED');
+}
+if (targetParentLstat.isSymbolicLink()) exitFail('TARGET_PARENT_SYMLINK');
+if (!targetParentLstat.isDirectory()) exitFail('TARGET_PARENT_NOT_DIRECTORY');
+if (process.platform !== 'win32' && (targetParentLstat.mode & 0o077) !== 0) {
+  exitFail('TARGET_PARENT_NOT_PRIVATE');
+}
+
+try {
+  await fs.lstat(targetPath);
+  exitFail('TARGET_EXISTS');
+} catch (error) {
+  if (error?.code !== 'ENOENT') throw error;
+}
 
 const normalizedEntries = new Map();
 if (args.source) {
@@ -227,19 +274,21 @@ try {
 
 try {
   await fs.lstat(targetParent);
-  const parentStat = await fs.stat(targetParent);
-  if (!parentStat.isDirectory()) exitFail('TARGET_PARENT_NOT_DIRECTORY');
-  const parentLstat = await fs.lstat(targetParent);
-  if (parentLstat.isSymbolicLink()) exitFail('TARGET_PARENT_SYMLINK');
 } catch (error) {
-  if (error?.code === 'ENOENT') {
-    await fs.mkdir(targetParent, { recursive: true });
-  } else {
-    throw error;
-  }
+  if (error?.code === 'ENOENT') exitFail('TARGET_PARENT_MISSING');
+  throw error;
 }
 
-const targetParentReal = await fs.realpath(targetParent);
+let targetParentReal;
+try {
+  targetParentReal = await fs.realpath(targetParent);
+} catch {
+  exitFail('TARGET_PARENT_REALPATH_FAILED');
+}
+if (normalizePathForComparison(targetParentReal) !== normalizePathForComparison(targetParent)
+  || normalizePathForComparison(path.dirname(targetParentReal)) !== normalizePathForComparison(runnerTempReal)) {
+  exitFail('TARGET_PARENT_UNAUTHORIZED');
+}
 
 const stagingPrefix = '.m2b1-app-bundle-private-';
 const stagingPath = await fs.mkdtemp(path.join(targetParentReal, stagingPrefix));
@@ -302,6 +351,12 @@ try {
   }
   if (extractedBytes !== manifest.totalBytes) exitFail('POST_EXTRACT_TOTAL_MISMATCH');
 
+  try {
+    await fs.lstat(targetPath);
+    exitFail('TARGET_EXISTS');
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
   await fs.rename(stagingReal, targetPath);
   identityVerified = false;
   process.stdout.write(`M2B1_APP_BUNDLE_ASSEMBLY_PASS target=${targetPath} files=29 bytes=${manifest.totalBytes}\n`);
