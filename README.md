@@ -1,8 +1,14 @@
 # Bible Research Workspace
 
-> **Publication status:** This repository has not yet been publicly released or published on GitHub. Its source and data assets should not be redistributed until the applicable rights and release scope have been reviewed.
+> **Release status:** Bible Research is published in Microsoft Store for Windows. The availability of the Windows app does not, by itself, authorize public redistribution of every source or data asset in this repository. GitHub repository visibility is a separate decision.
 
 Bible Research Workspace (`Bible Research Workbench`) is a research-oriented Scripture reading and comparison application. It combines side-by-side reading, canonical chapter navigation, whole-book search, formula indexing, theme-chain research, and auditable comparison history in one interface.
+
+## Install (Windows)
+
+[Install Bible Research from Microsoft Store](https://apps.microsoft.com/detail/9NTF5DXCXTH6)
+
+Store ID: `9NTF5DXCXTH6`. The released Windows app has been reported as successfully installed and used. macOS packaging and publication are currently deferred.
 
 ## Highlights
 
@@ -18,7 +24,7 @@ Bible Research Workspace (`Bible Research Workbench`) is a research-oriented Scr
 
 - Browser production Bible-version management does **not** provide an authorized install/remove transport.
 - Development-only local file bridges are not production distribution mechanisms.
-- PWA/offline browser acceptance and public asset redistribution have not been completed.
+- The Microsoft Store Windows release does not establish separate PWA/browser or macOS release acceptance.
 - The exact public distribution of Scripture texts, SQLite/Fingerprint datasets, and reviewed theme-chain assets is still under review.
 
 ## Getting started (development)
@@ -51,6 +57,8 @@ Unless otherwise stated by a separate notice, the original software code in this
 
 The MIT License applies only to source code and associated documentation that aloudbibles has the right to license. It does not grant rights to third-party Scripture text, source databases, Fingerprint datasets, reviewed theme-chain assets, or any other data for which the project has not established the necessary redistribution rights.
 
-## Publication status
+## GitHub repository visibility
 
-No GitHub repository or public package release has been completed. Do not publish or mirror this working repository or its complete Git history until account, secrets, author metadata, large files, and third-party asset rights have been reviewed.
+The Windows application is available in Microsoft Store, and the Windows/macOS integration work has been merged into the GitHub `main` branch. **Public repository visibility has not been authorized by the Store publication alone.** Before changing the repository from private to public, review the current tree and reachable history for secrets, personal data, credentials, build artifacts, and data assets that should not be redistributed. Confirm that any Git LFS assets and their provenance are appropriate for public access. Remove or separate restricted assets before making the repository public, rather than relying on `.gitignore` to hide already-tracked content.
+
+The MIT software license does not automatically cover third-party data. Keep asset-specific notices and rights decisions separate from the application release status.
